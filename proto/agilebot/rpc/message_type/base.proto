@@ -1,0 +1,30 @@
+syntax = "proto2";
+package MessageType;
+
+// Vendored subset for Agilebot trajectory-control RPCs.
+// Source: Agilebot IR.A SDK message_type/base.proto
+
+message Int32
+{
+    required int32 data = 1;
+}
+
+message Uint64
+{
+    required uint64 data = 1;
+}
+
+message String
+{
+    required string data = 1;
+}
+
+message Bool
+{
+    required bool data = 1;
+}
+
+message DoubleList
+{
+    repeated double data = 1;
+}

@@ -1,0 +1,74 @@
+syntax = "proto2";
+package MessageType;
+
+// Vendored from Agilebot IR.A SDK:
+//   Agilebot/IR/A/controller_proto_pb2/message_type/motion_trajectory.proto
+// Copyright © Agilebot Robotics Ltd. Kept for MicroiMPC C++ realtime client.
+//
+// Constraints (motion_trajectory.options):
+//   TrajIOList.data max_count: 16
+//   TrajDoubleList.data max_count: 6
+//   TrajectoryPointList.data max_count: 50
+//
+// Cabinet behavior: trajectory samples are fixed at 1 ms; cache_frame is 1–10.
+
+// 高速IO信息
+message TrajIO
+{
+    required int32 port                                     = 1; // IO 端口号
+    required int32 value                                    = 2; // IO 值
+};
+
+message TrajDoubleList
+{
+    repeated double data                                    = 1; // 点位的维度
+};
+
+// 高速IO列表
+message TrajIOList
+{
+    repeated TrajIO data                                    = 1;
+};
+
+// 时间
+message TrajTime
+{
+    required uint32 sec                                     = 1; // 秒钟(s)
+    required uint32 nsec                                    = 2; // 纳秒(ns)
+};
+
+// 轨迹点数据
+message TrajectoryPoint
+{
+    required TrajTime time_from_start                       = 1; // 从轨迹起始到这个点的时间
+    required TrajDoubleList position_list                   = 2; // 各轴位置
+    required TrajDoubleList velocity_list                   = 3; // 各轴速度
+    required TrajDoubleList acceleration_list               = 4; // 各轴加速度
+    required TrajDoubleList effort_list                     = 5; // 各轴力矩
+    required TrajIOList signal_list                         = 6; // IO信息
+};
+
+// 轨迹点列表
+message TrajectoryPointList
+{
+    repeated TrajectoryPoint data                           = 1;
+};
+
+// 轨迹段数据（TCP:5604 负载）
+message TrajectorySegment
+{
+    required TrajectoryPointList point_list                 = 1; // 本段轨迹包含的轨迹点
+    required uint32 total_points                            = 2; // 本段轨迹包含的轨迹点数量
+    required uint32 seq                                     = 3; // 轨迹段编号
+    required uint32 last_fragment                           = 4; // 1=最后一段, 0=中间段
+    required TrajTime trajectory_time_stamp                 = 5; // 整段轨迹开始时的时间戳
+};
+
+// 反馈信息（UDP:5605 负载）
+message FeedbackJointState
+{
+    required TrajDoubleList position_list                    = 1; // 位置
+    required TrajDoubleList velocity_list                    = 2; // 速度
+    required TrajDoubleList acceleration_list                = 3; // 力矩（SDK 字段名如此）
+    required TrajTime time_stamp                             = 4; // 机器人系统时间戳
+};

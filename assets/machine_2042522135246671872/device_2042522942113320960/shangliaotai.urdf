@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="shangliaotai">
+  <link name="world">
+	</link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-7.38298311375729E-15 -0.838502975828981 -0.122950625531398" rpy="0 0 0" />
+      <mass value="64.2174" />
+      <inertia ixx="2.71460406962969" ixy="-1.17089613068253E-14" ixz="-1.66673701776172E-14" iyy="1.61924578604837" iyz="-0.00149022088546104" izz="4.29300624358132" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="collision/base_link.STL" />
+      <convex_hull filename="collision/base_link_cvx.STL" /><convex filename="collision/base_link_000.STL" /><convex filename="collision/base_link_001.STL" /><convex filename="collision/base_link_002.STL" /><convex filename="collision/base_link_003.STL" /><convex filename="collision/base_link_004.STL" /><convex filename="collision/base_link_005.STL" /><convex filename="collision/base_link_006.STL" /><convex filename="collision/base_link_007.STL" /><convex filename="collision/base_link_008.STL" /></geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world" />
+    <child link="base_link" />
+  </joint>
+</robot>

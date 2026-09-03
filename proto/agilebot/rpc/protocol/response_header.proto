@@ -1,0 +1,11 @@
+// Vendored from Agilebot IR.A SDK (© Agilebot Robotics Ltd.).
+// For MicroiMPC C++ realtime client; see docs/protocol_agilebot_realtime.md
+syntax = "proto2";
+package Response;
+
+message Header
+{
+    required uint64 time_stamp = 1;
+    required int32 package_left = 2;
+    required uint64 error_code = 3;
+};

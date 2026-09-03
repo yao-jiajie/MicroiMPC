@@ -1,0 +1,156 @@
+# microi_mpc GitLab CI
+#
+# Structure mirrors MicroiRuckig (MIR):
+#   validate (tag) -> test (cpp + python) -> build (deb + wheels) -> publish (pypi)
+#
+# Internal C++ SDK debs (MORA / microi_ruckig) are fetched from the GitLab
+# generic package registries by ci/setup-internal-deps.sh. Override / pin them
+# with the CI variables MORA_DEB_URL / MIR_DEB_URL (or MORA_VERSION /
+# MORA_PROJECT_ID / MIR_VERSION / MIR_PROJECT_ID), and provide a token with
+# read access to those registries as DEP_REGISTRY_TOKEN when the CI_JOB_TOKEN
+# cross-project allowlist is not configured.
+#
+# build_wheels needs a manylinux image that ships the MORA + microi_ruckig +
+# OSQP C++ SDKs (glibc >= 2.34, matching MORA's own manylinux_2_34 wheels).
+# Pin it in the CI variable MIM_MANYLINUX_X86_64_IMAGE before tagging a release.
+
+stages:
+  - validate
+  - test
+  - build
+  - publish
+
+variables:
+  APT_UBUNTU_MIRROR: "http://mirrors.ustc.edu.cn/ubuntu"
+  APT_DEBIAN_MIRROR: "http://mirrors.ustc.edu.cn/debian"
+  APT_DEBIAN_SECURITY_MIRROR: "http://mirrors.ustc.edu.cn/debian-security"
+  PIP_INDEX_URL: "https://mirrors.ustc.edu.cn/pypi/simple"
+  PIP_TRUSTED_HOST: "mirrors.ustc.edu.cn"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  # Internal C++ SDK debs (see ci/setup-internal-deps.sh).
+  MORA_VERSION: "1.5.0.0"
+  MORA_PROJECT_ID: "385"
+  MIR_VERSION: "1.2.1"
+  MIR_PROJECT_ID: "151"
+  # manylinux wheel image; must ship the MORA/microi_ruckig/OSQP SDKs.
+  MIM_MANYLINUX_X86_64_IMAGE: "hub.micro-i.com.cn:9443/eastwind/pypa/manylinux_2_34_x86_64@sha256:d53167459147625634b49200f780617700ade2a8d64934a3b3a3b07ac840593d"
+
+validate_release_tag:
+  stage: validate
+  image: hub.micro-i.com.cn:9443/eastwind/alpine:3.20
+  before_script:
+    - apk add --no-cache bash
+  script:
+    - bash ./ci/upload_release.sh --validate-only --tag "$CI_COMMIT_TAG"
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+.internal_deps_apt: &internal_deps_apt
+  before_script:
+    - bash ./ci/use-domestic-apt-mirror.sh
+    - apt-get update
+    - apt-get install -y --no-install-recommends build-essential ca-certificates cmake git ninja-build libeigen3-dev libgtest-dev libnng-dev libopenscenegraph-dev
+    - bash ./ci/setup-internal-deps.sh
+
+cpp_tests:
+  stage: test
+  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
+  <<: *internal_deps_apt
+  script:
+    - cmake -S . -B build-cpp-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_TESTS=ON -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF -DMICROI_MPC_BUILD_VIZ=OFF
+    - cmake --build build-cpp-tests --parallel
+    - ctest --test-dir build-cpp-tests --output-on-failure
+
+python_tests:
+  stage: test
+  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
+  <<: *internal_deps_apt
+  script:
+    - apt-get install -y --no-install-recommends python3-dev python3-pip python3-venv
+    - python3 -m venv /opt/venv
+    - /opt/venv/bin/python -m pip install --upgrade pip
+    - /opt/venv/bin/python -m pip install pytest
+    - /opt/venv/bin/python -m pip install .
+    - /opt/venv/bin/python -m pytest tests/python
+
+build_deb:
+  stage: build
+  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
+  <<: *internal_deps_apt
+  script:
+    - cmake -S . -B build-deb -G Ninja -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_TESTS=OFF -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF -DMICROI_MPC_BUILD_VIZ=OFF -DCMAKE_INSTALL_PREFIX=/usr
+    - cmake --build build-deb --parallel
+    - cpack --config build-deb/CPackConfig.cmake -B deb_dist -G DEB
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - deb_dist/*.deb
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+build_wheels:
+  stage: build
+  image: ${MIM_MANYLINUX_X86_64_IMAGE}
+  parallel:
+    matrix:
+      - PYTHON_ABI:
+          - cp310-cp310
+          - cp311-cp311
+          - cp312-cp312
+          - cp313-cp313
+          - cp314-cp314
+  variables:
+    DIST_DIR: "dist"
+  before_script:
+    - |
+      set -eu
+      if command -v dnf >/dev/null 2>&1; then
+        dnf install -y eigen3-devel ninja-build
+      elif command -v yum >/dev/null 2>&1; then
+        yum install -y eigen3-devel ninja-build
+      else
+        echo "No supported package manager found"
+        exit 1
+      fi
+      PYTHON_BIN="/opt/python/${PYTHON_ABI}/bin/python"
+      test -x "$PYTHON_BIN"
+      "$PYTHON_BIN" -m pip install --upgrade pip build auditwheel
+  script:
+    - |
+      set -eu
+      PYTHON_BIN="/opt/python/${PYTHON_ABI}/bin/python"
+      WHEELHOUSE="wheelhouse/${PYTHON_ABI}"
+      mkdir -p "$WHEELHOUSE" "$DIST_DIR"
+      # The wheel does not ship the C++ examples / OSG viewer, so trim VIZ.
+      "$PYTHON_BIN" -m build --wheel --outdir "$WHEELHOUSE" \
+        --config-settings=cmake.define.MICROI_MPC_BUILD_VIZ=OFF \
+        --config-settings=cmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
+        --config-settings=cmake.define.MICROI_MPC_BUILD_TESTS=OFF
+      auditwheel repair "$WHEELHOUSE"/*.whl -w "$DIST_DIR"
+      "$PYTHON_BIN" -m pip install --force-reinstall "$DIST_DIR"/*.whl
+      "$PYTHON_BIN" -m pip install pytest
+      "$PYTHON_BIN" -m pytest tests/python
+  artifacts:
+    name: "wheels-${PYTHON_ABI}"
+    expire_in: 1 week
+    paths:
+      - dist/*.whl
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $BUILD_WHEELS == "1"'
+
+publish_pypi:
+  stage: publish
+  image: hub.micro-i.com.cn:9443/eastwind/python:3.11-bookworm
+  before_script:
+    - python -m pip install --upgrade pip twine
+  script:
+    - bash ./ci/upload_release.sh --tag "$CI_COMMIT_TAG" --repository-url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi"
+  needs:
+    - job: build_wheels
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+      allow_failure: false

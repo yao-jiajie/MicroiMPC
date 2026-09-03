@@ -1,0 +1,1229 @@
+{
+    "machine_config_version": "v1.0.0",
+    "space_id": "1881942890729443328",
+    "machine_id": "2042522135246671872",
+    "model_name": "CNC上下料",
+    "sn": "SN2026041001",
+    "name": "CNC上下料_2026041001",
+    "rtc": {
+        "app_id": "885700f9fcaf4d7280064293362650db",
+        "channel_name": "2042522135246671872",
+        "uid": "1",
+        "token_pub": "007eJxSYGi4YdrIJvak3U5dYmXyhgtrzyn9EoqdEGNiVv1swc+E/5cUGCwsTM0NDNIs05IT00xSzI0sDAzMTIwsjY3NjMxMDVKSrvfYZAnwMTBUhRkwMDIwMrAwMDKA+ExgkhlMsoBJYQYjAxMjUyMjQ2NTIxMzM3NDC3MjBgZAAAAA///h9yAF",
+        "token_sub": "007eJxSYODNmL0v9I/GU93GWFu7bVWJq0W1ZkcdvbMq7+aE41Zuyw8oMFhYmJobGKRZpiUnppmkmBtZGBiYmRhZGhubGZmZGqQkXe+xyRLgY2BQfjGJgREKQXxhBiMDEyNTIyNDY1MjEzMzc0MLcyMGBkAAAAD//+8aIAk="
+    },
+    "type": "单臂",
+    "devices": {
+        "modbus": [
+            {
+                "id": "2044683782220419072",
+                "name": "CNC上下料_modbus_2026041001",
+                "communication_type": "independent_communication",
+                "main_type": "modbus",
+                "sub_type": "modbus_device",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": ""
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "communication_type": "modbus_tcp_master",
+                            "device_brand": "weiyi_modbus",
+                            "device_ip": "0",
+                            "device_type": "modbus_2026041601",
+                            "io": [
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 2,
+                                    "io_name": "允许机器人放料",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 3,
+                                    "io_name": "主轴夹爪张开完成",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 0,
+                                    "io_name": "吹切削液到位",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 0,
+                                    "io_name": "允许吹切削液",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 1,
+                                    "io_name": "请求退出",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 4,
+                                    "io_name": "允许取料",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 1,
+                                    "io_name": "退出完成",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": 3,
+                                    "io_name": "取料完成",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            },
+            {
+                "id": "2067084804779675648",
+                "name": "CNC上下料_modbus_01",
+                "communication_type": "independent_communication",
+                "main_type": "modbus",
+                "sub_type": "modbus_device",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": ""
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "communication_type": "modbus_tcp_master",
+                            "device_brand": "weiyi_modbus",
+                            "device_ip": "1",
+                            "device_type": "modbus_01",
+                            "io": []
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            }
+        ],
+        "obstacles": [
+            {
+                "id": "2042522942113320960",
+                "name": "CNC上下料_上料台_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "obstacles",
+                "sub_type": "device_obstacles",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/shangliaotai.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_shangliaotai",
+                            "device_type": "shangliaotai_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            },
+            {
+                "id": "2042523052905861120",
+                "name": "CNC上下料_下料台_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "obstacles",
+                "sub_type": "device_obstacles",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/xialiaotai.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_xialiaotai",
+                            "device_type": "xialiaotai_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            },
+            {
+                "id": "2042523149043503104",
+                "name": "CNC上下料_机台_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "obstacles",
+                "sub_type": "device_obstacles",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/jitai.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_jitai",
+                            "device_type": "jitai_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            },
+            {
+                "id": "2042523338059812864",
+                "name": "CNC上下料_机床_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "obstacles",
+                "sub_type": "device_obstacles",
+                "tool_type": "",
+                "is_calibrated": 2,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/jichuang.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        -0.356,
+                        0.958510,
+                        0.219045,
+                        -1.570795,
+                        0.000000,
+                        -1.570900
+                    ],
+                    "coord_design_transformation": [
+                        -0.356,
+                        0.958510,
+                        0.219045,
+                        -1.570795,
+                        0.000000,
+                        -1.570900
+                    ],
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_jichuang",
+                            "device_type": "jichuang_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            }
+        ],
+        "robot_arm": [
+            {
+                "id": "2042522135309586432",
+                "name": "CNC上下料_机械臂_2026041001",
+                "communication_type": "integrated_communication",
+                "main_type": "robot_arm",
+                "sub_type": "c_6j_robot_arm",
+                "tool_type": "",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/robot_link.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "device": {
+                        "device_param": {
+                            "DH_parameters": "[[0,0,0.14265,0],[0,-1.5707963267948966,0,0],[0.595,0,0,0],[0.5715,0,0,0],[0,-1.5707963267948966,0.1315,0],[0,-1.5707963267948966,0.115,0],[0,0,0.112,0]]",
+                            "communication_id": "192.168.31.55",
+                            "communication_type": "1",
+                            "device_brand": "Agilebot",
+                            "device_type": "Agilebot_GBT_C12A",
+                            "home_joints": [
+                                0,
+                                -90,
+                                90,
+                                0,
+                                0,
+                                0
+                            ],
+                            "io": [
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "7",
+                                    "io_name": "卡盘夹爪张开",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "2",
+                                    "io_name": "上料爪子关闭",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "3",
+                                    "io_name": "下料爪子(爪2)张开",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "4",
+                                    "io_name": "下料爪子关闭",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "3",
+                                    "io_name": "补料继续",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "2",
+                                    "io_name": "下料爪子抓住物料",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "5",
+                                    "io_name": "末端气管吹气",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "8",
+                                    "io_name": "卡盘夹爪关闭",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "1",
+                                    "io_name": "上料爪子(爪1)张开",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "1",
+                                    "io_name": "上料爪子抓住物料",
+                                    "io_status": "1",
+                                    "io_type": "0"
+                                },
+                                {
+                                    "io_drive_device": "",
+                                    "io_drive_device_component": "",
+                                    "io_index": "6",
+                                    "io_name": "找正平台吹气",
+                                    "io_status": "1",
+                                    "io_type": "1"
+                                }
+                            ],
+                            "simulation_communication_id": "0.0.0.0:6000",
+                            "simulation_device_type": "Agilebot_GBT_C12A_isaac",
+                            "simulation_real_time_trajectory_communication_id": "0.0.0.0:16000"
+                        }
+                    },
+                    "motion": {},
+                    "process": {}
+                }
+            }
+        ],
+        "tools": [
+            {
+                "id": "2042522409096974336",
+                "name": "CNC上下料_上料台相机_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "RGBD_camera",
+                "tool_type": "camera",
+                "is_calibrated": 1,
+                "is_enabled": 1,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/shangliaotaixiangji.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "color_fov_h": 30,
+                            "color_fov_v": 30,
+                            "color_fps": 30,
+                            "color_height": 800,
+                            "color_width": 1280,
+                            "communication_id": "192.168.31.204",
+                            "communication_type": "GIGE",
+                            "depth_fps": 30,
+                            "depth_height": 800,
+                            "depth_width": 1280,
+                            "device_brand": "奥比中光",
+                            "device_type": "435LE",
+                            "distortion_parameters": [
+                                0.00344541,
+                                -0.01080373,
+                                -0.00036916,
+                                0.00000717,
+                                0.0161912
+                            ],
+                            "intrinsic_parameters": [
+                                1864.50958835,
+                                1864.45323613,
+                                1286.42999232,
+                                940.2611246
+                            ],
+                            "min_working_distance": 180,
+                            "trigger_mode": "software"
+                        }
+                    },
+                    "motion": {},
+                    "process": {
+                        "color_exposure_time": {
+                            "ParamKey": "color_exposure_time",
+                            "ParamName": "彩色曝光时间",
+                            "ParamValueType": "int64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 100,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 50
+                        },
+                        "enable_color_auto_exposure": {
+                            "ParamKey": "enable_color_auto_exposure",
+                            "ParamName": "是否自动曝光",
+                            "ParamValueType": "string",
+                            "ParamInputType": "radio_buttons",
+                            "ParamValueMin": null,
+                            "ParamValueMax": null,
+                            "ParamValueSequence": [
+                                {
+                                    "name": "开",
+                                    "value": "true"
+                                },
+                                {
+                                    "name": "关",
+                                    "value": "false"
+                                }
+                            ],
+                            "ParamValueDefault": "true"
+                        },
+                        "gain": {
+                            "ParamKey": "gain",
+                            "ParamName": "增益",
+                            "ParamValueType": "float64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 1000,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "gamma": {
+                            "ParamKey": "gamma",
+                            "ParamName": "GAMMA",
+                            "ParamValueType": "float64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 1000,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        }
+                    },
+                    "tool2flange": [
+                        -1.220963,
+                        0.024221,
+                        0.467113,
+                        -2.620691,
+                        -0.004023,
+                        -1.597382
+                    ],
+                    "tool2flange_design": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                }
+            },
+            {
+                "id": "2042522465644580864",
+                "name": "CNC上下料_下料台相机_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "RGBD_camera",
+                "tool_type": "camera",
+                "is_calibrated": 1,
+                "is_enabled": 1,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/xialiaotaixiangji.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "color_fov_h": 30,
+                            "color_fov_v": 30,
+                            "color_fps": 30,
+                            "color_height": 800,
+                            "color_width": 1280,
+                            "communication_id": "192.168.31.234",
+                            "communication_type": "GIGE",
+                            "depth_fps": 30,
+                            "depth_height": 800,
+                            "depth_width": 1280,
+                            "device_brand": "奥比中光",
+                            "device_type": "435LE",
+                            "distortion_parameters": [
+                                -0.02294246,
+                                0.02525547,
+                                -0.00017317,
+                                0.00050186,
+                                -0.00830197
+                            ],
+                            "intrinsic_parameters": [
+                                605.42044477,
+                                605.62325267,
+                                643.85416141,
+                                401.48034363
+                            ],
+                            "min_working_distance": 300,
+                            "trigger_mode": "software"
+                        }
+                    },
+                    "motion": {},
+                    "process": {
+                        "color_exposure_time": {
+                            "ParamKey": "color_exposure_time",
+                            "ParamName": "彩色曝光时间",
+                            "ParamValueType": "int64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 50
+                        },
+                        "enable_color_auto_exposure": {
+                            "ParamKey": "enable_color_auto_exposure",
+                            "ParamName": "是否自动曝光",
+                            "ParamValueType": "string",
+                            "ParamInputType": "radio_buttons",
+                            "ParamValueMin": null,
+                            "ParamValueMax": null,
+                            "ParamValueSequence": [
+                                {
+                                    "name": "开",
+                                    "value": "true"
+                                },
+                                {
+                                    "name": "关",
+                                    "value": "false"
+                                }
+                            ],
+                            "ParamValueDefault": "true"
+                        },
+                        "gain": {
+                            "ParamKey": "gain",
+                            "ParamName": "增益",
+                            "ParamValueType": "float64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 1000,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "gamma": {
+                            "ParamKey": "gamma",
+                            "ParamName": "GAMMA",
+                            "ParamValueType": "float64",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 1000,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        }
+                    },
+                    "tool2flange": [
+                        1.039090,
+                        0.084318,
+                        0.426865,
+                        -2.690057,
+                        0.013274,
+                        1.529390
+                    ],
+                    "tool2flange_design": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                }
+            },
+            {
+                "id": "2042522813348188160",
+                "name": "CNC上下料_工具头_2026041001",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "tool_obstacles",
+                "tool_type": "other",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/gongjutou4.urdf"
+                },
+                "mount": {
+                    "current_device_link": "base_link",
+                    "parent_assembly_device_id": "2042522135309586432",
+                    "parent_assembly_device_link": "link6",
+                    "parent_assembly_device_type": "c_6j_robot_arm"
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_gongjuzhijia",
+                            "device_type": "gongjuzhijia_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {},
+                    "tool2flange": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "tool2flange_design": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                }
+            },
+            {
+                "id": "2044236583892160512",
+                "name": "CNC上下料_取料夹指_2026041501_放到卡盘上_load",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "2_finger_gripper",
+                "tool_type": "gripper",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/quliaojiazhi.urdf"
+                },
+                "mount": {
+                    "current_device_link": "base_link",
+                    "parent_assembly_device_id": "2042522135309586432",
+                    "parent_assembly_device_link": "link6",
+                    "parent_assembly_device_type": "c_6j_robot_arm"
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "communication_id": "",
+                            "communication_type": "RS485",
+                            "device_brand": "weiyi_jiazhi",
+                            "device_type": "jiazhi_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {
+                        "excute_status": {
+                            "ParamKey": "excute_status",
+                            "ParamName": "执行状态",
+                            "ParamValueType": "string",
+                            "ParamInputType": "radio_buttons",
+                            "ParamValueMin": null,
+                            "ParamValueMax": null,
+                            "ParamValueSequence": [
+                                {
+                                    "name": "开",
+                                    "value": "0"
+                                },
+                                {
+                                    "name": "关",
+                                    "value": "1"
+                                }
+                            ],
+                            "ParamValueDefault": ""
+                        }
+                    },
+                    "tool2flange": [
+                        -0.06249999999999992,
+                        3.349362073128578e-09,
+                        0.075,
+                        3.141592653589793,
+                        1.5707926535897934,
+                        -5.35897932696372e-08
+                    ],
+                    "tool2flange_design": [
+                        -0.06249999999999992,
+                        3.349362073128578e-09,
+                        0.075,
+                        3.141592653589793,
+                        1.5707926535897934,
+                        -5.35897932696372e-08
+                    ]
+                }
+            },
+            {
+                "id": "2044236681548140544",
+                "name": "CNC上下料_下料夹指_2026041501_从卡盘拿出_unload",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "2_finger_gripper",
+                "tool_type": "gripper",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/fangliaojiazhi.urdf"
+                },
+                "mount": {
+                    "current_device_link": "base_link",
+                    "parent_assembly_device_id": "2042522135309586432",
+                    "parent_assembly_device_link": "link6",
+                    "parent_assembly_device_type": "c_6j_robot_arm"
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "communication_id": "",
+                            "communication_type": "RS485",
+                            "device_brand": "weiyi_jiazhi",
+                            "device_type": "jiazhi_01"
+                        }
+                    },
+                    "motion": {},
+                    "process": {
+                        "excute_status": {
+                            "ParamKey": "excute_status",
+                            "ParamName": "执行状态",
+                            "ParamValueType": "string",
+                            "ParamInputType": "radio_buttons",
+                            "ParamValueMin": null,
+                            "ParamValueMax": null,
+                            "ParamValueSequence": [
+                                {
+                                    "name": "开",
+                                    "value": "0"
+                                },
+                                {
+                                    "name": "关",
+                                    "value": "1"
+                                }
+                            ],
+                            "ParamValueDefault": ""
+                        }
+                    },
+                    "tool2flange": [
+                        0.06249999999999992,
+                        -3.349362073128578e-09,
+                        0.075,
+                        3.141592653589793,
+                        -1.5707926535897934,
+                        -5.35897932696372e-08
+                    ],
+                    "tool2flange_design": [
+                        0.06249999999999992,
+                        -3.349362073128578e-09,
+                        0.075,
+                        3.141592653589793,
+                        -1.5707926535897934,
+                        -5.35897932696372e-08
+                    ]
+                }
+            },
+            {
+                "id": "2052298570471575552",
+                "name": "CNC上下料_多通道光源_2026050701",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "multi_channel_light_controller",
+                "tool_type": "other",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/quliaoguangyuanjizhijia.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "channel_info": [
+                                {
+                                    "channel_drive_device": "",
+                                    "channel_index": 1,
+                                    "channel_name": "取料光源"
+                                }
+                            ],
+                            "communication_id": "1",
+                            "communication_type": "RS232",
+                            "device_brand": "weiyi_light",
+                            "device_type": "light_01",
+                            "max_channel": 16
+                        }
+                    },
+                    "motion": {},
+                    "process": {
+                        "channel_1": {
+                            "ParamKey": "channel_1",
+                            "ParamName": "通道1",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_10": {
+                            "ParamKey": "channel_10",
+                            "ParamName": "通道10",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_11": {
+                            "ParamKey": "channel_11",
+                            "ParamName": "通道11",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_12": {
+                            "ParamKey": "channel_12",
+                            "ParamName": "通道12",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_13": {
+                            "ParamKey": "channel_13",
+                            "ParamName": "通道13",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_14": {
+                            "ParamKey": "channel_14",
+                            "ParamName": "通道14",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_15": {
+                            "ParamKey": "channel_15",
+                            "ParamName": "通道15",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_16": {
+                            "ParamKey": "channel_16",
+                            "ParamName": "通道16",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_2": {
+                            "ParamKey": "channel_2",
+                            "ParamName": "通道2",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_3": {
+                            "ParamKey": "channel_3",
+                            "ParamName": "通道3",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_4": {
+                            "ParamKey": "channel_4",
+                            "ParamName": "通道4",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_5": {
+                            "ParamKey": "channel_5",
+                            "ParamName": "通道5",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_6": {
+                            "ParamKey": "channel_6",
+                            "ParamName": "通道6",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_7": {
+                            "ParamKey": "channel_7",
+                            "ParamName": "通道7",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_8": {
+                            "ParamKey": "channel_8",
+                            "ParamName": "通道8",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        },
+                        "channel_9": {
+                            "ParamKey": "channel_9",
+                            "ParamName": "通道9",
+                            "ParamValueType": "int",
+                            "ParamInputType": "input_box",
+                            "ParamValueMin": 0,
+                            "ParamValueMax": 255,
+                            "ParamValueSequence": [],
+                            "ParamValueDefault": 0
+                        }
+                    },
+                    "tool2flange": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "tool2flange_design": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                }
+            },
+            {
+                "id": "2066818662563581952",
+                "name": "CNC上下料_喷嘴_20260616001",
+                "communication_type": "non_communication",
+                "main_type": "tools",
+                "sub_type": "tool_obstacles",
+                "tool_type": "other",
+                "is_calibrated": 1,
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/penzui.urdf"
+                },
+                "mount": {
+                    "current_device_link": "base_link",
+                    "parent_assembly_device_id": "2042522135309586432",
+                    "parent_assembly_device_link": "link6",
+                    "parent_assembly_device_type": "c_6j_robot_arm"
+                },
+                "parameters": {
+                    "device": {
+                        "device_param": {
+                            "device_brand": "weiyi_penzui",
+                            "device_type": "penzui_001"
+                        }
+                    },
+                    "motion": {},
+                    "process": {},
+                    "tool2flange": [
+                        -3.644105935563893e-09,
+                        -0.06799999999999991,
+                        0.125,
+                        -1.5708,
+                        0.0,
+                        3.1415926
+                    ],
+                    "tool2flange_design": [
+                        -3.644105935563893e-09,
+                        -0.06799999999999991,
+                        0.125,
+                        -1.5708,
+                        0.0,
+                        3.1415926
+                    ]
+                }
+            }
+        ]
+    },
+    "robot_system": {
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzcGFjZV9pZCI6MTg4MTk0Mjg5MDcyOTQ0MzMyOCwibWFjaGluZV9pZCI6MjA0MjUyMjEzNTI0NjY3MTg3Miwic24iOiJTTjIwMjYwNDEwMDEiLCJpc3MiOiJlaWlyLXNlcnZpY2UiLCJzdWIiOiIxODgxOTQyODkwNzI5NDQzMzI4IiwiYXVkIjpbImVkZ2UtY2xpZW50Il0sImp0aSI6ImFmMDJiMzI2LWFjMTUtNDkxMi1iODJkLTM3MTI0ODgwYTE3ZiJ9.dnrLemfMQw5LGJGw1JWb6CuDxU6p3n9lIZHZh9TJSUg",
+        "motion_parameters": {
+            "algo_version": "v1.0.0",
+            "hyper_parameters_path": "path"
+        }
+    },
+    "middleware": {
+        "mqtt": {
+            "host": "fat-eiir-mqtt.svfactory.com",
+            "password": "Fied3dF3d",
+            "port": "6883",
+            "username": "/eiir:eiir"
+        }
+    },
+    "cloud_server": {
+        "host": "127.0.0.1",
+        "port": "8765"
+    }
+}

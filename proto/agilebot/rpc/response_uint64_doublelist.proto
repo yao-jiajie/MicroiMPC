@@ -1,0 +1,18 @@
+syntax = "proto2";
+package ResponseMessageType;
+
+import "agilebot/rpc/protocol/response_header.proto";
+import "agilebot/rpc/protocol/comm.proto";
+import "agilebot/rpc/message_type/base.proto";
+
+// Vendored from Agilebot IR.A SDK response_uint64_doublelist.proto
+// (© Agilebot Robotics Ltd.). Imports rewritten to this tree's layout.
+// Used by getJointsFeedBack.
+
+message Uint64_DoubleList
+{
+    required Response.Header header = 1;
+    required Comm.Property property = 2;
+    required MessageType.Uint64 error_code = 3;
+    required MessageType.DoubleList data = 4;
+}

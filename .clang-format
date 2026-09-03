@@ -1,0 +1,7 @@
+Language: Cpp
+ColumnLimit: 120
+BreakBeforeBraces: Allman
+BasedOnStyle:  Google
+IndentWidth: 4
+NamespaceIndentation: All
+ReferenceAlignment: Left

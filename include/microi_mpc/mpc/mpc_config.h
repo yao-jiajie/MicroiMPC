@@ -1,0 +1,133 @@
+/*
+ * microi_mpc - MPC configuration
+ */
+
+#pragma once
+
+#include <cstddef>
+
+#include "microi_mpc/constants.h"
+
+namespace microi_mpc::mpc
+{
+
+    /// Configuration for position-level MPC.
+    struct MpcConfig
+    {
+        /// Prediction horizon in control steps.
+        int horizon = constants::kDefaultMpcHorizon;
+
+        /// Control period in seconds.
+        double dt = constants::kAgilebotSegmentPeriodSeconds;
+
+        /// Weight on joint position tracking error.
+        double weight_tracking = 100.0;
+
+        /// Weight on command velocity regularization.
+        double weight_velocity = 0.0;
+
+        /// Weight on acceleration regularization.
+        ///
+        /// The 16 ms x 16 sweep found no repeatable benefit from adding velocity
+        /// or acceleration regularization in [0, 2]; jerk regularization is the
+        /// effective smoothness term, so both derivative-state weights default
+        /// to zero.
+        double weight_acceleration = 0.0;
+
+        /// Weight on jerk regularization.
+        ///
+        /// Jerk is the tightest box by far -- j * dt^3 is 3.84 urad per step at
+        /// 4 ms, against 8 mrad for velocity -- and without a cost term the
+        /// optimum simply rides it: on the C12A cell the command's jerk sits at
+        /// 100% of the limit even while tracking a reference MIR planned at 0.12
+        /// speed, whose own jerk is 0.17% of it. A solution pinned to a boundary
+        /// changes active set under the smallest perturbation, which is the other
+        /// half of why the closed loop used to depend on where ADMM stopped.
+        ///
+        /// Scaled like weight_acceleration: that term penalizes a * dt, this one
+        /// penalizes j * dt. Since jerk is now the QP decision variable, this
+        /// term is assembled directly on its diagonal; raise it when the
+        /// window solution rides the jerk box and changes sign visibly.
+        ///
+        /// On the 16 ms x 16 cabinet recipe, raising this from 0.5 to 1.0 cut
+        /// large cross-window jerk jumps from 6 to 2 and sign flips from 9 to 1
+        /// while keeping slack below 0.5 mm. 2.0 was slightly smoother but made
+        /// the run about 60% longer. Box-riding behaviour needs an explicit 0.
+        double weight_jerk = 1.0;
+
+        /// Terminal ||v_N||^2.
+        double weight_terminal_velocity = 10.0;
+
+        /// Terminal ||a_N||^2, scaled like weight_acceleration (penalizes a·dt).
+        double weight_terminal_acceleration = 1.0;
+
+        /// Terminal tracking weight multiplier.
+        double terminal_weight_factor = 5.0;
+
+        /// ADMM iteration cap, reported through MpcOutput::solver_converged when
+        /// hit. The selected 16 ms recipe measured ~3.3 ms mean and ~6.5 ms peak.
+        ///
+        /// The cap is only safe because `solver_scaling` is off. On the synthetic
+        /// wall the cap looked free, but on the C12A scene with equilibration on
+        /// it was not: the same motion that keeps 15.4 mm of clearance at 16000
+        /// iterations penetrated 51.2 mm at 200, because an iterate stopped short
+        /// of convergence does not respect the CBF rows. Raising the cap is not
+        /// the fix -- 16000 iterations cost 173 ms -- conditioning is. Treat a
+        /// rising unconverged count as a conditioning regression, not as a reason
+        /// to spend more iterations.
+        int max_solver_iterations = 200;
+
+        /// Enable OSQP's solution polishing. The cabinet default leaves it off:
+        /// the 16 ms sweep showed no smoothness benefit and avoids an extra
+        /// factorization on the playback path.
+        bool polish = false;
+
+        /// ADMM termination tolerances. These must stay well inside the tightest
+        /// constraint box, which is jerk: the box on one window is
+        /// jerk * dt^3, while a tolerance of eps in the nondimensionalized
+        /// variables is eps * v_max * dt of command. So the box shrinks as
+        /// dt^3 and the allowance only as dt, and their ratio moves fast:
+        ///
+        ///   dt      jerk box    eps = 1e-3    ratio
+        ///   8 ms    30.7 urad    16.0 urad     0.52
+        ///   4 ms     3.8 urad     8.0 urad     2.08
+        ///   1 ms     0.06 urad    2.0 urad    33.3
+        ///
+        /// At 4 ms OSQP's own default therefore lets the returned command miss
+        /// its jerk row by more than the whole allowance. The estimator then
+        /// reports an acceleration outside a_max, and at that point the velocity
+        /// and jerk boxes are disjoint intervals -- being at v_max with a > 0 is
+        /// not jerk-recoverable -- so SafetyLimiter has to give one of them up
+        /// and the error feeds back through this QP's own first-window bounds,
+        /// which carry v0 from the history. That runaway is what
+        /// made the C12A closed loop depend on where ADMM stopped: at 1e-3 the
+        /// clearance over iteration caps 200 / 400 / 1000 was
+        /// +9.9 / -19.0 / -150.5 mm; at 1e-6 it is +10.1 / +10.2 / +10.5 mm and
+        /// the goal error is 7.6 mrad in all three. Cost at the default cap:
+        /// mean solve 0.77 -> 1.26 ms, peak unchanged at 2.3 ms.
+        ///
+        /// 1e-6 is 3% of the jerk box at 4 ms and still inside it at 1 ms. If dt
+        /// or the jerk limits change, re-check the ratio above before trusting
+        /// any clearance measurement.
+        ///
+        /// The 16 ms x 16 sweep uses 1e-4: with weight_jerk=1 and linear slack
+        /// weight 1e3 it reduced capped windows to 4.1% while preserving the
+        /// wire boxes and 0.425 mm peak slack. Do not reuse it for a 1 ms QP
+        /// period, where it is too large relative to the jerk box.
+        double solver_eps_abs = 1e-4;
+        double solver_eps_rel = 1e-4;
+
+        /// Passed straight to mpc::SolverOptions; see there. Must stay
+        /// true: a cold solve per window looked cheaper on the gentle
+        /// park→load recipe (fewer jerk jumps), but on the deep-reach
+        /// case where the windows cap, the cold iterate is worthless and
+        /// the guarded run collapsed (goal error 10.8 → 635 mrad,
+        /// clearance +13.0 → +2.1 mm). Warm start is what keeps capped
+        /// windows usable.
+        bool solver_warm_start = true;
+        int solver_scaling = 0;
+        double solver_rho = 0.1;
+        bool solver_adaptive_rho = true;
+    };
+
+}  // namespace microi_mpc::mpc

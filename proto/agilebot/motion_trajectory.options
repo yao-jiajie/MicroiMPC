@@ -1,0 +1,3 @@
+MessageType.TrajIOList.data max_count: 16
+MessageType.TrajDoubleList.data max_count: 6
+MessageType.TrajectoryPointList.data max_count: 50

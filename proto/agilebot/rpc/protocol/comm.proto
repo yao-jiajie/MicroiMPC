@@ -1,0 +1,17 @@
+// Vendored from Agilebot IR.A SDK (© Agilebot Robotics Ltd.).
+// For MicroiMPC C++ realtime client; see docs/protocol_agilebot_realtime.md
+syntax = "proto2";
+package Comm;
+
+enum Authority
+{
+    TP = 0;
+    PC = 1;
+    TP_SIMMULATOR = 2;
+    ADMINISTRATOR = 3;
+};
+
+message Property
+{
+    required Authority authority = 1;
+};

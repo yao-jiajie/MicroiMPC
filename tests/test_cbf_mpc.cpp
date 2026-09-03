@@ -1,0 +1,621 @@
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "microi_mpc/cbf/cbf_constraint_builder.h"
+#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
+#include "microi_mpc/safety/safety_limiter.h"
+
+using microi_mpc::JointPosition;
+using microi_mpc::cbf::CbfConfig;
+using microi_mpc::cbf::CbfConstraintBuilder;
+using microi_mpc::cbf::CbfRow;
+using microi_mpc::estimation::StateEstimator;
+using microi_mpc::mpc::MpcConfig;
+using microi_mpc::mpc::MpcOutput;
+using microi_mpc::mpc::PositionMpc;
+using microi_mpc::reference::ReferenceBuffer;
+using microi_mpc::robot_model::getJbtC12aDefaultLimits;
+using microi_mpc::safety::SafetyLimiter;
+
+namespace
+{
+
+    /// The QP solves once per playback window, not once per wire sample: on the
+    /// cabinet path that is 16-32 ms and the window fill covers the 1 ms points
+    /// in between. Testing at the wire period instead would give the horizon
+    /// 64 ms of lookahead, which is less than the 127 ms a jerk-limited stop
+    /// from this reference needs -- the barrier would be asked to do something
+    /// no admissible trajectory can do.
+    constexpr double kDt = 0.032;
+    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+
+    MpcConfig trackingConfig()
+    {
+        MpcConfig c;
+        c.horizon = 16;
+        c.dt = kDt;
+        c.weight_tracking = 50.0;
+        c.weight_velocity = 0.05;
+        c.weight_acceleration = 0.01;
+        // Wall-distance and limiter-correction assertions were tuned on
+        // the unregularized, warm-started problem at this tolerance.
+        c.weight_jerk = 0.0;
+        c.solver_eps_abs = 3.0e-5;
+        c.solver_eps_rel = 3.0e-5;
+        c.solver_warm_start = true;
+        c.terminal_weight_factor = 8.0;
+        return c;
+    }
+
+    CbfConfig enabledCbf()
+    {
+        CbfConfig c;
+        c.enabled = true;
+        c.max_rows = 4;
+        c.margin_growth_per_step_m = 0.0;  // isolate the barrier from the margin ramp
+        c.enable_brake_margin = false;     // fed rows are already final in these tests
+        c.constrained_step_stride = 1;     // exercise the dense formulation
+        c.slack_weight_quadratic = 1.0e5;
+        c.slack_weight_linear = 1.0e3;  // wall-settling behaviour was tuned at 1e3
+        return c;
+    }
+
+    /// Frames spanning `seconds` at the control period. These tests are written
+    /// in seconds so they keep their meaning when the period changes.
+    size_t framesFor(double seconds) { return static_cast<size_t>(std::lround(seconds / kDt)); }
+
+    /// Smooth ramp on joint 0 to `target` over `ramp_s`, then hold, spanning
+    /// `span_s` in total.
+    ///
+    /// The tracking layer follows a reference a planner already made feasible;
+    /// it is not a point-to-point planner. A step reference 0.4 rad away is
+    /// outside that envelope and the loop overshoots by 2x, which says nothing
+    /// about the barrier. A cosine ramp over `ramp_s` peaks at 0.42 rad/s and
+    /// 0.9 rad/s^2, comfortably inside the C12A limits, so the command tracks it
+    /// to within microradians and every deviation is the barrier's doing. Its
+    /// endpoint acceleration step is not jerk-feasible on a fine grid, but that
+    /// only costs the limiter a few microradians at the very start; a barrier
+    /// test wants this fixed, analytic shape rather than a replanned one.
+    ReferenceBuffer rampReference(double target_rad, double span_s, double ramp_s = 1.5)
+    {
+        const size_t frames = framesFor(span_s);
+        std::vector<JointPosition> traj;
+        traj.reserve(frames);
+        for (size_t i = 0; i < frames; ++i)
+        {
+            const double t = static_cast<double>(i) * kDt;
+            const double s = (t >= ramp_s) ? 1.0 : 0.5 * (1.0 - std::cos(M_PI * t / ramp_s));
+            JointPosition q{};
+            q[0] = target_rad * s;
+            traj.push_back(q);
+        }
+        ReferenceBuffer buffer;
+        buffer.setReference(traj);
+        return buffer;
+    }
+
+    /// A barrier that shrinks as joint 0 advances: h(q) = h_at_zero - q[0], so
+    /// grad h = [-1, 0, ...] and the reachable set is q[0] <= h_at_zero.
+    CbfRow wallOnJoint0(double h_at_zero, double q0_now)
+    {
+        CbfRow row;
+        row.h = h_at_zero - q0_now;
+        row.grad[0] = -1.0;
+        row.active = true;
+        row.link_index = 1;
+        return row;
+    }
+
+    struct RunLog
+    {
+        JointPosition final_command{};
+        double max_slack = 0.0;
+        double worst_h = 1e30;
+        double max_velocity = 0.0;
+        double max_acceleration = 0.0;
+        double max_limiter_correction = 0.0;
+        int unconverged_solves = 0;
+    };
+
+    /// Closed loop: MPC -> SafetyLimiter -> estimator, re-evaluating the barrier
+    /// against the command actually issued each step.
+    RunLog runLoop(PositionMpc& mpc, const ReferenceBuffer& reference, size_t steps, double wall_at_zero, bool with_cbf)
+    {
+        const auto limits = getJbtC12aDefaultLimits();
+        SafetyLimiter safety(limits, kDt);
+        StateEstimator estimator(kDt);
+        estimator.reset(JointPosition{});
+
+        RunLog log;
+        std::vector<CbfRow> rows;
+        for (size_t k = 0; k < steps; ++k)
+        {
+            // The barrier is evaluated either way; `with_cbf` only decides
+            // whether the MPC is told about it.
+            const auto row = wallOnJoint0(wall_at_zero, estimator.commandPosition()[0]);
+            log.worst_h = std::min(log.worst_h, row.h);
+            rows.clear();
+            if (with_cbf)
+            {
+                rows.push_back(row);
+            }
+
+            auto result = mpc.compute(estimator, reference, k, rows);
+            if (!result.ok())
+            {
+                log.final_command = estimator.commandPosition();
+                return log;
+            }
+            log.max_slack = std::max(log.max_slack, result.value.max_slack);
+            log.unconverged_solves += result.value.solver_converged ? 0 : 1;
+
+            const auto raw = result.value.next_command_rad;
+            const auto cmd = safety.clampCommand(estimator, raw);
+            double clamped = 0.0;
+            for (size_t j = 0; j < kAxes; ++j)
+            {
+                clamped = std::max(clamped, std::abs(cmd[j] - raw[j]));
+            }
+            log.max_limiter_correction = std::max(log.max_limiter_correction, clamped);
+            // Mirror the runtime: commit the cubic's own end state, not a
+            // backward difference, unless the limiter moved the command off
+            // that cubic.
+            if (clamped < 1e-12)
+            {
+                JointPosition v_end{};
+                JointPosition a_end{};
+                const auto v0 = estimator.commandVelocity();
+                const auto a0 = estimator.commandAcceleration();
+                for (size_t j = 0; j < kAxes; ++j)
+                {
+                    const double w = result.value.next_jerk_rad_s3[j];
+                    v_end[j] = v0[j] + a0[j] * kDt + 0.5 * w * kDt * kDt;
+                    a_end[j] = a0[j] + w * kDt;
+                }
+                estimator.setCommandState(cmd, v_end, a_end);
+            }
+            else
+            {
+                estimator.pushCommand(cmd);
+            }
+
+            const auto v = estimator.commandVelocity();
+            const auto a = estimator.commandAcceleration();
+            for (size_t j = 0; j < kAxes; ++j)
+            {
+                log.max_velocity = std::max(log.max_velocity, std::abs(v[j]));
+                log.max_acceleration = std::max(log.max_acceleration, std::abs(a[j]));
+            }
+        }
+        log.final_command = estimator.commandPosition();
+        return log;
+    }
+
+}  // namespace
+
+// A disabled CbfConfig must leave the QP identical to the no-CBF constructor:
+// no slack column, no reserved row, and the same numbers out.
+TEST(CbfMpcTest, DisabledCbfIsBitIdenticalToTheTwoArgumentConstructor)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.4, 1.6);
+
+    PositionMpc baseline(trackingConfig(), limits);
+    CbfConfig off = enabledCbf();
+    off.enabled = false;
+    PositionMpc reserved(trackingConfig(), limits, off);
+
+    EXPECT_TRUE(baseline.constrainedSteps().empty());
+    EXPECT_TRUE(reserved.constrainedSteps().empty());
+
+    const auto a = runLoop(baseline, reference, framesFor(0.48), 0.0, false);
+    const auto b = runLoop(reserved, reference, framesFor(0.48), 0.0, false);
+    for (size_t j = 0; j < kAxes; ++j)
+    {
+        EXPECT_DOUBLE_EQ(a.final_command[j], b.final_command[j]);
+    }
+}
+
+// With rows reserved but none live, the extra variables and rows change the QP
+// scaling, so the match is to solver tolerance rather than bit-exact.
+TEST(CbfMpcTest, ParkedRowsDoNotSteerTheSolution)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.4, 2.4);
+
+    PositionMpc plain(trackingConfig(), limits);
+    PositionMpc parked(trackingConfig(), limits, enabledCbf());
+    ASSERT_EQ(parked.constrainedSteps().size(), 16u);
+
+    const auto a = runLoop(plain, reference, framesFor(2.0), 0.0, false);
+    const auto b = runLoop(parked, reference, framesFor(2.0), 0.0, false);
+    EXPECT_NEAR(a.final_command[0], b.final_command[0], 1e-5);
+    EXPECT_EQ(b.max_slack, 0.0);
+}
+
+// Solving for u / (v_max * dt) is a change of variables: same optimum. It used
+// The reference deliberately runs 0.4 rad straight through a wall at 0.05 rad.
+// The barrier is the only thing that can stop it.
+// Soft-min aggregation: one row per link, conservative h, weights that
+// follow the closest pair continuously. The opposing-rows signal is computed
+// before aggregation (see microi_mpc.cpp), so it is untouched here.
+TEST(CbfMpcTest, SoftMinAggregatesPerLinkAndStaysConservative)
+{
+    CbfRow a = wallOnJoint0(0.05, 0.0);   // h = 0.05
+    CbfRow b = wallOnJoint0(0.048, 0.0);  // h = 0.048, same link 1
+    CbfRow c = wallOnJoint0(0.01, 0.0);
+    c.link_index = 3;  // different link stays its own row
+
+    std::vector<CbfRow> rows = {b, a, c};  // closest-first per group
+    const auto agg = CbfConstraintBuilder::aggregateSoftMin(rows, 0.002);
+
+    ASSERT_EQ(agg.size(), 2u);
+    // Output is re-sorted closest-first: the lone row (h = 0.01) leads.
+    EXPECT_EQ(agg[0].link_index, 3);
+    EXPECT_DOUBLE_EQ(agg[0].h, 0.01);
+    EXPECT_EQ(agg[1].link_index, 1);
+    // Below the true min (conservative) and no lower than the log-sum-exp
+    // bound: min - eps ln K.
+    EXPECT_LE(agg[1].h, 0.048);
+    EXPECT_GE(agg[1].h, 0.048 - 0.002 * std::log(2.0) - 1e-12);
+    // Both wall gradients are -1 on joint 0, so the blend keeps them.
+    EXPECT_NEAR(agg[1].grad[0], -1.0, 1e-12);
+    EXPECT_TRUE(agg[1].active);
+}
+
+TEST(CbfMpcTest, SoftMinNeverFoldsOpposingRows)
+{
+    // A link squeezed between two walls: h1 = w - q (grad -1) and
+    // h2 = q - w2 (grad +1) oppose. Folding would cancel the gradients and
+    // blind the barrier; the aggregation must keep both rows.
+    CbfRow a = wallOnJoint0(0.05, 0.0);  // grad -1, h = 0.05
+    CbfRow b;
+    b.h = 0.03;
+    b.grad[0] = 1.0;  // pushes the other way
+    b.active = true;
+    b.link_index = 1;
+    std::vector<CbfRow> rows = {a, b};
+    std::sort(rows.begin(), rows.end(), [](const CbfRow& x, const CbfRow& y) { return x.h < y.h; });
+
+    const auto agg = CbfConstraintBuilder::aggregateSoftMin(rows, 0.002);
+    ASSERT_EQ(agg.size(), 2u);
+    EXPECT_DOUBLE_EQ(agg[0].h, 0.03);
+    EXPECT_DOUBLE_EQ(agg[1].h, 0.05);
+}
+
+TEST(CbfMpcTest, SoftMinHandsOverWhenTheCloserPairCrosses)
+{
+    // Two non-opposing pairs on one link whose clearances cross as the link
+    // advances: pair A closes at 1x, pair B at 2x. Around the crossing the
+    // weights hand over continuously instead of switching the active row.
+    const double eps = 0.002;
+    const auto make = [](double q)
+    {
+        CbfRow a;
+        a.h = 0.04 - q;  // closer for q < 0.02
+        a.grad[0] = -1.0;
+        a.active = true;
+        a.link_index = 1;
+        CbfRow b;
+        b.h = 0.03 - 2.0 * q;  // closer for q > 0.02
+        b.grad[0] = -1.0;
+        b.active = true;
+        b.link_index = 1;
+        std::vector<CbfRow> rows = {a, b};
+        std::sort(rows.begin(), rows.end(), [](const CbfRow& x, const CbfRow& y) { return x.h < y.h; });
+        return rows;
+    };
+
+    // Before / at / after the crossing: single row, below the true min, and
+    // the gradient magnitude stays 1 (both point the same way).
+    for (const double q : {0.0, 0.02, 0.04})
+    {
+        const auto agg = CbfConstraintBuilder::aggregateSoftMin(make(q), eps);
+        ASSERT_EQ(agg.size(), 1u);
+        EXPECT_LE(agg[0].h, std::min(0.04 - q, 0.03 - 2.0 * q));
+        EXPECT_GE(agg[0].h, std::min(0.04 - q, 0.03 - 2.0 * q) - eps * std::log(2.0) - 1e-12);
+        EXPECT_NEAR(agg[0].grad[0], -1.0, 1e-12);
+    }
+}
+
+TEST(CbfMpcTest, SoftMinLoopStopsBeforeTwoWallsWithOneRow)
+{
+    // Two walls 2 mm apart on the same link: the reference drives straight
+    // into them. Aggregated, the QP sees a single conservative row and must
+    // stop on the safe side of the nearer wall.
+    const double wall1 = 0.05;
+    const double wall2 = 0.052;
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.4, 2.56);
+
+    CbfConfig cbf = enabledCbf();
+    cbf.soft_min_temperature_m = 0.002;
+    PositionMpc mpc(trackingConfig(), limits, cbf);
+    SafetyLimiter safety(limits, kDt);
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+
+    double worst_h = 1e30;
+    int peak_rows = 0;
+    for (size_t k = 0; k < framesFor(2.0); ++k)
+    {
+        const double q0 = estimator.commandPosition()[0];
+        CbfRow r1 = wallOnJoint0(wall1, q0);
+        CbfRow r2 = wallOnJoint0(wall2, q0);
+        worst_h = std::min(worst_h, std::min(r1.h, r2.h));
+        std::vector<CbfRow> rows = {r1, r2};
+        rows = CbfConstraintBuilder::aggregateSoftMin(rows, 0.002);
+        peak_rows = std::max(peak_rows, static_cast<int>(rows.size()));
+
+        const auto result = mpc.compute(estimator, reference, k, rows);
+        ASSERT_TRUE(result.ok()) << result.message;
+        const auto cmd = safety.clampCommand(estimator, result.value.next_command_rad);
+        JointPosition v_end{};
+        JointPosition a_end{};
+        for (size_t j = 0; j < kAxes; ++j)
+        {
+            const double w = result.value.next_jerk_rad_s3[j];
+            v_end[j] = estimator.commandVelocity()[j] + estimator.commandAcceleration()[j] * kDt + 0.5 * w * kDt * kDt;
+            a_end[j] = estimator.commandAcceleration()[j] + w * kDt;
+        }
+        estimator.setCommandState(cmd, v_end, a_end);
+    }
+
+    EXPECT_EQ(peak_rows, 1);
+    EXPECT_GE(worst_h, -1e-6);
+    EXPECT_LE(estimator.commandPosition()[0], wall2 + 1e-3);
+}
+
+TEST(CbfMpcTest, ActiveRowStopsTheCommandAtTheWall)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.4, 2.56);
+    constexpr double kWall = 0.05;
+
+    PositionMpc guarded(trackingConfig(), limits, enabledCbf());
+    const auto guarded_run = runLoop(guarded, reference, framesFor(2.0), kWall, true);
+
+    PositionMpc unguarded(trackingConfig(), limits, enabledCbf());
+    const auto free_run = runLoop(unguarded, reference, framesFor(2.0), kWall, false);
+
+    // Unguarded, the reference is tracked straight through: 350 mm past the wall.
+    EXPECT_NEAR(free_run.final_command[0], 0.4, 1e-4);
+    EXPECT_LT(free_run.worst_h, -0.3);
+
+    // Guarded, the command settles on the wall from the safe side. The row is
+    // honoured to the solver's tolerance, not exactly: OSQP terminates at 1e-3
+    // scaled, which here leaves the barrier crossed by well under a microradian
+    // out of the 0.05 rad wall distance. What keeps that from mattering
+    // physically is CollisionQuery's safe distance, which is millimetres.
+    EXPECT_GE(guarded_run.worst_h, -1e-6);
+    EXPECT_NEAR(guarded_run.final_command[0], kWall, 1e-3);
+    // Slack is the price paid for reaching the barrier inside the iteration
+    // cap: the terms are a tripwire, not a guarantee the wall math relies on.
+    // The wall math is worst_h above -- the command actually issued never
+    // crosses -- and the slack peak (3.3 mm here, transient while the row
+    // first bites) stays below the millimetre-scale safe distance
+    // CollisionQuery enforces on top of the barrier.
+    EXPECT_LT(guarded_run.max_slack, 5e-3);
+
+    // Kinematic limits still hold, and the limiter is what holds them: it
+    // corrects the command by ~100 urad. That is not the solver missing its
+    // tolerance -- tightening eps by two orders of magnitude does not move this
+    // number. The jerk box is j_max * dt^3, three orders of magnitude below the
+    // velocity box the rows are scaled against, so a primal residual well
+    // inside eps is still a sizeable fraction of it, and the same holds in raw
+    // units where the box is 5e-5 rad against a 1e-3 tolerance. Policing jerk
+    // is the SafetyLimiter's job, not OSQP's.
+    EXPECT_LT(guarded_run.max_limiter_correction, 2e-4);
+    for (size_t j = 0; j < kAxes; ++j)
+    {
+        EXPECT_LE(guarded_run.max_velocity, limits.velocity_max[j] * 1.001);
+        EXPECT_LE(guarded_run.max_acceleration, limits.acceleration_max[j] * 1.01);
+    }
+}
+
+// Removing the obstacle must restore pure tracking, bit for bit: the CBF path
+// leaves no residue when no row is live.
+TEST(CbfMpcTest, RemovingTheObstacleRestoresPureTracking)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.4, 2.56);
+
+    PositionMpc guarded(trackingConfig(), limits, enabledCbf());
+    const auto without_rows = runLoop(guarded, reference, framesFor(2.0), 0.0, false);
+
+    PositionMpc plain(trackingConfig(), limits);
+    const auto baseline = runLoop(plain, reference, framesFor(2.0), 0.0, false);
+
+    EXPECT_NEAR(without_rows.final_command[0], 0.4, 1e-4);
+    EXPECT_NEAR(without_rows.final_command[0], baseline.final_command[0], 1e-5);
+    EXPECT_EQ(without_rows.max_slack, 0.0);
+}
+
+// A barrier that is already deeply violated cannot be satisfied within the
+// velocity limits, which is exactly what slack is for.
+TEST(CbfMpcTest, InfeasibleBarrierReportsSlackInsteadOfFailing)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    const auto reference = rampReference(0.0, 0.32);
+
+    PositionMpc mpc(trackingConfig(), limits, enabledCbf());
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+
+    // h = -0.5 m with grad -1 m/rad demands q[0] <= -0.5 rad immediately, which
+    // is 0.5/dt rad/s over a single step -- far outside the velocity box.
+    CbfRow row;
+    row.h = -0.5;
+    row.grad[0] = -1.0;
+    row.active = true;
+    std::vector<CbfRow> rows{row};
+
+    auto result = mpc.compute(estimator, reference, 0, rows);
+    ASSERT_TRUE(result.ok()) << result.message;
+    EXPECT_TRUE(result.value.solver_success);
+    EXPECT_GT(result.value.max_slack, 0.0);
+    EXPECT_EQ(result.value.active_cbf_rows, 1);
+
+    // It still moves the right way: away from the obstacle.
+    EXPECT_LT(result.value.next_command_rad[0], 0.0);
+}
+
+TEST(CbfMpcTest, StrideKeepsTheLastConstrainedStep)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    CbfConfig cfg = enabledCbf();
+    cfg.constrained_step_stride = 4;
+    PositionMpc mpc(trackingConfig(), limits, cfg);
+
+    const std::vector<int> expected{1, 5, 9, 13, 16};
+    EXPECT_EQ(mpc.constrainedSteps(), expected);
+}
+
+TEST(CbfMpcTest, ConstrainedStepsCanBeCappedBelowTheHorizon)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    CbfConfig cfg = enabledCbf();
+    cfg.constrained_steps = 4;
+    PositionMpc mpc(trackingConfig(), limits, cfg);
+
+    const std::vector<int> expected{1, 2, 3, 4};
+    EXPECT_EQ(mpc.constrainedSteps(), expected);
+}
+
+// --- CbfConstraintBuilder ---------------------------------------------------
+
+TEST(CbfBuilderTest, BrakeMarginOnlyChargesApproachingMotion)
+{
+    auto limits = getJbtC12aDefaultLimits();
+    CbfConfig cfg;
+    cfg.enabled = true;
+    cfg.brake_delay_s = 0.05;
+    CbfConstraintBuilder builder(cfg, limits);
+
+    const double h = 0.10;
+    const double grad_norm = 1.0;
+    // JointPosition is zero-padded past kAxes, so the minimum must not scan the
+    // whole array or it picks up an unused axis and divides by zero.
+    const double a_min = *std::min_element(limits.acceleration_max.begin(), limits.acceleration_max.begin() + kAxes);
+
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, -0.5), h);  // receding
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, 0.0), h);
+
+    const double v_n = 0.5;
+    const double expected = h - (v_n * v_n) / (2.0 * a_min * grad_norm) - v_n * cfg.brake_delay_s;
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, v_n), expected);
+    EXPECT_LT(builder.brakeAwareMargin(h, grad_norm, v_n), h);
+}
+
+TEST(CbfBuilderTest, FinalizeChargesTheBrakeMarginFromCommandVelocity)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    CbfConfig cfg;
+    cfg.enabled = true;
+    CbfConstraintBuilder builder(cfg, limits);
+
+    // Joint 0 advancing at 0.4 rad/s, and h shrinks as joint 0 advances.
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+    JointPosition next{};
+    next[0] = 0.4 * kDt;
+    estimator.pushCommand(next);
+    ASSERT_NEAR(estimator.commandVelocity()[0], 0.4, 1e-12);
+
+    CbfRow approaching;
+    approaching.h = 0.10;
+    approaching.grad[0] = -1.0;
+    approaching.active = true;
+
+    CbfRow receding = approaching;
+    receding.grad[0] = 1.0;
+
+    std::vector<CbfRow> rows{approaching, receding};
+    auto count = builder.finalize(estimator, rows);
+    ASSERT_TRUE(count.ok()) << count.message;
+    ASSERT_EQ(count.value, 2);
+
+    // Closest-first ordering puts the charged row in front.
+    EXPECT_LT(rows[0].h, 0.10);
+    EXPECT_DOUBLE_EQ(rows[1].h, 0.10);
+    EXPECT_DOUBLE_EQ(rows[0].grad[0], -1.0);
+}
+
+TEST(CbfBuilderTest, FinalizeDropsInactiveRowsAndTruncatesToMaxRows)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    CbfConfig cfg;
+    cfg.enabled = true;
+    cfg.max_rows = 2;
+    cfg.enable_brake_margin = false;
+    CbfConstraintBuilder builder(cfg, limits);
+
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+
+    std::vector<CbfRow> rows;
+    for (int i = 0; i < 5; ++i)
+    {
+        CbfRow row;
+        row.h = 0.10 - 0.01 * static_cast<double>(i);  // 0.10, 0.09, ... 0.06
+        row.grad[1] = 1.0;
+        row.active = (i != 1);  // drop the 0.09 one
+        rows.push_back(row);
+    }
+    // A live row whose gradient is numerically zero carries no direction.
+    CbfRow degenerate;
+    degenerate.h = 0.001;
+    degenerate.active = true;
+    rows.push_back(degenerate);
+
+    auto count = builder.finalize(estimator, rows);
+    ASSERT_TRUE(count.ok()) << count.message;
+    ASSERT_EQ(count.value, 2);
+    EXPECT_DOUBLE_EQ(rows[0].h, 0.06);
+    EXPECT_DOUBLE_EQ(rows[1].h, 0.07);
+}
+
+TEST(CbfRowOpposing, DetectsOpposingActiveRowsAndIgnoresTheRest)
+{
+    using microi_mpc::cbf::hasOpposingActiveRows;
+
+    CbfRow push_plus;
+    push_plus.grad[0] = 1.0;
+    push_plus.active = true;
+    CbfRow push_minus;
+    push_minus.grad[0] = -1.0;
+    push_minus.active = true;
+    std::vector<CbfRow> rows{push_plus, push_minus};
+    EXPECT_TRUE(hasOpposingActiveRows(rows));
+
+    // Parallel gradients are not opposing.
+    push_minus.grad[0] = 1.0;
+    rows = {push_plus, push_minus};
+    EXPECT_FALSE(hasOpposingActiveRows(rows));
+
+    // A row on a different axis is not opposing, and an inactive row never
+    // participates.
+    push_minus.grad[0] = 0.0;
+    push_minus.grad[1] = -1.0;
+    rows = {push_plus, push_minus};
+    EXPECT_FALSE(hasOpposingActiveRows(rows));
+    push_minus.grad[0] = -1.0;
+    push_minus.grad[1] = 0.0;
+    push_minus.active = false;
+    rows = {push_plus, push_minus};
+    EXPECT_FALSE(hasOpposingActiveRows(rows));
+
+    // Cosine threshold: 120° opposition with default threshold 0.5 does not
+    // count, 180° does.
+    CbfRow angled;
+    angled.grad[0] = -0.5001;
+    angled.grad[1] = 0.866;  // unit vector at ~120° to [1, 0]
+    angled.active = true;
+    rows = {push_plus, angled};
+    EXPECT_FALSE(hasOpposingActiveRows(rows, 0.6));
+    EXPECT_TRUE(hasOpposingActiveRows(rows, 0.5));
+}

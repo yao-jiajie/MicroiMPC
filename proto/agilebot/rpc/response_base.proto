@@ -1,0 +1,15 @@
+syntax = "proto2";
+package ResponseMessageType;
+
+import "agilebot/rpc/protocol/response_header.proto";
+import "agilebot/rpc/protocol/comm.proto";
+import "agilebot/rpc/message_type/base.proto";
+
+// Vendored subset for trajectory-control RPC responses.
+
+message Uint64
+{
+    required Response.Header header = 1;
+    required Comm.Property property = 2;
+    required MessageType.Uint64 data = 3;
+}

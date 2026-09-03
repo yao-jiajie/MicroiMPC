@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="jitai">
+  <link name="world">
+	</link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.372303840062057 -0.3623757376604 -0.522226545665968" rpy="0 0 0" />
+      <mass value="6057.35089819135" />
+      <inertia ixx="813.993480099393" ixy="-5.91817082169868" ixz="-7.38221237776068" iyy="814.31343965432" iyz="-7.18535338101825" izz="1014.43152533405" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="collision/base_link.STL" />
+      <convex_hull filename="collision/base_link_cvx.STL" /><convex filename="collision/base_link_000.STL" /><convex filename="collision/base_link_001.STL" /></geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world" />
+    <child link="base_link" />
+  </joint>
+</robot>

@@ -1,0 +1,37 @@
+.vscode
+.DS_Store
+
+# Machine-specific cell path. Copy config/scene.local.json.example.
+config/scene.local.json
+
+.ruff_cache
+.mypy_cache
+.cache
+*.pyc
+__pycache__
+node_modules
+.parcel-cache
+*.egg-info
+
+.env
+build*
+!build.sh
+!build_wheel.sh
+cmake-*
+dist
+sdk_dist
+doc/html
+local
+patch-*
+.idea
+
+logs
+*.log
+# MicroiRuckig writes here whenever a demo plans a trajectory.
+microi_ruckig_logs
+# Logger default: ./microi_mpc_logs/microi_mpc_YYYY-MM-DD.log
+microi_mpc_logs
+example/python/output/
+/output/
+*.png
+*.jpg

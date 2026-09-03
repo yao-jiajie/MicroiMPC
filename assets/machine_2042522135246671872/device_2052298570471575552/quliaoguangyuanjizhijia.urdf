@@ -1,0 +1,36 @@
+<robot name="quliaoguangyuanjizhijia">
+  <link name="world"></link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.193229054758556 -1.19940539990725 0.105901710488367" rpy="0 0 0"></origin>
+      <mass value="116.411795442824"></mass>
+      <inertia ixx="37.4573039107638" ixy="7.41643089500604E-05" ixz="-4.27794277417542E-05" iyy="37.768270367156" iyz="0.000345002262209577" izz="0.344023910573773"></inertia>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"></origin>
+      <geometry>
+        <mesh filename="meshes/base_link.STL"></mesh>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"></color>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"></origin>
+      <geometry>
+        <mesh filename="collision/base_link.STL"></mesh>
+        <convex_hull filename="collision/base_link_cvx.STL"></convex_hull>
+        <convex filename="collision/base_link_000.STL"></convex>
+        <convex filename="collision/base_link_001.STL"></convex>
+        <convex filename="collision/base_link_002.STL"></convex>
+        <convex filename="collision/base_link_003.STL"></convex>
+        <convex filename="collision/base_link_004.STL"></convex>
+        <convex filename="collision/base_link_005.STL"></convex>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world"></parent>
+    <child link="base_link"></child>
+  </joint>
+</robot>

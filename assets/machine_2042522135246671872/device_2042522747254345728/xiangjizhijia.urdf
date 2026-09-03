@@ -1,0 +1,32 @@
+<robot name="xiangjizhijia">
+  <link name="world"></link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.05 7.21644966006352E-16 0.0890000000000001" rpy="0 0 0"></origin>
+      <mass value="224.64"></mass>
+      <inertia ixx="75.4865280000001" ixy="6.72094720962082E-18" ixz="-8.37906244746917E-15" iyy="74.9099520000001" iyz="-7.8061986087097E-13" izz="0.636480000000001"></inertia>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"></origin>
+      <geometry>
+        <mesh filename="meshes/base_link.STL"></mesh>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"></color>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"></origin>
+      <geometry>
+        <mesh filename="collision/base_link.STL"></mesh>
+        <convex_hull filename="collision/base_link_cvx.STL"></convex_hull>
+        <convex filename="collision/base_link_000.STL"></convex>
+        <convex filename="collision/base_link_001.STL"></convex>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world"></parent>
+    <child link="base_link"></child>
+  </joint>
+</robot>

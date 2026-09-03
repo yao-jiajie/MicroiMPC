@@ -1,0 +1,5 @@
+{
+  "assets_root": "/path/to/planning_and_env_ros2/assets",
+  "cell_id": "",
+  "excluded_devices": []
+}

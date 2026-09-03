@@ -1,0 +1,28 @@
+syntax = "proto2";
+package RequestMessageType;
+
+import "agilebot/rpc/protocol/request_header.proto";
+import "agilebot/rpc/protocol/comm.proto";
+import "agilebot/rpc/message_type/base.proto";
+
+// Vendored subset for enter/exit/fifo/subscribe RPCs.
+
+message Int32
+{
+    required Request.Header header = 1;
+    required Comm.Property property = 2;
+    required MessageType.Int32 data = 3;
+}
+
+message String
+{
+    required Request.Header header = 1;
+    required Comm.Property property = 2;
+    required MessageType.String data = 3;
+}
+
+message Void
+{
+    required Request.Header header = 1;
+    required Comm.Property property = 2;
+}

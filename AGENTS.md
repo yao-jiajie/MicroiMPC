@@ -1,0 +1,201 @@
+# MicroiMPC Agent Guide
+
+This file is the first project guide for AI coding agents working in this repository.
+Read it before changing code, tests, examples, docs, or build configuration.
+
+## Project Identity
+
+MicroiMPC (`microi_mpc`) is a C++17 **joint-space** motion library for
+**hand-eye coordination** on **JBT (Agilebot GBT) C12A**. Goals are joint
+targets. A Cartesian pose is converted to a joint goal with MORA IK
+(`ComputeIK` / `ComputeIKWithTolerance` /
+`ComputeIKWithOrientationConstraint`) and then `setGoal` — it does not
+enter the QP as a Cartesian cost. Obstacles are convex bodies owned by MORA. Today's path loads a static
+CNC cell into `PlanEnvironment`. The product path is: MORA turns a
+camera point cloud into hulls and a scene snapshot; this library only
+reads that snapshot and builds CBF rows. Do not implement convex
+decomposition or a second scene graph here.
+
+Default joint limits come from the C12A URDF. Target transport is Agilebot
+realtime trajectory (`docs/protocol_agilebot_realtime.md`, `proto/agilebot/`).
+
+- Product name: **MicroiMPC**
+- CMake / namespace / library output: `microi_mpc`
+- Main public C++ class: `microi_mpc::MicroiMPC`
+- Python module: `microi_mpc` via pybind11
+- Product doc: `docs/product.md`
+
+Engineering style (layout, naming, docs) follows **MicroiRuckig (MIR)**.
+
+## Current Phase
+
+Implemented: estimator, safety, OSQP window jerk MPC, `computeStep()`,
+tracking-layer CBF, offline `WorkspacePlanner` (line or refuse),
+`AgilebotRealtimeClient` + `RealtimeLoop` (16×1 ms / packet, 16 ms QP,
+cubic fill, gates, watchdog). The runtime has no planner thread and no IK
+entry. Scene geometry is loaded once; up to four pre-registered, fixed-shape
+dynamic obstacles may update world pose through the latest-only mailbox.
+Dynamic topology replacement, point-cloud ingest, and online convex
+decomposition are not built.
+
+Reading map: `docs/README.md`.
+
+## Read These First
+
+| Doc | Path |
+| --- | --- |
+| Reading map | `docs/README.md` |
+| Product (hand-eye, joint goals, dynamic obstacles) | `docs/product.md` |
+| Method survey (why window MPC + CBF; §7 frontier map) | `docs/survey.md` |
+| SGR / SCM algorithm (stoppable-goal regulation) | `docs/regulate.md` |
+| What runs now / what is next | `docs/roadmap.md` |
+| Measured numbers behind the choices | `docs/experiments.md` |
+| Perception contract (this lib reads snapshots) | `docs/perception.md` |
+| MORA environment / IK gaps | `docs/mora_todo.md` |
+| Threads (roles, mailboxes, OSQP / MORA) | `docs/threads.md` |
+| CBF | `docs/collision_avoidance_cbf.md` |
+| API / build | `docs/technical.md` |
+| Agilebot RT protocol | `docs/protocol_agilebot_realtime.md` |
+
+## Hard Rules
+
+1. **Units**
+   Library SI: joints in **rad** (and rad/sⁿ), Cartesian in **m**.
+2. **Robot model**
+   Default arm is **JBT C12A** (`jbt_c12a_limits`). Command joint space equals
+   URDF joint space. With MORA loaded, use `SpecialRobot` conversion from the URDF.
+   Default cell id is `constants::kDefaultC12aCellId`
+   (`machine_2042522135246671872`). The scene loads from the in-tree
+   `assets/machine_<id>/` by default (committed `config/scene.json` ships
+   `"assets_root": "../assets"`, resolved relative to the repo). Machine-specific
+   paths go in `config/scene.local.json` (gitignored; copy
+   `config/scene.local.json.example` on a new host only to override the
+   default). File locations are set in code / config only — there are no
+   environment-variable overrides. Static obstacle geometry loads from
+   each device URDF's declared `<convex>` pieces (like
+   universalplanningandcollision) — never by globbing `collision/` and never
+   the single `_cvx` hull. The C12A 机台 `2042523149043503104`
+   (`constants::kC12aMachineTableDeviceId`) ships 32 pieces but declares 2;
+   the other 30 wrap the arm base, which is why it used to need a default
+   exclusion. Loaded by declaration it is clean, so exclude nothing by
+   default. Do **not**
+   use `machine_2054447109330964480` (JAKA Zu 12) as a stand-in.
+3. **Protocol**
+   Target transport is Agilebot realtime trajectory. Implement the client in-tree
+   (C++); do not depend on the Python SDK on the RT path.
+4. **Core is C++ only**
+   Transport, MPC, safety, and the RT loop are C++17. Python bindings are
+   optional and must not run the RT loop.
+5. **Command vs servo**
+   Limits and continuity apply to **command** positions. Never start streaming
+   from servo feedback alone. IK seeds use the last command, not servo.
+6. **Goals are joint-space**
+   Do not add a Cartesian tracking cost to the QP. Convert a Cartesian
+   target with MORA IK, then `setGoal`. IK failure stays put and reports;
+   do not silently pick a distant configuration.
+7. **Obstacles are MORA convex bodies**
+   Point clouds become hulls **inside MORA**, then this library reads a
+   snapshot. Do not implement decomp, point-cloud ingest, or a second
+   scene graph here. Do not feed OcTree / ESDF into the fast-layer QP.
+8. **Reference feasibility is measured on finite differences**
+   The QP and the limiter both see differences of the sampled command, so
+   smooth in closed form does not mean feasible. A synthesized approach goes
+   through `reference::mirPlan` (MIR::plan), never a hand-rolled curve.
+   SGR (the `Regulate` mode) has no timed reference: each window is a
+   rest-reachable setpoint. A raised `max_slack` means the QP is buying the
+   barrier — report it and stop or retarget.
+9. **The QP output is a guide target, not an endpoint**
+   On the cabinet batch path `computeStep()` re-aims once per playback window
+   (points × 1 ms). The window is filled by a constant-jerk cubic whose end
+   velocity is the window average dq/T, clamped to the jerk box, the
+   end-acceleration box and the stoppable invariant. After OSQP, clip
+   `w / j_max` back to [-1, 1] before fill. Only when the goal enters
+   `restReachableInterval` on every axis is a single MIR landing planned
+   and played out. The next window starts from the last sample actually
+   sent (`StateEstimator::setCommandState`). Wire velocity / acceleration
+   are the cubic's analytic values (or MIR's on the landing), never a
+   backward difference of positions. GBT supports only fixed 1 ms
+   trajectory samples. The CBF guarantee lives on the QP knots; a
+   clearance dip between two clear knots is diagnostics
+   (`min_barrier_h`), not a fault (`stop_on_sample_penetration`, default
+   off). On any failure roll the state back and send a 二类停止.
+10. **Naming**
+
+- Files: `snake_case`
+- Types: `PascalCase`
+- Constants: `microi_mpc::constants::k...`
+- Options: `MICROI_MPC_BUILD_*`
+- Includes: `include/microi_mpc/...`
+
+ 1. **Branch protection**
+   Never commit or push changes directly to `main`. Before committing or
+   pushing any code, documentation, test, example, or build change, create a
+   dedicated feature/fix branch from the current `main` and use that branch.
+   Do not merge the branch back into `main` unless the user explicitly asks.
+
+## Architecture Map
+
+Implemented modules under `include/microi_mpc/` and `src/`:
+
+- `robot_model/`: `RobotModelAdapter` (MORA `SpecialRobot`), `jbt_c12a_limits`
+- `estimation/`: `StateEstimator` (`q_command` history + `q_servo`;
+  `setCommandState` writes back a batch segment's real end state)
+- `reference/`: `ReferenceBuffer`, `mirPlan` / `mirPlanStates`,
+  `regulateSetpoint` / `restReachableInterval` (jerk-aware)
+- `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk)
+- `safety/`: `SafetyLimiter`
+- `runtime/`: `MicroiMPC` (`configure` / `computeStep`); only SGR
+  (`Regulate`). No planner thread. CBF query is inside
+  `computeStep()` when `CbfConfig::enabled` (SGR + CBF = SCM). Cabinet path:
+   16 points × 1 ms, one seq, ACK-driven; QP window = that packet.
+- `collision/` + `cbf/`: `SceneLoader`, `CollisionQuery`,
+  `CbfConstraintBuilder`; always built
+- `planner/`: offline `WorkspacePlanner` (line or refuse). Not the product
+  planner.
+- `transport/`: `AgilebotRealtimeClient` (TCP :5604 / UDP :5605; NNG :5600
+  only if `use_rpc`); proto2 codec (no libprotobuf)
+- `src/bindings.cpp`: pybind11 module `microi_mpc`
+
+Not yet implemented: MORA IK entry on `MicroiMPC`, dynamic scene
+replace, point-cloud convex ingest, homotopy / replan, delay compensation.
+Python must not run the 1 ms wire loop.
+
+## External References
+
+| Project | Role |
+| --- | --- |
+| cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines. Pure time-parameterization (waypoints frozen). Never on the per-window QP path. |
+| Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
+
+## Editing Guidance
+
+- When behavior changes, update `docs/roadmap.md` (or `docs/experiments.md`
+  for numbers) and the algorithm doc that owns the topic. Keep
+  `docs/product.md` as the product north star and `docs/README.md` as the
+  reading map.
+- Do not add Cartesian QP costs, a timed reference, a second-rate planner
+  thread, or homotopy tricks (raised shoulder, hand vias, multi-seed ∇h)
+  as the live design.
+- When touching Python bindings, keep stub generation working
+  (`scripts/generate_stubs_with_docs.py`) and refresh Python tests.
+- Keep public naming aligned with MIR conventions.
+- Define `EIGEN_MPL2_ONLY` when Eigen is introduced.
+- QP path: no MIR replan on the hot path, minimal logging, preallocated
+  solver workspace. The cabinet window is budgeted by
+  `RealtimeLoopConfig::segment_wall_budget_s`.
+
+## Build
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure
+```
+
+Python module:
+
+```bash
+pip install -e .
+python -m pytest tests/python -q
+```

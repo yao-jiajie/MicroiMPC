@@ -1,0 +1,18 @@
+syntax = "proto2";
+package MessageType;
+
+// Vendored from Agilebot IR.A SDK message_type/rpc_table.proto
+// (© Agilebot Robotics Ltd.). Used by the C++ realtime client.
+
+message RpcTableElement
+{
+    required string path = 1;
+    required uint32 hash = 2;
+    required string request_message_type = 3;
+    required string response_message_type = 4;
+};
+
+message RpcTable
+{
+    repeated RpcTableElement element = 1;
+};

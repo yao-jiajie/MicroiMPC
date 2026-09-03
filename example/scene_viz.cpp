@@ -1,0 +1,1005 @@
+/*
+ * microi_mpc - Offline scene / trajectory viewer (debug only)
+ *
+ * Renders exactly the mora::PlanEnvironment that SceneLoader assembles, so the
+ * geometry on screen is the geometry the CBF rows are computed from. Useful for
+ * catching mount-offset and frame mistakes that a distance query happily
+ * reports numbers for.
+ *
+ * Never link this into the RT path: the OSG viewer owns the calling thread
+ * until the window closes.
+ *
+ * Requires a MORA built with -DINCLUDE_OSG=ON.
+ *
+ *   scene_viz <scene_dir> --pose 0,-0.4,0.8,0,0.6,0    # single pose + witnesses
+ *   scene_viz <scene_dir> --path waypoints.csv         # animate a joint path
+ *   scene_viz <scene_dir> --path a.csv --path b.csv    # two runs, Up/Down switches
+ *   scene_viz <scene_dir> --teach                      # MORA teaching pendant
+ */
+
+#include <mora/tools/osg_helper/osg_helper.h>
+
+#if defined(MORA_HAS_OSG)
+#include <mora/tools/osg_helper/osg_event_handler.h>
+#include <mora/tools/osg_helper/osg_utils.h>
+#include <mora/tools/osg_helper/path_visualizer.h>
+
+#include <osg/Geode>
+#include <osg/Group>
+#include <osgViewer/Viewer>
+#endif
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+#include "microi_mpc/collision/collision_query.h"
+#include "microi_mpc/collision/scene_loader.h"
+#include "microi_mpc/constants.h"
+
+using microi_mpc::JointPosition;
+using microi_mpc::collision::CollisionQuery;
+using microi_mpc::collision::ContactRow;
+using microi_mpc::collision::SceneLoader;
+
+namespace
+{
+
+    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    /// Dense 4 ms traces (line / slow_ref / fast) are shown below 10 Hz.
+    /// Coarse SQP knots are already ~20 Hz and stay intact.
+    constexpr double kDenseVizMaxHz = 10.0;
+    constexpr size_t kPathDecimateMinPoints = 80;
+    constexpr double kDynamicFramePeriodS = 0.05;
+    constexpr double kDynamicShuttlePeriodS = 8.0;
+    constexpr double kDynamicDurationS = 16.0;
+    const mora::Vector3 kDynamicBoxSide{0.12, 0.12, 0.12};
+    constexpr double kDynamicSphereRadius = 0.15;
+
+    struct DynamicTrajectory
+    {
+        std::string object_name;
+        mora::Vector3 start;
+        mora::Vector3 goal;
+    };
+
+    const std::array<DynamicTrajectory, 4> kDynamicTrajectories{{
+        {"dyn/dyn_obstacle_1", {0.901, 0.30, 0.803}, {1.30, -0.15, 0.03}},
+        {"dyn/dyn_obstacle_2", {0.901, 0.52, 0.803}, {1.30, 0.07, 0.03}},
+        {"dyn/dyn_obstacle_3", {0.901, 0.08, 0.803}, {1.30, -0.37, 0.03}},
+        {"dyn/dyn_obstacle_4", {0.901, 0.30, 1.023}, {1.30, -0.15, 0.25}},
+    }};
+
+    struct RecordedDynamicFrame
+    {
+        std::uint64_t sequence = 0;
+        double source_time_s = 0.0;
+        decltype(mora::PathVisualizationSample::object_poses) poses;
+    };
+
+    std::vector<std::string> splitCsv(const std::string& csv);
+
+    size_t denseVizStride()
+    {
+        const double dt = microi_mpc::constants::kDefaultControlPeriodSeconds;
+        const double period = 1.0 / kDenseVizMaxHz;
+        return static_cast<size_t>(std::floor(period / dt) + 1.0);
+    }
+
+    void usage(const char* argv0)
+    {
+        std::fprintf(stderr,
+                     "usage: %s <scene_dir> [--pose j1,..,j6] [--path file.csv]\n"
+                     "                      [--teach] [--dump FILE.csv]\n"
+                     "                      [--activation METERS] [--safe METERS]\n"
+                     "                      [--exclude piece[,piece...]] [--no-tools]\n"
+                     "                      [--no-info] [--no-collision] [--no-decimate]\n"
+                     "                      [--dynamic FILE.csv]\n"
+                     "                      [--dynamic-shape box|sphere]\n"
+                     "                      [--window W,H]\n"
+                     "  --pose     show one configuration plus its CBF witness points\n"
+                     "  --dynamic  replay a dynamic-obstacle frame stream (seq,time_s,\n"
+                     "             object_name,16 matrix values per line; needs a MORA build\n"
+                     "             with PathVisualizationTrack). Left/Right steps samples.\n"
+                     "  --dynamic-shape  build a 16 s / 20 Hz indexed track with four synthetic\n"
+                     "             boxes or spheres; Left/Right steps synchronized samples.\n"
+                     "             Combine with --dynamic to replay recorded poses for it.\n"
+                     "  --dynamic-size  obstacle dimensions [m]: one value (sphere radius or\n"
+                     "             cube side) or x,y,z box sides. Must match the size the\n"
+                     "             producer gave MicroiMPC, or the picture lies.\n"
+                     "  --path     animate a joint path; one comma-separated waypoint per line.\n"
+                     "             Repeat to load several runs as switchable path segments;\n"
+                     "             the HUD shows each waypoint's CBF margin h = d − d_safe.\n"
+                     "  --safe     env air gap [m]. Collision highlight and HUD use the same\n"
+                     "             CBF margin h = d − d_safe (self is always 1 mm). h < 0 is a hit.\n"
+                     "  --no-decimate  keep every --path sample (caller already chose the rate).\n"
+                     "  --teach    MORA RobotTeachingPendant on this cell. Jog, Space/P records\n"
+                     "             the current joints, Backspace undoes, close the window to finish.\n"
+                     "  --dump     write taught waypoints (one q per line, rad). Default\n"
+                     "             /tmp/microi_mpc_taught.csv when --teach is on.\n"
+                     "  --exclude  drop static pieces, e.g. <device_id>/base_link_016\n",
+                     argv0);
+    }
+
+    mora::SE3 dynamicPose(double elapsed_s, const DynamicTrajectory& trajectory)
+    {
+        const double phase = 0.5 * (1.0 - std::cos(2.0 * M_PI * elapsed_s / kDynamicShuttlePeriodS));
+        mora::SE3 tf = mora::SE3::Identity();
+        tf.translation() = trajectory.start + phase * (trajectory.goal - trajectory.start);
+        return tf;
+    }
+
+    void fillDynamicDefaultPose(JointPosition& pose) { pose = {1.5, 2.0, -0.9, 0.0, 0.0, 0.0}; }
+
+    /// seq,time_s,object_name,m00..m33 per line (probe_dynamic_frames output).
+    bool readDynamicFrames(const std::string& file, std::vector<RecordedDynamicFrame>* out)
+    {
+        std::ifstream in(file);
+        std::string line;
+        while (std::getline(in, line))
+        {
+            if (line.empty() || line[0] == '#')
+            {
+                continue;
+            }
+            const auto fields = splitCsv(line);
+            if (fields.size() != 2 + 1 + 16)
+            {
+                std::fprintf(stderr, "dynamic frame line needs seq,t,name,16 values: %s\n", line.c_str());
+                return false;
+            }
+            const auto sequence = static_cast<std::uint64_t>(std::stoull(fields[0]));
+            const double source_time_s = std::atof(fields[1].c_str());
+            mora::SE3 tf = mora::SE3::Identity();
+            for (int r = 0; r < 4; ++r)
+            {
+                for (int c = 0; c < 4; ++c)
+                {
+                    tf(r, c) = std::atof(fields[3 + 4 * r + c].c_str());
+                }
+            }
+            if (out->empty() || out->back().sequence != sequence)
+            {
+                if (!out->empty() && sequence <= out->back().sequence)
+                {
+                    std::fprintf(stderr, "dynamic frame sequences must be contiguous and increasing\n");
+                    return false;
+                }
+                RecordedDynamicFrame frame;
+                frame.sequence = sequence;
+                frame.source_time_s = source_time_s;
+                out->push_back(std::move(frame));
+            }
+            else if (std::abs(out->back().source_time_s - source_time_s) > 1.0e-9)
+            {
+                std::fprintf(stderr, "dynamic rows in one sequence must share source_time_s\n");
+                return false;
+            }
+            out->back().poses.push_back({fields[2], tf});
+        }
+        return !out->empty();
+    }
+
+    std::vector<RecordedDynamicFrame> makeSyntheticFrames()
+    {
+        std::vector<RecordedDynamicFrame> frames;
+        const auto frame_count = static_cast<size_t>(std::round(kDynamicDurationS / kDynamicFramePeriodS)) + 1;
+        frames.reserve(frame_count);
+        for (size_t frame_index = 0; frame_index < frame_count; ++frame_index)
+        {
+            RecordedDynamicFrame frame;
+            frame.sequence = frame_index + 1;
+            frame.source_time_s = static_cast<double>(frame_index) * kDynamicFramePeriodS;
+            for (const auto& trajectory : kDynamicTrajectories)
+            {
+                frame.poses.push_back({trajectory.object_name, dynamicPose(frame.source_time_s, trajectory)});
+            }
+            frames.push_back(std::move(frame));
+        }
+        return frames;
+    }
+
+    double indexedSamplePeriod(const std::vector<RecordedDynamicFrame>& frames, size_t point_count)
+    {
+        if (frames.size() < 2 || point_count < 2)
+        {
+            return kDynamicFramePeriodS;
+        }
+        const double duration_s = frames.back().source_time_s - frames.front().source_time_s;
+        return duration_s > 0.0 ? duration_s / static_cast<double>(point_count - 1) : kDynamicFramePeriodS;
+    }
+
+    std::vector<mora::PathVisualizationSample> makeIndexedSamples(const std::vector<RecordedDynamicFrame>& frames,
+                                                                  size_t point_count, double sample_period_s)
+    {
+        std::vector<mora::PathVisualizationSample> samples;
+        if (frames.empty())
+        {
+            return samples;
+        }
+        samples.reserve(point_count);
+        const double first_time_s = frames.front().source_time_s;
+        size_t frame_index = 0;
+        for (size_t point_index = 0; point_index < point_count; ++point_index)
+        {
+            const double point_time_s = static_cast<double>(point_index) * sample_period_s;
+            while (frame_index + 1 < frames.size() &&
+                   frames[frame_index + 1].source_time_s - first_time_s <= point_time_s + 1.0e-9)
+            {
+                ++frame_index;
+            }
+            mora::PathVisualizationSample sample;
+            sample.object_poses = frames[frame_index].poses;
+            sample.hud_lines.push_back("dynamic sequence: " + std::to_string(frames[frame_index].sequence));
+            samples.push_back(std::move(sample));
+        }
+        return samples;
+    }
+    std::vector<std::string> splitCsv(const std::string& csv)
+    {
+        std::vector<std::string> out;
+        std::stringstream ss(csv);
+        std::string field;
+        while (std::getline(ss, field, ','))
+        {
+            if (!field.empty())
+            {
+                out.push_back(field);
+            }
+        }
+        return out;
+    }
+
+    bool parseJoints(const std::string& csv, JointPosition& out)
+    {
+        std::stringstream ss(csv);
+        std::string field;
+        size_t i = 0;
+        while (std::getline(ss, field, ',') && i < kAxes)
+        {
+            try
+            {
+                out[i++] = std::stod(field);
+            }
+            catch (const std::exception&)
+            {
+                return false;
+            }
+        }
+        return i > 0;
+    }
+
+    std::vector<JointPosition> readPath(const std::string& path_file, bool decimate)
+    {
+        std::vector<JointPosition> raw;
+        std::ifstream in(path_file);
+        std::string line;
+        while (std::getline(in, line))
+        {
+            if (line.empty() || line[0] == '#')
+            {
+                continue;
+            }
+            JointPosition q{};
+            if (!parseJoints(line, q))
+            {
+                continue;
+            }
+            raw.push_back(q);
+        }
+        if (!decimate || raw.size() <= kPathDecimateMinPoints)
+        {
+            return raw;
+        }
+
+        const size_t stride = std::max<size_t>(1, denseVizStride());
+        std::vector<JointPosition> path;
+        path.reserve(raw.size() / stride + 2);
+        for (size_t i = 0; i < raw.size(); ++i)
+        {
+            if (i % stride == 0)
+            {
+                path.push_back(raw[i]);
+            }
+        }
+        if (path.empty() || ((raw.size() - 1) % stride != 0))
+        {
+            path.push_back(raw.back());
+        }
+        return path;
+    }
+
+    void fillPark(JointPosition& pose)
+    {
+        for (size_t i = 0; i < kAxes; ++i)
+        {
+            pose[i] = microi_mpc::constants::kDefaultC12aPark[i];
+        }
+    }
+
+    mora::JointArray toMoraJoints(const JointPosition& pose, size_t dof)
+    {
+        mora::JointArray q(static_cast<Eigen::Index>(dof));
+        for (size_t i = 0; i < dof; ++i)
+        {
+            q(static_cast<Eigen::Index>(i)) = i < kAxes ? pose[i] : 0.0;
+        }
+        return q;
+    }
+
+    JointPosition fromMoraJoints(const mora::JointArray& q)
+    {
+        JointPosition pose{};
+        const size_t n = std::min(kAxes, static_cast<size_t>(q.size()));
+        for (size_t i = 0; i < n; ++i)
+        {
+            pose[i] = q(static_cast<Eigen::Index>(i));
+        }
+        return pose;
+    }
+
+    std::string formatJoints(const JointPosition& q, size_t dof)
+    {
+        std::ostringstream os;
+        os << std::setprecision(10);
+        for (size_t i = 0; i < dof; ++i)
+        {
+            if (i > 0)
+            {
+                os << ',';
+            }
+            os << q[i];
+        }
+        return os.str();
+    }
+
+    double cbfMarginM(const std::vector<ContactRow>& contacts)
+    {
+        double h = 1e30;
+        for (const auto& c : contacts)
+        {
+            h = std::min(h, c.h);
+        }
+        return h;
+    }
+
+    double cbfMarginMm(CollisionQuery& query, const JointPosition& q)
+    {
+        std::vector<ContactRow> contacts;
+        if (!query.query(q, contacts).ok() || contacts.empty())
+        {
+            return 1e30;
+        }
+        return cbfMarginM(contacts) * 1000.0;
+    }
+
+    void writeTaughtCsv(const std::string& path, const std::vector<JointPosition>& waypoints, size_t dof)
+    {
+        std::ofstream out(path);
+        out << "# joint waypoints [rad], one configuration per line\n";
+        for (const auto& q : waypoints)
+        {
+            out << formatJoints(q, dof) << '\n';
+        }
+    }
+
+    void printTaught(const std::vector<JointPosition>& waypoints, size_t dof)
+    {
+        std::printf("taught %zu waypoint(s) [rad]:\n", waypoints.size());
+        for (size_t i = 0; i < waypoints.size(); ++i)
+        {
+            std::printf("  %zu  %s\n", i, formatJoints(waypoints[i], dof).c_str());
+        }
+    }
+
+#if defined(MORA_HAS_OSG)
+    class RecordWaypointHandler : public osgGA::GUIEventHandler
+    {
+       public:
+        RecordWaypointHandler(const mora::RobotSharedPtr& robot, CollisionQuery* query, double safe_m, size_t dof,
+                              std::vector<JointPosition>* waypoints, std::string dump_path)
+            : robot_(robot),
+              query_(query),
+              safe_m_(safe_m),
+              dof_(dof),
+              waypoints_(waypoints),
+              dump_path_(std::move(dump_path))
+        {
+        }
+
+        bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter&) override
+        {
+            if (ea.getEventType() != osgGA::GUIEventAdapter::KEYDOWN)
+            {
+                return false;
+            }
+            const int key = ea.getKey();
+            if (key == osgGA::GUIEventAdapter::KEY_Space || key == osgGA::GUIEventAdapter::KEY_P)
+            {
+                record();
+                return true;
+            }
+            if (key == osgGA::GUIEventAdapter::KEY_BackSpace || key == osgGA::GUIEventAdapter::KEY_Minus)
+            {
+                undo();
+                return true;
+            }
+            return false;
+        }
+
+       private:
+        void record()
+        {
+            const JointPosition q = fromMoraJoints(robot_->GetCurrentJointPosition());
+            waypoints_->push_back(q);
+            const double h_mm = cbfMarginMm(*query_, q);
+            std::printf("recorded #%zu  %s", waypoints_->size(), formatJoints(q, dof_).c_str());
+            if (h_mm < 1e29)
+            {
+                std::printf("  h %+.1f mm (safe %.1f mm)", h_mm, safe_m_ * 1000.0);
+            }
+            std::printf("\n");
+            std::fflush(stdout);
+            if (!dump_path_.empty())
+            {
+                writeTaughtCsv(dump_path_, *waypoints_, dof_);
+            }
+        }
+
+        void undo()
+        {
+            if (waypoints_->empty())
+            {
+                std::printf("nothing to undo\n");
+                std::fflush(stdout);
+                return;
+            }
+            waypoints_->pop_back();
+            std::printf("undo, %zu waypoint(s) left\n", waypoints_->size());
+            std::fflush(stdout);
+            if (!dump_path_.empty())
+            {
+                writeTaughtCsv(dump_path_, *waypoints_, dof_);
+            }
+        }
+
+        mora::RobotSharedPtr robot_;
+        CollisionQuery* query_;
+        double safe_m_;
+        size_t dof_;
+        std::vector<JointPosition>* waypoints_;
+        std::string dump_path_;
+    };
+
+    int runTeachPendant(const mora::PlanEnvironmentSharedPtr& env, const mora::RobotSharedPtr& robot,
+                        CollisionQuery& query, const JointPosition& start, const std::string& dump_path, double safe_m,
+                        int window_w, int window_h)
+    {
+        const size_t dof = static_cast<size_t>(robot->GetDOF());
+        robot->SetJointPosition(toMoraJoints(start, dof));
+
+        std::vector<JointPosition> waypoints;
+        const unsigned robot_id = robot->GetID();
+        const std::unordered_set<unsigned> moving{robot_id};
+
+        osg::ref_ptr<osg::Group> root = new osg::Group();
+        root->addChild(mora::CreateOsgCoordinate(mora::SE3::Identity()));
+        mora::LoadEnv(env, root, moving);
+
+        auto* drag = new mora::DragRobotHandler(env, {robot_id}, 0.005, 0.05, 0.05);
+        root->addChild(drag->GetRobot());
+        for (const auto& ee_frame : drag->GetEndEffectorFrame())
+        {
+            root->addChild(ee_frame);
+        }
+        for (const auto& user_frame : drag->GetUserFrame())
+        {
+            root->addChild(user_frame);
+        }
+
+        osg::ref_ptr<osg::Camera> hud = mora::CreateHUDCamera(0, 800, 0, 600);
+        osg::ref_ptr<osg::Geode> text = new osg::Geode();
+        text->addDrawable(drag->GetScreenInfo());
+        hud->addChild(text);
+        root->addChild(hud);
+
+        osg::ref_ptr<RecordWaypointHandler> recorder =
+            new RecordWaypointHandler(robot, &query, safe_m, dof, &waypoints, dump_path);
+
+        osgViewer::Viewer viewer;
+        viewer.setSceneData(root);
+        viewer.addEventHandler(drag);
+        viewer.addEventHandler(recorder);
+        viewer.addEventHandler(new mora::EscapeHandler());
+        viewer.getCamera()->setClearColor(osg::Vec4{0.95f, 1.0f, 1.0f, 1.0f});
+        viewer.setUpViewInWindow(100, 100, window_w, window_h);
+
+        std::printf(
+            "MORA teaching pendant on this cell (same geometry as scene_viz).\n"
+            "  1-6 / Shift+1-6  jog joints\n"
+            "  A/D Q/E S/W      jog TCP; hold Shift to rotate\n"
+            "  R                switch jog frame    H help\n"
+            "  Space or P       record current joints\n"
+            "  Backspace        undo last waypoint\n"
+            "  close / Esc      finish and print the list\n");
+        if (!dump_path.empty())
+        {
+            std::printf("waypoints will be written to %s\n", dump_path.c_str());
+        }
+        std::fflush(stdout);
+
+        viewer.run();
+
+        if (waypoints.empty())
+        {
+            const JointPosition last = fromMoraJoints(robot->GetCurrentJointPosition());
+            std::printf("no Space/P record; last pose after jogging:\n  0  %s\n", formatJoints(last, dof).c_str());
+            waypoints.push_back(last);
+            if (!dump_path.empty())
+            {
+                writeTaughtCsv(dump_path, waypoints, dof);
+            }
+        }
+        printTaught(waypoints, dof);
+        if (!dump_path.empty())
+        {
+            std::printf("wrote %s\n", dump_path.c_str());
+        }
+        return 0;
+    }
+#else
+    int runTeachPendant(const mora::PlanEnvironmentSharedPtr& env, const mora::RobotSharedPtr& robot,
+                        CollisionQuery& query, const JointPosition& start, const std::string& dump_path, double safe_m,
+                        int, int)
+    {
+        const size_t dof = static_cast<size_t>(robot->GetDOF());
+        robot->SetJointPosition(toMoraJoints(start, dof));
+        std::printf(
+            "MORA RobotTeachingPendant (rebuild scene_viz with OSG to record by Space).\n"
+            "Jog, then close the window to keep this pose. Repeat from the prompt.\n");
+        std::fflush(stdout);
+
+        std::vector<JointPosition> waypoints;
+        while (true)
+        {
+            mora::RobotTeachingPendant(env, {robot->GetID()});
+            const JointPosition q = fromMoraJoints(robot->GetCurrentJointPosition());
+            waypoints.push_back(q);
+            const double gap = clearanceMm(query, q);
+            std::printf("recorded #%zu  %s", waypoints.size(), formatJoints(q, dof).c_str());
+            if (gap < 1e29)
+            {
+                std::printf("  clearance %+.1f mm", gap);
+            }
+            std::printf("\n");
+            if (!dump_path.empty())
+            {
+                writeTaughtCsv(dump_path, waypoints, dof);
+            }
+            std::printf("[Enter] next pose   u undo   q done: ");
+            std::fflush(stdout);
+            std::string line;
+            if (!std::getline(std::cin, line) || line == "q" || line == "Q")
+            {
+                break;
+            }
+            if (line == "u" || line == "U")
+            {
+                waypoints.pop_back();
+                std::printf("undo, %zu waypoint(s) left\n", waypoints.size());
+            }
+        }
+        printTaught(waypoints, dof);
+        if (!dump_path.empty())
+        {
+            writeTaughtCsv(dump_path, waypoints, dof);
+            std::printf("wrote %s\n", dump_path.c_str());
+        }
+        return 0;
+    }
+#endif
+
+}  // namespace
+
+int main(int argc, char** argv)
+{
+    if (argc < 2)
+    {
+        usage(argv[0]);
+        return 2;
+    }
+
+    const std::string scene_dir = argv[1];
+    JointPosition pose{};
+    std::vector<std::string> path_files;
+    bool have_pose = false;
+    bool teach = false;
+    std::string dump_path;
+    CollisionQuery::Config cfg;
+    cfg.activation_distance_m = 0.15;
+    SceneLoader::Options load_options;
+    bool per_point_info = true;
+    bool highlight_collisions = true;
+    bool decimate_paths = true;
+    std::string dynamic_file;
+    std::string dynamic_shape;
+    std::string dynamic_size_csv;
+    int window_w = 1600;
+    int window_h = 1000;
+
+    for (int i = 2; i < argc; ++i)
+    {
+        const std::string arg = argv[i];
+        const bool has_value = (i + 1 < argc);
+        if (arg == "--pose" && has_value)
+        {
+            have_pose = parseJoints(argv[++i], pose);
+        }
+        else if (arg == "--path" && has_value)
+        {
+            path_files.push_back(argv[++i]);
+        }
+        else if (arg == "--teach")
+        {
+            teach = true;
+        }
+        else if (arg == "--dump" && has_value)
+        {
+            dump_path = argv[++i];
+        }
+        else if (arg == "--activation" && has_value)
+        {
+            cfg.activation_distance_m = std::atof(argv[++i]);
+        }
+        else if (arg == "--safe" && has_value)
+        {
+            cfg.safe_distance_m = std::atof(argv[++i]);
+        }
+        else if (arg == "--exclude" && has_value)
+        {
+            load_options.excluded_static_pieces = splitCsv(argv[++i]);
+        }
+        else if (arg == "--no-tools")
+        {
+            load_options.load_flange_tools = false;
+        }
+        else if (arg == "--no-info")
+        {
+            per_point_info = false;
+        }
+        else if (arg == "--no-collision")
+        {
+            highlight_collisions = false;
+        }
+        else if (arg == "--no-decimate")
+        {
+            decimate_paths = false;
+        }
+        else if (arg == "--dynamic" && has_value)
+        {
+            dynamic_file = argv[++i];
+        }
+        else if (arg == "--dynamic-shape" && has_value)
+        {
+            dynamic_shape = argv[++i];
+            if (dynamic_shape != "box" && dynamic_shape != "sphere")
+            {
+                std::fprintf(stderr, "--dynamic-shape must be box or sphere\n");
+                return 2;
+            }
+        }
+        else if (arg == "--dynamic-size" && has_value)
+        {
+            dynamic_size_csv = argv[++i];
+        }
+        else if (arg == "--window" && has_value)
+        {
+            const auto wh = splitCsv(argv[++i]);
+            if (wh.size() != 2)
+            {
+                usage(argv[0]);
+                return 2;
+            }
+            window_w = std::atoi(wh[0].c_str());
+            window_h = std::atoi(wh[1].c_str());
+        }
+        else
+        {
+            usage(argv[0]);
+            return 2;
+        }
+    }
+
+    mora::Vector3 dynamic_box_side = kDynamicBoxSide;
+    double dynamic_sphere_radius = kDynamicSphereRadius;
+    if (!dynamic_size_csv.empty())
+    {
+        const auto values = splitCsv(dynamic_size_csv);
+        if (values.size() != 1 && values.size() != 3)
+        {
+            std::fprintf(stderr, "--dynamic-size takes one value or x,y,z\n");
+            return 2;
+        }
+        mora::Vector3 sides;
+        for (size_t k = 0; k < 3; ++k)
+        {
+            sides[static_cast<Eigen::Index>(k)] = std::atof(values[values.size() == 1 ? 0 : k].c_str());
+        }
+        if (!(sides.minCoeff() > 0.0))
+        {
+            std::fprintf(stderr, "--dynamic-size must be positive\n");
+            return 2;
+        }
+        dynamic_box_side = sides;
+        dynamic_sphere_radius = sides.x();
+    }
+
+    auto loaded = SceneLoader::load(scene_dir, 0u, load_options);
+    if (!loaded.ok())
+    {
+        std::fprintf(stderr, "scene load failed: %s\n", loaded.message.c_str());
+        return 1;
+    }
+    const auto env = loaded.value.env;
+    const size_t dof = loaded.value.robot->GetDOF();
+    std::printf("scene: %d static pieces, %zu flange tools, DOF %zu\n", loaded.value.num_static_pieces,
+                loaded.value.flange_tools.size(), dof);
+    for (const auto& dropped : loaded.value.excluded_pieces)
+    {
+        std::printf("  excluded %s\n", dropped.c_str());
+    }
+
+    if ((!dynamic_file.empty() || !dynamic_shape.empty()) && !teach)
+    {
+        std::vector<RecordedDynamicFrame> frames;
+        if (!dynamic_file.empty() && !readDynamicFrames(dynamic_file, &frames))
+        {
+            std::fprintf(stderr, "no frames parsed from %s\n", dynamic_file.c_str());
+            return 1;
+        }
+
+        CollisionQuery dynamic_query;
+        if (auto init = dynamic_query.initialize(std::move(loaded.value), cfg); !init.ok())
+        {
+            std::fprintf(stderr, "query init failed: %s\n", init.message.c_str());
+            return 1;
+        }
+        if (!dynamic_shape.empty())
+        {
+            if (!have_pose)
+            {
+                fillDynamicDefaultPose(pose);
+            }
+            if (frames.empty())
+            {
+                frames = makeSyntheticFrames();
+            }
+            for (const auto& initial_pose : frames.front().poses)
+            {
+                std::shared_ptr<mora::ObjectsBase> dynamic_object;
+                if (dynamic_shape == "box")
+                {
+                    dynamic_object = std::make_shared<mora::BoxObject>(dynamic_box_side, initial_pose.tf_world_object);
+                }
+                else
+                {
+                    dynamic_object =
+                        std::make_shared<mora::SphereObject>(dynamic_sphere_radius, initial_pose.tf_world_object);
+                }
+                dynamic_object->SetName(initial_pose.object_name);
+                dynamic_object->SetCollisionObjectType(mora::CollisionObjectType::kEnv);
+                if (!dynamic_query.scene().env->AddObject(dynamic_object))
+                {
+                    std::fprintf(stderr, "MORA rejected dynamic %s %s\n", dynamic_shape.c_str(),
+                                 initial_pose.object_name.c_str());
+                    return 1;
+                }
+            }
+        }
+
+        mora::PathVisualizationConfig viz(env);
+        viz.SetWindow(100, 100, window_w, window_h);
+        mora::VectorOfMatrix traces;
+        for (const auto& file : path_files)
+        {
+            const auto path = readPath(file, decimate_paths);
+            if (path.size() < 2)
+            {
+                std::fprintf(stderr, "dynamic path needs at least two waypoints: %s\n", file.c_str());
+                return 1;
+            }
+            mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(path.size()));
+            for (size_t k = 0; k < path.size(); ++k)
+            {
+                for (size_t j = 0; j < dof; ++j)
+                {
+                    trace(static_cast<Eigen::Index>(j), static_cast<Eigen::Index>(k)) = path[k][j];
+                }
+            }
+            traces.push_back(std::move(trace));
+        }
+        if (traces.empty())
+        {
+            const size_t point_count = std::max<size_t>(2, frames.size());
+            mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(point_count));
+            for (size_t j = 0; j < dof; ++j)
+            {
+                trace.row(static_cast<Eigen::Index>(j)).setConstant(pose[j]);
+            }
+            traces.push_back(std::move(trace));
+        }
+        const unsigned robot_id = dynamic_query.scene().robot->GetID();
+        std::vector<mora::PathVisualizationTrack> tracks;
+        tracks.reserve(traces.size());
+        for (auto& trace : traces)
+        {
+            mora::PathVisualizationTrack track;
+            const size_t point_count = static_cast<size_t>(trace.cols());
+            const double sample_period_s = indexedSamplePeriod(frames, point_count);
+            track.robot_paths.emplace(robot_id, std::move(trace));
+            track.samples = makeIndexedSamples(frames, point_count, sample_period_s);
+            tracks.push_back(std::move(track));
+        }
+        viz.SetTracks(std::move(tracks));
+        mora::PathVisualizationBuilder builder(viz);
+        osg::ref_ptr<osg::Group> root;
+        try
+        {
+            root = builder.BuildScene();
+        }
+        catch (const std::exception& error)
+        {
+            std::fprintf(stderr, "MORA rejected visualization track: %s\n", error.what());
+            return 1;
+        }
+        if (!dynamic_file.empty() && !path_files.empty())
+        {
+            std::printf("replaying %zu MORA indexed track(s): robot and dynamic objects advance atomically\n",
+                        path_files.size());
+        }
+        else if (!dynamic_shape.empty())
+        {
+            std::printf("showing four MORA %s tracks; Left/Right steps the 20 Hz samples\n", dynamic_shape.c_str());
+        }
+        else
+        {
+            std::printf("replaying dynamic frames at the stream's own pace; close the window to exit\n");
+        }
+        builder.RunViewer();
+        return 0;
+    }
+    if (!teach && path_files.empty() && !have_pose)
+    {
+        std::printf("no --pose / --path / --teach given; showing the empty scene\n");
+        mora::ShowEnv(env);
+        return 0;
+    }
+
+    if (teach && !path_files.empty())
+    {
+        std::fprintf(stderr, "--teach cannot be combined with --path\n");
+        return 2;
+    }
+
+    const unsigned robot_id = loaded.value.robot->GetID();
+    CollisionQuery query;
+    if (auto init = query.initialize(std::move(loaded.value), cfg); !init.ok())
+    {
+        std::fprintf(stderr, "query init failed: %s\n", init.message.c_str());
+        return 1;
+    }
+
+    if (teach)
+    {
+        if (!have_pose)
+        {
+            fillPark(pose);
+        }
+        if (dump_path.empty())
+        {
+            dump_path = "/tmp/microi_mpc_taught.csv";
+        }
+        return runTeachPendant(query.scene().env, query.scene().robot, query, pose, dump_path, cfg.safe_distance_m,
+                               window_w, window_h);
+    }
+
+    if (!path_files.empty())
+    {
+        // MORA takes one waypoint per column, and one matrix per path; the viewer
+        // plays one path at a time and Up / Down switch between them.
+        mora::VectorOfMatrix traces;
+        std::vector<std::vector<std::string>> hud;
+        for (const auto& file : path_files)
+        {
+            const auto path = readPath(file, decimate_paths);
+            if (path.empty())
+            {
+                std::fprintf(stderr, "no waypoints parsed from %s\n", file.c_str());
+                return 1;
+            }
+            mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(path.size()));
+            std::vector<std::string> labels(path.size());
+            double worst = 1e30;
+            for (size_t k = 0; k < path.size(); ++k)
+            {
+                for (size_t j = 0; j < dof; ++j)
+                {
+                    trace(static_cast<Eigen::Index>(j), static_cast<Eigen::Index>(k)) = path[k][j];
+                }
+                // Recomputing the clearance here keeps the number on screen tied to
+                // the same geometry the CBF rows came from.
+                labels[k] = file;
+                std::vector<ContactRow> contacts;
+                if (per_point_info && query.query(path[k], contacts).ok())
+                {
+                    const double h = cbfMarginM(contacts);
+                    if (h < 1e29)
+                    {
+                        worst = std::min(worst, h);
+                        char buf[160];
+                        std::snprintf(buf, sizeof(buf), "%s  step %zu  h %+.1f mm  (safe %.1f mm)", file.c_str(), k,
+                                      h * 1000.0, cfg.safe_distance_m * 1000.0);
+                        labels[k] = buf;
+                    }
+                }
+            }
+            std::printf("%s: %zu waypoints, worst h %+.1f mm (safe %.1f mm)\n", file.c_str(), path.size(),
+                        worst < 1e29 ? worst * 1000.0 : 0.0, cfg.safe_distance_m * 1000.0);
+            traces.push_back(trace);
+            hud.push_back(std::move(labels));
+        }
+
+        std::printf(
+            "animating %zu path(s); Up / Down switch path, Left / Right step,"
+            " T toggles the info line, close the window to exit\n",
+            traces.size());
+        mora::PathVisualizationConfig viz(env);
+        viz.SetMultiRobotPaths(traces).SetWindow(100, 100, window_w, window_h);
+        if (highlight_collisions)
+        {
+            const double highlight_m = cfg.safe_distance_m > 0.0 ? cfg.safe_distance_m : 0.001;
+            viz.EnableCollision(highlight_m);
+            std::printf("collision highlight when env gap < %.1f mm (same --safe as CBF)\n", highlight_m * 1000.0);
+        }
+        if (per_point_info)
+        {
+            viz.SetUserData({{robot_id, hud}});
+        }
+        mora::ShowPathUnified(viz);
+        return 0;
+    }
+
+    std::vector<ContactRow> contacts;
+    const auto n = query.query(pose, contacts);
+    if (!n.ok())
+    {
+        std::fprintf(stderr, "query failed: %s\n", n.message.c_str());
+        return 1;
+    }
+
+    std::vector<microi_mpc::cbf::CbfRow> rows;
+    (void)query.toJointGradients(pose, contacts, rows);
+
+    mora::VectorOfVec3 witnesses;
+    witnesses.reserve(contacts.size());
+    std::printf("%d active pairs within %.3f m:\n", n.value, cfg.activation_distance_m);
+    for (size_t i = 0; i < contacts.size(); ++i)
+    {
+        std::printf("  h=%+.4f m  %s  %s\n", contacts[i].h, rows[i].active ? "        " : "[weak dh]",
+                    contacts[i].pair_key.c_str());
+        witnesses.push_back(contacts[i].point_world);
+    }
+    std::printf("close the window to exit\n");
+    mora::ShowEnvAndContacts(env, witnesses, 0.01f);
+    return 0;
+}

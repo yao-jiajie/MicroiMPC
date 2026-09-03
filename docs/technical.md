@@ -1,0 +1,177 @@
+# MicroiMPC 技术文档
+
+构建、公开 API、测试与示例。产品与算法不在这里（[product.md](product.md)、[regulate.md](regulate.md)）。
+
+版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.1.0**。
+
+命名：
+
+| 项 | 值 |
+| --- | --- |
+| 产品名 | MicroiMPC |
+| CMake / 库 / 命名空间 | `microi_mpc` |
+| 主类 | `microi_mpc::MicroiMPC` |
+| include | `include/microi_mpc/` |
+| Python 模块 | `microi_mpc`（惯例 `import microi_mpc as mim`） |
+
+---
+
+## 1. 依赖与构建
+
+| 依赖 | 说明 |
+| --- | --- |
+| CMake ≥ 3.18、C++17 | 必需 |
+| Eigen3 ≥ 3.4 | 必需（`EIGEN_MPL2_ONLY`） |
+| OSQP | 必需 |
+| MORA（[cpp_mora](https://gitlab.svfactory.com/isc/se/cpp_mora)） | 必需（FK / IK、碰撞）；构建 viewer 还需 OSG 版及 `VisualObjectPose` / `PathVisualizationTrack` / `SetTracks` API |
+| microi_ruckig ≥ 1.2（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
+| OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
+| GTest / pybind11 ≥ 3.0.4 | 测试 / Python |
+| nng | 可选 RPC `ws://:5600` |
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure
+pip install -e .
+```
+
+建议用解释器绑定的形式安装，避免多个 `pip3` 或不同终端 PATH 指向不同环境：
+
+```bash
+python3 -m pip --version
+python3 -m pip install .
+```
+
+`pip install .` 使用 PEP 517 build isolation：会创建临时构建环境、解析构建依赖并完整执行 CMake/打包，安静阶段可能持续较久。确认当前环境已安装 `pyproject.toml` 的 build-system 依赖后，开发机可用 `python3 -m pip install . --no-build-isolation -v` 显示进度并避免重复创建隔离环境。不同 VS Code 终端速度不一致时先比较 `command -v python3`、`python3 -m pip --version`、`env | grep -E '^(PYTHONPATH|PIP_|.*_PROXY)='`；不要在 shell 启动文件中用 `export PYTHONPATH=$(pwd)`，它会让每个终端按启动目录得到不同导入路径。
+
+MIM 动态避障 + MORA indexed-track 回放（默认左/右键同步逐帧，需要带 OSG 和 `PathVisualizationTrack` API 的 MORA）：
+
+```bash
+python3 example/python/dynamic_obstacle_cbf.py --shape sphere
+# 或：--shape box；--no-viz 只跑控制和导出
+# 默认四障碍；单障碍归因模式：--obstacles 1
+```
+
+### CI（GitLab）
+
+结构对齐 MicroiRuckig：`validate`（tag）→ `test`（cpp / python）→ `build`（deb / wheels）→ `publish`（PyPI）。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。
+
+- `cpp_tests` / `python_tests` 每次流水线跑；`build_deb` / `build_wheels` 仅 tag：`ubuntu:24.04` + 国内 apt 镜像，内部依赖（MORA / microi_ruckig C++ SDK deb）由 `ci/setup-internal-deps.sh` 从 GitLab generic registry 下载安装。
+- 内部依赖 URL 用 CI 变量覆盖：`MORA_DEB_URL` / `MIR_DEB_URL`（或 `MORA_VERSION` / `MIR_VERSION`）；项目号已默认 `MORA_PROJECT_ID=385`（cpp_mora）、`MIR_PROJECT_ID=151`（MicroiRuckig）。跨项目 registry 无 JOB-TOKEN 白名单时设 `DEP_REGISTRY_TOKEN`（有这两个 registry 读权限的 token）。
+- `build_wheels`（tag，或 web + `BUILD_WHEELS=1`）需要内置 MORA / microi_ruckig / OSQP SDK 的 manylinux 镜像（glibc ≥ 2.34，与 MORA 官方 wheel 一致），用 `MIM_MANYLINUX_X86_64_IMAGE` 指定。
+- `publish_pypi` 手动：`ci/upload_release.sh --tag vX.Y.Z` 校验 tag 与 `CMakeLists.txt` / `pyproject.toml` 版本一致后，用 twine 上传到内部 PyPI。
+
+```bash
+# 本地复现 cpp_tests（本机已有 MORA / microi_ruckig / OSQP）：
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF -DMICROI_MPC_BUILD_VIZ=OFF
+```
+
+---
+
+## 2. 仓库布局
+
+```text
+include/microi_mpc/   公共头
+src/                     实现 + bindings.cpp
+tests/                   C++ GTest + tests/python
+example/                 离线 / 上柜示例
+docs/                    README.md 是阅读地图；product.md 是产品定义
+proto/agilebot/          JBT 实时轨迹 protobuf
+assets/                  C12A 单元资产（臂 URDF、障碍凸块、4 个法兰工具）
+config/                  scene.json + scene.local.json.example
+```
+
+场景解析链：`config/scene.json` 默认 `"assets_root": "../assets"`（相对仓库解析，开箱即用）→ `config/scene.local.json`（本机覆盖，gitignored）→ `loadScene()` 的显式参数。
+
+伞头：`#include <microi_mpc/microi_mpc.h>`。
+
+日志：`microi_mpc/logger.h`（MIR logger 的同款移植：线程安全单例、level 门控、控制台 + 按日文件、重复折叠；`MIS_LOG_*` 宏）。配置全走 API（`setLevel` / `setLogDirectory` 等），不读环境变量；只用于 configure / load / 错误报告等冷路径，1 ms / 16 ms 热路径保持静默（每窗遥测走 `SegmentDiagnostics`）。
+
+---
+
+## 3. 常量
+
+`JointPosition` = `std::array<double, 9>`，前 6 为臂轴，单位 rad。
+
+| 常量 | 值 |
+| --- | --- |
+| `kDefaultControlPeriodSeconds` | 0.004（离线 / 单点路径；**不是** GBT 线周期） |
+| `kAgilebotSamplePeriodSeconds` | 0.001 |
+| `kAgilebotSegmentPeriodSeconds` | 0.032 |
+| `kDefaultMpcHorizon` | 16 |
+| `kNumArmAxes` / `kMaxAxes` | 6 / 9 |
+
+---
+
+## 4. `MicroiMPC`
+
+| 方法 | 说明 |
+| --- | --- |
+| `loadRobotModel(urdf)` | 加载 MORA URDF |
+| `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定 |
+| `loadScene(dir, options)` | 装载场景（开 CBF 时必做） |
+| `reset(q0_rad)` | 重置 command 历史 |
+| `setGoal(q_rad)` | 关节目标；越界拒绝 |
+| `pushServoObservation(q_rad)` | 可选反馈 |
+| `computeStep()` | 查询 → MPC → 限幅 → pushCommand |
+
+没有 `setCartesianGoal`。笛卡尔先 MORA 逆解再 `setGoal`。没有 `setGoal` 就 `computeStep()` 返回 `kSessionNotReady`。`max_slack` 抬起由调用方换目标或停。
+
+```cpp
+microi_mpc::MicroiMPC stream;
+microi_mpc::MicroiMPCConfig cfg;
+cfg.mpc.horizon = 16;
+stream.configure(cfg);
+stream.loadScene(scene_dir, options);
+stream.reset(q_start);
+if (auto ok = stream.setGoal(q_goal); !ok) { /* 越界 */ }
+auto step = stream.computeStep();
+```
+
+---
+
+## 5. Python
+
+模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
+
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`。
+
+RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
+
+## 5.1 错误约定
+
+C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/microi_mpc/error.h`）。Python 侧同一错误抛 `microi_mpc.Error`（`RuntimeError` 子类）：`str(err)` 是 `"CodeName: message"`，`err.code` 是机器可读码，`error_code_to_string(code)` 换回名字。
+
+约定：
+
+- 消息必须自足：带值、带轴号、带界限。例：`Regulate goal is outside the position box: joint 3 value 3.5 rad outside [-2.5, 2.5]`。
+- 会话顺序错误（configure / loadScene / setGoal 没先调）用 `kSessionNotReady`。
+- 几何上不可行（目标/起点在碰撞里、直线穿障）用 `kInfeasible`，不是 `kInvalidArgument` 或 `kSolverFailed`。
+- 场景几何缺斤短两是硬错误：声明的片段注册失败直接报 `kModelError`；法兰工具 URDF 坏了才允许跳过，但必须打 `mora::LogWarn`，不许静默丢几何。
+
+---
+
+## 6. 测试与示例
+
+| 目标 | 覆盖 |
+| --- | --- |
+| `StateEstimatorTest` | 差分、`setCommandState` |
+| `MirP2p` | 差分可行性、原生 PVA |
+| `SafetyLimiterTest` | 四盒求交 |
+| `PositionMpcTest` / `CbfMpcTest` | QP 与屏障行 |
+| `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、drain |
+| `AgilebotCodecTest` | 线帧与 ACK |
+| `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
+| `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
+
+---
+
+## 7. 真机
+
+1. `AgilebotRealtimeClient`：默认 TCP :5604 / UDP :5605。柜上 16×1 ms、16 ms QP 窗、常 jerk 填充。
+2. 参考与命令均为 rad；线上按协议换算。勿用运动中的 servo 作首包。
+3. 起点：`--start` / `START`。
+4. 下一窗初态 = 实际发出的最后一帧。失败回滚、二类停止。
+5. 门禁：1 ms 有限差分限幅。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
+6. 四步验收（`--hold` → `--replay-deg` → `--delta-deg` → `--cbf`）的完整说明见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。

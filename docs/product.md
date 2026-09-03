@@ -1,0 +1,165 @@
+# MicroiMPC 是什么
+
+本库做**手眼协同的关节空间运动**：视觉给出目标或障碍，规划与跟踪只在关节空间进行，输出是 JBT（Agilebot GBT）C12A 能吃的 1 ms 关节位置流。
+
+## 1. 要接上的两件事
+
+C12A 只收关节 destination position，并对已收 command 做 vel / acc / jerk 差分校验。手眼协同要把两件事接到这条通道上：
+
+| 输入 | 来源 | 库里怎么处理 |
+| --- | --- | --- |
+| **目标** | 相机看到的工件 / TCP 位姿，或示教关节 | 笛卡尔先用 **MORA 逆解**成关节目标，再 `setGoal`。规划、QP、限幅、发送全部是关节量 |
+| **障碍** | 3D 相机点云，或已有 CAD 凸块 | **环境整条链在 MORA**：点云 → 凸分解 → `PlanEnvironment` 快照。本库只读快照，做距离查询和 CBF |
+
+静态 CNC 单元是当前能跑通的一个场景，不是产品边界。环境按会动来设计。
+
+## 2. 目标永远是关节空间
+
+调用方可以给关节，也可以给笛卡尔。笛卡尔**不会**进 QP 代价，也**不会**在跟踪层做笛卡尔伺服。
+
+```text
+笛卡尔位姿 / 带容差位姿 / 轴约束
+        │
+        ▼
+  MORA 逆解（种子 = 当前命令）
+        │
+        ▼
+     关节目标 q_g
+        │
+        ▼
+  SGR（Regulate）→ 窗口 jerk QP + CBF（SCM）→ 1 ms 填充 → 柜子
+```
+
+| 调用方给什么 | 用 MORA 的哪个入口 | 库内变成什么 |
+| --- | --- | --- |
+| 关节位形 $q_g$ | 不换算 | 直接 `setGoal` |
+| TCP 位姿 $T$ | `ComputeIK` / `ComputeClosestIK` | $q_g$ |
+| 带容差位姿 | `ComputeIKWithTolerance` | $q_g$ |
+| 位置 + 姿态约束（轴对齐 / 平面 / 只位置） | `ComputeIKWithOrientationConstraint` | $q_g$ |
+
+种子取**当前命令位形**，不要取伺服反馈。逆解失败就停在原地并上报，不要偷偷换一组离当前很远的解。
+
+笛卡尔只出现在两处：入口换算（米 / 位姿），以及碰撞几何（米）。命令、限幅、QP 决策量都是 rad。
+
+## 3. 动态障碍
+
+几何层交付的永远是
+
+$$
+h(q)=d(q)-d_{\mathrm{safe}},\qquad \nabla_q h = J_v^\top \hat n
+$$
+障碍从哪来不改变快层。**环境（装载、点云、分解、增删、快照）全部由 MORA 做**，本库不实现凸分解，也不维护第二份场景。
+
+```text
+3D 相机 → 点云 → 滤波 / 分割 → 在线凸分解 → PlanEnvironment 快照     ← MORA
+                                                      │
+                                                      ▼
+                                         CollisionQuery → CBF          ← 本库
+```
+
+点云不进 QP。MORA 要补什么见 [mora_todo.md](mora_todo.md)，本库消费合同见 [perception.md](perception.md)。
+
+快层 CBF **不会换同伦**：直线深穿或障碍突然挡住当前通路时，正确行为是停住并告警，由上层换一个关节目标或一条折线。换边见 [regulate.md](regulate.md) §11.1。
+
+## 4. 栈
+
+```text
+调用方 / 手眼
+  ├─ 笛卡尔目标 ── MORA IK ──► 关节 q_g
+  └─ 3D 相机 ──► MORA 环境（点云→凸分解→动态层快照）
+                                              │
+                                              ▼
+┌──────────────── microi_mpc (C++) ────────────────┐
+│  只读 MORA PlanEnvironment 快照                      │
+│  CollisionQuery → (h, ∇q h) → CBF 行                 │
+│  SGR（可停目标镇定）→ 可停设定点                     │
+│  PositionMpc（窗口常 jerk）→ SafetyLimiter           │
+│  RealtimeLoop：1 ms 三次式填充 + 门禁 + ACK          │
+│  AgilebotRealtimeClient  TCP:5604 / UDP:5605         │
+└──────────────────────────────────────────────────────┘
+                        │
+                        ▼
+                 JBT C12A 柜子
+```
+
+IK 入口、读动态快照还没有：今天 `setGoal` 只收关节，场景只 `loadScene` 一次静态单元。点云与凸分解不在本库。
+
+## 5. 模块
+
+| 模块 | 目录 | 职责 |
+| --- | --- | --- |
+| Robot model | `robot_model/` | MORA `SpecialRobot`、C12A 限幅、command↔model |
+| Estimation | `estimation/` | 已发 command 的 $q,v,a$；servo 只观测 |
+| Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates` |
+| Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
+| MPC | `mpc/` | 窗口常 jerk QP + OSQP |
+| Planner | `planner/` | 离线直线评测，不是产品规划器 |
+| Safety | `safety/` | 位置 / vel / acc / jerk 投影 |
+| Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop` |
+| Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
+
+语言：热路径 C++17。Python 只配置并调用 C++，不实现线协议。
+
+## 6. 坐标与模型
+
+| 名称 | 含义 | 用途 |
+| --- | --- | --- |
+| **command** | 对外命令关节角 **[rad]** | QP / 限幅 / 通信 / IK 种子 |
+| **model / URDF** | MORA 机械角 **[rad]**，笛卡尔 **[m]** | FK、IK、Jacobian、碰撞 |
+
+`RobotModelAdapter`：载入 URDF 后走 `SpecialRobot`；未载入时恒等（C12A 一致）。默认限幅 `getJbtC12aDefaultLimits()`。
+
+运行中**不用 servo 替换下一拍 command 起点**。IK 种子、限幅、连续性全部定义在 command 上。
+
+## 7. 与 MORA / MIR 的边界
+
+| 依赖 | 本库用它做什么 | 不让它做什么 |
+| --- | --- | --- |
+| MORA | FK、IK、Jacobian、凸块距离、场景 | 通信、节拍、QP |
+| MIR | **只生成参考轨迹**（纯时间参数化，路点 q/v/a 冻结）：终局着陆、离线时间参数化、对照基准 | 每窗重规划、避障、动路点 |
+
+MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
+
+1. **终局着陆**：目标进入可停集后，一次 `mirPlanStates` 排出着陆参考并播完（每目标至多一次；失败则继续 QP 三次式，下窗重试）。这是 MIR 唯一进实时环的地方，但不在每窗 QP 路径上。
+2. **离线时间参数化**：`WorkspacePlanner` 的直线排时间、柜上 1 ms CSV 导出与 `--replay-deg` 重放。
+3. **对照基准**：离线 demo 用 MIR 参考做跟踪 / CBF 对照（如「MIR 基线 2.64 s」）。
+
+每窗运动全部来自 QP 的常 jerk 三次式填充，与 MIR 无关；MIR 不参与避障、不参与规划、不做每窗重规划。
+
+笛卡尔目标的逆解必须用 MORA，种子为当前命令。环境缺口见 [mora_todo.md](mora_todo.md)。
+
+## 8. 线程
+
+本库没有线程管理系统，现在只有快层这一条调用栈。规划 / 感知层加上之前要先把角色和邮箱钉死，见 [threads.md](threads.md)。
+
+约束：快层无堆分配目标；场景替换是双缓冲快照；节拍以 ACK / 播放窗为准；MORA 不创建本库的线程。
+
+## 9. 安全
+
+| 条件 | 动作 |
+| --- | --- |
+| MPC 失败 / 超时 | 回滚；jerk 受限减速或二类停止 |
+| ACK 丢失 / 超预算 | 停；不要空包硬接 |
+| `max_slack` 抬起 / $h<0$ | 上报；调用方换目标或停，库内不自己继续靠近 |
+| 超限 / NaN | 拒绝发送 |
+
+错误命令可导致危险运动。上机前须仿真并遵守控制器规程。
+
+## 10. 做 / 不做
+
+| 做 | 不做 |
+| --- | --- |
+| 关节空间可停目标镇定（SGR；代码 `Regulate`） | 在 QP 里加笛卡尔跟踪代价 |
+| 窗口级常 jerk QP + 1 ms 发送 | 力矩 / 电流指令 |
+| 跟踪层 CBF（静态或动态凸块同一查询） | 把点云直接塞进快层 |
+| 调用 MORA IK 把笛卡尔收成关节（runtime 待接） | 用伺服反馈当命令链起点 |
+| 读 MORA 场景快照做 CBF | 在本库做点云、凸分解、环境维护 |
+
+## 11. 和代码的差距
+
+| 已落地 | 还没有 |
+| --- | --- |
+| 关节 `setGoal` + Regulate + CBF | runtime 的 IK 入口（`setCartesianGoal` 一类） |
+| 离线 `loadScene` 读 MORA 静态单元 | MORA：动态层替换 + 点云在线凸分解 |
+| Agilebot 16×1 ms 发送环 | 读动态快照的 CBF（等 MORA 接口） |
+| 离线直线评测 `WorkspacePlanner` | 动态环境下的换边 / 重规划 |

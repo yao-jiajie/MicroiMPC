@@ -1,0 +1,115 @@
+## MicroiMPC 版本日志
+
+工程标识：`microi_mpc`。版本号与 `CMakeLists.txt` / `include/microi_mpc/version.h` / `pyproject.toml` 对齐。
+
+---
+
+## V0.1.0
+
+**版本定位：** 手眼协同关节空间运动库的首个版本。在 JBT（Agilebot GBT）C12A 上以**可停目标镇定（Stoppable-Goal Regulation，SGR）**下发 1 ms 关节位置流：每个播放窗（16 ms，前瞻 256 ms）求一次常 jerk QP，跟踪层 CBF 保证不穿障——CBF 打开时整个栈称为 **SCM（SGR-CBF-MPC）**；笛卡尔目标先经 MORA 逆解成关节目标，障碍读 MORA 环境快照。固定形状/数量的动态障碍可在运行中通过 latest-only 位姿邮箱更新世界位姿。真机入口 `example/regulate_realtime.cpp`（Python 封装 `example/python/regulate_realtime.py`），按保持包 → 离线 1 ms 重放 → 短程 Regulate → 开 CBF 四步验收在柜上跑通。产品边界见 `docs/product.md`，算法正文见 `docs/regulate.md`。
+
+### 引导与 QP
+
+- **SGR（可停目标镇定）**：无时间轴。每窗把目标投到 jerk 可停集合（`restReachableInterval` 按 v/a/j 三盒闭式求解）再写进目标函数，终端 \((v_N,a_N)\to 0\)；反向速度时锁当前命令。未截断的「远目标灌满窗口」会过冲并穿透，改问题形式而不是调权重（`docs/regulate.md` §3）。
+- **窗口常 jerk QP**：决策量 = 未来 \(N=16\) 窗的常 jerk；OSQP 内部 \(\tilde w=w/j_{\max}\)，解完钳回 \([-1,1]\)。位置/速度结点盒带 chord margin，出 QP 后 `SafetyLimiter` 四盒求交一次夹（位置 > 速度 > 加速度 > jerk）。
+- **播放窗与发送**：柜上默认一包 **16×1 ms**，QP 窗 16 ms、$N=16$、前瞻 256 ms；`MpcConfig` / `MicroiMPCConfig` 默认周期同步为 16 ms，离线参考采样仍默认 4 ms。16 ms 让控制器每窗重新瞄准，并保留足够的求解、cubic fill 和门禁预算。
+- **着陆**：剩余行程最长的轴进入可停集后，一次 `mirPlanStates` 排出着陆轨迹播完，不再重新瞄准。
+- **求解器**：默认代价 `weight_tracking=100`、`weight_jerk=1`、`weight_velocity=weight_acceleration=0`；默认容差 `solver_eps_abs/rel=1e-4`，迭代上限 200，polish 默认关（1 ms QP 窗不能使用该容差）。重复测得未收敛率 4.1%、mean 3.27–3.28 ms、peak 5.82–6.45 ms。解完仍把 jerk 截回极限内；诊断新增截断前的 w/j_max 读数（`max_w_tilde` 等）。
+
+### 碰撞与 CBF
+
+- 几何合同 \(h=d-d_{\mathrm{safe}}\)、\(\nabla_q h=J_v^\top\hat n\)（`docs/collision_avoidance_cbf.md`）；点云必须先经 MORA 凸分解，OcTree / ESDF 不进快层。
+- CBF 行：预测安全行（stride 2，末步必含）+ 衰减行（\(\gamma=0.05\)）+ 二次/线性松弛（\(10^6/10^3\)）；制动裕度扣掉接近速度与延迟行程。`max_slack>1\,\mathrm{mm}\) 或 \(h<0\) 上报，由调用方换目标或停。
+- **soft-min 行聚合**：当同一根杆件同时靠近两个障碍时，旧行为是每窗在「谁更近」之间硬切换，命令会抖；打开 `CbfConfig::soft_min_temperature_m = 0.002`（2 mm）后，这两个障碍合并成一条取最危险值的屏障，权重随距离连续换手。对向的障碍从不合并——那是对抗工况，靠停/换目标处理。
+- 制动预留默认 50 ms；环境安全距离默认 15 mm，witness hysteresis 默认 0。真机有反馈时仍应以实测 `servo_delay_s` 替换固定延迟。
+- 直连 P2P（4 个真实点位、12 组、\(d_{\mathrm{safe}}=5\) mm）：全程无穿透；裸参考穿 36.8 mm 的那条，CBF 守住约 +10 mm。快层只停不绕，换边是上层职责（`docs/regulate.md` §11.1）。
+
+### 动态环境（固定拓扑）
+
+- 场景设备可通过 `SceneLoaderOptions::dynamic_device_ids` 标为动态；设备 URDF 声明的凸块组成一个刚性 `ObjectGroup`，运行中整体平移或旋转。
+- 新增合成 box/sphere 注册 API，以及 C++ / Python 动态帧提交接口。单帧最多 4 个预注册障碍，必须完整覆盖注册集合，sequence、时间戳和有限位姿经过校验。
+- 单槽 SPSC mailbox 只保留最新帧；快层在控制窗首 drain、`SetTransform`、重置 witness hysteresis，再执行 MORA 距离查询、CBF 和 SCM。
+- 新增 submitted / accepted / dropped / applied / rejected、最后 sequence 和 frame age 诊断。
+- SCM 负责减速、停住和局部安全调节，不做动态全局绕行或换边规划。
+
+### 场景与几何
+
+- `SceneLoader` 读单元 `config.json` → MORA `PlanEnvironment`：静态凸块、排除规则；当前单元 56 个静态凸块，完整查询约 0.7 ms/位形。
+- 静态凸块按设备 URDF 声明的 `<convex>` 片段加载（与 planning 一致），不扫 `collision/` 目录、不用 `_cvx` 单壳：C12A 机台目录 32 个片段、URDF 只声明 2 个，另外 30 个包住机座，扫目录时零位穿透才需要默认排除；按声明加载后机台无需排除。
+- 法兰工具（4 个）以 `mora::Mountable` 挂在 link6 上——与 universalplanningandcollision 同一机制：工具 URDF 经 `ObjectGroup::CreateFromURDF`（`kMixGroup`，逐 `<convex>` 片段）装载，偏移取 `parameters.tool2flange`，挂载后随臂联动（FK / 碰撞 / 可视化一致），碰撞生效。
+- 仓库自带 C12A 单元资产（`assets/machine_2042522135246671872/`：臂 URDF、障碍凸块、4 个法兰工具）。`config/scene.json` 默认 `"assets_root": "../assets"`，相对仓库解析，新检出开箱即用；`config/scene.local.json`（gitignored）与环境变量仍可覆盖。
+- `CollisionQuery`：穷举最近对（`early_exit=false`）、见证迟滞、top-K、按组预分配 scratch（每窗不分配）。
+
+### 错误与诊断
+
+- `Result<T>` + `ErrorCode` 全链路；消息必须自足（带值 / 轴号 / 界限），约定见 [technical.md](docs/technical.md) §5.1。
+- 新增 `kInfeasible`：几何不可行（目标/起点在碰撞、直线穿障）不再冒充 `kInvalidArgument` / `kSolverFailed`。
+- 会话顺序错误统一 `kSessionNotReady`（`CollisionQuery` 未初始化此前误用 `kInvalidArgument`）。
+- 场景几何硬失败：声明的片段注册失败直接 `kModelError` 报错，不再静默丢几何；法兰工具 URDF 损坏才跳过，但打 `mora::LogWarn`。
+- 场景一致性诊断：设备目录里的凸块数多于 URDF 声明时打 `mora::LogWarn`（C12A 机台 32 对 2 的教训固化进加载器）。
+- Python 侧统一抛 `microi_mpc.Error`（`RuntimeError` 子类，带机器可读 `err.code`），旧 `pytest.raises(RuntimeError)` 继续可用。
+- `kDefaultC12aExcludedDevice` → `kC12aMachineTableDeviceId`（已非默认排除，改名避免误导）；位置盒判断收敛为 `robot_model::firstOutsideAxis`，runtime / 离线规划 / 线门禁共用同一判定。
+- TRACE 诊断补齐：真最小间隙与对标识（`min_clearance_m` / `closest_pair`）、对向标记（`hasOpposingActiveRows` → `opposing_rows`）、停滞标记（`stalled`）、未收敛计数（`unconverged_steps`，`max_consecutive_unconverged > 0` 时连续未收敛升格安全事件停发）。
+- 延迟标定：`StateEstimator` 保留 servo 历史，`estimateDelaySamples` 在同一线时间轴上交叉相关，`RealtimeLoopResult::servo_delay_s` 即 command→servo 延迟；标到 `CbfConfig::brake_delay_s` 后制动裕度才定量成立（[collision_avoidance_cbf.md](docs/collision_avoidance_cbf.md) §3）。
+
+### 传输
+
+- `AgilebotRealtimeClient`（默认 TCP :5604 / UDP :5605；`use_rpc` 才拨 NNG :5600）+ `RealtimeLoop`：一包 16×1 ms、ACK 驱动、seq 0 握手、启动保持包、有限差分门禁（`limit_margin`）、失败回滚 + 二类停止、`segment_wall_budget_s` 看门狗、末段 drain。
+- 1 ms 填充是 QP 常 jerk 的解析三次式，线上 vel/acc 用解析值（或 MIR 原生值），不用位置后向差分；下一窗初态 = 实际发出的最后一帧（`StateEstimator::setCommandState`）。
+- 线编解码为自研 proto2 编解码器，不依赖 libprotobuf 与 Python SDK（`docs/protocol_agilebot_realtime.md`）。
+
+### 离线工具与可视化
+
+- `WorkspacePlanner`：起点→终点关节直线，穿障拒绝，速度按最小间隙收缩。
+- `mirPlan` / `mirPlanStates`：MIR `plan(path)` 时间参数化，路点 q/v/a 冻结；用于着陆与离线对照、柜上 1 ms CSV 重放。
+- `example/python/mock_cabinet.py`（假柜子）、`teach_pendant.py`（MORA 示教器记点）、`scene_viz`（OSG 检视）；`dynamic_obstacle_cbf.py` 运行真实 `RealtimeLoop + RecordingTransport` 动态避障，记录实际机械臂命令和障碍位姿，再交给 MORA 离线同步回放（Left/Right 原子切换机器人与完整障碍快照，不提供 Live 流或自动播放）。
+- 调参探针 `tools/probe_tune` / `probe_tune_16x16` / `probe_jerk_clip` / `probe_hysteresis` / `probe_softmin_case` / `probe_dynamic_frames`（不进 CMake）。`probe_tune_16x16` 走完整 `RealtimeLoop`、16 个 1 ms cubic fill 与段末状态写回。
+- 调参指南 [tuning.md](docs/tuning.md)：每个旋钮的作用、实测数据、症状对照。
+
+### Python
+
+- pybind11 模块 `microi_mpc`（短名 `import mim`）：配置、离线闭环、`RealtimeLoop` / `AgilebotRealtimeClient` 封装；RT 环、编解码、socket 全部在 C++。
+- stub 自动生成（`scripts/generate_stubs_with_docs.py`）；52 个 Python 测试。
+
+### 关键实测
+
+| 项 | 数字 |
+| --- | --- |
+| park→load 收敛（SPEED 0.4 / 0.8 / 1.0） | 2.59 s / 1.50 s / 1.41 s（MIR 基线 2.64 s） |
+| 截断前后空旷短程过冲 | 几十 mrad → ~0.1 mrad |
+| ADMM 容差 1e-3→1e-6 的闭环最小间隙 | +9.9 / −19.0 / −150.5 mm → +10.1 / +10.2 / +10.5 mm |
+| SPEED=1.0 巡航速度占盒 | 30–40%（可停要求的代价，非权重拖慢） |
+| 16×16 默认配方（L=1e3） | 未收敛率 4.1%、峰值 slack 0.425 mm、QP 3.27 / 5.82–6.45 ms |
+
+完整实验依据见 `docs/experiments.md`。
+
+### 已知边界（未实现）
+
+| 项 | 卡点 |
+| --- | --- |
+| runtime 的 MORA IK 入口（`setCartesianGoal`） | 等 MORA 的 C12A IK 合同（`docs/mora_todo.md` §4.6） |
+| 点云在线凸分解 + 命名动态层 + 读者快照 | MORA P0（`docs/mora_todo.md` §4.1–4.3） |
+| 换边 / 规划层 | 未做；线程与邮箱合同在 `docs/threads.md` |
+| 延迟标定、`DetectCollision` 预分配 | MORA P1（`docs/mora_todo.md` §4.5） |
+| 动态对象的形状、凸块拓扑和数量运行中改变 | 只支持固定拓扑的位姿更新；不预测障碍未来运动 |
+| 多杆件对向屏障 | soft-min 不合并对向行——靠停/换目标处理 |
+
+实现路线见 `docs/roadmap.md`。
+
+### 依赖
+
+| 依赖 | 关系 |
+| --- | --- |
+| C++17 / CMake ≥ 3.18 / Eigen3 ≥ 3.4 / OSQP | 必需 |
+| MORA（cpp_mora） | 必需（FK / IK、碰撞、场景） |
+| microi_ruckig（MIR）≥ 1.2 | 参考轨迹生成（终局着陆、离线时间参数化、对照基准）；不在每窗 QP 路径 |
+| OpenSceneGraph | 可选（`MICROI_MPC_BUILD_VIZ`） |
+| GTest / pybind11 ≥ 3.0.4 | 测试 / Python |
+| JBT C12A（Agilebot GBT） | 默认机型与限幅，实时轨迹协议 |
+
+### 工程
+
+- 单位：库内统一 **rad / m**；命令链起点永远用 command，不用 servo 替换。
+- 场景路径：默认仓库内 `assets/machine_<id>/`（`config/scene.json` 的 `"assets_root": "../assets"`）；`config/scene.local.json`（本机，gitignored）与环境变量可覆盖。
+- 文档：`docs/README.md`（导航）、`product.md`、`survey.md`（方法调研）、`regulate.md`（算法）、`roadmap.md`（路线）、`experiments.md`（实验依据）、`collision_avoidance_cbf.md`、`perception.md`、`mora_todo.md`、`threads.md`、`technical.md`、`protocol_agilebot_realtime.md`。
+- 测试：119 个 C++ GTest（含真实单元场景的碰撞套件与 `computeStep` 模糊测试）+ 52 个 Python 测试。

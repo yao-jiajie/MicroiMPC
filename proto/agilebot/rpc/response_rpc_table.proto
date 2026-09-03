@@ -1,0 +1,18 @@
+syntax = "proto2";
+package ResponseMessageType;
+
+import "agilebot/rpc/protocol/response_header.proto";
+import "agilebot/rpc/protocol/comm.proto";
+import "agilebot/rpc/message_type/rpc_table.proto";
+import "agilebot/rpc/message_type/base.proto";
+
+// Vendored from Agilebot IR.A SDK response_rpc_table.proto
+// (© Agilebot Robotics Ltd.). Imports rewritten to this tree's layout.
+
+message Uint64_RpcTable
+{
+    required Response.Header header = 1;
+    required Comm.Property property = 2;
+    required MessageType.Uint64 error_code = 3;
+    required MessageType.RpcTable data = 4;
+}
