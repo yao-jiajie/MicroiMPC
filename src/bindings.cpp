@@ -50,9 +50,9 @@ namespace
     /// Python-visible error: RuntimeError subclass that carries the ErrorCode,
     /// so callers can branch on the machine-readable code instead of parsing
     /// the message string. The text stays "CodeName: message".
-    struct StreamError : std::runtime_error
+    struct MpcError : std::runtime_error
     {
-        StreamError(microi_mpc::ErrorCode code, std::string text) : std::runtime_error(text), code(code) {}
+        MpcError(microi_mpc::ErrorCode code, std::string text) : std::runtime_error(text), code(code) {}
         microi_mpc::ErrorCode code = microi_mpc::ErrorCode::kUnknownError;
     };
 
@@ -210,7 +210,7 @@ PYBIND11_MODULE(microi_mpc, m)
     // keeps working while new code can branch on `err.code`. `str(err)` is
     // "CodeName: message"; `err.code` is the machine-readable int (see
     // error_code_to_string).
-    py::register_exception<StreamError>(m, "Error", PyExc_RuntimeError);
+    py::register_exception<MpcError>(m, "Error", PyExc_RuntimeError);
     g_error_class_ptr = m.attr("Error").ptr();
     Py_INCREF(g_error_class_ptr);
     m.attr("Error").attr("__doc__") =

@@ -32,8 +32,8 @@ TEST(Logger, FormatsLevelTagAndMessage)
     log.enableConsoleOutput(false);
     log.setOutputFile(tmp.string());
     log.setLevel(LogLevel::INFO);
-    MIS_LOG_INFO("piece count %d vs %d", 32, 2);
-    MIS_LOG_ERROR("fatal %s", "boom");
+    MIM_LOG_INFO("piece count %d vs %d", 32, 2);
+    MIM_LOG_ERROR("fatal %s", "boom");
     log.closeOutputFile();
 
     const std::string content = readFile(tmp.string());
@@ -53,10 +53,10 @@ TEST(Logger, LevelGateSuppressesMessages)
     log.enableConsoleOutput(false);
     log.setOutputFile(tmp.string());
     log.setLevel(LogLevel::OFF);
-    MIS_LOG_INFO("must not appear");
+    MIM_LOG_INFO("must not appear");
     log.setLevel(LogLevel::ERROR);
-    MIS_LOG_WARN("warn must not appear");
-    MIS_LOG_ERROR("error appears");
+    MIM_LOG_WARN("warn must not appear");
+    MIM_LOG_ERROR("error appears");
     log.closeOutputFile();
 
     const std::string content = readFile(tmp.string());
@@ -80,9 +80,9 @@ TEST(Logger, RepeatSuppressionCollapsesConsecutiveMessages)
     log.enableSuppressRepeats(true);
     for (int i = 0; i < 5; ++i)
     {
-        MIS_LOG_INFO("repeat me");
+        MIM_LOG_INFO("repeat me");
     }
-    MIS_LOG_INFO("then different");
+    MIM_LOG_INFO("then different");
     log.closeOutputFile();
 
     const std::string content = readFile(tmp.string());

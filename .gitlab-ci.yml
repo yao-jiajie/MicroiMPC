@@ -1,24 +1,23 @@
 # microi_mpc GitLab CI
 #
-# Structure mirrors MicroiRuckig (MIR):
-#   validate (tag) -> test (cpp + python) -> build (deb + wheels) -> publish (pypi)
+# Current product gate: one x86_64 Linux .deb plus manylinux wheels for
+# CPython 3.10-3.14. Windows and publishing are out of scope.
 #
-# Internal C++ SDK debs (MORA / microi_ruckig) are fetched from the GitLab
-# generic package registries by ci/setup-internal-deps.sh. Override / pin them
-# with the CI variables MORA_DEB_URL / MIR_DEB_URL (or MORA_VERSION /
-# MORA_PROJECT_ID / MIR_VERSION / MIR_PROJECT_ID), and provide a token with
-# read access to those registries as DEP_REGISTRY_TOKEN when the CI_JOB_TOKEN
-# cross-project allowlist is not configured.
+# Jobs must carry docker+linux tags: the isc/se group only publishes Windows
+# and specialty shared runners; Linux Docker executors are the algo-smoke
+# project runners (run_untagged, tags [docker, linux]).
 #
-# build_wheels needs a manylinux image that ships the MORA + microi_ruckig +
-# OSQP C++ SDKs (glibc >= 2.34, matching MORA's own manylinux_2_34 wheels).
-# Pin it in the CI variable MIM_MANYLINUX_X86_64_IMAGE before tagging a release.
+# Both jobs consume cpp_mora's audited manylinux SDK and vcpkg artifacts.
+# ci/setup-internal-deps.sh builds microi_ruckig from its tagged source.
 
 stages:
-  - validate
-  - test
-  - build
-  - publish
+  - package
+
+default:
+  tags:
+    - docker
+    - linux
+  interruptible: true
 
 variables:
   APT_UBUNTU_MIRROR: "http://mirrors.ustc.edu.cn/ubuntu"
@@ -28,70 +27,80 @@ variables:
   PIP_TRUSTED_HOST: "mirrors.ustc.edu.cn"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  # Internal C++ SDK debs (see ci/setup-internal-deps.sh).
-  MORA_VERSION: "1.5.0.0"
   MORA_PROJECT_ID: "385"
-  MIR_VERSION: "1.2.1"
   MIR_PROJECT_ID: "151"
-  # manylinux wheel image; must ship the MORA/microi_ruckig/OSQP SDKs.
-  MIM_MANYLINUX_X86_64_IMAGE: "hub.micro-i.com.cn:9443/eastwind/pypa/manylinux_2_34_x86_64@sha256:d53167459147625634b49200f780617700ade2a8d64934a3b3a3b07ac840593d"
+  MANYLINUX_IMAGE: "hub.micro-i.com.cn:9443/eastwind/pypa/manylinux_2_34_x86_64@sha256:d53167459147625634b49200f780617700ade2a8d64934a3b3a3b07ac840593d"
+  MORA_VCPKG_TRIPLET: "x64-linux"
 
-validate_release_tag:
-  stage: validate
-  image: hub.micro-i.com.cn:9443/eastwind/alpine:3.20
+.manylinux_sdk: &manylinux_sdk
+  timeout: 90m
   before_script:
-    - apk add --no-cache bash
-  script:
-    - bash ./ci/upload_release.sh --validate-only --tag "$CI_COMMIT_TAG"
-  rules:
-    - if: '$CI_COMMIT_TAG'
-
-.internal_deps_apt: &internal_deps_apt
-  before_script:
-    - bash ./ci/use-domestic-apt-mirror.sh
-    - apt-get update
-    - apt-get install -y --no-install-recommends build-essential ca-certificates cmake git ninja-build libeigen3-dev libgtest-dev libnng-dev libopenscenegraph-dev
+    - |
+      if command -v dnf >/dev/null 2>&1; then
+        dnf install -y ca-certificates curl ninja-build unzip
+      elif command -v apt-get >/dev/null 2>&1; then
+        bash ./ci/use-domestic-apt-mirror.sh
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates curl ninja-build python3 unzip
+      else
+        echo "No supported package manager found"
+        exit 1
+      fi
+    - bash ./ci/fetch-latest-mora-artifacts.sh
+    - |
+      set -eu
+      source build-ci/mora-version.env
+      MORA_VCPKG_ROOT="$CI_PROJECT_DIR/ci-artifacts/vcpkg/x64-linux/installed"
+      MORA_VCPKG_ARTIFACT_TOOLCHAIN="$MORA_VCPKG_ROOT/mora-vcpkg-artifact-toolchain.cmake"
+      MORA_SDK_ARCHIVE="$(find ci-artifacts/linux-wheel-sdk -maxdepth 1 -type f -name 'MORA-*-manylinux_2_34-x86_64.tar.gz' -print -quit)"
+      test -n "$MORA_SDK_ARCHIVE"
+      test -f "$MORA_VCPKG_ARTIFACT_TOOLCHAIN"
+      mkdir -p build-ci/mora-sdk
+      tar -xzf "$MORA_SDK_ARCHIVE" -C build-ci/mora-sdk
+      MORA_SDK_ROOT="$(find build-ci/mora-sdk -mindepth 1 -maxdepth 1 -type d -print -quit)"
+      test -f "$MORA_SDK_ROOT/lib/cmake/MORA/MORAConfig.cmake"
+      export MORA_SDK_ROOT MORA_VCPKG_ROOT MORA_VCPKG_ARTIFACT_TOOLCHAIN
+      export MICROI_MPC_DEPS_PREFIX="$CI_PROJECT_DIR/build-ci/deps"
+      export CMAKE_PREFIX_PATH="$MORA_SDK_ROOT:$MORA_VCPKG_ROOT/x64-linux:$MICROI_MPC_DEPS_PREFIX"
+      export LD_LIBRARY_PATH="$MORA_SDK_ROOT/lib:$MORA_VCPKG_ROOT/x64-linux/lib:$MICROI_MPC_DEPS_PREFIX/lib"
+      printf 'export MORA_SDK_ROOT=%q\n' "$MORA_SDK_ROOT" >> build-ci/env
+      printf 'export MORA_VCPKG_ROOT=%q\n' "$MORA_VCPKG_ROOT" >> build-ci/env
+      printf 'export MORA_VCPKG_ARTIFACT_TOOLCHAIN=%q\n' "$MORA_VCPKG_ARTIFACT_TOOLCHAIN" >> build-ci/env
+      printf 'export MICROI_MPC_DEPS_PREFIX=%q\n' "$MICROI_MPC_DEPS_PREFIX" >> build-ci/env
+      printf 'export CMAKE_PREFIX_PATH=%q\n' "$CMAKE_PREFIX_PATH" >> build-ci/env
+      printf 'export LD_LIBRARY_PATH=%q\n' "$LD_LIBRARY_PATH" >> build-ci/env
+      cat build-ci/mora-version.env >> build-ci/env
     - bash ./ci/setup-internal-deps.sh
 
-cpp_tests:
-  stage: test
-  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
-  <<: *internal_deps_apt
+package_linux_deb:
+  stage: package
+  <<: *manylinux_sdk
+  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:22.04
   script:
-    - cmake -S . -B build-cpp-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_TESTS=ON -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF -DMICROI_MPC_BUILD_VIZ=OFF
-    - cmake --build build-cpp-tests --parallel
-    - ctest --test-dir build-cpp-tests --output-on-failure
-
-python_tests:
-  stage: test
-  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
-  <<: *internal_deps_apt
-  script:
-    - apt-get install -y --no-install-recommends python3-dev python3-pip python3-venv
-    - python3 -m venv /opt/venv
-    - /opt/venv/bin/python -m pip install --upgrade pip
-    - /opt/venv/bin/python -m pip install pytest
-    - /opt/venv/bin/python -m pip install .
-    - /opt/venv/bin/python -m pytest tests/python
-
-build_deb:
-  stage: build
-  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:24.04
-  <<: *internal_deps_apt
-  script:
-    - cmake -S . -B build-deb -G Ninja -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_TESTS=OFF -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF -DMICROI_MPC_BUILD_VIZ=OFF -DCMAKE_INSTALL_PREFIX=/usr
-    - cmake --build build-deb --parallel
-    - cpack --config build-deb/CPackConfig.cmake -B deb_dist -G DEB
+    - |
+      set -eu
+      source build-ci/env
+      cmake -S . -B build-deb -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}" \
+        -DMICROI_MPC_BUILD_TESTS=OFF \
+        -DMICROI_MPC_BUILD_EXAMPLES=OFF \
+        -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF \
+        -DMICROI_MPC_BUILD_VIZ=OFF \
+        -DCMAKE_INSTALL_PREFIX=/usr
+      cmake --build build-deb --parallel
+      cpack --config build-deb/CPackConfig.cmake -B deb_dist -G DEB
+      find deb_dist -maxdepth 1 -type f -name '*.deb' -print
   artifacts:
+    name: "linux-deb"
     expire_in: 1 week
     paths:
       - deb_dist/*.deb
-  rules:
-    - if: '$CI_COMMIT_TAG'
 
-build_wheels:
-  stage: build
-  image: ${MIM_MANYLINUX_X86_64_IMAGE}
+package_linux_wheel:
+  stage: package
+  <<: *manylinux_sdk
+  image: ${MANYLINUX_IMAGE}
   parallel:
     matrix:
       - PYTHON_ABI:
@@ -100,57 +109,27 @@ build_wheels:
           - cp312-cp312
           - cp313-cp313
           - cp314-cp314
-  variables:
-    DIST_DIR: "dist"
-  before_script:
-    - |
-      set -eu
-      if command -v dnf >/dev/null 2>&1; then
-        dnf install -y eigen3-devel ninja-build
-      elif command -v yum >/dev/null 2>&1; then
-        yum install -y eigen3-devel ninja-build
-      else
-        echo "No supported package manager found"
-        exit 1
-      fi
-      PYTHON_BIN="/opt/python/${PYTHON_ABI}/bin/python"
-      test -x "$PYTHON_BIN"
-      "$PYTHON_BIN" -m pip install --upgrade pip build auditwheel
   script:
     - |
       set -eu
+      source build-ci/env
       PYTHON_BIN="/opt/python/${PYTHON_ABI}/bin/python"
       WHEELHOUSE="wheelhouse/${PYTHON_ABI}"
-      mkdir -p "$WHEELHOUSE" "$DIST_DIR"
-      # The wheel does not ship the C++ examples / OSG viewer, so trim VIZ.
+      test -x "$PYTHON_BIN"
+      "$PYTHON_BIN" -m pip install --upgrade pip build auditwheel pytest
+      mkdir -p "$WHEELHOUSE" dist
       "$PYTHON_BIN" -m build --wheel --outdir "$WHEELHOUSE" \
-        --config-settings=cmake.define.MICROI_MPC_BUILD_VIZ=OFF \
-        --config-settings=cmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
-        --config-settings=cmake.define.MICROI_MPC_BUILD_TESTS=OFF
-      auditwheel repair "$WHEELHOUSE"/*.whl -w "$DIST_DIR"
-      "$PYTHON_BIN" -m pip install --force-reinstall "$DIST_DIR"/*.whl
-      "$PYTHON_BIN" -m pip install pytest
-      "$PYTHON_BIN" -m pytest tests/python
+        -Ccmake.define.MICROI_MPC_BUILD_VIZ=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_TESTS=OFF \
+        -Ccmake.define.MICROI_MPC_BUNDLE_RUNTIME_LIBS=OFF \
+        -Ccmake.define.CMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}"
+      "$PYTHON_BIN" -m auditwheel repair --plat manylinux_2_34_x86_64 \
+        "$WHEELHOUSE"/*.whl -w dist
+      "$PYTHON_BIN" -m pip install --force-reinstall dist/*.whl
+      "$PYTHON_BIN" -m pytest tests/python -q
   artifacts:
-    name: "wheels-${PYTHON_ABI}"
+    name: "linux-wheel-$PYTHON_ABI"
     expire_in: 1 week
     paths:
       - dist/*.whl
-  rules:
-    - if: '$CI_COMMIT_TAG'
-    - if: '$CI_PIPELINE_SOURCE == "web" && $BUILD_WHEELS == "1"'
-
-publish_pypi:
-  stage: publish
-  image: hub.micro-i.com.cn:9443/eastwind/python:3.11-bookworm
-  before_script:
-    - python -m pip install --upgrade pip twine
-  script:
-    - bash ./ci/upload_release.sh --tag "$CI_COMMIT_TAG" --repository-url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi"
-  needs:
-    - job: build_wheels
-      artifacts: true
-  rules:
-    - if: '$CI_COMMIT_TAG'
-      when: manual
-      allow_failure: false

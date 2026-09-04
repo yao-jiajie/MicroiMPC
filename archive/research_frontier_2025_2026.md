@@ -2,7 +2,7 @@
 
 本文整理与 MicroiMPC 直接相关的近期研究，重点回答三件事：论文解决什么问题、大致采用什么方法、哪些部分值得本库借鉴。资料核对日期为 **2026-09-03**；未正式发表的工作按 arXiv 预印本看待，论文中的性能和安全结论仍需在 C12A、MORA 凸块环境与 1 ms command 位置流上独立复现。
 
-MicroiMPC 当前是关节空间的 SCM（可停目标镇定 + 窗口 jerk MPC + CBF）。它已经能在障碍前连续减速和停车，但不会换边绕行；动态环境只支持预注册固定形状障碍的位姿更新；安全余量主要来自固定距离、障碍速度和制动延迟；QP 还同时承担运动生成与安全过滤。现状和路线分别见 [roadmap.md](roadmap.md) 与 [survey.md](survey.md)。
+MicroiMPC 当前是关节空间的 SCM（可停目标镇定 + 窗口 jerk MPC + CBF）。它已经能在障碍前连续减速和停车，但不会换边绕行；动态环境只支持预注册固定形状障碍的位姿更新；安全余量主要来自固定距离、障碍速度和制动延迟；QP 还同时承担运动生成与安全过滤。现状和路线分别见 [roadmap.md](../docs/roadmap.md) 与 [survey.md](../docs/survey.md)。
 
 ## 1. 结论摘要
 
@@ -191,4 +191,4 @@ MicroiMPC 当前是关节空间的 SCM（可停目标镇定 + 窗口 jerk MPC + 
 4. [Robust Visual Servoing](https://arxiv.org/abs/2504.12506)：最容易落地的视觉 CBF 原型。
 5. [3D Poisson Safety Functions](https://arxiv.org/abs/2604.21189) 与 [SplatCtrl](https://arxiv.org/abs/2607.08948)：作为未来几何后端对照，不作为当前实现前置。
 
-工程路线仍以 [roadmap.md](roadmap.md) 为准；方法取舍及明确拒绝项见 [survey.md](survey.md)。
+工程路线仍以 [roadmap.md](../docs/roadmap.md) 为准；方法取舍及明确拒绝项见 [survey.md](../docs/survey.md)。

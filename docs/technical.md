@@ -55,12 +55,13 @@ python3 example/python/dynamic_obstacle_cbf.py --shape sphere
 
 ### CI（GitLab）
 
-结构对齐 MicroiRuckig：`validate`（tag）→ `test`（cpp / python）→ `build`（deb / wheels）→ `publish`（PyPI）。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。
+当前门禁只做两类 x86_64 Linux 产物：一个 Ubuntu 24.04 `.deb`，以及 CPython 3.10–3.14 的 `manylinux_2_34` wheels。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。不发布产物，也不构建 Windows 包。
 
-- `cpp_tests` / `python_tests` 每次流水线跑；`build_deb` / `build_wheels` 仅 tag：`ubuntu:24.04` + 国内 apt 镜像，内部依赖（MORA / microi_ruckig C++ SDK deb）由 `ci/setup-internal-deps.sh` 从 GitLab generic registry 下载安装。
-- 内部依赖 URL 用 CI 变量覆盖：`MORA_DEB_URL` / `MIR_DEB_URL`（或 `MORA_VERSION` / `MIR_VERSION`）；项目号已默认 `MORA_PROJECT_ID=385`（cpp_mora）、`MIR_PROJECT_ID=151`（MicroiRuckig）。跨项目 registry 无 JOB-TOKEN 白名单时设 `DEP_REGISTRY_TOKEN`（有这两个 registry 读权限的 token）。
-- `build_wheels`（tag，或 web + `BUILD_WHEELS=1`）需要内置 MORA / microi_ruckig / OSQP SDK 的 manylinux 镜像（glibc ≥ 2.34，与 MORA 官方 wheel 一致），用 `MIM_MANYLINUX_X86_64_IMAGE` 指定。
-- `publish_pypi` 手动：`ci/upload_release.sh --tag vX.Y.Z` 校验 tag 与 `CMakeLists.txt` / `pyproject.toml` 版本一致后，用 twine 上传到内部 PyPI。
+- Job 带 `docker` + `linux` tag，跑在 algo-smoke Linux Docker runner 上（组共享 runner 几乎全是 Windows 或专用机，不写 tag 会一直 pending）。
+- DEB job 使用 MIR 同款 Ubuntu 24.04 镜像；wheel matrix 使用 cpp_mora 已审计的 `manylinux_2_34_x86_64` 镜像。job 启动时通过 GitLab Tags API 解析 MORA 最新稳定语义版本 tag，再下载该 tag 流水线的 `build:linux:wheel-sdk` 与 `deps:linux:wheel` artifacts。
+- `ci/setup-internal-deps.sh` 同样通过 Tags API 解析 microi_ruckig 最新稳定 tag 并从源码构建；已有 `MORA_SDK_ROOT` 时直接使用解包的 manylinux SDK，不再安装 MORA DEB。wheel 由 `auditwheel repair --plat manylinux_2_34_x86_64` 修复原生依赖闭包，安装后按 ABI 运行 Python 测试。
+- 内部依赖 URL 用 CI 变量覆盖：`MORA_DEB_URL` / `MIR_DEB_URL`（或 `MORA_VERSION` / `MIR_VERSION`）；项目号已默认 `MORA_PROJECT_ID=385`、`MIR_PROJECT_ID=151`。MORA 跨项目 registry 读不到时设 `DEP_REGISTRY_TOKEN`。
+- 官方 MORA deb 关 OSG，CI 里 `MICROI_MPC_BUILD_VIZ=OFF`。
 
 ```bash
 # 本地复现 cpp_tests（本机已有 MORA / microi_ruckig / OSQP）：
@@ -86,7 +87,7 @@ config/                  scene.json + scene.local.json.example
 
 伞头：`#include <microi_mpc/microi_mpc.h>`。
 
-日志：`microi_mpc/logger.h`（MIR logger 的同款移植：线程安全单例、level 门控、控制台 + 按日文件、重复折叠；`MIS_LOG_*` 宏）。配置全走 API（`setLevel` / `setLogDirectory` 等），不读环境变量；只用于 configure / load / 错误报告等冷路径，1 ms / 16 ms 热路径保持静默（每窗遥测走 `SegmentDiagnostics`）。
+日志：`microi_mpc/logger.h`（MIR logger 的同款移植：线程安全单例、level 门控、控制台 + 按日文件、重复折叠；`MIM_LOG_*` 宏）。配置全走 API（`setLevel` / `setLogDirectory` 等），不读环境变量；只用于 configure / load / 错误报告等冷路径，1 ms / 16 ms 热路径保持静默（每窗遥测走 `SegmentDiagnostics`）。
 
 ---
 
