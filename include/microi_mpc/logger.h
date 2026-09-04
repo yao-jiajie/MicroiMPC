@@ -8,7 +8,7 @@
  *
  * Differences from MIR, on purpose:
  *   - level and log directory are set through the API only (no env vars);
- *   - macros are MIS_LOG_* so both headers can coexist in one translation
+ *   - macros are MIM_LOG_* so both headers can coexist in one translation
  *     unit without redefinition.
  *
  * Discipline: the logger is for cold paths (configure / load / error reports)
@@ -309,10 +309,10 @@ namespace microi_mpc
 }  // namespace microi_mpc
 
 /** @brief Log a debug message through the global logger. */
-#define MIS_LOG_DEBUG(msg, ...) microi_mpc::Logger::getInstance().debug(msg, ##__VA_ARGS__)
+#define MIM_LOG_DEBUG(msg, ...) microi_mpc::Logger::getInstance().debug(msg, ##__VA_ARGS__)
 /** @brief Log an info message through the global logger. */
-#define MIS_LOG_INFO(msg, ...) microi_mpc::Logger::getInstance().info(msg, ##__VA_ARGS__)
+#define MIM_LOG_INFO(msg, ...) microi_mpc::Logger::getInstance().info(msg, ##__VA_ARGS__)
 /** @brief Log a warning message through the global logger. */
-#define MIS_LOG_WARN(msg, ...) microi_mpc::Logger::getInstance().warn(msg, ##__VA_ARGS__)
+#define MIM_LOG_WARN(msg, ...) microi_mpc::Logger::getInstance().warn(msg, ##__VA_ARGS__)
 /** @brief Log an error message through the global logger. */
-#define MIS_LOG_ERROR(msg, ...) microi_mpc::Logger::getInstance().error(msg, ##__VA_ARGS__)
+#define MIM_LOG_ERROR(msg, ...) microi_mpc::Logger::getInstance().error(msg, ##__VA_ARGS__)

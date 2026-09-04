@@ -48,6 +48,17 @@ option(
 # turn either off -- an unconditional dependency is one code path instead of two.
 find_package(Eigen3 3.4 REQUIRED)
 find_package(osqp REQUIRED)
+# vcpkg OSQP 1.0 often exports only osqp::osqpstatic; the official
+# prefix may export osqp::osqp. Keep one link name.
+if(NOT TARGET osqp::osqp)
+    if(TARGET osqp::osqpstatic)
+        add_library(osqp::osqp ALIAS osqp::osqpstatic)
+    elseif(TARGET osqp::osqpshared)
+        add_library(osqp::osqp ALIAS osqp::osqpshared)
+    else()
+        message(FATAL_ERROR "microi_mpc: osqp found but no usable imported target")
+    endif()
+endif()
 find_package(Threads REQUIRED)
 find_package(MORA REQUIRED)
 
@@ -353,7 +364,7 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
         if(NOT _osqp_lib AND TARGET osqp::osqpshared)
             _microi_mpc_imported_location(_osqp_lib osqp::osqpshared)
         endif()
-        if(_osqp_lib)
+        if(_osqp_lib AND NOT _osqp_lib MATCHES "\\.(a|lib)$")
             list(APPEND _MICROI_MPC_BUNDLE_ROOTS "${_osqp_lib}")
         endif()
 

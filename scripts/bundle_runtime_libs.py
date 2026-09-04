@@ -91,6 +91,10 @@ def collect(roots: list[Path]) -> dict[str, Path]:
         root = root.resolve()
         if not root.is_file():
             raise FileNotFoundError(f"bundle root missing: {root}")
+        # Static archives are already linked into the extension; ldd cannot
+        # walk them and they must not be copied next to the module.
+        if root.suffix in {".a", ".lib"}:
+            continue
         queue.append(root)
         selected[root.name] = root
 

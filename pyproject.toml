@@ -15,7 +15,7 @@ readme = "README.md"
 requires-python = ">=3.10,<3.15"
 license = { text = "MICROI License" }
 authors = [{ name = "Micro-I" }]
-keywords = ["fanuc", "stream-motion", "mpc", "robotics", "real-time"]
+keywords = ["motion-control", "mpc", "cbf", "robotics", "real-time", "agilebot"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",

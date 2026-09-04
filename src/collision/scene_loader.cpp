@@ -392,7 +392,7 @@ namespace microi_mpc::collision
                     const std::vector<fs::path> on_disk = collectConvexPieces(root / ("device_" + device.id));
                     if (on_disk.size() > pieces.size())
                     {
-                        MIS_LOG_WARN(
+                        MIM_LOG_WARN(
                             "device [%s] ships %zu convex pieces but its URDF declares %zu; loading "
                             "only the declared ones, matching universalplanningandcollision",
                             device.id.c_str(), on_disk.size(), pieces.size());
@@ -513,7 +513,7 @@ namespace microi_mpc::collision
                     mountable->SetName(tool_name);
                     if (!scene.robot->SetMountable(mountable, device.mount_link))
                     {
-                        MIS_LOG_WARN("[%s] could not be mounted on link [%s]; tool is not loaded.", tool_name.c_str(),
+                        MIM_LOG_WARN("[%s] could not be mounted on link [%s]; tool is not loaded.", tool_name.c_str(),
                                      device.mount_link.c_str());
                         continue;
                     }
@@ -531,7 +531,7 @@ namespace microi_mpc::collision
                     // A broken tool URDF must not kill the whole scene: the
                     // arm and obstacles still load, just without this tool.
                     // Say so instead of failing silently.
-                    MIS_LOG_WARN("flange tool [%s] skipped: %s", device.urdf_path.string().c_str(), e.what());
+                    MIM_LOG_WARN("flange tool [%s] skipped: %s", device.urdf_path.string().c_str(), e.what());
                     continue;
                 }
             }

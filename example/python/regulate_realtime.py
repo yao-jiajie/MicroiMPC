@@ -48,8 +48,8 @@ CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 VIZ = True  # dump traces and open scene_viz before sending
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 0.3  # scale vel/acc/jerk, in (0, 1]
-CBF = True
+SPEED = 1  # scale vel/acc/jerk, in (0, 1]
+CBF = False
 SAFE = 0.015  # CBF / scene_viz air gap [m]
 EXCLUDE = mim.default_excluded_devices()
 USE_FEEDBACK = False
@@ -65,10 +65,10 @@ START = [
     -1.440118866,
     1.70159562,
     1.676086559,
-    -1.560427865,
+    0.560427865,
 ]
 
-START = [2.03518, 1.07961, -0.84365, 0.693947, -1.15733, -1.56964]
+START = [2.03518, 1.07961, -0.84365, 0.693947, -1.15733, -0.56964]
 
 # START = [
 #     2.017646,
@@ -140,7 +140,7 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     # cfg.mpc.weight_tracking = 100.0
     # cfg.mpc.weight_acceleration = 0.0
     # cfg.mpc.weight_velocity = 0.0
-    # cfg.mpc.weight_jerk = 0.5
+    cfg.mpc.weight_jerk = 0.5
     # cfg.mpc.solver_eps_abs = 1e-4
     # cfg.mpc.solver_eps_rel = 1e-4
     # cfg.mpc.max_solver_iterations = 400

@@ -642,7 +642,7 @@ TEST(SceneLoaderResolve, SiteConfigJsonInWorkingTree)
     {
         std::ofstream out(tmp / "config" / "scene.json");
         ASSERT_TRUE(out) << tmp;
-        out << R"({"assets_root":"/tmp/mis_assets","cell_id":"machine_site_test"})";
+        out << R"({"assets_root":"/tmp/mim_assets","cell_id":"machine_site_test"})";
     }
 
     const fs::path old = fs::current_path();
@@ -653,6 +653,6 @@ TEST(SceneLoaderResolve, SiteConfigJsonInWorkingTree)
     fs::remove_all(tmp);
 
     EXPECT_EQ(cfg.cell_id, "machine_site_test");
-    EXPECT_NE(cfg.assets_root.find("mis_assets"), std::string::npos);
+    EXPECT_NE(cfg.assets_root.find("mim_assets"), std::string::npos);
     EXPECT_NE(resolved.find("machine_site_test"), std::string::npos);
 }
