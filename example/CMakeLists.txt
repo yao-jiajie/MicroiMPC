@@ -15,6 +15,11 @@ target_link_libraries(
     microi_mpc_regulate_realtime PRIVATE microi_mpc_shared
 )
 
+# Offline RRT plan walked through the SCM fast layer (0.2.0 slow/fast split,
+# no thread, no mailbox).
+add_executable(microi_mpc_rrt_regulate rrt_regulate.cpp)
+target_link_libraries(microi_mpc_rrt_regulate PRIVATE microi_mpc_shared)
+
 # Offline scene / trajectory viewer. Debug only: OSG blocks the calling thread,
 # so this deliberately stays out of the library and off by default.
 if(MICROI_MPC_BUILD_VIZ)

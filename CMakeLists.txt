@@ -5,7 +5,7 @@
 
 cmake_minimum_required(VERSION 3.18)
 
-project(microi_mpc VERSION 0.1.0 LANGUAGES CXX)
+project(microi_mpc VERSION 0.2.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -204,6 +204,8 @@ set(MICROI_MPC_SOURCES
     src/collision/collision_query.cpp
     src/collision/dynamic_obstacles.cpp
     src/planner/workspace_planner.cpp
+    src/planner/rrt_planner.cpp
+    src/planner/rrt_walk.cpp
     src/transport/agilebot_codec.cpp
     src/transport/agilebot_client.cpp
     src/runtime/realtime_loop.cpp

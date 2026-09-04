@@ -32,11 +32,15 @@ Engineering style (layout, naming, docs) follows **MicroiRuckig (MIR)**.
 Implemented: estimator, safety, OSQP window jerk MPC, `computeStep()`,
 tracking-layer CBF, offline `WorkspacePlanner` (line or refuse),
 `AgilebotRealtimeClient` + `RealtimeLoop` (16×1 ms / packet, 16 ms QP,
-cubic fill, gates, watchdog). The runtime has no planner thread and no IK
-entry. Scene geometry is loaded once; up to four pre-registered, fixed-shape
-dynamic obstacles may update world pose through the latest-only mailbox.
-Dynamic topology replacement, point-cloud ingest, and online convex
-decomposition are not built.
+cubic fill, gates, watchdog). 0.2.0 added the offline slow layer:
+`planner::RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
+chain) and `planner::walkViaChain` (feeds the chain to the fast layer one
+via at a time via `setGoal` + `computeStep`). The runtime has no planner
+thread and no IK entry, and the walk is caller-side orchestration, not
+part of the fast layer. Scene geometry is loaded once; up to four
+pre-registered, fixed-shape dynamic obstacles may update world pose
+through the latest-only mailbox. Dynamic topology replacement, point-cloud
+ingest, and online convex decomposition are not built.
 
 Reading map: `docs/README.md`.
 
@@ -150,14 +154,18 @@ Implemented modules under `include/microi_mpc/` and `src/`:
    16 points × 1 ms, one seq, ACK-driven; QP window = that packet.
 - `collision/` + `cbf/`: `SceneLoader`, `CollisionQuery`,
   `CbfConstraintBuilder`; always built
-- `planner/`: offline `WorkspacePlanner` (line or refuse). Not the product
-  planner.
+- `planner/`: offline `WorkspacePlanner` (line or refuse); offline slow
+  layer `RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
+  chain) + `walkViaChain` (caller-side walk, one `setGoal` per via).
+  Not the product planner thread yet.
 - `transport/`: `AgilebotRealtimeClient` (TCP :5604 / UDP :5605; NNG :5600
   only if `use_rpc`); proto2 codec (no libprotobuf)
 - `src/bindings.cpp`: pybind11 module `microi_mpc`
 
 Not yet implemented: MORA IK entry on `MicroiMPC`, dynamic scene
-replace, point-cloud convex ingest, homotopy / replan, delay compensation.
+replace, point-cloud convex ingest, the planner thread / via mailbox
+(the offline RRT chain exists; the runtime walk is caller-side),
+homotopy / replan, delay compensation.
 Python must not run the 1 ms wire loop.
 
 ## External References

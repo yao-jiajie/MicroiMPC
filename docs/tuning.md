@@ -53,6 +53,39 @@
 | `max_consecutive_unconverged` | 0（关） | 连续触顶升级停。**默认关**；若开启，注意带 CBF 时 36–66% 窗仍触顶，阈值别设太小 |
 | `cbf_check_stride` | 0 | 逐样净空诊断（吃播放窗），只用于诊断 |
 
+### RrtPlannerConfig（RRT 慢层，0.2.0）
+
+RRT 只在离线 / 规划线程跑，不进 16 ms 窗；这些旋钮影响的是**解出来没有、路径长短、via 走不走得通**，不影响实时预算。`configure()` 逐项校验；MORA 侧字段的映射见 `planner/rrt_planner.cpp::solveRrt`。规划余量 `safe_distance_m` 与快层气隙 `collision.safe_distance_m` 必须一致（roadmap §8.2）。
+
+| 旋钮 | 默认 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `expand_step_size_rad` | 0.4 | 树每次生长步长 [rad]；大=探索快、窄缝易跳过 | MotionPlan 接口同名默认 |
+| `goal_threshold_rad` / `goal_bias` | 0.01 / 0 | 到达判定；向终点采样的概率 | goal_bias 大=直路快、绕行差 |
+| `max_time_s` / `max_iteration` | 5.0 / 100000 | 单次求解墙钟 / 采样预算 | 求解器按 max_iteration 预分配结点存储，别设太大 |
+| `safe_distance_m` | 0 | RRT 校验余量 [m]；0=只挡穿墙 | **必须 ≤ 快层气隙**，否则 via 进不去（roadmap §8.2） |
+| `pose_clearance_m` | 0 | 起终点自身必须有的余量 | |
+| `discrete_check_resolution_rad` / `_m` / `time_step_s` | 0.04 / 0.01 / 0.02 | 边离散校验的角 [rad] / 笛卡尔 [m] / 时间 [s] 分辨率 | **时间项 `discrete_check_time_s` 可配**：只作用于 `kRuckigJoint` 插值与 `post_check_trajectory` 的轨迹离散；`kLinearJoint` 只用角分辨率。MotionPlan 接口没暴露它，这里补齐 |
+| `joint_step_size_limit` | 0.2 | 单段插值的关节步长上限 [rad]（`kLinearCartesian` 时防奇异） | |
+| `check_order` | `HeadAsymptotic` | 边校验顺序；Asymptotic 稀疏→加密，长边先定位失败区 | MotionPlan 硬编码 HeadAsymptotic |
+| `move_type` | `LinearJoint` | 状态间插值方式；`RuckigJoint`/`LinearCartesian` 会启用时间/距离分辨率 | 参考实现同默认 |
+| `post_check_trajectory` | false | 解出后对时间参数化轨迹再校验（更严更慢） | |
+| `batch_size` / `joint_weight` | 100 / 空 | 每批采样数；逐关节采样权重（空=均匀） | |
+| `lazy_validation` | false | 生长只验顶点、连接后验边 | 大树上省时间，长无效边浪费 |
+| `connect_progress_angle` | π | 连接尝试的方向角阈值 [0, π] | 参考实现用 2π/3 聚焦窄单元；C12A 默认 π 路径更干净（实测 2π/3 的 4-via 路径 slack 1.16 mm 越线） |
+| `reward_local_sampling_probability` | 0 | 奖赏结点局部高斯采样概率 | 参考实现 0.6；C12A 实测 0.6 路径贴壁更紧 |
+| `gaussian_sampling_radius_rate` | 3.0 | 局部高斯半径 × expand step | |
+| `maximum_allowable_node_cost` | inf | 结点代价上限，超出剪枝 | 配合自定义结点代价 |
+| `number_of_multithreading` | 0（自动） | RRT 并行度；1=确定性单线程 | 0 = max(1, 核数−2)，同参考实现 |
+| `try_one_shot` / `sample_in_informed_set` | true / true | 先试直连；首解后进 informed set | |
+| `simplify_level` | `Strong` | 路径简化强度 | 参考实现同默认 |
+| `seed_mode` / `random_seed` | `New` / 0 | 种子策略 | `Fixed` + 非 0 seed 可复现；sweep_rrt_seed.py 表明成功率随 seed 波动 |
+| `sanity_check_{option,problem,start,goal}` | 全 true | 求解前自检 | 关掉只用于诊断 |
+| `dump_detail_info` | false | 保留全部树结点（`RrtPlan.sampled_nodes`） | 吃内存 |
+| `serialize_dump` / `serialization_on_failure` | false / false | 求解 JSON 落盘（MORA 日志目录旁） | 失败分析用 |
+| `logger_level` | `Brief` | 求解日志量级 | |
+
+**三个必须同步的旋钮**（走链交接的前提，roadmap §8.2）：`safe_distance_m` = 快层气隙；`control_period × horizon` = 柜上配方（16 ms × 16）；两端 `SceneLoaderOptions` 一致（尤其 `load_flange_tools`）。
+
 ## 2. 已测结论速查（OSQP 1.0.5）
 
 **eps（200 迭代，4 ms 窗，`direct_p2p_cbf`）**：

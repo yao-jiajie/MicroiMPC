@@ -93,7 +93,7 @@ IK 入口、读动态快照还没有：今天 `setGoal` 只收关节，场景只
 | Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates` |
 | Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
 | MPC | `mpc/` | 窗口常 jerk QP + OSQP |
-| Planner | `planner/` | 离线直线评测，不是产品规划器 |
+| Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
 | Safety | `safety/` | 位置 / vel / acc / jerk 投影 |
 | Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop` |
 | Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
@@ -162,4 +162,4 @@ MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
 | 关节 `setGoal` + Regulate + CBF | runtime 的 IK 入口（`setCartesianGoal` 一类） |
 | 离线 `loadScene` 读 MORA 静态单元 | MORA：动态层替换 + 点云在线凸分解 |
 | Agilebot 16×1 ms 发送环 | 读动态快照的 CBF（等 MORA 接口） |
-| 离线直线评测 `WorkspacePlanner` | 动态环境下的换边 / 重规划 |
+| 离线直线评测 `WorkspacePlanner`；离线 RRT 路点链 + 逐路点走行（0.2.0） | 动态环境下的规划线程 / 换边触发（接口见 threads.md） |
