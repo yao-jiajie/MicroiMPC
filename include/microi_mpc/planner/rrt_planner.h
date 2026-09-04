@@ -102,7 +102,7 @@ namespace microi_mpc::planner
         /// non-penetrating.
         double pose_clearance_m = 0.0;
         /// Joint interpolation resolution of the motion validator [rad].
-        double discrete_check_resolution_rad = 0.04;
+        double discrete_check_resolution_rad = 0.1;
         /// Cartesian interpolation resolution of the motion validator [m]
         /// (kLinearCartesian move type).
         double discrete_check_resolution_m = 0.01;
@@ -127,15 +127,12 @@ namespace microi_mpc::planner
         bool lazy_validation = false;
         /// Connect is attempted when the expansion direction stays within
         /// this angle [rad, 0..pi] of progress toward the opposite tree /
-        /// goal. pi allows every direction (MORA default, proven on the
-        /// C12A cell); the reference planner narrows to 2*pi/3 to focus the
-        /// tree on narrow cells.
-        double connect_progress_angle = 3.141592653589793;
+        /// goal. 2*pi/3 focuses the tree on the opposite endpoint (reference
+        /// planner); pi allows every direction.
+        double connect_progress_angle = 2.0943951023931953;
         /// Probability in [0, 1] of local Gaussian sampling around a
-        /// reward-scored node (narrow-passage helper). The reference planner
-        /// uses 0.6; 0 (MORA default) keeps the tree unbiased, which walks
-        /// cleaner on the C12A cell.
-        double reward_local_sampling_probability = 0.0;
+        /// reward-scored node (narrow-passage helper).
+        double reward_local_sampling_probability = 0.6;
         /// Radius scale of the local Gaussian samples, times expand step.
         double gaussian_sampling_radius_rate = 3.0;
         /// Maximum node cost; nodes above it are pruned (default keeps all).

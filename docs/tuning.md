@@ -64,15 +64,15 @@ RRT 只在离线 / 规划线程跑，不进 16 ms 窗；这些旋钮影响的是
 | `max_time_s` / `max_iteration` | 5.0 / 100000 | 单次求解墙钟 / 采样预算 | 求解器按 max_iteration 预分配结点存储，别设太大 |
 | `safe_distance_m` | 0 | RRT 校验余量 [m]；0=只挡穿墙 | **必须 ≤ 快层气隙**，否则 via 进不去（roadmap §8.2） |
 | `pose_clearance_m` | 0 | 起终点自身必须有的余量 | |
-| `discrete_check_resolution_rad` / `_m` / `time_step_s` | 0.04 / 0.01 / 0.02 | 边离散校验的角 [rad] / 笛卡尔 [m] / 时间 [s] 分辨率 | **时间项 `discrete_check_time_s` 可配**：只作用于 `kRuckigJoint` 插值与 `post_check_trajectory` 的轨迹离散；`kLinearJoint` 只用角分辨率。MotionPlan 接口没暴露它，这里补齐 |
+| `discrete_check_resolution_rad` / `_m` / `time_step_s` | 0.1 / 0.01 / 0.02 | 边离散校验的角 [rad] / 笛卡尔 [m] / 时间 [s] 分辨率 | **时间项 `discrete_check_time_s` 可配**：只作用于 `kRuckigJoint` 插值与 `post_check_trajectory` 的轨迹离散；`kLinearJoint` 只用角分辨率。MotionPlan 接口没暴露它，这里补齐 |
 | `joint_step_size_limit` | 0.2 | 单段插值的关节步长上限 [rad]（`kLinearCartesian` 时防奇异） | |
 | `check_order` | `HeadAsymptotic` | 边校验顺序；Asymptotic 稀疏→加密，长边先定位失败区 | MotionPlan 硬编码 HeadAsymptotic |
 | `move_type` | `LinearJoint` | 状态间插值方式；`RuckigJoint`/`LinearCartesian` 会启用时间/距离分辨率 | 参考实现同默认 |
 | `post_check_trajectory` | false | 解出后对时间参数化轨迹再校验（更严更慢） | |
 | `batch_size` / `joint_weight` | 100 / 空 | 每批采样数；逐关节采样权重（空=均匀） | |
 | `lazy_validation` | false | 生长只验顶点、连接后验边 | 大树上省时间，长无效边浪费 |
-| `connect_progress_angle` | π | 连接尝试的方向角阈值 [0, π] | 参考实现用 2π/3 聚焦窄单元；C12A 默认 π 路径更干净（实测 2π/3 的 4-via 路径 slack 1.16 mm 越线） |
-| `reward_local_sampling_probability` | 0 | 奖赏结点局部高斯采样概率 | 参考实现 0.6；C12A 实测 0.6 路径贴壁更紧 |
+| `connect_progress_angle` | 2π/3 | 连接尝试的方向角阈值 [0, π] | 聚焦对向树 / 终点；π 允许任意方向（曾测 2π/3 的 4-via 路径 slack 1.16 mm 越线） |
+| `reward_local_sampling_probability` | 0.6 | 奖赏结点局部高斯采样概率 | 0 树无偏；0.6 窄缝更敢钻、路径更贴壁 |
 | `gaussian_sampling_radius_rate` | 3.0 | 局部高斯半径 × expand step | |
 | `maximum_allowable_node_cost` | inf | 结点代价上限，超出剪枝 | 配合自定义结点代价 |
 | `number_of_multithreading` | 0（自动） | RRT 并行度；1=确定性单线程 | 0 = max(1, 核数−2)，同参考实现 |

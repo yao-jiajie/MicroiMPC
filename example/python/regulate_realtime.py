@@ -119,11 +119,6 @@ def plan_rrt(start, goal) -> np.ndarray:
     cfg.safe_distance_m = SAFE
     cfg.number_of_multithreading = 0
     cfg.max_time_s = 0.1
-    cfg.expand_step_size_rad = 0.4
-    cfg.connect_progress_angle = 2 * math.pi / 3
-    cfg.reward_local_sampling_probability = 0.6
-    cfg.gaussian_sampling_radius_rate = 3.0
-    cfg.discrete_check_resolution_rad = 0.1
     cfg.seed_mode = mim.RrtSeedMode.Fixed
     cfg.random_seed = 202
 
