@@ -7,6 +7,7 @@
 #include <cstddef>
 
 #include "microi_mpc/constants.h"
+#include "microi_mpc/types.h"
 
 namespace microi_mpc::mpc
 {
@@ -128,6 +129,43 @@ namespace microi_mpc::mpc
         int solver_scaling = 0;
         double solver_rho = 0.1;
         bool solver_adaptive_rho = true;
+    };
+
+    /// Experimental tangent cost on the SGR QP: keep the original rest-reachable
+    /// setpoint as the tracking target, and add a bounded convex secondary term
+    /// that prefers a small tangent displacement inside the active barrier rows'
+    /// common nullspace:
+    ///
+    ///   J = J_SGR + (beta/2) sum_k || P_G (q_k - q_0) - d_perp,k ||^2
+    ///
+    /// where G stacks the enforced CBF gradients, P_G = I - G' (G G')^+ G and
+    /// d_perp,k = k * d_perp is a bounded local tangent step whose direction
+    /// comes from (preferred_position - q0) projected through P_G. The SGR
+    /// target is never rewritten: arrival, the barrier rows and the slack
+    /// threshold stay untouched, and the preference is a PSD quadratic, so
+    /// the QP stays convex.
+    ///
+    /// Experimental and off by default; see docs/sgr_nullspace_escape.md.
+    /// Enabling it couples joints in the Hessian (dense 6x6 blocks), which the
+    /// solver must factorize on top of the plain problem -- re-measure the
+    /// 16 ms budget before use.
+    struct NullspaceCostConfig
+    {
+        bool enabled = false;
+        /// beta in the term above. Scales the whole tangent preference against
+        /// the tracking cost (weight_tracking = 100 is the reference scale).
+        double gain = 0.0;
+        /// Per-window bound on the tangent target ||d_perp|| [rad]. The
+        /// preference is clipped to this radius, so raising gain cannot buy
+        /// more per-window tangent motion, only more insistence.
+        double tangent_step_rad = 0.0;
+        /// Direction source for the tangent preference. Must stay inside the
+        /// position box; only its P_G-projected direction is used.
+        JointPosition preferred_position_rad{};
+        /// The term fades out linearly as the setpoint approaches the goal
+        /// (max |q_s - q0| falls below this band [rad]): near arrival the
+        /// preference must yield to the tracking target.
+        double yield_band_rad = 0.05;
     };
 
 }  // namespace microi_mpc::mpc

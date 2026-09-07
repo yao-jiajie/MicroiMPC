@@ -31,6 +31,25 @@ namespace microi_mpc
             }
             return worst;
         }
+
+        /// Both nullspace mechanisms share the same "preferred position" box
+        /// check; the message carries which knob owns it.
+        Result<void> validatePreferredPosition(const JointPosition& preferred, const robot_model::JointLimit& limit,
+                                               const char* knob)
+        {
+            for (size_t joint = 0; joint < constants::kNumArmAxes; ++joint)
+            {
+                const double value = preferred[joint];
+                if (!std::isfinite(value) || value < limit.position_min[joint] || value > limit.position_max[joint])
+                {
+                    return Result<void>::failure(
+                        ErrorCode::kInvalidArgument,
+                        std::string(knob) + " preferred position is outside the position box at joint " +
+                            std::to_string(joint + 1));
+                }
+            }
+            return Result<void>::success();
+        }
     }  // namespace
 
     MicroiMPC::MicroiMPC() : estimator_(constants::kDefaultControlPeriodSeconds) {}
@@ -45,6 +64,37 @@ namespace microi_mpc
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
+        }
+        if (config.nullspace_cost.enabled && !config.cbf.enabled)
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                          "nullspace_cost requires CbfConfig::enabled");
+        }
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.gain > 0.0) || !std::isfinite(config.nullspace_cost.gain)))
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_cost.gain must be positive when enabled");
+        }
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.tangent_step_rad > 0.0) || !std::isfinite(config.nullspace_cost.tangent_step_rad)))
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_cost.tangent_step_rad must be positive when enabled");
+        }
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.yield_band_rad > 0.0) || !std::isfinite(config.nullspace_cost.yield_band_rad)))
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_cost.yield_band_rad must be positive when enabled");
+        }
+        if (config.nullspace_cost.enabled)
+        {
+            if (auto checked = validatePreferredPosition(config.nullspace_cost.preferred_position_rad,
+                                                         model_.jointLimit(), "nullspace_cost"); !checked)
+            {
+                return checked;
+            }
         }
 
         // One clock for the whole chain: the estimator's differences, the
@@ -211,7 +261,8 @@ namespace microi_mpc
 
     void MicroiMPC::rebuildMpc()
     {
-        mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf);
+        mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf,
+                                                  config_.nullspace_cost);
     }
 
     Result<void> MicroiMPC::installRegulateReference()
@@ -340,11 +391,6 @@ namespace microi_mpc
         {
             return Result<ControlStepResult>::failure(goal_status_.code, goal_status_.message);
         }
-        if (auto aimed = installRegulateReference(); !aimed)
-        {
-            return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
-        }
-
         // Dynamic obstacles: apply the newest frame at the top of the
         // window, then let the query see the moved devices. Hysteresis resets
         // because the pairs themselves may have changed.
@@ -364,6 +410,10 @@ namespace microi_mpc
         if (auto rows = collectCbfRows(); !rows)
         {
             return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
+        }
+        if (auto aimed = installRegulateReference(); !aimed)
+        {
+            return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
         }
 
         auto mpc_out = mpc_->compute(estimator_, reference_, 0, cbf_rows_);
@@ -423,6 +473,7 @@ namespace microi_mpc
         out.max_w0_tilde = mpc_out.value.max_w0_tilde;
         out.n_w_outside = mpc_out.value.n_w_outside;
         out.opposing_rows = opposing_rows_;
+        out.tangent_cost_norm_rad = mpc_out.value.tangent_cost_norm_rad;
         return Result<ControlStepResult>::success(out);
     }
 

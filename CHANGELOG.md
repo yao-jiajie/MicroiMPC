@@ -4,6 +4,54 @@
 
 ---
 
+## V0.2.0
+
+**版本定位：** 两步走向快/慢分层的中间站——**离线 RRT 慢层**落地，QP 快层不动。`RrtPlanner` 包 MORA RRT-Connect，在 `PlanEnvironment::Clone()`（与快层场景不共享可变状态）上解出关节路点链；`walkViaChain` 把链逐 via 投给快层（`setGoal` + `computeStep` 到停稳再下一个），使机械臂绕过障碍而不是停在局部最小点上。同步修掉两处上柜隐患：收尾 drain 按「ACK = 入队不是播完」重做；RRT 固定种子改用 `kFixLifeLong`（`kFixSeed` 进程内不可复现）。另有一个**默认关闭**的零空间次级 cost 实验旋钮（实验结论：6 轴无实测收益）。
+
+### RRT 慢层（离线）
+
+- **`planner::RrtPlanner`**：configure / loadScene / setGoal / plan。包 MORA `RRT` solver：`PlanProblem` 的 env 取场景的 `PlanEnvironment::Clone()`；起终点与路点过位置盒 + `CollisionQuery` 净空校验，穿透即 `kInfeasible`。输出简化路点链 + `min_clearance_m` / `path_length_rad` / `solve_time_ms` / `direct_connect` / `sampled_nodes`。
+- **参数面与 universalplanningandcollision 的 `MotionPlanP2P` 对齐**：`safe_distance_m`、`expand_step_size_rad`、`connect_progress_angle`、`reward_local_sampling_probability`、`gaussian_sampling_radius_rate`、`sample_in_informed_set`、`number_of_multithreading`、seed；另暴露 MORA 侧其余旋钮（离散校验角/距离/**时间**分辨率、`check_order`、`move_type`、`joint_step_size_limit`、`post_check_trajectory`、`batch_size`、`joint_weight`、`lazy_validation`、4 个 `sanity_check_*`、`dump_detail_info`、serialize、logger level）。全部 `configure()` 校验 + 映射（`src/planner/rrt_planner.cpp`），旋钮地图见 [tuning.md](docs/tuning.md) §1。
+- **固定种子可复现**：`seed_mode = kFixed` 映射 MORA `kFixLifeLong`（同 seed 每次同树；`kFixSeed` 进程内逐次不同，参考实现靠种子区段步进补偿）。
+- 默认值取 C12A 已验证组合（connect 角 π、reward 0）；参考实现的 2π/3 + 0.6 作为选项暴露，实测会解出贴壁更紧的 4–5 via 路径（slack 1.16 mm 越线）。
+
+### 路点链走行
+
+- **`planner::walkViaChain`**：逐 via `setGoal` → `computeStep` 到每轴进入 `kGoalSettleRad` 再投下一个；`max_slack > kBarrierHoldM` 或超步数中止并报 via 号；可选逐步 `barrierClearanceAt` 记录真实净空。调用方编排，快层仍是纯 SGR。
+- **示例**：`example/rrt_regulate.cpp` 与 `example/python/rrt_regulate.py`（RRT → preview → `scene_viz` 三轨：MIR 直线 / RRT 链 / 实际命令 → 可选上柜）。Python 上柜走**单条线上会话**：`on_segment` 在 0.05 rad + 慢窗条件（0.03 rad/窗）下交接 via，先于 loop 自身 0.01 rad settle 至少一窗，避免会话在 via 上被 settle 截断。
+- **三个必须同步的旋钮**（roadmap §8.2，踩坑实录）：规划余量 = 快层气隙（装载点距壁 5.6 mm，两端配 5 mm）；离线走行也用柜上配方（16 ms × 16，4 ms × 16 下整臂爬行 ~1 mrad/s）；两端装同一份场景（快层 `load_flange_tools=True` 会把臂挡在目标前 ~0.5 rad）。
+
+### 上柜收尾 drain
+
+- ACK 只表示**入队**不是播完：发 last_fragment 时上一段可能还没播，只留一窗会掐掉最后 1 ms 点、柜报 `Motion-2008` / `Servo-2024`。
+- `RealtimeLoop` 收尾改为：开反馈时轮询 `FeedbackJointState.time_stamp` 越过最后发出的采样即证明播完、提前结束（实测 ~9 ms 内返回）；无反馈按 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）计时等满。`--replay-deg` 同样 3 窗。Python 示例的 +3 s 保留为冗余上界。
+
+### 零空间逃逸实验（默认关）
+
+- **cost**（`MicroiMPCConfig::nullspace_cost`，`enabled` / `gain` / `tangent_step_rad` / `yield_band_rad` / `preferred_position_rad`）：SGR 设定点**不动**，QP 代价加有界切向次级项 `(β/2)Σ_k‖P_G(q_k−q_0)−d_⊥,k‖²`（$G$ = 本窗强制行梯度，$P_G=I−G^\dagger G$；PSD，保持凸性）。实现：稠密耦合块构造期预留结构零、逐窗改写 P 并 `updateMatrixValues`（每窗重分解）；无强制行/靠近目标时整项淡出。**实验性；默认关。**
+- 基于可停点镇定的 **bias** 机制（`NullspaceEscapeConfig`）曾实现过：实测有害（设定点跳变 82–88 mrad、有限障碍上 safety-stop / timeout）且逐轴可停夹取破坏投影正交（文档有反例），**已删除**；教训见 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md) §6.1。
+- 完整分析（问题 / 机制 / 注入点 / 纯 cost 推导 / 实现）在 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md)。
+- **实验结论（experiments.md §19/§20）**：① park→load 正面阻挡：baseline / cost 全部在 ~103–150 窗触发 1 mm slack 安全停止；cost 的设定点跳变与 baseline 相同、solve mean +18%（max 4.07 ms 仍在 16 ms 窗内），β=500 沿墙切向滑 150 窗但进度更差——**切向滑发生了，方向没人选**。② 有限箱挡在无阻挡直线上（方向来源扫 7 个候选）：**baseline 全部 settled**（被动切向滑已覆盖有限障碍），cost 无实测增益。单个正面阻挡实验不能证明切向绕行数学上无解；缺的是方向选择与全局到达保证。**6 轴 C12A 上 cost 没有实测收益场景**；保留只作研究接口（7 轴冗余解析方向预留），默认保持关，到达能力由 RRT 换边提供。
+
+### 关键实测
+
+| 项 | 数字 |
+| --- | --- |
+| park→load RRT（直线深穿 37 mm 的对） | ~30 ms、3 via、路径 2.93 rad、min clearance 5.6 mm |
+| RRT → SCM 全链走行（5 mm 双端气隙，16×16） | 631 步 ≈ 10.1 s，终点误差 8.85 mrad（< 10 mrad settle），全程无穿透，slack ≤ 0.95 mm |
+| 收尾 drain（无反馈 / 反馈证明播完） | 60 ms 计时 / < 30 ms 提前结束 |
+
+### 已知边界（0.2.0 未做）
+
+| 项 | 卡点 |
+| --- | --- |
+| 规划线程 + via 邮箱 + 停滞触发 | 0.3.0；离线链已在，运行时走行仍由调用方编排（`docs/threads.md`） |
+| 柜上 RRT | `RealtimeLoop` 未接规划；0.2.0 走行是离线 `computeStep` |
+| 动态障碍参与规划 / RRT 重规划 / 经验库 | 规划层只看静态场景 clone |
+| 零空间次级 cost | 6 轴无实测收益（experiments §19/§20）；仅 7 轴冗余解析场景保留为实验方向 |
+
+---
+
 ## V0.1.0
 
 **版本定位：** 手眼协同关节空间运动库的首个版本。在 JBT（Agilebot GBT）C12A 上以**可停目标镇定（Stoppable-Goal Regulation，SGR）**下发 1 ms 关节位置流：每个播放窗（16 ms，前瞻 256 ms）求一次常 jerk QP，跟踪层 CBF 保证不穿障——CBF 打开时整个栈称为 **SCM（SGR-CBF-MPC）**；笛卡尔目标先经 MORA 逆解成关节目标，障碍读 MORA 环境快照。固定形状/数量的动态障碍可在运行中通过 latest-only 位姿邮箱更新世界位姿。真机入口 `example/regulate_realtime.cpp`（Python 封装 `example/python/regulate_realtime.py`），按保持包 → 离线 1 ms 重放 → 短程 Regulate → 开 CBF 四步验收在柜上跑通。产品边界见 `docs/product.md`，算法正文见 `docs/regulate.md`。

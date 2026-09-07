@@ -5,12 +5,13 @@ Edit the uppercase knobs below, then:
 
     python3 example/python/regulate_realtime.py
 
-1. Offline preview (same RealtimeLoop + RecordingTransport as dry-run).
-2. If DUMP_CSV, write every 1 ms sample that sendSegment accepted
+1. Optionally run MORA RRT-Connect, then walk its joint-space via chain.
+2. Offline preview (same RealtimeLoop + RecordingTransport as dry-run).
+3. If DUMP_CSV, write every 1 ms sample that sendSegment accepted
    (`DUMP.csv`), offline or online. A failed ACK still dumps the prefix
    that already left the host.
-3. Downsample the finished command to VIZ_DT (default 100 ms) and open scene_viz.
-4. If CONTROLLER_IP is set, send on the C++ cabinet path: POINTS × 1 ms
+4. Downsample the finished command to VIZ_DT (default 100 ms) and open scene_viz.
+5. If CONTROLLER_IP is set, send on the C++ cabinet path: POINTS × 1 ms
    samples per TCP packet under one seq, ACK-driven, TCP-only.
 
 Python only configures. Encode, sockets, ACK, and the send loop stay in C++.
@@ -24,9 +25,8 @@ with no goal, then a small DELTA_DEG move with CBF = False, then CBF = True.
 TRACE prints one line per packet so ACK latency and the packet work budget are
 visible while it runs.
 
-For deep straight penetration, WorkspacePlanner refuses a colliding line and
-Regulate + CBF only brakes; neither picks a homotopy. Do not treat this
-script as a path planner.
+For deep straight penetration, enable USE_RRT so the slow layer picks a
+homotopy before the SCM fast layer tracks each via.
 """
 
 from __future__ import annotations
@@ -46,11 +46,12 @@ import microi_mpc as mim
 # --- edit these ---
 CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 VIZ = True  # dump traces and open scene_viz before sending
+USE_RRT = False  # False keeps the original direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 1  # scale vel/acc/jerk, in (0, 1]
-CBF = False
-SAFE = 0.015  # CBF / scene_viz air gap [m]
+SPEED = 0.3  # scale vel/acc/jerk, in (0, 1]
+CBF = True
+SAFE = 0.02  # RRT margin, CBF air gap, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 USE_FEEDBACK = False
 USE_RPC = True  # compat only; the cabinet path is TCP-only
@@ -59,33 +60,10 @@ STARTUP_HOLD_PACKETS = 1  # 1 × 16 ms = 16 ms queued before the first live QP
 MAX_S = 40.0
 DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_regulate")
 DUMP_CSV = True  # write output/microi
-START = [
-    2.318608002,
-    1.026437585,
-    -1.440118866,
-    1.70159562,
-    1.676086559,
-    0.560427865,
-]
 
-START = [2.03518, 1.07961, -0.84365, 0.693947, -1.15733, -0.56964]
 
-# START = [
-#     2.017646,
-#     1.42961299,
-#     -2.49365042,
-#     1.09394666,
-#     -0.15733236,
-#     -1.56964306,
-# ]  # None => park offline; online needs START unless USE_RPC
-# GOAL = [
-#     1.59411421,
-#     0.93841741,
-#     -1.41958045,
-#     -0.04423401,
-#     1.55078545,
-#     -0.02808721,
-# ]  # None => START + DELTA_DEG on j1
+START = [2.43518, 1.3961, -0.94365, 0.693947, -1.15733, -0.56964]
+
 
 GOAL = [
     1.63518,
@@ -129,6 +107,36 @@ def _print_joints(label: str, q) -> None:
     )
 
 
+def resolve_scene() -> str:
+    scene = mim.resolve_scene_dir()
+    if not scene:
+        raise SystemExit("edit config/scene.local.json")
+    return scene
+
+
+def plan_rrt(start, goal) -> np.ndarray:
+    cfg = mim.RrtPlannerConfig()
+    cfg.safe_distance_m = SAFE
+    cfg.number_of_multithreading = 0
+    cfg.max_time_s = 0.1
+    cfg.seed_mode = mim.RrtSeedMode.Fixed
+    cfg.random_seed = 202
+
+    planner = mim.RrtPlanner()
+    planner.configure(cfg)
+    planner.load_scene(resolve_scene(), exclude=EXCLUDE)
+    planner.set_goal(goal)
+    plan = planner.plan(start)
+    vias = np.asarray(plan.waypoints_rad, dtype=float)
+    print(
+        f"rrt   {len(vias)} vias  path {plan.path_length_rad:.3f} rad  "
+        f"solve {plan.solve_time_ms:.1f} ms  "
+        f"min_d {plan.min_clearance_m * 1000.0:.2f} mm  "
+        f"direct {int(plan.direct_connect)}"
+    )
+    return vias
+
+
 def make_stream(start, goal) -> mim.MicroiMPC:
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
@@ -137,27 +145,38 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     cfg.collision.witness_hysteresis_m = 0.000
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16  # × 16 ms = 256 ms lookahead
-    # cfg.mpc.weight_tracking = 100.0
-    # cfg.mpc.weight_acceleration = 0.0
-    # cfg.mpc.weight_velocity = 0.0
+    cfg.mpc.weight_tracking = 100.0
+    cfg.mpc.weight_acceleration = 0.0
+    cfg.mpc.weight_velocity = 0.0
     cfg.mpc.weight_jerk = 0.5
-    # cfg.mpc.solver_eps_abs = 1e-4
-    # cfg.mpc.solver_eps_rel = 1e-4
-    # cfg.mpc.max_solver_iterations = 400
-    # cfg.cbf.slack_weight_quadratic = 10e5
-    # cfg.cbf.slack_weight_linear = 1e3
+    cfg.mpc.solver_eps_abs = 1e-4
+    cfg.mpc.solver_eps_rel = 1e-4
+    cfg.mpc.max_solver_iterations = 400
+    cfg.cbf.slack_weight_quadratic = 1e6
+    cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.005
-    # cfg.cbf.brake_delay_s = 0.050
+    cfg.cbf.brake_delay_s = 0.0
     cfg.mpc.polish = False
     cfg.cbf.enabled = CBF
     cfg.collision.safe_distance_m = SAFE
+    preferred = (
+        1.53518,
+        2.22961,
+        -2.29365,
+        0.693947,
+        -0.107332,
+        -1.56964,
+    )
+    # Cost: leave the SGR setpoint alone; add a bounded tangent PSD term.
+    # gain is beta vs weight_tracking; tangent_step_rad caps ||d_perp||.
+    cfg.nullspace_cost.enabled = True
+    cfg.nullspace_cost.gain = 50.0
+    cfg.nullspace_cost.tangent_step_rad = 1e-2
+    cfg.nullspace_cost.yield_band_rad = 0.1
+    cfg.nullspace_cost.preferred_position_rad = preferred
     stream.configure(cfg)
     if CBF:
-        scene = mim.resolve_scene_dir()
-        if not scene:
-            raise SystemExit(
-                "edit config/scene.local.json, or set " "config/scene.local.json"
-            )
+        scene = resolve_scene()
         info = stream.load_scene(scene, exclude=EXCLUDE)
         print(
             f"scene  dir={info.scene_dir}\n"
@@ -170,12 +189,46 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     return stream
 
 
-def trace_segment(d) -> None:
+def make_stepper(stream, vias):
+    current = [1]
+    errors = []
+
+    def on_segment(diag):
+        i = current[0]
+        if i >= len(vias) or i <= 0:
+            return
+        last = _arr(diag.last_rad)
+        first = _arr(diag.first_rad)
+        if np.max(np.abs(last - vias[i])) > 0.05:
+            return
+        if np.max(np.abs(last - first)) > 0.03:
+            return
+        if i + 1 >= len(vias):
+            current[0] = len(vias)
+            return
+        try:
+            stream.set_goal(vias[i + 1])
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+            return
+        if TRACE:
+            print(
+                f"via {i:2d} settled at t={diag.last_time_s:7.3f}s  "
+                f"-> via {i + 1:2d}",
+                flush=True,
+            )
+        current[0] = i + 1
+
+    return on_segment, current, errors
+
+
+def trace_segment(d, current, n_vias) -> None:
     print(
         f"seq={d.seq:<4d} n={d.points:2d} last={int(d.last_fragment)} "
         f"t=[{d.first_time_s:.3f}, {d.last_time_s:.3f}]s  "
         f"solve={d.solve_ms:.2f} plan={d.plan_ms:.2f} gate={d.gate_ms:.2f} "
         f"ack={d.ack_ms:.2f} work={d.work_ms:.2f} ms  "
+        f"via={current[0]:2d}/{n_vias - 1:<2d}  "
         f"limit={d.max_limit_ratio:.3f} h={d.min_barrier_h:.4f} "
         f"slack={d.max_slack * 1000.0:.3f} mm  "
         f"j1 {d.first_rad[0]:.5f} -> {d.last_rad[0]:.5f}",
@@ -189,7 +242,7 @@ def loop_cfg(
     *,
     sleep: bool,
     use_feedback: bool,
-    trace: bool = False,
+    on_segment,
 ):
     loop = mim.RealtimeLoopConfig()
     loop.sleep = sleep
@@ -203,8 +256,7 @@ def loop_cfg(
     # Collision is the QP CBF at the knots. Probing every 1 ms fill sample
     # is diagnostic only and blew the cabinet play window (gate 14–35 ms).
     loop.cbf_check_stride = 0
-    if trace:
-        loop.on_segment = trace_segment
+    loop.on_segment = on_segment
     return loop
 
 
@@ -264,18 +316,27 @@ def dump_sent(source, *, note: str = "") -> int:
     return n
 
 
-def preview(start, goal, max_s: float, check_settle: bool):
-    stream = make_stream(start, goal)
+def preview(start, vias, max_s: float, check_settle: bool):
+    stream = make_stream(start, vias[1])
     # Same OSQP / collision prime as send_online: reset() does not clear the
     # solver warm start, so a cold preview would not match the cabinet pass.
-    warmup_stream(stream, start, goal)
+    warmup_stream(stream, start, vias[1])
+    on_segment, _, errors = make_stepper(stream, vias)
     bus = mim.RecordingTransport()
     runner = mim.RealtimeLoop()
     error = None
     result = None
     try:
         result = runner.run(
-            stream, bus, loop_cfg(max_s, check_settle, sleep=False, use_feedback=False)
+            stream,
+            bus,
+            loop_cfg(
+                max_s,
+                check_settle,
+                sleep=False,
+                use_feedback=False,
+                on_segment=on_segment,
+            ),
         )
     except Exception as exc:
         error = exc
@@ -283,6 +344,8 @@ def preview(start, goal, max_s: float, check_settle: bool):
     dump_sent(runner, note="partial preview" if error is not None else "")
     if error is not None:
         raise error
+    if errors:
+        raise errors[0]
     return result, recorded_states(runner)
 
 
@@ -316,16 +379,19 @@ def downsample_for_viz(commands, period_s: float):
     return q[idx], np.asarray(idx, dtype=float) * DT
 
 
-def dump_traces(prefix: str, line, viz_commands) -> list[str]:
+def dump_traces(prefix: str, line, vias, viz_commands) -> list[str]:
     Path(prefix).parent.mkdir(parents=True, exist_ok=True)
     written = []
-    line_path = prefix + "_line.csv"
-    cmd_path = prefix + "_cmd.csv"
-    if line is not None and len(line) > 0:
-        np.savetxt(line_path, np.asarray(line, dtype=float), delimiter=",")
-        written.append(line_path)
-    np.savetxt(cmd_path, np.asarray(viz_commands, dtype=float), delimiter=",")
-    written.append(cmd_path)
+    for suffix, data in (
+        ("_line.csv", line),
+        ("_vias.csv", vias),
+        ("_cmd.csv", viz_commands),
+    ):
+        if data is None or len(np.asarray(data)) == 0:
+            continue
+        path = prefix + suffix
+        np.savetxt(path, np.asarray(data, dtype=float), delimiter=",")
+        written.append(path)
     print("wrote " + "  ".join(written), flush=True)
     return written
 
@@ -402,9 +468,8 @@ def launch_scene_viz(prefix: str) -> int:
         )
         return 1
     cmd = [str(binary), scene]
-    # MIR start→goal first (the path of the two knobs). Regulate preview second
-    # — it may stop short of the goal inside MAX_S.
-    for suffix in ("_line.csv", "_cmd.csv"):
+    # MIR start-to-goal first, planned vias second, SCM command third.
+    for suffix in ("_line.csv", "_vias.csv", "_cmd.csv"):
         path = prefix + suffix
         if Path(path).is_file():
             cmd.extend(["--path", path])
@@ -415,8 +480,8 @@ def launch_scene_viz(prefix: str) -> int:
     if EXCLUDE:
         cmd.extend(["--exclude", ",".join(EXCLUDE)])
     print(
-        f"opening scene_viz: MIR start→goal, then Regulate command "
-        f"(both {VIZ_DT * 1000:.0f} ms). Collision uses SAFE={SAFE * 1000:.0f} mm "
+        f"opening scene_viz: MIR line, planned vias, then SCM command "
+        f"(command at {VIZ_DT * 1000:.0f} ms). Collision uses SAFE={SAFE * 1000:.0f} mm "
         "(h<0 is a hit). Up / Down switch path, Left / Right step, close the "
         "window to send (or to finish if CONTROLLER_IP is empty)."
     )
@@ -484,7 +549,7 @@ def warmup_stream(stream, start, goal, steps: int = 8) -> None:
     stream.set_goal(goal)
 
 
-def send_online(client, start, goal, max_s: float, check_settle: bool) -> int:
+def send_online(client, start, vias, max_s: float, check_settle: bool) -> int:
     lock_path = f"/tmp/microi_mpc_{CONTROLLER_IP.replace('.', '_')}.lock"
     with open(lock_path, "w", encoding="ascii") as sender_lock:
         try:
@@ -496,10 +561,21 @@ def send_online(client, start, goal, max_s: float, check_settle: bool) -> int:
             )
             return 1
 
-        stream = make_stream(start, goal)
-        warmup_stream(stream, start, goal)
+        stream = make_stream(start, vias[1])
+        warmup_stream(stream, start, vias[1])
+        stepper, current, errors = make_stepper(stream, vias)
+
+        def on_segment(diag):
+            stepper(diag)
+            if TRACE:
+                trace_segment(diag, current, len(vias))
+
         loop = loop_cfg(
-            max_s, check_settle, sleep=True, use_feedback=USE_FEEDBACK, trace=TRACE
+            max_s,
+            check_settle,
+            sleep=True,
+            use_feedback=USE_FEEDBACK,
+            on_segment=on_segment,
         )
         loop.before_send = client.enter_trajectory_control
         runner = mim.RealtimeLoop()
@@ -514,7 +590,8 @@ def send_online(client, start, goal, max_s: float, check_settle: bool) -> int:
             tag = "rpc+tcp" if USE_RPC else "tcp-only"
             print(
                 f"loop  plan={loop.period_s}s  {POINTS}×{SAMPLE_DT * 1000:.0f} ms  "
-                f"startup={STARTUP_HOLD_PACKETS} hold packets  speed={SPEED}  {tag}",
+                f"{len(vias)} vias  startup={STARTUP_HOLD_PACKETS} hold packets  "
+                f"speed={SPEED}  {tag}",
                 flush=True,
             )
             result = runner.run(stream, client, loop)
@@ -543,11 +620,13 @@ def send_online(client, start, goal, max_s: float, check_settle: bool) -> int:
             )
 
     if error is not None or result is None:
+        if errors:
+            print(f"via hand-over failed: {errors[0]}", file=sys.stderr)
         return 1
     _print_joints("final command", result.final_command_rad)
     print(
         f"steps={result.steps} overruns={result.overruns} "
-        f"settled={int(result.settled)} {result.message}"
+        f"settled={int(result.settled)} vias={len(vias)} {result.message}"
     )
     print(
         f"worst  limit ratio={result.max_limit_ratio:.3f}  "
@@ -590,9 +669,13 @@ def main() -> int:
         start, goal, check_settle, max_s = resolve_motion(client)
         _print_joints("start command", start)
         _print_joints("goal", goal)
+        if USE_RRT and check_settle and not np.allclose(start, goal):
+            vias = plan_rrt(start, goal)
+        else:
+            vias = np.asarray([start, goal], dtype=float)
 
         if VIZ:
-            preview_result, states = preview(start, goal, max_s, check_settle)
+            preview_result, states = preview(start, vias, max_s, check_settle)
             commands = np.asarray(states["position_rad"], dtype=float)
             if commands.size == 0:
                 print("preview produced no commands", file=sys.stderr)
@@ -638,10 +721,10 @@ def main() -> int:
                     "csv is the 1 ms command just recorded (preview; send will "
                     "overwrite it with the wire prefix). "
                     "_cmd.csv is 100 ms viz, not the 1 ms wire. "
-                    "_line.csv is MIR start→goal, not Regulate.",
+                    "_line.csv is MIR start-to-goal; _vias.csv is the planned chain.",
                     flush=True,
                 )
-            dump_traces(DUMP, line_viz, viz_commands)
+            dump_traces(DUMP, line_viz, vias, viz_commands)
             write_joint_plot(DUMP, start, goal, commands)
             viz_rc = launch_scene_viz(DUMP)
             if viz_rc != 0:
@@ -651,7 +734,7 @@ def main() -> int:
 
         if client is None:
             if not VIZ:
-                result, states = preview(start, goal, max_s, check_settle)
+                result, states = preview(start, vias, max_s, check_settle)
                 commands = np.asarray(states["position_rad"], dtype=float)
                 _print_joints("final command", result.final_command_rad)
                 print(
@@ -670,7 +753,7 @@ def main() -> int:
             return 1
 
         print(f"sending  {POINTS} points/packet, {SAMPLE_DT * 1000:.0f} ms sample")
-        return send_online(client, start, goal, max_s, check_settle)
+        return send_online(client, start, vias, max_s, check_settle)
     except SystemExit:
         raise
     except Exception as exc:

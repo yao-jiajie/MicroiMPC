@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD060 -->
 
-[![Version](https://img.shields.io/badge/version-0.1.0-2ea44f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-2ea44f)](CHANGELOG.md)
 [![C++17](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/17)
 
 **MicroiMPC**（工程标识 `microi_mpc`）是面向 **JBT（Agilebot GBT）C12A** 的 **C++17 关节空间运动库**：手眼协同的目标先变成关节目标，再由位置层 MPC + CBF 下发 1 ms 关节位置流。默认关节限幅来自 C12A URDF；单位为 **rad / m**。

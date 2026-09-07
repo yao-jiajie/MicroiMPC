@@ -61,6 +61,8 @@ $$
 
 快层 CBF **不会换同伦**：直线深穿或障碍突然挡住当前通路时，正确行为是停住并告警，由上层换一个关节目标或一条折线。换边见 [regulate.md](regulate.md) §11.1。
 
+**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 快层（SGR / CBF / 任何零空间机制）看穿障碍、规划绕行在构造上不可能——这是设计前提，不是待验证假设，不需要设计实验去证明。全局到达只存在于专门设计的机制：今天是与快层并存的慢层（离线 RRT 路点链），明天是规划线程。局部机制只评价局部行为（平滑、slack、预算、正确停住），换边能力归慢层。
+
 ## 4. 栈
 
 ```text
@@ -93,7 +95,7 @@ IK 入口、读动态快照还没有：今天 `setGoal` 只收关节，场景只
 | Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates` |
 | Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
 | MPC | `mpc/` | 窗口常 jerk QP + OSQP |
-| Planner | `planner/` | 离线直线评测，不是产品规划器 |
+| Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
 | Safety | `safety/` | 位置 / vel / acc / jerk 投影 |
 | Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop` |
 | Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
@@ -162,4 +164,4 @@ MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
 | 关节 `setGoal` + Regulate + CBF | runtime 的 IK 入口（`setCartesianGoal` 一类） |
 | 离线 `loadScene` 读 MORA 静态单元 | MORA：动态层替换 + 点云在线凸分解 |
 | Agilebot 16×1 ms 发送环 | 读动态快照的 CBF（等 MORA 接口） |
-| 离线直线评测 `WorkspacePlanner` | 动态环境下的换边 / 重规划 |
+| 离线直线评测 `WorkspacePlanner`；离线 RRT 路点链 + 逐路点走行（0.2.0） | 动态环境下的规划线程 / 换边触发（接口见 threads.md） |

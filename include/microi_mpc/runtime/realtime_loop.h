@@ -152,10 +152,22 @@ namespace microi_mpc
         /// play window (points_per_segment * sample_period_s), which is the
         /// rate the cabinet drains the queue at.
         double segment_wall_budget_s = 0.0;
-        /// After the last fragment (which carries no ACK), wait one play
-        /// window before returning so the caller does not drop TCP mid-play.
-        /// Needs sleep.
+        /// After the last fragment (which carries no ACK), wait until the
+        /// cabinet has played the sent axis out before returning, so the
+        /// caller does not drop TCP while the last samples still play. ACK
+        /// means "enqueued", not "played": when the last fragment leaves,
+        /// the previously ACKed segment may still be unplayed, so a single
+        /// play window can end with the last 1 ms points cut off (and the
+        /// cabinet faulting on a mid-play TCP drop). Needs sleep.
         bool drain_after_last = true;
+        /// Drain duration [s]. With feedback (use_feedback) the drain ends
+        /// early once the feedback trajectory time has passed the last sent
+        /// sample — play-out is then proven, not estimated. Without feedback
+        /// this is slept as-is, so it must cover the possibly-unplayed
+        /// previous segment plus the last segment plus margin: 3 play
+        /// windows + 12 ms at the default recipe. It also bounds the
+        /// feedback drain when the stream is missing or the clock stalls.
+        double drain_after_last_s = 0.06;
 
         std::atomic<bool>* cancel = nullptr;
         /// Called after configuration / warmup and immediately before the

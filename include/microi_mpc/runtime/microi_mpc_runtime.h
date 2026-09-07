@@ -39,6 +39,9 @@ namespace microi_mpc
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
+        /// Experimental tangent cost on the SGR QP (default off). Keeps the
+        /// original rest-reachable setpoint; see mpc::NullspaceCostConfig.
+        mpc::NullspaceCostConfig nullspace_cost;
         collision::CollisionQuery::Config collision;
     };
 
@@ -72,6 +75,9 @@ namespace microi_mpc
         /// (gradients oppose by more than cos 120°). The QP cannot satisfy
         /// both: this is the stall signal the replanning layer keys on.
         bool opposing_rows = false;
+        /// Applied per-window tangent target norm of the experimental
+        /// nullspace cost [rad]; 0 when off or without an active barrier row.
+        double tangent_cost_norm_rad = 0.0;
     };
 
     struct BarrierClearance

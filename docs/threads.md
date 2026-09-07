@@ -2,6 +2,8 @@
 
 现在代码是单线程；规划 / 感知层还没有。MORA 也没有「指定线程做查询」的入口。今天不冲突，是因为还没第二条线程。加规划或感知之前，先把角色和邮箱钉死。换边见 [regulate.md](regulate.md) §11.1；MORA 缺口见 [mora_todo.md](mora_todo.md)。
 
+**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 快层角色（SCM）看穿障碍、规划绕行在构造上不可能——这是设计前提，不是待验证假设；全局到达只在专门设计的机制（规划线程的 RRT / 路图）里。本文的角色划分正是这一前提的工程表达：快层只做局部，绕行归规划层。
+
 ## 1. 现在在跑什么
 
 `RealtimeLoop::run` 占整条热路径，都在**调用方那一条线程**上：
@@ -35,7 +37,7 @@ MORA 不是线程安全的。`SetJointPosition` 改共享状态；并行必须�
 | 角色 | 节拍 | 谁创建 | 职责 | 现状 |
 | --- | --- | --- | --- | --- |
 | **快层** | 16 ms 窗 + 1 ms 填充 | 调用 `RealtimeLoop::run` 的那条 | 读冻结快照；`DetectCollision`；OSQP；填充；门禁；ACK | 已接，独占整条路径 |
-| **规划** | 50–200 ms | 本库 `std::thread` 或调用方 | 自己的 Scene clone；RRT / 路图；邮箱投下一个 via | 未做 |
+| **规划** | 50–200 ms | 本库 `std::thread` 或调用方 | 自己的 Scene clone；RRT / 路图；邮箱投下一个 via | 0.2.0 离线：`RrtPlanner`（Scene clone 上的 RRT-Connect）+ `walkViaChain` 逐 via `setGoal`；无线程、无邮箱 |
 | **动态障碍生产者** | 200 ms（0.1.0） | 调用方慢线程 | 生成 `DynamicObstacleFrame`；只写邮箱，不碰 MORA | 0.1.0 已接：`submitDynamicObstacleFrame` |
 | **监督** | 任意 | 调用方 | 日志、参数、停 | 部分在示例 |
 
@@ -126,7 +128,7 @@ polish 是同线程一次额外分解，不是工人池。柜上关它是因为 
 4. 规划线程由本库或调用方创建，进去先 clone 一份 Scene，再调 MORA。
 5. ~~`CollisionQuery` 热路径预分配行缓冲~~ 已做：候选、分组、选择与 sticky 都是按组预分配的 scratch，每窗不再分配。剩 MORA 侧 `DetectCollision` 的预分配工作区（[mora_todo.md](mora_todo.md) §4.5）。
 
-`WorkspacePlanner` 仍是离线直线评测，不是这张表里的规划线程。
+`WorkspacePlanner` 仍是离线直线评测，不是这张表里的规划线程。`RrtPlanner` 是同一契约的离线先行：同求解器、同 Scene clone 隔离、路点链逐 via 投给 `setGoal`，只是循环还在调用方（`walkViaChain`），邮箱和线程留给下一版。
 
 ## 8. 不要做
 

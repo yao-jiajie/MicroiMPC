@@ -436,7 +436,13 @@ namespace
         }
         if (sleep)
         {
-            std::this_thread::sleep_for(std::chrono::duration<double>(sample * static_cast<double>(n)));
+            // The last fragment carries no ACK, and an ACK means "enqueued",
+            // not "played": the previously ACKed segment may still be
+            // unplayed when the last one leaves, so one window is not
+            // enough. Wait the same estimate RealtimeLoop uses without
+            // feedback: 3 windows (docs/protocol_agilebot_realtime.md §2).
+            const double drain = 3.0 * sample * static_cast<double>(n);
+            std::this_thread::sleep_for(std::chrono::duration<double>(drain));
         }
         std::cout << "replay sent " << segments << " segments (" << wire.size() << " samples, "
                   << static_cast<double>(wire.size()) * sample << " s)\n";

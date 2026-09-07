@@ -233,8 +233,7 @@ namespace microi_mpc
             double min_signed_distance_m = std::numeric_limits<double>::infinity();
             std::string closest_pair;
         };
-        Result<GateClearance> gateBarrier(MicroiMPC& stream, const Frames& frames, int stride,
-                                          bool stop_on_penetration)
+        Result<GateClearance> gateBarrier(MicroiMPC& stream, const Frames& frames, int stride, bool stop_on_penetration)
         {
             using Out = Result<GateClearance>;
             GateClearance out;
@@ -324,17 +323,6 @@ namespace microi_mpc
                 return Result<void>::failure(st.code, std::string(why) + "; stop also failed: " + st.message);
             }
             return Result<void>::failure(ErrorCode::kSessionNotReady, why);
-        }
-
-        void pollServo(MicroiMPC& stream, transport::RealtimeTransport& transport)
-        {
-            transport::JointFeedback fb;
-            auto polled = transport.pollFeedback(fb);
-            if (polled && polled.value)
-            {
-                const auto ms = static_cast<std::uint32_t>(transport::trajTimeToSeconds(fb.time_stamp) * 1000.0);
-                stream.pushServoObservation(fb.position_rad, ms);
-            }
         }
     }  // namespace
 
@@ -727,12 +715,38 @@ namespace microi_mpc
                 }
                 else if (config.drain_after_last && config.sleep)
                 {
-                    // The last fragment carries no ACK, so give the cabinet a
-                    // play window before the caller tears the session down.
-                    std::this_thread::sleep_for(std::chrono::duration<double>(segment_dt));
+                    // ACK means "enqueued", not "played" (protocol §2): when
+                    // the last fragment goes out, the previously ACKed
+                    // segment may still be unplayed, so one play window can
+                    // end with the last samples still in the queue and TCP
+                    // dropping mid-play. With feedback, the trajectory time
+                    // proves play-out and the wait ends early; without it,
+                    // only the timed estimate drain_after_last_s is
+                    // possible.
+                    const double last_sample_time = points.back().time_from_start_s;
                     if (config.use_feedback)
                     {
-                        pollServo(stream, transport);
+                        const auto drain_start = Clock::now();
+                        while (true)
+                        {
+                            transport::JointFeedback fb;
+                            auto polled = transport.pollFeedback(fb);
+                            if (polled && polled.value &&
+                                transport::trajTimeToSeconds(fb.time_stamp) >= last_sample_time - 0.5 * sample_dt)
+                            {
+                                break;  // the cabinet has played out the sent axis
+                            }
+                            const double waited = std::chrono::duration<double>(Clock::now() - drain_start).count();
+                            if (waited >= config.drain_after_last_s)
+                            {
+                                break;  // feedback missing or the clock stalled: stop at the ceiling
+                            }
+                            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                        }
+                    }
+                    else
+                    {
+                        std::this_thread::sleep_for(std::chrono::duration<double>(config.drain_after_last_s));
                     }
                 }
                 out.settled = true;

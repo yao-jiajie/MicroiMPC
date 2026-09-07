@@ -50,8 +50,7 @@ GBT 柜端轨迹采样固定为 **1 ms**（`kAgilebotSamplePeriodSeconds`），�
    → 一包 TCP → 等 ACK{seq} → 把第 16 帧完整状态写回估计器
    点上的 time_from_start = (seq·16 + i) · 1 ms（名义采样，不是墙钟）
    任一步失败：回滚到快照，发二类停止，返回
-6. 收尾段 last_fragment=1，不等 ACK，但留一个 16 ms 播放窗再断（drain）；
-   故障才发二类 stop（长度前缀 -1）
+6. 收尾段 last_fragment=1，不等 ACK，但留够播放时间再断（drain）：ACK 表示**入队**不是播完，发最后一包时上一段可能还没播，只留一窗会掐掉最后的 1 ms 点、柜端报 `Motion-2008` / `Servo-2024`。`RealtimeLoop` 开反馈（`use_feedback`）时盯 UDP `FeedbackJointState.time_stamp`，轨迹时间越过最后一个发出的采样即证明播完、提前结束；无反馈时按 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）计时等满。故障才发二类 stop（长度前缀 -1）
 ```
 
 柜子只接受 **1 ms** 轨迹采样。把点间隔写成 2–4 ms 或一个整包周期都不会按原轨迹播放，可能触发 `Motion-2008` / `Servo-2024`。协议里没有单独的 dt 字段，周期由相邻 `time_from_start` 隐含。FIFO 计的是**段**数，不是每包点数；`FIFO=1` 也可以一包 16 点，所以示例不再自动把它改成 4。
