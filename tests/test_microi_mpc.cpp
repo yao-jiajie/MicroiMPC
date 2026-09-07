@@ -51,22 +51,23 @@ TEST(MicroiMPCRuntime, StartsWithoutAGoal)
     EXPECT_FALSE(stream.hasGoal());
 }
 
-TEST(MicroiMPCRuntime, NullspaceEscapeRequiresCbfAndAValidGain)
+TEST(MicroiMPCRuntime, NullspaceCostRequiresCbfAndAValidBudget)
 {
     MicroiMPC stream;
     MicroiMPCConfig cfg = regulateConfig();
-    cfg.nullspace_escape.enabled = true;
-    cfg.nullspace_escape.gain = 0.5;
+    cfg.nullspace_cost.enabled = true;
+    cfg.nullspace_cost.gain = 50.0;
+    cfg.nullspace_cost.tangent_step_rad = 1.0e-3;
 
     const auto without_cbf = stream.configure(cfg);
     EXPECT_FALSE(without_cbf.ok());
-    EXPECT_NE(without_cbf.message.find("requires CbfConfig::enabled"), std::string::npos);
+    EXPECT_NE(without_cbf.message.find("nullspace_cost requires CbfConfig::enabled"), std::string::npos);
 
     cfg.cbf.enabled = true;
-    cfg.nullspace_escape.gain = 1.1;
-    const auto invalid_gain = stream.configure(cfg);
-    EXPECT_FALSE(invalid_gain.ok());
-    EXPECT_NE(invalid_gain.message.find("gain must be in (0, 1]"), std::string::npos);
+    cfg.nullspace_cost.tangent_step_rad = 0.0;
+    const auto invalid_budget = stream.configure(cfg);
+    EXPECT_FALSE(invalid_budget.ok());
+    EXPECT_NE(invalid_budget.message.find("tangent_step_rad"), std::string::npos);
 }
 
 // Regulate has no reference to walk along, so the whole window must stay aimed
@@ -313,8 +314,7 @@ TEST(MicroiMPCRuntime, SubmitDynamicObstacleFrameAppliesOnTheNextStep)
     onto_wrist(1, 3) = wrist(1, 3);
     onto_wrist(2, 3) = wrist(2, 3);
     frame.poses[0].tf_world_obstacle = onto_wrist;
-    EXPECT_EQ(stream.submitDynamicObstacleFrame(frame),
-              microi_mpc::collision::DynamicFrameRejectReason::None);
+    EXPECT_EQ(stream.submitDynamicObstacleFrame(frame), microi_mpc::collision::DynamicFrameRejectReason::None);
 
     auto step = stream.computeStep();
     ASSERT_TRUE(step.ok()) << step.message;

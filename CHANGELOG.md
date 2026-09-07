@@ -6,7 +6,7 @@
 
 ## V0.2.0
 
-**版本定位：** 两步走向快/慢分层的中间站——**离线 RRT 慢层**落地，QP 快层不动。`RrtPlanner` 包 MORA RRT-Connect，在 `PlanEnvironment::Clone()`（与快层场景不共享可变状态）上解出关节路点链；`walkViaChain` 把链逐 via 投给快层（`setGoal` + `computeStep` 到停稳再下一个），使机械臂绕过障碍而不是停在局部最小点上。同步修掉两处上柜隐患：收尾 drain 按「ACK = 入队不是播完」重做；RRT 固定种子改用 `kFixLifeLong`（`kFixSeed` 进程内不可复现）。另有一个**默认关闭**的零空间设定点偏置实验旋钮（实验结论：6 轴正面阻挡无安全收益）。
+**版本定位：** 两步走向快/慢分层的中间站——**离线 RRT 慢层**落地，QP 快层不动。`RrtPlanner` 包 MORA RRT-Connect，在 `PlanEnvironment::Clone()`（与快层场景不共享可变状态）上解出关节路点链；`walkViaChain` 把链逐 via 投给快层（`setGoal` + `computeStep` 到停稳再下一个），使机械臂绕过障碍而不是停在局部最小点上。同步修掉两处上柜隐患：收尾 drain 按「ACK = 入队不是播完」重做；RRT 固定种子改用 `kFixLifeLong`（`kFixSeed` 进程内不可复现）。另有一个**默认关闭**的零空间次级 cost 实验旋钮（实验结论：6 轴无实测收益）。
 
 ### RRT 慢层（离线）
 
@@ -28,9 +28,10 @@
 
 ### 零空间逃逸实验（默认关）
 
-- `MicroiMPCConfig::nullspace_escape`（`enabled` / `gain` / `preferred_position_rad`）：最近 CBF 行梯度把 `(q_pref − q_goal)` 经 `I − ggᵀ/gᵀg` 投影，按 gain 混进引导目标再走 `regulateSetpoint`。零影响定理保证偏置不碰逃逸率（`gᵀbias = 0`，逐窗诊断 `nullspace_gradient_dot_bias_m`）；对向行时停用；`configure()` 校验（需 CBF、gain ∈ (0,1]、偏好位形在盒内）。
+- **cost**（`MicroiMPCConfig::nullspace_cost`，`enabled` / `gain` / `tangent_step_rad` / `yield_band_rad` / `preferred_position_rad`）：SGR 设定点**不动**，QP 代价加有界切向次级项 `(β/2)Σ_k‖P_G(q_k−q_0)−d_⊥,k‖²`（$G$ = 本窗强制行梯度，$P_G=I−G^\dagger G$；PSD，保持凸性）。实现：稠密耦合块构造期预留结构零、逐窗改写 P 并 `updateMatrixValues`（每窗重分解）；无强制行/靠近目标时整项淡出。**实验性；默认关。**
+- 基于可停点镇定的 **bias** 机制（`NullspaceEscapeConfig`）曾实现过：实测有害（设定点跳变 82–88 mrad、有限障碍上 safety-stop / timeout）且逐轴可停夹取破坏投影正交（文档有反例），**已删除**；教训见 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md) §6.1。
 - 完整分析（问题 / 机制 / 注入点 / 纯 cost 推导 / 实现）在 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md)。
-- **实验结论（experiments.md §19）**：park→load 正面阻挡 A/B，κ = 0/0.25/0.5/1.0 全部在 ~103–105 窗触发 1 mm slack 安全停止（κ=0.5 仅多推进 0.37 个百分点）；投影正交残差 ≤ 3.7e-16 m，实现无泄漏但**无安全收益**。默认保持关，到达能力仍由 RRT 换边提供。
+- **实验结论（experiments.md §19/§20）**：① park→load 正面阻挡：baseline / cost 全部在 ~103–150 窗触发 1 mm slack 安全停止；cost 的设定点跳变与 baseline 相同、solve mean +18%（max 4.07 ms 仍在 16 ms 窗内），β=500 沿墙切向滑 150 窗但进度更差——**切向滑发生了，方向没人选**。② 有限箱挡在无阻挡直线上（方向来源扫 7 个候选）：**baseline 全部 settled**（被动切向滑已覆盖有限障碍），cost 无实测增益。单个正面阻挡实验不能证明切向绕行数学上无解；缺的是方向选择与全局到达保证。**6 轴 C12A 上 cost 没有实测收益场景**；保留只作研究接口（7 轴冗余解析方向预留），默认保持关，到达能力由 RRT 换边提供。
 
 ### 关键实测
 
@@ -47,7 +48,7 @@
 | 规划线程 + via 邮箱 + 停滞触发 | 0.3.0；离线链已在，运行时走行仍由调用方编排（`docs/threads.md`） |
 | 柜上 RRT | `RealtimeLoop` 未接规划；0.2.0 走行是离线 `computeStep` |
 | 动态障碍参与规划 / RRT 重规划 / 经验库 | 规划层只看静态场景 clone |
-| 零空间偏置 | 6 轴无安全收益（experiments §19）；仅 7 轴冗余解析场景保留为实验方向 |
+| 零空间次级 cost | 6 轴无实测收益（experiments §19/§20）；仅 7 轴冗余解析场景保留为实验方向 |
 
 ---
 

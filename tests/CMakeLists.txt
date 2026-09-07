@@ -33,7 +33,7 @@ add_executable(
     test_microi_mpc.cpp
     test_mir_p2p.cpp
     test_regulate_setpoint.cpp
-    test_nullspace_escape.cpp
+    test_nullspace_cost.cpp
     test_workspace_planner.cpp
     test_rrt_planner.cpp
     test_rrt_regulate_walk.cpp

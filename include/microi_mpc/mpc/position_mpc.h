@@ -63,6 +63,9 @@ namespace microi_mpc::mpc
         double max_w0_tilde = 0.0;
         /// Horizon jerk decisions with |w_tilde| > 1 before clamp.
         int n_w_outside = 0;
+        /// Applied per-window tangent target norm ||d_perp|| [rad] of the
+        /// experimental nullspace cost; 0 when it is off or has no active row.
+        double tangent_cost_norm_rad = 0.0;
     };
 
     /// Joint-space position MPC over the command trajectory.
@@ -79,7 +82,8 @@ namespace microi_mpc::mpc
     class PositionMpc
     {
        public:
-        PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf = {});
+        PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf = {},
+                    NullspaceCostConfig nullspace_cost = {});
         ~PositionMpc();
 
         PositionMpc(const PositionMpc&) = delete;

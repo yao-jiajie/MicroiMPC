@@ -2,6 +2,8 @@
 
 旋钮地图 + 已测结论 + 工具与症状对照 + 没做的。算法依据见 [survey.md](survey.md) §8 与 [experiments.md](experiments.md) §15；本机数字全部来自 OSQP 1.0.5、C12A 单元、200 迭代上限（除非注明）。
 
+**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 本指南的所有旋钮都是局部行为旋钮（平滑、slack、预算、切向滑、正确停住）；它们不会、也不需要让快层获得全局绕行能力——全局到达只在专门设计的机制（RRT 慢层 / 规划层）里。不要为"局部机制没有全局能力"设计调参实验。
+
 默认上柜配方：`POINTS=16`（16 ms 窗，`PLAN_DT = SAMPLE_DT × POINTS`）、`horizon=16`、`weight_tracking=100`、`weight_jerk=1`、`weight_velocity=weight_acceleration=0`、`eps=1e-4`、`slack_Q/L=1e6/1e3`、`safe=15 mm`、`hysteresis=0`、`brake_delay=50 ms`、`cbf_check_stride=0`。`tools/probe_tune_16x16.cpp` 走完整 `RealtimeLoop` 和 1 ms cubic fill；本轮选择数据在 §2。
 
 ## 1. 旋钮地图
@@ -53,7 +55,7 @@
 | `max_consecutive_unconverged` | 0（关） | 连续触顶升级停。**默认关**；若开启，注意带 CBF 时 36–66% 窗仍触顶，阈值别设太小 |
 | `cbf_check_stride` | 0 | 逐样净空诊断（吃播放窗），只用于诊断 |
 | `drain_after_last` / `drain_after_last_s` | true / **0.060** | 末包播完再断 TCP。开反馈（`use_feedback`）盯 `FeedbackJointState.time_stamp` 越过最后采样即提前结束（证明播完）；无反馈按 60 ms ≈ 上一段 + 本段 + 余量计时。ACK 只代表入队，别只等一窗就拆（protocol §2） |
-| `nullspace_escape.enabled / gain / preferred_position_rad` | **关** / 0 / 关节盒中心 | 实验性：最近 CBF 行零空间里的目标偏置（[sgr_nullspace_escape.md](sgr_nullspace_escape.md) §6）。6 轴正面阻挡无安全收益（experiments §19），**默认保持关**；到达能力仍由 RRT 换边提供 |
+| `nullspace_cost.enabled / gain / tangent_step_rad / yield_band_rad / preferred_position_rad` | **关** / 0 / 0 / 0.05 / 关节盒中心 | 实验性：SGR 设定点不动，QP 加有界切向次级 cost（[sgr_nullspace_escape.md](sgr_nullspace_escape.md) §6.2）。Hessian 稠密化（每窗重分解，实测 solve mean +18%、max ~4.1 ms 仍在 16 ms 窗内）；同方向来源、同门限的 A/B 无到达收益（experiments §19/§20），**默认保持关**；到达能力仍由 RRT 换边提供 |
 
 ### RrtPlannerConfig（RRT 慢层，0.2.0）
 

@@ -131,6 +131,16 @@ Reading map: `docs/README.md`.
 - Options: `MICROI_MPC_BUILD_*`
 - Includes: `include/microi_mpc/...`
 
+11. **Local gradients have no global vision (known premise, not a hypothesis)**
+    The fast layer (SGR / CBF / any nullspace mechanism) is local by
+    construction: it cannot see around obstacles or plan a detour. This is
+    a design premise, not something experiments need to (re)verify — do not
+    design experiments whose conclusion is "local avoidance cannot achieve
+    global reach". Global arrival only exists where it was deliberately
+    designed in (the slow layer: RRT chain, future planner thread). A
+    local mechanism can be evaluated for its local behaviour (smoothness,
+    slack, budget, tangential slide), never as a replacement for replanning.
+
  1. **Branch protection**
    Never commit or push changes directly to `main`. Before committing or
    pushing any code, documentation, test, example, or build change, create a

@@ -13,7 +13,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | 已落地 | 未落地（产品需要） |
 | --- | --- |
 | 窗口常 jerk QP + OSQP | `setCartesianGoal` / MORA IK 入口 |
-| SGR + jerk-aware 可停集合；默认关闭的零空间设定点偏置实验旋钮 | 场景动态凸块替换 |
+| SGR + jerk-aware 可停集合；默认关闭的零空间次级 cost 实验旋钮 | 场景动态凸块替换 |
 | 跟踪层 CBF | 点云 → 在线凸分解（在 MORA） |
 | `WorkspacePlanner`（直线或拒绝） | 规划线程 / 换边触发（邮箱已定义） |
 | `RrtPlanner`（MORA RRT-Connect 离线）+ 路点链走行 | 真机闭环验收（延迟标定已随 TRACE 交付，见 §4） |
@@ -62,7 +62,7 @@ ctest --test-dir build --output-on-failure
 | 入口 | 内容 |
 | --- | --- |
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
-| `microi_mpc_nullspace_escape_experiment` | park→load 直达 SGR 的零空间偏置 A/B；按 1 mm slack 门限停止 |
+| `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡 + 有限箱场景（experiments §19/§20）；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选上柜）；`USE_RRT=False` 保留直达 Regulate |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
@@ -86,6 +86,8 @@ ctest --test-dir build --output-on-failure
 顺滑（快速抖动）的根因与分期路线见 [survey.md](survey.md) §8：短期修求解器截断与窗间 jerk 连续性，中期名义轨迹 + QP 安全滤波分层，长期 HOCBF / 终端约束。不改变 ①–⑦ 的排期，短期项可穿插进行。
 
 被明确排除的东西：把预测时域拉到秒级、在快层注入切向偏置（零空间逃逸率的完整注入点分析见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)）、把 OcTree / ESDF 当快层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §11.1、[survey.md](survey.md) §4。
+
+**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 快层（SGR / CBF / 任何零空间机制）看穿障碍、规划绕行在构造上不可能——这是设计前提，不是待验证假设；不要为"局部机制没有全局能力"设计验证实验。全局到达只存在于专门设计的机制（今天：0.2.0 的离线 RRT 慢层；明天：规划线程）。局部机制的实验只测局部行为（平滑、slack、预算、切向滑、正确停住）。
 
 ## 7. 0.1.0：200 ms 慢层动态环境
 

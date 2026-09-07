@@ -46,7 +46,7 @@ import microi_mpc as mim
 # --- edit these ---
 CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 VIZ = True  # dump traces and open scene_viz before sending
-USE_RRT = True  # False keeps the original direct Regulate start-to-goal path
+USE_RRT = False  # False keeps the original direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
 SPEED = 0.3  # scale vel/acc/jerk, in (0, 1]
@@ -62,7 +62,7 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_regulate")
 DUMP_CSV = True  # write output/microi
 
 
-START = [2.43518, 0.7961, -0.94365, 0.693947, -1.15733, -0.56964]
+START = [2.43518, 1.3961, -0.94365, 0.693947, -1.15733, -0.56964]
 
 
 GOAL = [
@@ -155,13 +155,11 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.005
-    cfg.cbf.brake_delay_s = 0.050
+    cfg.cbf.brake_delay_s = 0.0
     cfg.mpc.polish = False
     cfg.cbf.enabled = CBF
     cfg.collision.safe_distance_m = SAFE
-    cfg.nullspace_escape.enabled = True
-    cfg.nullspace_escape.gain = 0.01
-    cfg.nullspace_escape.preferred_position_rad = (
+    preferred = (
         1.53518,
         2.22961,
         -2.29365,
@@ -169,6 +167,13 @@ def make_stream(start, goal) -> mim.MicroiMPC:
         -0.107332,
         -1.56964,
     )
+    # Cost: leave the SGR setpoint alone; add a bounded tangent PSD term.
+    # gain is beta vs weight_tracking; tangent_step_rad caps ||d_perp||.
+    cfg.nullspace_cost.enabled = True
+    cfg.nullspace_cost.gain = 50.0
+    cfg.nullspace_cost.tangent_step_rad = 1e-2
+    cfg.nullspace_cost.yield_band_rad = 0.1
+    cfg.nullspace_cost.preferred_position_rad = preferred
     stream.configure(cfg)
     if CBF:
         scene = resolve_scene()

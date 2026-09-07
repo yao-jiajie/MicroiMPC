@@ -1,5 +1,6 @@
 #include "microi_mpc/mpc/position_mpc.h"
 
+#include <Eigen/Dense>
 #include <Eigen/Sparse>
 #include <algorithm>
 #include <array>
@@ -179,15 +180,35 @@ namespace microi_mpc::mpc
         /// from compute() because a constructor cannot return an error.
         bool layout_broken = false;
 
+        // Nullspace tangent cost layout. The term couples joints through the
+        // dense 6x6 projector P_G, so every (window pair x joint pair) inside
+        // each knot's reach must exist in P up front; the values are rewritten
+        // per cycle from the cached slots below.
+        NullspaceCostConfig ns_cost;
+        struct NsSlot
+        {
+            int index = 0;   // slot into P.valuePtr()
+            int j = 0;       // row joint
+            int m = 0;       // column joint
+            double coeff = 0.0;  // s_j dt^3 b_i * s_m dt^3 b_l
+            /// Value the entry held at assembly: the constant tracking/jerk
+            /// part where the patterns overlap, zero elsewhere. A cycle writes
+            /// base + beta_eff * coeff * P_G[j][m].
+            double base = 0.0;
+        };
+        std::vector<NsSlot> ns_slots;
+
         [[nodiscard]] bool cbfEnabled() const noexcept { return n_slack > 0 && !constrained_steps.empty(); }
     };
 
-    PositionMpc::PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf)
+    PositionMpc::PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf,
+                             NullspaceCostConfig nullspace_cost)
         : impl_(std::make_unique<Impl>())
     {
         impl_->config = config;
         impl_->limit = std::move(limit);
         impl_->cbf = cbf;
+        impl_->ns_cost = nullspace_cost;
 
         impl_->jerk_scale.fill(1.0);
         for (size_t j = 0; j < kNumAxes; ++j)
@@ -416,8 +437,77 @@ namespace microi_mpc::mpc
             const Eigen::Index col = impl_->n_u + b;
             p_triplets.emplace_back(col, col, slack_p);
         }
+
+        // Nullspace tangent cost: reserve the dense upper-triangular coupling
+        // pattern now (structural zeros), so the per-cycle value rewrite keeps
+        // the sparsity the solver was set up with. Only the entries the QP's
+        // knot reach can ever touch exist: windows i, l < k for knot k.
+        if (impl_->ns_cost.enabled)
+        {
+            p_triplets.reserve(p_triplets.size() +
+                               static_cast<size_t>(N) * (N + 1) * (2 * N + 1) / 6 * kNumAxes * kNumAxes);
+            impl_->ns_slots.clear();
+            for (int k = 1; k <= N; ++k)
+            {
+                for (int i = 0; i < k; ++i)
+                {
+                    const double bi = basisAt(k, i).pos;
+                    for (int l = i; l < k; ++l)
+                    {
+                        const double bl = basisAt(k, l).pos;
+                        for (size_t j = 0; j < kNumAxes; ++j)
+                        {
+                            for (size_t m = 0; m < kNumAxes; ++m)
+                            {
+                                const auto col_i = static_cast<Eigen::Index>(i * kNumAxes + j);
+                                const auto col_l = static_cast<Eigen::Index>(l * kNumAxes + m);
+                                p_triplets.emplace_back(col_i, col_l, 0.0);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         impl_->P.setFromTriplets(p_triplets.begin(), p_triplets.end());
         impl_->P.makeCompressed();
+
+        // Cache the value-array slot of every reserved nullspace entry, so a
+        // cycle writes values instead of doing sparse lookups. coeff absorbs
+        // everything but beta * P_G[j][m]; base keeps the constant part of an
+        // entry whose position overlaps the tracking pattern.
+        if (impl_->ns_cost.enabled)
+        {
+            const double dt3 = dt2 * dt;
+            double* values = impl_->P.valuePtr();
+            for (int k = 1; k <= N; ++k)
+            {
+                for (int i = 0; i < k; ++i)
+                {
+                    const double bi = basisAt(k, i).pos;
+                    for (int l = i; l < k; ++l)
+                    {
+                        const double bl = basisAt(k, l).pos;
+                        for (size_t j = 0; j < kNumAxes; ++j)
+                        {
+                            for (size_t m = 0; m < kNumAxes; ++m)
+                            {
+                                const auto col_i = static_cast<Eigen::Index>(i * kNumAxes + j);
+                                const auto col_l = static_cast<Eigen::Index>(l * kNumAxes + m);
+                                const int at = valueIndex(impl_->P, col_i, col_l);
+                                if (at < 0)
+                                {
+                                    impl_->layout_broken = true;
+                                    continue;
+                                }
+                                impl_->ns_slots.push_back(
+                                    {at, static_cast<int>(j), static_cast<int>(m),
+                                     impl_->jerk_scale[j] * dt3 * bi * impl_->jerk_scale[m] * dt3 * bl, values[at]});
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     PositionMpc::~PositionMpc() = default;
@@ -488,6 +578,121 @@ namespace microi_mpc::mpc
                     impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
                         2.0 * (w_track * pos_off * pos_gain * b.pos + w_vel * vel_off * vel_gain * b.vel +
                                w_acc * acc_off * acc_gain * b.acc);
+                }
+            }
+        }
+
+        // Nullspace tangent cost: the SGR reference is left alone; this term
+        // only rewrites the reserved P entries and adds a linear pull toward a
+        // bounded tangent step inside the enforced rows' common nullspace.
+        // The projector and the target are recomputed every window, which is
+        // also why the solver must refactorize P each cycle.
+        double tangent_norm = 0.0;
+        if (impl_->ns_cost.enabled)
+        {
+            const auto enforced_count = [&]()
+            {
+                const size_t cap = static_cast<size_t>(impl_->n_slack);
+                size_t count = 0;
+                for (size_t slot = 0; slot < cap && slot < cbf_rows.size(); ++slot)
+                {
+                    if (cbf_rows[slot].active)
+                    {
+                        ++count;
+                    }
+                }
+                return count;
+            }();
+
+            if (enforced_count > 0 && impl_->ns_cost.gain > 0.0 && impl_->ns_cost.tangent_step_rad > 0.0)
+            {
+                Eigen::MatrixXd G(static_cast<Eigen::Index>(enforced_count), kNumAxes);
+                {
+                    Eigen::Index row = 0;
+                    const size_t cap = static_cast<size_t>(impl_->n_slack);
+                    for (size_t slot = 0; slot < cap && slot < cbf_rows.size(); ++slot)
+                    {
+                        if (!cbf_rows[slot].active)
+                        {
+                            continue;
+                        }
+                        for (size_t j = 0; j < kNumAxes; ++j)
+                        {
+                            G(row, static_cast<Eigen::Index>(j)) = cbf_rows[slot].grad[j];
+                        }
+                        ++row;
+                    }
+                }
+                Eigen::CompleteOrthogonalDecomposition<Eigen::MatrixXd> cod(G);
+                const Eigen::MatrixXd pinv = cod.pseudoInverse();
+                Eigen::Matrix<double, kNumAxes, kNumAxes> projector =
+                    Eigen::Matrix<double, kNumAxes, kNumAxes>::Identity() - pinv * G;
+
+                const auto pref = toEigen(impl_->ns_cost.preferred_position_rad);
+                Eigen::VectorXd tangent = projector * (pref - q0);
+                const double norm = tangent.norm();
+                if (norm > 0.0)
+                {
+                    tangent *= std::min(1.0, impl_->ns_cost.tangent_step_rad / norm);
+                }
+                tangent_norm = tangent.norm();
+
+                // Fade out as the setpoint approaches the goal: near arrival
+                // the preference must yield to the tracking target.
+                JointPosition ref1_rad{};
+                if (!reference.get(reference_start_index, ref1_rad))
+                {
+                    ref1_rad = estimator.commandPosition();
+                }
+                double dist = 0.0;
+                for (size_t j = 0; j < kNumAxes; ++j)
+                {
+                    dist = std::max(dist, std::abs(ref1_rad[j] - estimator.commandPosition()[j]));
+                }
+                const double beta_eff =
+                    impl_->ns_cost.gain * std::clamp(dist / impl_->ns_cost.yield_band_rad, 0.0, 1.0);
+
+                if (beta_eff > 0.0)
+                {
+                    double* values = impl_->P.valuePtr();
+                    for (const auto& slot : impl_->ns_slots)
+                    {
+                        values[slot.index] = slot.base + beta_eff * slot.coeff * projector(slot.j, slot.m);
+                    }
+
+                    for (int k = 1; k <= N; ++k)
+                    {
+                        const double t_k = static_cast<double>(k) * dt;
+                        Eigen::VectorXd off = v0 * t_k + 0.5 * a0 * t_k * t_k;
+                        const Eigen::VectorXd target = static_cast<double>(k) * tangent;
+                        const Eigen::VectorXd pull = projector * off - target;
+                        for (size_t j = 0; j < kNumAxes; ++j)
+                        {
+                            const double gain_j = beta_eff * pull[static_cast<Eigen::Index>(j)] *
+                                                  impl_->jerk_scale[j] * dt3;
+                            for (int i = 0; i < k; ++i)
+                            {
+                                impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
+                                    gain_j * basisAt(k, i).pos;
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    double* values = impl_->P.valuePtr();
+                    for (const auto& slot : impl_->ns_slots)
+                    {
+                        values[slot.index] = slot.base;
+                    }
+                }
+            }
+            else
+            {
+                double* values = impl_->P.valuePtr();
+                for (const auto& slot : impl_->ns_slots)
+                {
+                    values[slot.index] = slot.base;
                 }
             }
         }
@@ -652,7 +857,9 @@ namespace microi_mpc::mpc
         {
             if (impl_->cbfEnabled())
             {
-                auto mat = impl_->solver.updateMatrixValues(nullptr, &impl_->A);
+                // P changes whenever the nullspace cost rewrote it this cycle,
+                // which also forces the solver to refactorize.
+                auto mat = impl_->solver.updateMatrixValues(impl_->ns_cost.enabled ? &impl_->P : nullptr, &impl_->A);
                 if (!mat)
                 {
                     return Result<MpcOutput>::failure(mat.code, std::move(mat.message));
@@ -685,6 +892,7 @@ namespace microi_mpc::mpc
         // gate's backward difference of a constant-jerk cubic equals w, so an
         // unclamped 1.07 trips limit_margin. Project the jerk block back
         // before anything consumes it. Slack stays as returned.
+        out.tangent_cost_norm_rad = tangent_norm;
         for (Eigen::Index i = 0; i < impl_->n_u; ++i)
         {
             const double mag = std::abs(solution.value[i]);

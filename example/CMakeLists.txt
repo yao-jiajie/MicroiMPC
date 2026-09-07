@@ -27,6 +27,11 @@ target_link_libraries(
     microi_mpc_nullspace_escape_experiment PRIVATE microi_mpc_shared
 )
 
+# Finite-obstacle experiment: what the nullspace mechanisms are locally
+# useful for (synthetic box on an otherwise clear line, direction sweep).
+add_executable(microi_mpc_nullspace_finite_obstacle nullspace_finite_obstacle.cpp)
+target_link_libraries(microi_mpc_nullspace_finite_obstacle PRIVATE microi_mpc_shared)
+
 # Offline scene / trajectory viewer. Debug only: OSG blocks the calling thread,
 # so this deliberately stays out of the library and off by default.
 if(MICROI_MPC_BUILD_VIZ)

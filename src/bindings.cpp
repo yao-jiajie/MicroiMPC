@@ -299,15 +299,17 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("soft_min_temperature_m", &microi_mpc::cbf::CbfConfig::soft_min_temperature_m)
         .def_readwrite("barrier_length_scale_m", &microi_mpc::cbf::CbfConfig::barrier_length_scale_m);
 
-    py::class_<microi_mpc::reference::NullspaceEscapeConfig>(m, "NullspaceEscapeConfig")
+    py::class_<microi_mpc::mpc::NullspaceCostConfig>(m, "NullspaceCostConfig")
         .def(py::init<>())
-        .def_readwrite("enabled", &microi_mpc::reference::NullspaceEscapeConfig::enabled)
-        .def_readwrite("gain", &microi_mpc::reference::NullspaceEscapeConfig::gain)
+        .def_readwrite("enabled", &microi_mpc::mpc::NullspaceCostConfig::enabled)
+        .def_readwrite("gain", &microi_mpc::mpc::NullspaceCostConfig::gain)
+        .def_readwrite("tangent_step_rad", &microi_mpc::mpc::NullspaceCostConfig::tangent_step_rad)
+        .def_readwrite("yield_band_rad", &microi_mpc::mpc::NullspaceCostConfig::yield_band_rad)
         .def_property(
             "preferred_position_rad",
-            [](const microi_mpc::reference::NullspaceEscapeConfig& self)
+            [](const microi_mpc::mpc::NullspaceCostConfig& self)
             { return fromJointPosition(self.preferred_position_rad); },
-            [](microi_mpc::reference::NullspaceEscapeConfig& self, const py::object& value)
+            [](microi_mpc::mpc::NullspaceCostConfig& self, const py::object& value)
             { self.preferred_position_rad = toJointPosition(value); });
 
     py::class_<microi_mpc::collision::CollisionQuery::Config>(m, "CollisionQueryConfig")
@@ -331,7 +333,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
-        .def_readwrite("nullspace_escape", &microi_mpc::MicroiMPCConfig::nullspace_escape)
+        .def_readwrite("nullspace_cost", &microi_mpc::MicroiMPCConfig::nullspace_cost)
         .def_readwrite("collision", &microi_mpc::MicroiMPCConfig::collision);
 
     py::class_<microi_mpc::robot_model::JointLimit>(m, "JointLimit")
@@ -418,9 +420,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("n_w_outside", &microi_mpc::ControlStepResult::n_w_outside)
         .def_readonly("opposing_rows", &microi_mpc::ControlStepResult::opposing_rows,
                       "Two active barrier rows push against each other (stall signal).")
-        .def_readonly("nullspace_bias_norm_rad", &microi_mpc::ControlStepResult::nullspace_bias_norm_rad)
-        .def_readonly("nullspace_gradient_dot_bias_m",
-                      &microi_mpc::ControlStepResult::nullspace_gradient_dot_bias_m);
+        .def_readonly("tangent_cost_norm_rad", &microi_mpc::ControlStepResult::tangent_cost_norm_rad);
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())

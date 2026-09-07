@@ -31,6 +31,25 @@ namespace microi_mpc
             }
             return worst;
         }
+
+        /// Both nullspace mechanisms share the same "preferred position" box
+        /// check; the message carries which knob owns it.
+        Result<void> validatePreferredPosition(const JointPosition& preferred, const robot_model::JointLimit& limit,
+                                               const char* knob)
+        {
+            for (size_t joint = 0; joint < constants::kNumArmAxes; ++joint)
+            {
+                const double value = preferred[joint];
+                if (!std::isfinite(value) || value < limit.position_min[joint] || value > limit.position_max[joint])
+                {
+                    return Result<void>::failure(
+                        ErrorCode::kInvalidArgument,
+                        std::string(knob) + " preferred position is outside the position box at joint " +
+                            std::to_string(joint + 1));
+                }
+            }
+            return Result<void>::success();
+        }
     }  // namespace
 
     MicroiMPC::MicroiMPC() : estimator_(constants::kDefaultControlPeriodSeconds) {}
@@ -46,30 +65,35 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
         }
-        if (config.nullspace_escape.enabled &&
-            (!(config.nullspace_escape.gain > 0.0) || config.nullspace_escape.gain > 1.0 ||
-             !std::isfinite(config.nullspace_escape.gain)))
+        if (config.nullspace_cost.enabled && !config.cbf.enabled)
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "nullspace_escape.gain must be in (0, 1] when enabled");
+                                          "nullspace_cost requires CbfConfig::enabled");
         }
-        if (config.nullspace_escape.enabled && !config.cbf.enabled)
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.gain > 0.0) || !std::isfinite(config.nullspace_cost.gain)))
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "nullspace_escape requires CbfConfig::enabled");
+                                         "nullspace_cost.gain must be positive when enabled");
         }
-        if (config.nullspace_escape.enabled)
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.tangent_step_rad > 0.0) || !std::isfinite(config.nullspace_cost.tangent_step_rad)))
         {
-            for (size_t joint = 0; joint < constants::kNumArmAxes; ++joint)
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_cost.tangent_step_rad must be positive when enabled");
+        }
+        if (config.nullspace_cost.enabled &&
+            (!(config.nullspace_cost.yield_band_rad > 0.0) || !std::isfinite(config.nullspace_cost.yield_band_rad)))
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_cost.yield_band_rad must be positive when enabled");
+        }
+        if (config.nullspace_cost.enabled)
+        {
+            if (auto checked = validatePreferredPosition(config.nullspace_cost.preferred_position_rad,
+                                                         model_.jointLimit(), "nullspace_cost"); !checked)
             {
-                const double preferred = config.nullspace_escape.preferred_position_rad[joint];
-                if (!std::isfinite(preferred) || preferred < model_.jointLimit().position_min[joint] ||
-                    preferred > model_.jointLimit().position_max[joint])
-                {
-                    return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                                 "nullspace_escape preferred position is outside the position box at joint " +
-                                                     std::to_string(joint + 1));
-                }
+                return checked;
             }
         }
 
@@ -237,10 +261,11 @@ namespace microi_mpc
 
     void MicroiMPC::rebuildMpc()
     {
-        mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf);
+        mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf,
+                                                  config_.nullspace_cost);
     }
 
-    Result<void> MicroiMPC::installRegulateReference(bool apply_nullspace_escape)
+    Result<void> MicroiMPC::installRegulateReference()
     {
         // No timed reference. The window is a rest point the horizon can stop
         // at: the true goal when that is rest-reachable, otherwise the farthest
@@ -254,20 +279,7 @@ namespace microi_mpc
                                                                          model_.jointLimit(), goal_));
         }
 
-        JointPosition guided_goal = goal_;
-        nullspace_bias_norm_rad_ = 0.0;
-        nullspace_gradient_dot_bias_m_ = 0.0;
-        if (apply_nullspace_escape && config_.nullspace_escape.enabled && !opposing_rows_ && !cbf_rows_.empty())
-        {
-            const auto biased = reference::applyNullspaceGoalBias(
-                goal_, config_.nullspace_escape.preferred_position_rad, cbf_rows_.front(), model_.jointLimit(),
-                config_.nullspace_escape.gain);
-            guided_goal = biased.guided_goal_rad;
-            nullspace_bias_norm_rad_ = biased.bias_norm_rad;
-            nullspace_gradient_dot_bias_m_ = biased.gradient_dot_bias_m;
-        }
-
-        const auto q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), guided_goal,
+        const auto q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), goal_,
                                                      model_.jointLimit(), regulateHorizonSeconds(config_));
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         reference_.setSetpoint(q_s, frames);
@@ -399,7 +411,7 @@ namespace microi_mpc
         {
             return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
         }
-        if (auto aimed = installRegulateReference(true); !aimed)
+        if (auto aimed = installRegulateReference(); !aimed)
         {
             return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
         }
@@ -461,8 +473,7 @@ namespace microi_mpc
         out.max_w0_tilde = mpc_out.value.max_w0_tilde;
         out.n_w_outside = mpc_out.value.n_w_outside;
         out.opposing_rows = opposing_rows_;
-        out.nullspace_bias_norm_rad = nullspace_bias_norm_rad_;
-        out.nullspace_gradient_dot_bias_m = nullspace_gradient_dot_bias_m_;
+        out.tangent_cost_norm_rad = mpc_out.value.tangent_cost_norm_rad;
         return Result<ControlStepResult>::success(out);
     }
 
