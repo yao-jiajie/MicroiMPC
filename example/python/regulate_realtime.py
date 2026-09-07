@@ -159,6 +159,16 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     cfg.mpc.polish = False
     cfg.cbf.enabled = CBF
     cfg.collision.safe_distance_m = SAFE
+    cfg.nullspace_escape.enabled = True
+    cfg.nullspace_escape.gain = 0.01
+    cfg.nullspace_escape.preferred_position_rad = (
+        1.53518,
+        2.22961,
+        -2.29365,
+        0.693947,
+        -0.107332,
+        -1.56964,
+    )
     stream.configure(cfg)
     if CBF:
         scene = resolve_scene()
