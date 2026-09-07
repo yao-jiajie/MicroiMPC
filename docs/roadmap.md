@@ -13,7 +13,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | 已落地 | 未落地（产品需要） |
 | --- | --- |
 | 窗口常 jerk QP + OSQP | `setCartesianGoal` / MORA IK 入口 |
-| SGR + jerk-aware 可停集合 | 场景动态凸块替换 |
+| SGR + jerk-aware 可停集合；默认关闭的零空间设定点偏置实验旋钮 | 场景动态凸块替换 |
 | 跟踪层 CBF | 点云 → 在线凸分解（在 MORA） |
 | `WorkspacePlanner`（直线或拒绝） | 规划线程 / 换边触发（邮箱已定义） |
 | `RrtPlanner`（MORA RRT-Connect 离线）+ 路点链走行 | 真机闭环验收（延迟标定已随 TRACE 交付，见 §4） |
@@ -47,6 +47,7 @@ MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（着陆、离线时间参
 - 上柜必须带 `--start` / `START`（没有默认 `getJointsFeedBack`）。
 - 发前门禁：1 ms 有限差分限幅（`limit_margin` 默认 1.05）。
 - `segment_wall_budget_s` 只算除 ACK 以外的活；`ack_timeout_s` 不要短于一窗。
+- 收尾 drain：ACK = 入队不是播完；开反馈按 `FeedbackJointState.time_stamp` 等播完（提前结束），无反馈等 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）。不要关反馈又只等一窗就拆 TCP。
 - 上机顺序：`--hold` → `--replay-deg`（无 QP）→ 空旷 `--delta-deg` → 再 `--cbf`。四步验收的完整说明在 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。
 - `TRACE` 已有每包 slack / h / 限幅比 / 求解耗时、真最小间隙与对标识（`min_clearance_m` / `closest_pair`）、对向（`opposing_rows`）、停滞（`stalled`）与未收敛计数（`unconverged_steps`；`max_consecutive_unconverged > 0` 时连续未收敛升格为安全事件停发）。`result.servo_delay_s` 给出 command→servo 延迟（交叉相关），标到 `CbfConfig.brake_delay_s` 后制动裕度才定量成立。光滑值若做了，必须和真距离对照。
 
@@ -61,6 +62,7 @@ ctest --test-dir build --output-on-failure
 | 入口 | 内容 |
 | --- | --- |
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
+| `microi_mpc_nullspace_escape_experiment` | park→load 直达 SGR 的零空间偏置 A/B；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选上柜）；`USE_RRT=False` 保留直达 Regulate |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
@@ -83,7 +85,7 @@ ctest --test-dir build --output-on-failure
 
 顺滑（快速抖动）的根因与分期路线见 [survey.md](survey.md) §8：短期修求解器截断与窗间 jerk 连续性，中期名义轨迹 + QP 安全滤波分层，长期 HOCBF / 终端约束。不改变 ①–⑦ 的排期，短期项可穿插进行。
 
-被明确排除的东西：把预测时域拉到秒级、在快层注入切向偏置、把 OcTree / ESDF 当快层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §11.1、[survey.md](survey.md) §4。
+被明确排除的东西：把预测时域拉到秒级、在快层注入切向偏置（零空间逃逸率的完整注入点分析见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)）、把 OcTree / ESDF 当快层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §11.1、[survey.md](survey.md) §4。
 
 ## 7. 0.1.0：200 ms 慢层动态环境
 

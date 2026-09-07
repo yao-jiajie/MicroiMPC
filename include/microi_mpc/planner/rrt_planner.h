@@ -42,7 +42,9 @@ namespace microi_mpc::planner
     };
 
     /// Random seed policy. kNew gives a fresh draw every plan() call;
-    /// kFixed reproduces the same tree for the same seed.
+    /// kFixed (MORA kFixLifeLong) reproduces the same tree for the same
+    /// seed on every call, so retries need distinct seeds — the reference
+    /// planner strides its seed regions for exactly that reason.
     enum class RrtSeedMode
     {
         kNew = 0,

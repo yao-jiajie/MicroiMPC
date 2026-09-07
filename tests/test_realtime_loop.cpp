@@ -82,8 +82,7 @@ namespace
        public:
         std::vector<std::string> events;
 
-        microi_mpc::Result<void> sendSegment(
-            const std::vector<microi_mpc::transport::RealtimeCommand>& points) override
+        microi_mpc::Result<void> sendSegment(const std::vector<microi_mpc::transport::RealtimeCommand>& points) override
         {
             events.push_back("send" + std::to_string(points.front().seq));
             return RecordingTransport::sendSegment(points);
@@ -93,6 +92,18 @@ namespace
         {
             events.push_back("ack" + std::to_string(seq));
             return RecordingTransport::waitAck(seq);
+        }
+    };
+
+    /// Feedback whose trajectory time is always far beyond any sent sample:
+    /// the cabinet claims the whole axis has already played.
+    class PlayedOutTransport final : public RecordingTransport
+    {
+       public:
+        [[nodiscard]] microi_mpc::Result<bool> pollFeedback(microi_mpc::transport::JointFeedback& out) override
+        {
+            out.time_stamp = microi_mpc::transport::secondsToTrajTime(10.0);
+            return microi_mpc::Result<bool>::success(true);
         }
     };
 }  // namespace
@@ -617,7 +628,35 @@ TEST(RealtimeLoop, LastFragmentIsNotAcknowledgedAndIsDrained)
     {
         EXPECT_FALSE(run.bus.sent[i].last_fragment) << "sample " << i;
     }
-    EXPECT_GE(wall, kBatchSegment) << "the last fragment needs a play window before teardown";
+    // No feedback here, so the drain sleeps the timed estimate: three play
+    // windows (the previously ACKed segment may be unplayed when the last
+    // fragment leaves) plus margin.
+    EXPECT_GE(wall, 0.045) << "the last fragment needs the unplayed segment plus itself before teardown";
     // Settling is not a fault, so no 二类停止 goes out.
     EXPECT_EQ(run.bus.stops, 0);
+}
+
+TEST(RealtimeLoop, FeedbackProvenPlayoutEndsTheDrainEarly)
+{
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(batchConfig()));
+    JointPosition start{};
+    start[0] = 0.05;
+    JointPosition goal = start;
+    goal[0] = 0.07;
+    stream.reset(start);
+    ASSERT_TRUE(stream.setGoal(goal));
+
+    PlayedOutTransport bus;
+    auto loop = dryBatchLoop(4.0, true);
+    loop.sleep = true;
+    loop.use_feedback = true;
+    const auto t0 = std::chrono::steady_clock::now();
+    auto result = RealtimeLoop().run(stream, bus, loop);
+    const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    ASSERT_TRUE(result) << result.message;
+    ASSERT_TRUE(result.value.settled);
+    // The feedback trajectory time is beyond the last sent sample, so the
+    // drain must not sleep the 60 ms timed estimate.
+    EXPECT_LT(wall, 0.03);
 }

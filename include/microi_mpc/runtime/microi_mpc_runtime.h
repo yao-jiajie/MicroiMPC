@@ -21,6 +21,7 @@
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/mpc/mpc_config.h"
 #include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/reference/nullspace_escape.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/robot_model_adapter.h"
 #include "microi_mpc/safety/safety_limiter.h"
@@ -39,6 +40,7 @@ namespace microi_mpc
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
+        reference::NullspaceEscapeConfig nullspace_escape;
         collision::CollisionQuery::Config collision;
     };
 
@@ -72,6 +74,10 @@ namespace microi_mpc
         /// (gradients oppose by more than cos 120°). The QP cannot satisfy
         /// both: this is the stall signal the replanning layer keys on.
         bool opposing_rows = false;
+        /// Experimental goal bias actually applied this window [rad].
+        double nullspace_bias_norm_rad = 0.0;
+        /// Should be numerically zero: g' times the applied goal bias [m].
+        double nullspace_gradient_dot_bias_m = 0.0;
     };
 
     struct BarrierClearance
@@ -178,7 +184,7 @@ namespace microi_mpc
         [[nodiscard]] const JointPosition& goal() const noexcept { return goal_; }
 
        private:
-        [[nodiscard]] Result<void> installRegulateReference();
+        [[nodiscard]] Result<void> installRegulateReference(bool apply_nullspace_escape = false);
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
 
@@ -202,6 +208,8 @@ namespace microi_mpc
         double min_barrier_h_ = std::numeric_limits<double>::infinity();
         /// Whether the last collectCbfRows() found opposing active gradients.
         bool opposing_rows_ = false;
+        double nullspace_bias_norm_rad_ = 0.0;
+        double nullspace_gradient_dot_bias_m_ = 0.0;
         /// Deferred failure from a replan inside the void reset(); surfaced by
         /// computeStep() so a stale setpoint is never tracked silently.
         Result<void> goal_status_ = Result<void>::success();

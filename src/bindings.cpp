@@ -299,6 +299,17 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("soft_min_temperature_m", &microi_mpc::cbf::CbfConfig::soft_min_temperature_m)
         .def_readwrite("barrier_length_scale_m", &microi_mpc::cbf::CbfConfig::barrier_length_scale_m);
 
+    py::class_<microi_mpc::reference::NullspaceEscapeConfig>(m, "NullspaceEscapeConfig")
+        .def(py::init<>())
+        .def_readwrite("enabled", &microi_mpc::reference::NullspaceEscapeConfig::enabled)
+        .def_readwrite("gain", &microi_mpc::reference::NullspaceEscapeConfig::gain)
+        .def_property(
+            "preferred_position_rad",
+            [](const microi_mpc::reference::NullspaceEscapeConfig& self)
+            { return fromJointPosition(self.preferred_position_rad); },
+            [](microi_mpc::reference::NullspaceEscapeConfig& self, const py::object& value)
+            { self.preferred_position_rad = toJointPosition(value); });
+
     py::class_<microi_mpc::collision::CollisionQuery::Config>(m, "CollisionQueryConfig")
         .def(py::init<>())
         .def_readwrite("activation_distance_m", &microi_mpc::collision::CollisionQuery::Config::activation_distance_m)
@@ -320,6 +331,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
+        .def_readwrite("nullspace_escape", &microi_mpc::MicroiMPCConfig::nullspace_escape)
         .def_readwrite("collision", &microi_mpc::MicroiMPCConfig::collision);
 
     py::class_<microi_mpc::robot_model::JointLimit>(m, "JointLimit")
@@ -405,7 +417,10 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("max_w0_tilde", &microi_mpc::ControlStepResult::max_w0_tilde)
         .def_readonly("n_w_outside", &microi_mpc::ControlStepResult::n_w_outside)
         .def_readonly("opposing_rows", &microi_mpc::ControlStepResult::opposing_rows,
-                      "Two active barrier rows push against each other (stall signal).");
+                      "Two active barrier rows push against each other (stall signal).")
+        .def_readonly("nullspace_bias_norm_rad", &microi_mpc::ControlStepResult::nullspace_bias_norm_rad)
+        .def_readonly("nullspace_gradient_dot_bias_m",
+                      &microi_mpc::ControlStepResult::nullspace_gradient_dot_bias_m);
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())

@@ -194,6 +194,7 @@ set(MICROI_MPC_SOURCES
     src/reference/mir_p2p.cpp
     src/reference/trajectory_csv.cpp
     src/reference/regulate_setpoint.cpp
+    src/reference/nullspace_escape.cpp
     src/mpc/position_mpc.cpp
     src/mpc/osqp_solver.cpp
     src/cbf/cbf_constraint_builder.cpp

@@ -52,6 +52,8 @@
 | `control_period` / `points_per_segment` / `sample_period_s` | 16 ms / 16 / 1 ms（柜上） | 16 ms 窗 × 1 ms 线样；QP 只在结点 |
 | `max_consecutive_unconverged` | 0（关） | 连续触顶升级停。**默认关**；若开启，注意带 CBF 时 36–66% 窗仍触顶，阈值别设太小 |
 | `cbf_check_stride` | 0 | 逐样净空诊断（吃播放窗），只用于诊断 |
+| `drain_after_last` / `drain_after_last_s` | true / **0.060** | 末包播完再断 TCP。开反馈（`use_feedback`）盯 `FeedbackJointState.time_stamp` 越过最后采样即提前结束（证明播完）；无反馈按 60 ms ≈ 上一段 + 本段 + 余量计时。ACK 只代表入队，别只等一窗就拆（protocol §2） |
+| `nullspace_escape.enabled / gain / preferred_position_rad` | **关** / 0 / 关节盒中心 | 实验性：最近 CBF 行零空间里的目标偏置（[sgr_nullspace_escape.md](sgr_nullspace_escape.md) §6）。6 轴正面阻挡无安全收益（experiments §19），**默认保持关**；到达能力仍由 RRT 换边提供 |
 
 ### RrtPlannerConfig（RRT 慢层，0.2.0）
 

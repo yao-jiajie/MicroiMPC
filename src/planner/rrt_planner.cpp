@@ -328,8 +328,9 @@ namespace microi_mpc::planner
         options->lazy_validation = config_.lazy_validation;
         options->try_one_shot = config_.try_one_shot;
         options->sample_in_informed_set = config_.sample_in_informed_set;
-        options->random_seed_type =
-            config_.seed_mode == RrtSeedMode::kFixed ? mora::RandomSeedType::kFixSeed : mora::RandomSeedType::kNewSeed;
+        options->random_seed_type = config_.seed_mode == RrtSeedMode::kFixed
+                                        ? mora::RandomSeedType::kFixLifeLong
+                                        : mora::RandomSeedType::kNewSeed;
         options->random_seed = config_.random_seed;
         options->check_order = toMoraCheckOrder(config_.check_order);
         options->move_type = toMoraMoveType(config_.move_type);

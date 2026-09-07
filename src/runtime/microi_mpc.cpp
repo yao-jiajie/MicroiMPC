@@ -46,6 +46,32 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
         }
+        if (config.nullspace_escape.enabled &&
+            (!(config.nullspace_escape.gain > 0.0) || config.nullspace_escape.gain > 1.0 ||
+             !std::isfinite(config.nullspace_escape.gain)))
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_escape.gain must be in (0, 1] when enabled");
+        }
+        if (config.nullspace_escape.enabled && !config.cbf.enabled)
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "nullspace_escape requires CbfConfig::enabled");
+        }
+        if (config.nullspace_escape.enabled)
+        {
+            for (size_t joint = 0; joint < constants::kNumArmAxes; ++joint)
+            {
+                const double preferred = config.nullspace_escape.preferred_position_rad[joint];
+                if (!std::isfinite(preferred) || preferred < model_.jointLimit().position_min[joint] ||
+                    preferred > model_.jointLimit().position_max[joint])
+                {
+                    return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                                 "nullspace_escape preferred position is outside the position box at joint " +
+                                                     std::to_string(joint + 1));
+                }
+            }
+        }
 
         // One clock for the whole chain: the estimator's differences, the
         // limiter's boxes and the QP plant must all live on the same period.
@@ -214,7 +240,7 @@ namespace microi_mpc
         mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf);
     }
 
-    Result<void> MicroiMPC::installRegulateReference()
+    Result<void> MicroiMPC::installRegulateReference(bool apply_nullspace_escape)
     {
         // No timed reference. The window is a rest point the horizon can stop
         // at: the true goal when that is rest-reachable, otherwise the farthest
@@ -228,7 +254,20 @@ namespace microi_mpc
                                                                          model_.jointLimit(), goal_));
         }
 
-        const auto q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), goal_,
+        JointPosition guided_goal = goal_;
+        nullspace_bias_norm_rad_ = 0.0;
+        nullspace_gradient_dot_bias_m_ = 0.0;
+        if (apply_nullspace_escape && config_.nullspace_escape.enabled && !opposing_rows_ && !cbf_rows_.empty())
+        {
+            const auto biased = reference::applyNullspaceGoalBias(
+                goal_, config_.nullspace_escape.preferred_position_rad, cbf_rows_.front(), model_.jointLimit(),
+                config_.nullspace_escape.gain);
+            guided_goal = biased.guided_goal_rad;
+            nullspace_bias_norm_rad_ = biased.bias_norm_rad;
+            nullspace_gradient_dot_bias_m_ = biased.gradient_dot_bias_m;
+        }
+
+        const auto q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), guided_goal,
                                                      model_.jointLimit(), regulateHorizonSeconds(config_));
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         reference_.setSetpoint(q_s, frames);
@@ -340,11 +379,6 @@ namespace microi_mpc
         {
             return Result<ControlStepResult>::failure(goal_status_.code, goal_status_.message);
         }
-        if (auto aimed = installRegulateReference(); !aimed)
-        {
-            return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
-        }
-
         // Dynamic obstacles: apply the newest frame at the top of the
         // window, then let the query see the moved devices. Hysteresis resets
         // because the pairs themselves may have changed.
@@ -364,6 +398,10 @@ namespace microi_mpc
         if (auto rows = collectCbfRows(); !rows)
         {
             return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
+        }
+        if (auto aimed = installRegulateReference(true); !aimed)
+        {
+            return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
         }
 
         auto mpc_out = mpc_->compute(estimator_, reference_, 0, cbf_rows_);
@@ -423,6 +461,8 @@ namespace microi_mpc
         out.max_w0_tilde = mpc_out.value.max_w0_tilde;
         out.n_w_outside = mpc_out.value.n_w_outside;
         out.opposing_rows = opposing_rows_;
+        out.nullspace_bias_norm_rad = nullspace_bias_norm_rad_;
+        out.nullspace_gradient_dot_bias_m = nullspace_gradient_dot_bias_m_;
         return Result<ControlStepResult>::success(out);
     }
 

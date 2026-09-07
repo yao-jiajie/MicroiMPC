@@ -17,6 +17,7 @@
 | --- | --- |
 | 算法依据 | [experiments.md](experiments.md) — 测过、因此这样选的数字 |
 | 几何与屏障 | [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — $(h,\nabla_q h)$ 合同与查询 |
+| 零空间 / 冗余 | [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — SGR 与零空间逃逸：问题、机制、推导、现状实现 |
 | 感知 | [perception.md](perception.md) — 本库只读 MORA 环境快照；[mora_todo.md](mora_todo.md) — MORA 要补的环境 / IK 缺口 |
 | 工程 | [technical.md](technical.md) — 构建、API、命名；[threads.md](threads.md) — 线程角色与邮箱；[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — Agilebot 线协议 |
 | 调参 | [tuning.md](tuning.md) — 旋钮地图、已测结论、工具与症状对照、缺口 |

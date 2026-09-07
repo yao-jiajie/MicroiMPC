@@ -10,7 +10,6 @@
 #include "microi_mpc/reference/regulate_setpoint.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
-
 #include "scene_dir.h"
 
 using microi_mpc::ErrorCode;
@@ -50,6 +49,24 @@ TEST(MicroiMPCRuntime, StartsWithoutAGoal)
 {
     MicroiMPC stream;
     EXPECT_FALSE(stream.hasGoal());
+}
+
+TEST(MicroiMPCRuntime, NullspaceEscapeRequiresCbfAndAValidGain)
+{
+    MicroiMPC stream;
+    MicroiMPCConfig cfg = regulateConfig();
+    cfg.nullspace_escape.enabled = true;
+    cfg.nullspace_escape.gain = 0.5;
+
+    const auto without_cbf = stream.configure(cfg);
+    EXPECT_FALSE(without_cbf.ok());
+    EXPECT_NE(without_cbf.message.find("requires CbfConfig::enabled"), std::string::npos);
+
+    cfg.cbf.enabled = true;
+    cfg.nullspace_escape.gain = 1.1;
+    const auto invalid_gain = stream.configure(cfg);
+    EXPECT_FALSE(invalid_gain.ok());
+    EXPECT_NE(invalid_gain.message.find("gain must be in (0, 1]"), std::string::npos);
 }
 
 // Regulate has no reference to walk along, so the whole window must stay aimed
