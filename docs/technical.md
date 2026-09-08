@@ -123,6 +123,7 @@ config/                  scene.json + scene.local.json.example
 microi_mpc::MicroiMPC stream;
 microi_mpc::MicroiMPCConfig cfg;
 cfg.mpc.horizon = 16;
+cfg.sgr.enabled = true;  // 默认开；false 瞄准裸 setGoal()
 stream.configure(cfg);
 stream.loadScene(scene_dir, options);
 stream.reset(q_start);

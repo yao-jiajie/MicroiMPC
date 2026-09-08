@@ -13,7 +13,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | 已落地 | 未落地（产品需要） |
 | --- | --- |
 | 窗口常 jerk QP + OSQP | `setCartesianGoal` / MORA IK 入口 |
-| SGR + jerk-aware 可停集合；默认关闭的零空间次级 cost 实验旋钮 | 场景动态凸块替换 |
+| SGR + jerk-aware 可停集合（`sgr.enabled`，默认开）；默认关闭的零空间次级 cost 实验旋钮 | 场景动态凸块替换 |
 | 跟踪层 CBF | 点云 → 在线凸分解（在 MORA） |
 | `WorkspacePlanner`（直线或拒绝） | 规划线程 / 换边触发（邮箱已定义） |
 | `RrtPlanner`（MORA RRT-Connect 离线）+ 路点链走行 | 真机闭环验收（延迟标定已随 TRACE 交付，见 §4） |

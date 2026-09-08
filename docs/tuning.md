@@ -51,7 +51,7 @@
 
 | 旋钮 | 默认 | 作用 |
 | --- | --- | --- |
-| `control_period` / `points_per_segment` / `sample_period_s` | 16 ms / 16 / 1 ms（柜上） | 16 ms 窗 × 1 ms 线样；QP 只在结点 |
+| `sgr.enabled` | **开** | 可停设定点投影 + 近目标 MIR 着陆。关则瞄准裸 `setGoal()`（regulate.md §3 过冲形式），只作对照 |
 | `max_consecutive_unconverged` | 0（关） | 连续触顶升级停。**默认关**；若开启，注意带 CBF 时 36–66% 窗仍触顶，阈值别设太小 |
 | `cbf_check_stride` | 0 | 逐样净空诊断（吃播放窗），只用于诊断 |
 | `drain_after_last` / `drain_after_last_s` | true / **0.060** | 末包播完再断 TCP。开反馈（`use_feedback`）盯 `FeedbackJointState.time_stamp` 越过最后采样即提前结束（证明播完）；无反馈按 60 ms ≈ 上一段 + 本段 + 余量计时。ACK 只代表入队，别只等一窗就拆（protocol §2） |

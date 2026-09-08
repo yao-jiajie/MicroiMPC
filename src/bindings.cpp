@@ -328,9 +328,15 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("witness_hysteresis_m", &microi_mpc::collision::CollisionQuery::Config::witness_hysteresis_m)
         .def_readwrite("min_gradient_norm", &microi_mpc::collision::CollisionQuery::Config::min_gradient_norm);
 
+    py::class_<microi_mpc::SgrConfig>(m, "SgrConfig")
+        .def(py::init<>())
+        .def_readwrite("enabled", &microi_mpc::SgrConfig::enabled,
+                       "Rest-reachable setpoint. Default on. Off tracks the raw setGoal().");
+
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
+        .def_readwrite("sgr", &microi_mpc::MicroiMPCConfig::sgr)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
         .def_readwrite("nullspace_cost", &microi_mpc::MicroiMPCConfig::nullspace_cost)

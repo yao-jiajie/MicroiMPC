@@ -267,11 +267,11 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::installRegulateReference()
     {
-        // No timed reference. The window is a rest point the horizon can stop
-        // at: the true goal when that is rest-reachable, otherwise the farthest
-        // rest point toward it. Filling the whole horizon (not one frame) is
-        // required because PositionMpc holds q0 on a missing frame; the index
-        // stays at 0 because there is no time axis to walk.
+        // No timed reference. The index stays at 0 because there is no time
+        // axis to walk; filling the whole horizon (not one frame) is required
+        // because PositionMpc holds q0 on a missing frame. With SGR on, the
+        // window tracks a rest-reachable clip of the goal; with it off, the
+        // raw setGoal().
         if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_) >= 0)
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument,
@@ -279,8 +279,14 @@ namespace microi_mpc
                                                                          model_.jointLimit(), goal_));
         }
 
-        const auto q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), goal_,
-                                                     model_.jointLimit(), regulateHorizonSeconds(config_));
+        JointPosition q_s = goal_;
+        if (config_.sgr.enabled)
+        {
+            // Rest point the horizon can stop at: the true goal when that is
+            // rest-reachable, otherwise the farthest rest point toward it.
+            q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), goal_,
+                                              model_.jointLimit(), regulateHorizonSeconds(config_));
+        }
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         reference_.setSetpoint(q_s, frames);
         return Result<void>::success();
