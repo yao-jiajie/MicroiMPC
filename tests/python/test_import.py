@@ -90,6 +90,9 @@ def test_mpc_config():
     cfg.control_period = 0.004
     cfg.mpc = mpc
     assert cfg.mpc.horizon == 12
+    assert cfg.sgr.enabled is True
+    cfg.sgr.enabled = False
+    assert cfg.sgr.enabled is False
 
 
 def test_set_goal_and_compute_step():

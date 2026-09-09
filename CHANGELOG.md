@@ -28,6 +28,7 @@
 
 ### 零空间逃逸实验（默认关）
 
+- **`SgrConfig::enabled`（默认开）**：关掉则每窗瞄准裸 `setGoal()`，不再做 `regulateSetpoint` 截断，`RealtimeLoop` 也不再切 MIR 着陆。这是 regulate.md §3 的过冲对照，不是上柜配方。
 - **cost**（`MicroiMPCConfig::nullspace_cost`，`enabled` / `gain` / `tangent_step_rad` / `yield_band_rad` / `preferred_position_rad`）：SGR 设定点**不动**，QP 代价加有界切向次级项 `(β/2)Σ_k‖P_G(q_k−q_0)−d_⊥,k‖²`（$G$ = 本窗强制行梯度，$P_G=I−G^\dagger G$；PSD，保持凸性）。实现：稠密耦合块构造期预留结构零、逐窗改写 P 并 `updateMatrixValues`（每窗重分解）；无强制行/靠近目标时整项淡出。**实验性；默认关。**
 - 基于可停点镇定的 **bias** 机制（`NullspaceEscapeConfig`）曾实现过：实测有害（设定点跳变 82–88 mrad、有限障碍上 safety-stop / timeout）且逐轴可停夹取破坏投影正交（文档有反例），**已删除**；教训见 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md) §6.1。
 - 完整分析（问题 / 机制 / 注入点 / 纯 cost 推导 / 实现）在 [sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md)。

@@ -154,6 +154,24 @@ TEST(MicroiMPCRuntime, RegulateClipsAFarGoalToTheRestReachableSet)
     EXPECT_EQ(stream.goal()[0], goal[0]);
 }
 
+TEST(MicroiMPCRuntime, RawGoalTrackingLeavesAFarGoalUnclipped)
+{
+    MicroiMPC stream;
+    MicroiMPCConfig cfg = regulateConfig();
+    cfg.sgr.enabled = false;
+    ASSERT_TRUE(stream.configure(cfg));
+    stream.reset({});
+
+    JointPosition goal{};
+    goal[0] = 2.0;
+    ASSERT_TRUE(stream.setGoal(goal));
+
+    JointPosition ref{};
+    ASSERT_TRUE(stream.reference().get(0, ref));
+    EXPECT_NEAR(ref[0], goal[0], 1e-12);
+    EXPECT_EQ(stream.goal()[0], goal[0]);
+}
+
 TEST(MicroiMPCRuntime, RegulateDoesNotFlyThroughAShortGoal)
 {
     MicroiMPC stream;

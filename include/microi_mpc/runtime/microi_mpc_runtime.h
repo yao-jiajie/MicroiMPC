@@ -29,6 +29,14 @@
 namespace microi_mpc
 {
 
+    /// Stoppable-goal regulation. Default on: each window tracks a rest point
+    /// the horizon can reach and stop at. Off aims the QP at the raw setGoal()
+    /// (the short-horizon overshoot form in docs/regulate.md §3).
+    struct SgrConfig
+    {
+        bool enabled = true;
+    };
+
     /// Runtime configuration. Agilebot I/O is `transport::AgilebotRealtimeClient`
     /// plus `RealtimeLoop`, not this struct.
     struct MicroiMPCConfig
@@ -37,6 +45,7 @@ namespace microi_mpc
         /// 0 defers to mpc.dt. configure() normalizes both fields to the one
         /// value actually used, so the three consumers cannot drift apart.
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
+        SgrConfig sgr;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
         /// Experimental tangent cost on the SGR QP (default off). Keeps the

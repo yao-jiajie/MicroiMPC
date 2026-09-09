@@ -532,7 +532,7 @@ namespace microi_mpc
                 // then the QP has been braking the long axis against a
                 // horizon-limited terminal cost, which is slower than the stop
                 // MIR plans.
-                if (landing.empty() && stream.hasGoal())
+                if (landing.empty() && stream.hasGoal() && stream.config().sgr.enabled)
                 {
                     const auto& limit_ref = stream.model().jointLimit();
                     // configure() normalizes control_period and mpc.dt to one
