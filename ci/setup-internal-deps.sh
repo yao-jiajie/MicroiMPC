@@ -99,7 +99,7 @@ else
   install_mir_from_source
 fi
 
-# MORAConfig find_dependency(microi_ruckig 1.2) needs MIR on the prefix first.
+# MORAConfig find_dependency(microi_ruckig 1.3) needs MIR on the prefix first.
 if [ -n "${MORA_SDK_ROOT:-}" ]; then
   test -f "${MORA_SDK_ROOT}/lib/cmake/MORA/MORAConfig.cmake"
   echo "Using extracted MORA SDK at ${MORA_SDK_ROOT}"

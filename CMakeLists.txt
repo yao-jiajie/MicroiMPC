@@ -123,7 +123,7 @@ else()
     )
 endif()
 
-find_package(microi_ruckig 1.2 REQUIRED)
+find_package(microi_ruckig 1.3 REQUIRED)
 # MIR exports only the shared target; keep a stable alias so the link lines
 # below do not depend on how MIR was packaged.
 if(NOT TARGET microi_ruckig::microi_ruckig)

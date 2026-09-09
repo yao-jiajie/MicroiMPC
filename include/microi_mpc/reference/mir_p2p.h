@@ -46,10 +46,11 @@ namespace microi_mpc::reference
         /// constants::kDefaultReferenceSpeedScale for why the default is below 1.
         double speed_scale = constants::kDefaultReferenceSpeedScale;
 
-        /// Dwell on the last waypoint [s]. Without it a tracker only aims at
-        /// the goal: the reference window runs out while the arm is still
-        /// closing the last millimetres. Ignored when max_frames truncates
-        /// the sample before the end of the profile.
+        /// Dwell on the last waypoint [s]. MIR 1.3 inserts a standing
+        /// segment there and samples it on the same dt grid; without it a
+        /// tracker only aims at the goal and the window can run out while
+        /// the arm is still closing. Ignored when max_frames truncates the
+        /// sample before the end of the profile.
         double hold_seconds = 0.5;
 
         /// Start of the profile [rad/s] and [rad/s^2]. Zero means rest, which
@@ -100,9 +101,9 @@ namespace microi_mpc::reference
         JointPosition jerk_rad_s3{};
     };
 
-    /// Plan a jerk-limited trajectory through waypoints_rad via MIR::plan and
-    /// sample it at options.dt, then hold the last waypoint for
-    /// options.hold_seconds.
+    /// Plan a jerk-limited trajectory through waypoints_rad via MIR::plan,
+    /// insert a standing segment for options.hold_seconds, and sample on a
+    /// single global dt grid (SamplingMode::Continuous).
     ///
     /// Only the first constants::kNumArmAxes entries of each waypoint are used.
     /// Fails on fewer than two waypoints, a non-positive dt, a speed_scale

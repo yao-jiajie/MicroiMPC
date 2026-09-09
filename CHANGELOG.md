@@ -4,6 +4,12 @@
 
 ---
 
+## Unreleased
+
+- **MIR 1.3 采样**：`mirPlan` / `mirPlanStates` 的停留改走 `insertStandingSegments`（不再在采样后补静止点），采样显式用 `SamplingMode::Continuous`（全程均匀 dt 网格，末点必采）。硬依赖升到 `microi_ruckig` ≥ 1.3。
+
+---
+
 ## V0.2.0
 
 **版本定位：** 两步走向快/慢分层的中间站——**离线 RRT 慢层**落地，QP 快层不动。`RrtPlanner` 包 MORA RRT-Connect，在 `PlanEnvironment::Clone()`（与快层场景不共享可变状态）上解出关节路点链；`walkViaChain` 把链逐 via 投给快层（`setGoal` + `computeStep` 到停稳再下一个），使机械臂绕过障碍而不是停在局部最小点上。同步修掉两处上柜隐患：收尾 drain 按「ACK = 入队不是播完」重做；RRT 固定种子改用 `kFixLifeLong`（`kFixSeed` 进程内不可复现）。另有一个**默认关闭**的零空间次级 cost 实验旋钮（实验结论：6 轴无实测收益）。
