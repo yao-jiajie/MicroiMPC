@@ -24,7 +24,7 @@
 | Eigen3 ≥ 3.4 | 必需（`EIGEN_MPL2_ONLY`） |
 | OSQP | 必需 |
 | MORA（[cpp_mora](https://gitlab.svfactory.com/isc/se/cpp_mora)） | 必需（FK / IK、碰撞）；构建 viewer 还需 OSG 版及 `VisualObjectPose` / `PathVisualizationTrack` / `SetTracks` API |
-| microi_ruckig ≥ 1.2（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
+| microi_ruckig ≥ 1.3（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
 | OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
 | GTest / pybind11 ≥ 3.0.4 | 测试 / Python |
 | nng | 可选 RPC `ws://:5600` |

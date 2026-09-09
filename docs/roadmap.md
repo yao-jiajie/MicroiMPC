@@ -27,7 +27,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | --- | --- | --- |
 | `StateEstimator` | `estimation/` | command 历史；`setCommandState` 写回段末 $(q,v,a)$ |
 | `regulateSetpoint` | `reference/` | jerk 可停区间；反向速度时锁在当前 $q$ |
-| `mirPlan` / `mirPlanStates` | `reference/` | MIR `plan(path)`；着陆段用原生 v/a/jerk |
+| `mirPlan` / `mirPlanStates` | `reference/` | MIR 1.3 `plan` + `insertStandingSegments` + `SamplingMode::Continuous`；着陆段用原生 v/a/jerk |
 | `PositionMpc` | `mpc/` | 决策量 = 每窗常 jerk $w_k$；出解钳回 jerk 盒 |
 | `SafetyLimiter` | `safety/` | 四盒求交一次夹（位置 > 速度 > 加速度 > jerk） |
 | `CollisionQuery` | `collision/` | 穷举最近对 → $(h,\nabla_q h)$ |

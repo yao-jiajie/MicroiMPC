@@ -212,8 +212,9 @@ namespace microi_mpc::reference
             return path;
         }
 
-        /// Plan and sample once, keeping MIR's own derivatives. Truncation by
-        /// max_frames happens here; the hold is a caller-level concern.
+        /// Plan and sample once, keeping MIR's own derivatives. A positive
+        /// hold is a standing segment on the last waypoint (MIR 1.3), sampled
+        /// on the same grid; max_frames then truncates from t = 0.
         Result<std::vector<MirFrame>> planFrames(const std::vector<JointPosition>& waypoints_rad,
                                                  const robot_model::JointLimit& limit, const MirPlanOptions& options)
         {
@@ -266,8 +267,19 @@ namespace microi_mpc::reference
 
                 const auto path =
                     makePath(waypoints_rad, start_velocity, start_acceleration, goal_velocity, goal_acceleration);
-                const auto segments = planner.plan(path);
-                const auto sampled = planner.sampleTrajectorySegments(options.dt, segments);
+                auto segments = planner.plan(path);
+                if (options.hold_seconds > 0.0 && !segments.empty())
+                {
+                    std::vector<double> standing_times(segments.size() + 1, 0.0);
+                    standing_times.back() = options.hold_seconds;
+                    segments = planner.insertStandingSegments(segments, standing_times);
+                }
+                // Continuous: one global dt grid, last point always kept.
+                // Rest vias no longer restart the grid (that was Normal), so
+                // finite differences stay on a uniform period — the quantity
+                // the QP and the wire gate actually see.
+                const auto sampled = planner.sampleTrajectorySegments(options.dt, segments,
+                                                                      microi_ruckig::SamplingMode::Continuous);
 
                 const auto sampled_cols = static_cast<size_t>(sampled.positions.cols());
                 const size_t keep =
@@ -304,27 +316,6 @@ namespace microi_mpc::reference
             return planned;
         }
         auto frames = std::move(planned.value);
-
-        // A truncated window is a preview, not a finished profile: appending
-        // the goal would put a step at the splice.
-        bool reached_end = !frames.empty();
-        for (size_t j = 0; reached_end && j < kAxes; ++j)
-        {
-            reached_end = std::abs(frames.back().position_rad[j] - waypoints_rad.back()[j]) <= 1e-9;
-        }
-        if (reached_end)
-        {
-            const auto hold = static_cast<size_t>(std::lround(options.hold_seconds / options.dt));
-            double t = frames.back().time_s;
-            for (size_t k = 0; k < hold; ++k)
-            {
-                MirFrame frame;
-                t += options.dt;
-                frame.time_s = t;
-                frame.position_rad = waypoints_rad.back();
-                frames.push_back(frame);
-            }
-        }
         if (frames.empty())
         {
             MirFrame frame;
@@ -346,24 +337,10 @@ namespace microi_mpc::reference
         }
 
         std::vector<JointPosition> traj;
-        traj.reserve(planned.value.size() + static_cast<size_t>(std::lround(options.hold_seconds / options.dt)));
+        traj.reserve(planned.value.size());
         for (const auto& frame : planned.value)
         {
             traj.push_back(frame.position_rad);
-        }
-
-        // A truncated window is a preview, not a finished profile: appending
-        // the goal would put a step at the splice. Hold only when the sample
-        // actually reached the last waypoint.
-        bool reached_end = !traj.empty();
-        for (size_t j = 0; reached_end && j < kAxes; ++j)
-        {
-            reached_end = std::abs(traj.back()[j] - waypoints_rad.back()[j]) <= 1e-9;
-        }
-        if (reached_end)
-        {
-            traj.insert(traj.end(), static_cast<size_t>(std::lround(options.hold_seconds / options.dt)),
-                        waypoints_rad.back());
         }
         if (traj.empty())
         {

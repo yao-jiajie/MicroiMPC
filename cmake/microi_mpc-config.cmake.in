@@ -6,7 +6,7 @@ find_dependency(Eigen3 3.4)
 find_dependency(osqp)
 find_dependency(Threads)
 find_dependency(MORA)
-find_dependency(microi_ruckig 1.2)
+find_dependency(microi_ruckig 1.3)
 
 include("${CMAKE_CURRENT_LIST_DIR}/MicroiMPCTargets.cmake")
 
