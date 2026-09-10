@@ -2,7 +2,7 @@
 
 几何合同与查询。行怎么进 QP、松弛两项、相对阶见 [regulate.md](regulate.md) §8；实测数字见 [experiments.md](experiments.md)。
 
-**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** CBF 是局部机制：它保证不撞、不保证到达，也看穿不了障碍。这不是需要实验去验证的假设，而是设计前提；全局绕行只在专门设计的机制（RRT 慢层 / 规划层）里。本文只约定局部行为：$h$ 与 $\nabla_q h$ 的合同、查询、行构造。
+CBF 只负责局部安全，不负责规划绕行，见 [设计前提](README.md#设计前提)。本文只说明 $h$、$\nabla_q h$、距离查询和屏障行构造。
 
 ## 1. 合同
 
@@ -19,7 +19,7 @@ $d$ 是有符号最近距离，$\hat n$ 使两体分开，$J_v$ 是运动侧见�
 
 `SceneLoader` 读单元 `config.json` → MORA `PlanEnvironment`。`CollisionQuery` 在模型空间位形上：
 
-1. 穷举距离（`compute_distance_early_exit = false`）。early-exit 给的不是最近对，不能建 CBF。
+1. 完整搜索最近距离（`compute_distance_early_exit = false`，即关闭“找到一个结果就提前返回”）。提前返回只能保证找到一对接触，不能保证它是最近接触对，因此不能用来构造 CBF。
 2. 见证点 + 法向 → 点 Jacobian → $\nabla_q h$。
 3. 每 link / 工具组 top-K；新对必须更近才替换（迟滞）。
 4. $|\nabla h|$ 过小的行 `active=false`（转轴附近，关节推不动）。
@@ -51,17 +51,17 @@ $$
 ## 4. 在 runtime 里
 
 ```text
-loadScene() 一次（今天）
+loadScene() 在启动阶段调用一次
   → CollisionQuery::queryCbfRows(q_cmd)
   → CbfConstraintBuilder::finalize
   → PositionMpc::compute(..., rows)
 ```
 
-`CbfConfig::enabled=true` 但未 `loadScene()`，`computeStep()` 拒绝。动态障碍落地后读当前凸块快照，公式不变。
+`CbfConfig::enabled=true` 但未 `loadScene()`，`computeStep()` 拒绝。当前已支持预注册、固定形状动态障碍的位姿帧；动态拓扑和点云场景落地后将改读不可变凸块快照，CBF 公式不变。
 
 动态闭环演示运行 `python3 example/python/dynamic_obstacle_cbf.py --shape sphere`。脚本按控制时间提交固定形状障碍，运行真实 `RealtimeLoop + RecordingTransport`，再把实际命令和同源障碍帧交给 scene_viz。scene_viz 把机械臂路径和按同一索引重采样的完整障碍快照组装成 MORA `PathVisualizationTrack`；MORA 左/右键逐帧切换，机器人和障碍节点在同一次索引切换中原子更新。viewer 不提供 Live 流或自动播放，只显示已经算完的结果，不参与 CBF 决策。
 
-直连 P2P 的实测结论：CBF 能守住故意穿障的参考，但不会绕，见 [experiments.md](experiments.md) §10。
+直连 P2P 的实测结论：CBF 能阻止参考继续穿入障碍，但不会规划绕行，见 [experiments.md](experiments.md) 第 10 节。
 
 ## 5. 梯度、分段光滑、对向
 
@@ -76,9 +76,11 @@ $$
 
 对向与停滞已在线上检测：`hasOpposingActiveRows` → `ControlStepResult::opposing_rows`，命令冻结（$v\approx 0$ 且 $a\approx 0$）且远离目标 → `SegmentDiagnostics::stalled`，逐窗进 TRACE；`RealtimeLoopResult::saw_opposing` / `stalled_segments` 是换边层的触发信号。
 
-**未做的局部增强**（不动底层查询，只作用在已激活的几对上）：
+**已实现的接触对平滑。** `CbfConfig::soft_min_temperature_m>0` 时，同一 link 的非对向接触对使用 log-sum-exp soft-min 聚合；默认值为 0，即关闭。聚合值不大于真实最小值，因而偏保守；对向关系在聚合前检测，对向行始终分行保留。16×16 扫参没有观察到稳定收益，因此当前不默认启用。
 
-- 软最小 $h=\mathrm{softmin}_\kappa\{h_i\}$，$\kappa\sim 200\,\mathrm{m}^{-1}$（相差 5 mm 大致对半分权）。软最小恒小于最小值，偏保守。对向簇内不要聚合。
-- 薄板 / 凹角：已激活对再做一次反向查询，取小。
-- 任何光滑值必须带误差符号与上界；可能乐观时从余量扣除。真距离进日志，光滑值只进优化。
-- 不要为可导重建全局解析管线，也不要对全部几何逐点求值。可导改善线性化，不替代换边。球集在本单元不可行：作业点自身间隙只有毫米，再外包会把目标推出安全集。
+**仍未实现的局部增强：**
+
+- 薄板 / 凹角：对已激活接触对做反向查询并取较小值。
+- 同一接触对内部的换面平滑。
+
+任何光滑值都必须说明误差方向和上界；可能偏乐观时应从余量中扣除。真实距离进入日志，光滑值只参与优化。可导化改善的是局部线性化，不能替代换边。球集在本单元不可行：作业点自身间隙只有毫米，额外外包会把目标推出安全集。

@@ -43,12 +43,19 @@ MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（着陆、离线时间参
 ## 4. 上柜要点
 
 - 默认 TCP :5604；UDP :5605 可选；`use_rpc` 才拨 NNG :5600。
+
 - batch 要 seq 0 握手。`startup_hold_segments` 先灌静止包。
+
 - 上柜必须带 `--start` / `START`（没有默认 `getJointsFeedBack`）。
+
 - 发前门禁：1 ms 有限差分限幅（`limit_margin` 默认 1.05）。
+
 - `segment_wall_budget_s` 只算除 ACK 以外的活；`ack_timeout_s` 不要短于一窗。
+
 - 收尾 drain：ACK = 入队不是播完；开反馈按 `FeedbackJointState.time_stamp` 等播完（提前结束），无反馈等 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）。不要关反馈又只等一窗就拆 TCP。
+
 - 上机顺序：`--hold` → `--replay-deg`（无 QP）→ 空旷 `--delta-deg` → 再 `--cbf`。四步验收的完整说明在 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。
+
 - `TRACE` 已有每包 slack / h / 限幅比 / 求解耗时、真最小间隙与对标识（`min_clearance_m` / `closest_pair`）、对向（`opposing_rows`）、停滞（`stalled`）与未收敛计数（`unconverged_steps`；`max_consecutive_unconverged > 0` 时连续未收敛升格为安全事件停发）。`result.servo_delay_s` 给出 command→servo 延迟（交叉相关），标到 `CbfConfig.brake_delay_s` 后制动裕度才定量成立。光滑值若做了，必须和真距离对照。
 
 ## 5. 怎么跑
@@ -62,14 +69,14 @@ ctest --test-dir build --output-on-failure
 | 入口 | 内容 |
 | --- | --- |
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
-| `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡 + 有限箱场景（experiments §19/§20）；按 1 mm slack 门限停止 |
+| `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选上柜）；`USE_RRT=False` 保留直达 Regulate |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
 
 ## 6. 路线
 
-今天的形态是快层闭环（SCM：SGR + CBF + 发送环），并能读取预注册固定形状障碍的位姿帧。接上完整产品仍差三块：**动态拓扑/点云环境、笛卡尔目标、换边**。前两块卡在 MORA 接口，明细见 [mora_todo.md](mora_todo.md)，顺序如下：
+当前实现包括快层闭环（SCM：SGR + CBF + 发送环）和预注册固定形状障碍的位姿更新。完整产品仍缺三项能力：**动态拓扑或点云环境、笛卡尔目标入口、在线换边**。前两项依赖 MORA 接口，明细见 [mora_todo.md](mora_todo.md)，建议顺序如下：
 
 ```text
 ① 点云 → 多凸块（MORA，C++）     先离线 PLY 打通「分解 → 距离查询」
@@ -87,15 +94,29 @@ ctest --test-dir build --output-on-failure
 
 被明确排除的东西：把预测时域拉到秒级、在快层注入切向偏置（零空间逃逸率的完整注入点分析见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)）、把 OcTree / ESDF 当快层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §11.1、[survey.md](survey.md) §4。
 
-**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 快层（SGR / CBF / 任何零空间机制）看穿障碍、规划绕行在构造上不可能——这是设计前提，不是待验证假设；不要为"局部机制没有全局能力"设计验证实验。全局到达只存在于专门设计的机制（今天：0.2.0 的离线 RRT 慢层；明天：规划线程）。局部机制的实验只测局部行为（平滑、slack、预算、切向滑、正确停住）。
+快层与规划层的职责边界见[设计前提](README.md#设计前提)。
 
-## 7. 0.1.0：200 ms 慢层动态环境
+## 7. 已完成记录：0.1.0 动态障碍位姿邮箱
 
-### 7.1 版本目标
+本节记录 0.1.0 已完成的设计和验收结果，不是待执行计划。当前路线以第 6 节为准。
 
-0.1.0 先不接点云，也不做环境快照系统。第一版只处理**启动时已经注册、形状和数量固定、运行中只改变世界位姿**的动态障碍：调用方慢线程默认每 200 ms 产生一帧障碍位姿，MicroiMPC 的 16 ms 快线程在窗首应用最新帧，再用现有 SCM 重解 QP。
+### 7.1 交付范围
 
-**已落地（0.1.0 主干）**：`dynamic_obstacles.h`（数据合同 + SPSC latest-only 邮箱 + 全量校验 + 诊断）、SceneLoader 动态设备打包成一个 `ObjectGroup`（`SceneLoaderOptions::dynamic_device_ids`）、`CollisionQuery::applyDynamicFrame`、`MicroiMPC::submitDynamicObstacleFrame` + 窗首 drain/应用/resetHysteresis、Python 绑定、单测 + 真实场景闭环测试（设备搬到腕部 → h 变差，搬远 → 恢复）、`tools/probe_dynamic_frames`（帧流发生器）与 scene_viz `--dynamic` 点动。`dynamic_obstacle_cbf.py` 以控制时间确定性地产生 box/sphere 帧，运行真实 SCM，记录实际发送命令；scene_viz 把实际命令和障碍快照组装成 MORA `PathVisualizationTrack`，只用 MORA 左/右键原子逐帧更新机械臂和障碍，不提供 Live 流或自动播放。
+0.1.0 没有接点云或环境快照，只处理**启动时已经注册、形状和数量固定、运行中只改变世界位姿**的动态障碍。调用方慢线程默认每 200 ms 产生一帧障碍位姿，MicroiMPC 的 16 ms 快线程在窗首应用最新帧，再用 SCM 重解 QP。
+
+0.1.0 已交付以下能力：
+
+- `dynamic_obstacles.h` 定义数据合同、单生产者/单消费者 latest-only 邮箱、全量校验和诊断。
+
+- `SceneLoaderOptions::dynamic_device_ids` 将动态设备注册为 `ObjectGroup`。
+
+- `CollisionQuery::applyDynamicFrame` 应用位姿帧；`MicroiMPC::submitDynamicObstacleFrame` 提交普通数据。快线程在窗首读取最新帧并重置接触迟滞。
+
+- Python 绑定、单元测试和真实场景闭环测试已经覆盖“障碍靠近后余量变小、移远后恢复”。
+
+- `tools/probe_dynamic_frames` 生成测试帧；`dynamic_obstacle_cbf.py` 运行真实 SCM 并记录命令。
+
+- `scene_viz --dynamic` 将命令和障碍快照组装成 MORA `PathVisualizationTrack`。查看器只支持左右键逐帧查看，不参与控制决策。
 
 这里的“避障”仍是 SCM：障碍挡住目标方向时减速、停住并上报；障碍移开后继续朝原关节目标运动。不做 RRT、换边或自动绕行。
 
@@ -164,9 +185,9 @@ struct DynamicObstacleFrame {
 
 帧间余量只加到包含动态障碍的 pair，不能抬高所有静态 CAD 行。若余量已使目标方向不可行，正确结果是停，不是购买大 slack。`max_slack > 1 mm` 仍拒绝在线发送。
 
-### 7.5 分期实现
+### 7.5 实现过程
 
-#### M0：MORA 能力探针
+#### M0：验证 MORA 基础能力
 
 - 在独立测试中注册一个 box，循环 `SetTransform` 后调用 `DetectCollision`，验证距离、见证点和法向随位姿变化。
 - 验证 1 个与 4 个障碍的 `SetTransform + DetectCollision` p50/p95/p99；目标是加上现有 QP/fill/gate 后仍小于 16 ms。
@@ -195,11 +216,17 @@ struct DynamicObstacleFrame {
 #### M4：MORA `traj show` 动态障碍（indexed track 已落地）
 
 - MORA `PathVisualizationConfig::SetTracks` 接收每个路径点的机器人关节与完整动态对象快照；该接口只依赖 MORA 自己的 `PathVisualizationTrack` 类型，不依赖 MicroiMPC。
+
 - `PathVisualizationBuilder::LoadEnvironment()` 在创建 OSG 环境节点时保存 `object_name → osg::MatrixTransform` 映射。固定障碍集合在 viewer 启动时建图，运行中不重建 mesh。
+
 - `PathTrackingHandler::Seek` 先应用 indexed object snapshot，再提交机器人索引；任一对象更新失败时整次切换拒绝。
+
 - MORA 只支持 Left/Right 点动当前 track、Up/Down 切换 track；不提供 Live buffer、后台 producer、stale HUD、播放时钟或自动播放。
+
 - `traj show` 不读取 SCM 快线程正在修改的 `PlanEnvironment`。MIM 先完成控制并记录同源命令/障碍帧，再构造完整 indexed track；可视化不反向参与安全决策。
+
 - 保持旧 `ShowPath` / `ShowPaths` 调用兼容：没有动态帧来源时行为、键盘控制和碰撞调试与现在相同。
+
 - 每个 sample 必须包含相同完整对象集合；未知/重复对象名或非法 SE3 在 viewer 启动前拒绝，不在运行中增删 OSG 节点。
 
 #### M5：1/4 障碍集成与压力测试
@@ -213,9 +240,13 @@ struct DynamicObstacleFrame {
 MORA 的碰撞环境和 `traj show` 可视化能力要分开看：
 
 - **碰撞支持动态位姿**：已有 `SetTransform` 和查询前 broadphase `Update()`。
+
 - **indexed track 已支持**：MORA viewer 保存直接命名对象对应的 transform node，`Seek(index)` 原子应用同索引的机器人关节与障碍快照；MIM 不再自建或直接移动可视节点。
+
 - **`ObjectGroup` 仍有缺口**：当前 MORA `LoadObjectsTracked` 展开组内几何时不登记组节点，不能用组名驱动整组可视变换。MIM 合成 box/sphere 在 viewer 中注册为同名直接对象；复杂动态设备组要等 MORA 提供组级 tracked node。
+
 - **无在线显示**：MORA 已删除 Live frame/buffer/update callback；OSG 只显示 viewer 启动前构造好的 indexed samples，不与 MIM 控制线程并行。
+
 - **Viser 只作辅助对照**：它已有 `RenderedObject.update_pose()`，可复用相同帧做 Web 展示，但不能替代 0.1.0 对 OSG `traj show` 的交付。
 
 ### 7.7 验收标准
@@ -232,7 +263,7 @@ MORA 的碰撞环境和 `traj show` 可视化能力要分开看：
 | MORA `traj show` | 机器人轨迹和 1/4 个动态障碍同屏；HUD sequence/age 与控制日志一致，旧静态调用不回归 |
 | 控制/显示一致性 | 控制与 viewer 使用相同源 frame sequence；两边可跳帧，但不拼接半帧，也不共享可变环境 |
 
-### 7.8 明确不进 0.1.0
+### 7.8 版本边界
 
 - 点云 IO、滤波、分割、凸分解、动态凸块增删或变形。
 - MORA 不可变环境快照、`ReplaceSource` 或双环境交换。
@@ -241,11 +272,13 @@ MORA 的碰撞环境和 `traj show` 可视化能力要分开看：
 
 后续点云版本复用 `DynamicObstacleFrame` 的 sequence/time/stale/诊断语义，但把“固定对象位姿数组”替换为 MORA 发布的不可变环境 snapshot handle。届时慢线程构建完整环境，快线程只原子切换句柄，不再逐对象 `SetTransform`。
 
-## 8. 0.2.0：RRT 慢层（离线）→ 快层逐路点跟踪
+## 8. 已完成记录：0.2.0 离线 RRT 路点链
 
-### 8.1 版本目标
+本节记录 0.2.0 已完成的慢层验证。在线规划线程仍属于后续工作。
 
-长远形态是 RRT 慢层 + QP 快层分层：规划线程在 50–200 ms 节拍用自己的 Scene clone 做 RRT / 路图，经邮箱投下一个 via；快层只 `setGoal` 跟踪。0.2.0 先离线把这条链走通，不加线程、不加邮箱：
+### 8.1 交付范围
+
+目标形态是 RRT 慢层 + QP 快层：规划线程在自己的 Scene clone 上做 RRT 或路图搜索，再通过邮箱发送下一个路点；快层只调用 `setGoal` 跟踪。0.2.0 已在线程外验证完整链路，但没有加入规划线程和路点邮箱：
 
 ```text
 RrtPlanner（离线，MORA RRT-Connect，场景 clone）
@@ -257,30 +290,54 @@ walkViaChain：挨个 setGoal(via_i) → computeStep 到停稳 → 下一个 via
 SCM 快层（每 via 仍是纯 SGR + CBF，看不到整条链）
 ```
 
-**已落地（0.2.0 主干）**：`planner/rrt_planner.{h,cpp}`（`RrtPlanner`：configure / loadScene / setGoal / plan，包 MORA `RRT` solver，`PlanProblem` 的 env 取 `SceneLoader` 场景的 `PlanEnvironment::Clone()`，与快层场景不共享可变状态）、`planner/rrt_walk.{h,cpp}`（`walkViaChain`：调 `setGoal` 逐 via 走 `computeStep`，按 `kGoalSettleRad` 判定停稳后进下一个；slack 越 `kBarrierHoldM` 或步数超限即中止并报 via 号）、`example/rrt_regulate.cpp`（park→load 完整演示 + CSV 导出）、`example/python/regulate_realtime.py`（`USE_RRT` 选择 RRT 路点链或直达 Regulate；两者都走同一条 preview + scene_viz + 可选上柜路径）、C++ 单测（`test_rrt_planner.cpp`：直线深穿的 park→load 对、直接连通对、穿障起点拒绝；`test_rrt_regulate_walk.cpp`：真实场景 RRT → SCM 全链走行，终点误差 < 10 mrad、全程无穿透）、Python 绑定与 `tests/python/test_rrt_planner.py`。
+0.2.0 已交付以下能力：
 
-### 8.2 两个必须同步的旋钮
+- `RrtPlanner` 封装 MORA RRT-Connect。规划环境来自 `PlanEnvironment::Clone()`，不与快层共享可变状态。
 
-离线调通时踩出的两个耦合，任何调用方都要知道：
+- `walkViaChain` 对每个路点调用 `setGoal` 和 `computeStep`，停稳后再进入下一路点。slack 超过 `kBarrierHoldM` 或步数超限时中止，并报告路点编号。
 
-1. **规划余量与快层气隙要一致。** `RrtPlannerConfig::safe_distance_m` 是 RRT 校验器的余量（默认 0 = 只挡穿墙）。via 链按“停稳再走”交接，如果 via 到障碍的距离小于快层 CBF 的气隙（`MicroiMPCConfig.collision.safe_distance_m`，默认 15 mm），快层会停在屏障前永远不判停稳。C12A 的装载点在机器壁内 5.6 mm 处，15 mm 气隙物理上到不了；演示与测试两端都配 5 mm（`direct_p2p_cbf` 同值），RRT 也以 5 mm 校验，路径全程留出快层能走的余量。
-2. **离线走行也要用柜上配方。** `walkViaChain` 每步是 SGR 的窗；窗的前瞻 = `control_period × horizon`。默认 4 ms × 16 = 64 ms，jerk 盒限制每窗 rest-to-rest 只有 ~0.49 mrad，整臂爬行（实测 ~1 mrad/s）。柜上配方 16 ms × 16 = 256 ms 才是设计点（`regulate_realtime.cpp` 同款）：`control_period = kAgilebotSegmentPeriodSeconds`、`mpc.horizon = 16`、`mpc.polish = false`。走行与上柜共用同一配方，离线结果才代表柜上行为。
-3. **两端装同一份场景。** 规划与快层必须用相同的 `SceneLoaderOptions`（尤其 `load_flange_tools`）。工具是链上最宽的部分；RRT 按裸臂规划、快层却装了工具时，CBF 会把臂挡在目标前 ~0.5 rad 处永远不判停稳（`regulate_realtime.py` 实测踩过）。
+- `example/rrt_regulate.cpp` 提供 park→load 演示和 CSV 导出。
 
-完整的 RRT 旋钮地图（离散校验角/距离/时间分辨率、连接角、奖赏采样、惰性校验等）在 [tuning.md](tuning.md) §1；离散校验的**时间**分辨率 `discrete_check_time_s` 只作用于 `kRuckigJoint` 插值与轨迹后校验，`kLinearJoint`（默认）只用角分辨率。
+- `example/python/regulate_realtime.py` 可通过 `USE_RRT` 选择 RRT 路点链或直达 Regulate；两者共用预览、可视化和可选上柜流程。
+
+- C++ 测试覆盖深穿路径、直接连通路径、穿障起点拒绝和真实场景全链走行；Python 绑定由 `tests/python/test_rrt_planner.py` 覆盖。
+
+### 8.2 三个必须同步的配置
+
+离线调通时发现以下三个配置必须保持一致：
+
+#### 规划余量与快层气隙一致
+
+`RrtPlannerConfig::safe_distance_m` 是 RRT 校验器使用的余量；默认 0 只拒绝穿透。若路点到障碍的距离小于快层 CBF 气隙，快层会停在屏障前，无法判定该路点已经到达。
+
+C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演示和测试将规划与执行两端都设为 5 mm。
+
+#### 离线走行使用上柜窗口
+
+`walkViaChain` 的每一步都是一个 SGR 窗口，前瞻长度为 `control_period × horizon`。若直接使用通用离线工具的 4 ms 默认值，前瞻只有 64 ms，每窗口可停位移约 0.49 mrad，整臂实测速度约 1 mrad/s。
+
+代表上柜行为时，必须显式设置 16 ms × 16 = 256 ms：`control_period = kAgilebotSegmentPeriodSeconds`、`mpc.horizon = 16`、`mpc.polish = false`。
+
+#### 规划与执行加载同一场景
+
+规划与快层必须使用相同的 `SceneLoaderOptions`，尤其是 `load_flange_tools`。若 RRT 按裸臂规划，而快层加载了工具，CBF 可能在目标前约 0.5 rad 处停止，导致路点无法完成。
+
+完整的 RRT 参数说明见 [tuning.md](tuning.md) 第 1 节，包括离散校验分辨率、连接角、局部采样和惰性校验。
+
+其中 `discrete_check_time_s` 只作用于 `kRuckigJoint` 插值和轨迹后校验；默认的 `kLinearJoint` 只使用角度分辨率。
 
 ### 8.3 验证数字
 
 | 项 | 结果 |
 | --- | --- |
 | park→load RRT | 30 ms 量级、3 路点（含首尾）、路径 2.93 rad、min clearance 5.6 mm |
-| 直线对照 | 该对直线深穿机器框架 ~37 mm，SGR 无 CBF 会卡死（`direct_p2p_cbf` 的既有结论） |
+| 直线对照 | 该直线路径穿入机器框架约 37 mm；没有 CBF 时，SGR 无法安全通过（`direct_p2p_cbf` 的既有结论） |
 | SCM 全链走行 | 631 步 ≈ 10.1 s，终点误差 8.9 mrad（< 10 mrad settle），min 真实间隙 11.7 mm ≥ 0，slack ≤ 0.95 mm |
 | 单测 | 7 个 RRT/走行用例全过（含场景缺失跳过）；全程无穿透断言 |
 
-### 8.4 明确不进 0.2.0
+### 8.4 版本边界
 
-- 规划线程、via 邮箱、停滞触发（`threads.md` §3/§4 已钉死接口，0.3.0 接）。
+- 规划线程、via 邮箱和停滞触发；接口约束已经写入 `threads.md` 第 3、4 节，计划在后续版本接入。
 - 柜上 RRT（`RealtimeLoop` 不动；0.2.0 的走行是离线 `computeStep`）。
 - RRT 在线重规划 / 经验库（`RetrieveRepairRRT`）、动态障碍参与规划（规划层仍看静态场景 clone）。
 - 同伦锁定与侧别翻转抑制（`regulate.md` §11.1；离线链天然锁侧，上线才需要）。

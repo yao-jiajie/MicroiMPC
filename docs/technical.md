@@ -2,7 +2,7 @@
 
 构建、公开 API、测试与示例。产品与算法不在这里（[product.md](product.md)、[regulate.md](regulate.md)）。
 
-版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.1.0**。
+版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.2.0**。
 
 命名：
 
@@ -43,7 +43,11 @@ python3 -m pip --version
 python3 -m pip install .
 ```
 
-`pip install .` 使用 PEP 517 build isolation：会创建临时构建环境、解析构建依赖并完整执行 CMake/打包，安静阶段可能持续较久。确认当前环境已安装 `pyproject.toml` 的 build-system 依赖后，开发机可用 `python3 -m pip install . --no-build-isolation -v` 显示进度并避免重复创建隔离环境。不同 VS Code 终端速度不一致时先比较 `command -v python3`、`python3 -m pip --version`、`env | grep -E '^(PYTHONPATH|PIP_|.*_PROXY)='`；不要在 shell 启动文件中用 `export PYTHONPATH=$(pwd)`，它会让每个终端按启动目录得到不同导入路径。
+`pip install .` 使用 PEP 517 build isolation。它会创建临时构建环境、解析构建依赖，并完整执行 CMake 和打包；没有终端输出的阶段可能持续较久。
+
+确认当前环境已安装 `pyproject.toml` 的 build-system 依赖后，开发机可以运行 `python3 -m pip install . --no-build-isolation -v`，以显示详细进度并避免重复创建隔离环境。
+
+不同 VS Code 终端速度不一致时，先比较 `command -v python3`、`python3 -m pip --version` 和相关环境变量。不要在 shell 启动文件中使用 `export PYTHONPATH=$(pwd)`，否则每个终端会根据启动目录得到不同的导入路径。
 
 MIM 动态避障 + MORA indexed-track 回放（默认左/右键同步逐帧，需要带 OSG 和 `PathVisualizationTrack` API 的 MORA）：
 
@@ -58,9 +62,13 @@ python3 example/python/dynamic_obstacle_cbf.py --shape sphere
 当前门禁只做两类 x86_64 Linux 产物：一个 Ubuntu 24.04 `.deb`，以及 CPython 3.10–3.14 的 `manylinux_2_34` wheels。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。不发布产物，也不构建 Windows 包。
 
 - Job 带 `docker` + `linux` tag，跑在 algo-smoke Linux Docker runner 上（组共享 runner 几乎全是 Windows 或专用机，不写 tag 会一直 pending）。
+
 - DEB job 使用 MIR 同款 Ubuntu 24.04 镜像；wheel matrix 使用 cpp_mora 已审计的 `manylinux_2_34_x86_64` 镜像。job 启动时通过 GitLab Tags API 解析 MORA 最新稳定语义版本 tag，再下载该 tag 流水线的 `build:linux:wheel-sdk` 与 `deps:linux:wheel` artifacts。
+
 - `ci/setup-internal-deps.sh` 同样通过 Tags API 解析 microi_ruckig 最新稳定 tag 并从源码构建；已有 `MORA_SDK_ROOT` 时直接使用解包的 manylinux SDK，不再安装 MORA DEB。wheel 由 `auditwheel repair --plat manylinux_2_34_x86_64` 修复原生依赖闭包，安装后按 ABI 运行 Python 测试。
+
 - 内部依赖 URL 用 CI 变量覆盖：`MORA_DEB_URL` / `MIR_DEB_URL`（或 `MORA_VERSION` / `MIR_VERSION`）；项目号已默认 `MORA_PROJECT_ID=385`、`MIR_PROJECT_ID=151`。MORA 跨项目 registry 读不到时设 `DEP_REGISTRY_TOKEN`。
+
 - 官方 MORA deb 关 OSG，CI 里 `MICROI_MPC_BUILD_VIZ=OFF`。
 
 ```bash
@@ -141,15 +149,18 @@ auto step = stream.computeStep();
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
-## 5.1 错误约定
+### 5.1 错误约定
 
 C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/microi_mpc/error.h`）。Python 侧同一错误抛 `microi_mpc.Error`（`RuntimeError` 子类）：`str(err)` 是 `"CodeName: message"`，`err.code` 是机器可读码，`error_code_to_string(code)` 换回名字。
 
 约定：
 
 - 消息必须自足：带值、带轴号、带界限。例：`Regulate goal is outside the position box: joint 3 value 3.5 rad outside [-2.5, 2.5]`。
+
 - 会话顺序错误（configure / loadScene / setGoal 没先调）用 `kSessionNotReady`。
+
 - 几何上不可行（目标/起点在碰撞里、直线穿障）用 `kInfeasible`，不是 `kInvalidArgument` 或 `kSolverFailed`。
+
 - 场景几何缺斤短两是硬错误：声明的片段注册失败直接报 `kModelError`；法兰工具 URDF 坏了才允许跳过，但必须打 `mora::LogWarn`，不许静默丢几何。
 
 ---
@@ -172,8 +183,13 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 ## 7. 真机
 
 1. `AgilebotRealtimeClient`：默认 TCP :5604 / UDP :5605。柜上 16×1 ms、16 ms QP 窗、常 jerk 填充。
+
 2. 参考与命令均为 rad；线上按协议换算。勿用运动中的 servo 作首包。
+
 3. 起点：`--start` / `START`。
+
 4. 下一窗初态 = 实际发出的最后一帧。失败回滚、二类停止。
+
 5. 门禁：1 ms 有限差分限幅。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
+
 6. 四步验收（`--hold` → `--replay-deg` → `--delta-deg` → `--cbf`）的完整说明见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。

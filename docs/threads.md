@@ -1,8 +1,8 @@
 # 线程角色与跨库边界
 
-现在代码是单线程；规划 / 感知层还没有。MORA 也没有「指定线程做查询」的入口。今天不冲突，是因为还没第二条线程。加规划或感知之前，先把角色和邮箱钉死。换边见 [regulate.md](regulate.md) §11.1；MORA 缺口见 [mora_todo.md](mora_todo.md)。
+实时控制路径仍在调用方的一条线程中执行，没有在线规划线程或感知线程。调用方可以用慢线程生成 `DynamicObstacleFrame`，但该线程只写普通数据邮箱，不接触 MORA；快线程仍独占 `PlanEnvironment`。后续加入规划或点云感知时，必须继续遵守这一所有权边界。换边见 [regulate.md](regulate.md) §11.1；MORA 缺口见 [mora_todo.md](mora_todo.md)。
 
-**前提（默认已知，不需要实验验证）：局部梯度没有全局视野。** 快层角色（SCM）看穿障碍、规划绕行在构造上不可能——这是设计前提，不是待验证假设；全局到达只在专门设计的机制（规划线程的 RRT / 路图）里。本文的角色划分正是这一前提的工程表达：快层只做局部，绕行归规划层。
+线程划分对应统一的[设计前提](README.md#设计前提)：快线程处理局部安全，规划线程负责全局路线。
 
 ## 1. 现在在跑什么
 
@@ -12,23 +12,23 @@
 DetectCollision → OSQP → 三次式填充 → 有限差分门禁 → send / waitAck
 ```
 
-没有规划线程，没有核绑定，没有角色守卫。Regulate 每窗自己填设定点，同一条线程。
+没有在线规划线程、核绑定或角色守卫。Regulate 在同一条快线程中逐窗生成设定点；外部动态障碍生产者只通过邮箱提交位姿帧。
 
-这份 OSQP 是 `OSQP_ALGEBRA_BUILTIN`（QDLDL），不是 MKL / CUDA。ADMM 和 polish 都在调用栈里，**不会自己拉工人**。柜上示例关掉 polish。所以当前不是「OSQP 线程 vs MORA 线程」。
+当前 OSQP 使用 `OSQP_ALGEBRA_BUILTIN`（QDLDL），不是 MKL 或 CUDA 后端。ADMM 和 polish 都在调用线程中执行，不会创建工作线程；柜上示例关闭 polish。因此当前不存在 OSQP 工作线程与 MORA 查询线程竞争的问题。
 
-MORA 不是线程安全的。`SetJointPosition` 改共享状态；并行必须每人一份 `Robot` + `PlanEnvironment`（`SceneLoader::clone`）。`ParallelClone` 是给规划工人复制实例，不是把一次查询派到某号核。
+MORA 环境不是线程安全的。`SetJointPosition` 会修改共享状态；并行角色必须各自持有一份 `Robot` 和 `PlanEnvironment`，通过 `SceneLoader::clone` 创建。`ParallelClone` 用于复制规划实例，不负责把单次查询调度到指定 CPU 核。
 
-`CollisionQuery` 头文件还写着「最好在规划线程查，再把 $(h,\nabla h)$ 转给跟踪层」。和现在 `computeStep()` 里查是反的。在查询还分配的阶段，查留在快层、把分配砍掉，比再加一次跨线程转发更干净。
+`CollisionQuery` 当前由 `computeStep()` 在快线程中调用。现阶段应优先减少查询内部的内存分配，而不是把查询移到另一线程后再转发 $(h,\nabla h)$；后者会增加同步和数据时效问题。
 
-## 2. 真正会炸的三件事
+## 2. 必须避免的三类并发错误
 
-加规划 / 感知层，或依赖库自己开池，才会和 OSQP 撞：
+加入规划、感知或依赖库内部线程池后，需要避免以下问题：
 
-1. **对象不同步。** 快层和规划层共用同一棵 FCL 树，一边 `SetJointPosition` / `Add`，一边查距离，是撕内存，不是抢核。
-2. **隐式线程池。** Eigen 若开了 OpenMP、MORA / FCL 若内部并行、以后有人把 OSQP 改链 MKL，会在本库不知道的时候占满核，把 16 ms 窗尾延迟打穿。本库只定了 `EIGEN_MPL2_ONLY`，没有 `EIGEN_DONT_PARALLELIZE`，快层入口也没有 `Eigen::setNbThreads(1)`。
-3. **没有主人。** 谁可以调 MORA、谁可以 `setGoal`、快照指针谁换，都没写死。
+1. **共享可变环境。** 快层和规划层若共用同一棵 FCL 树，一边调用 `SetJointPosition` 或 `Add`，另一边查询距离，会产生数据竞争和未定义行为。
+2. **未受控的内部线程池。** Eigen 的 OpenMP、MORA/FCL 内部并行或 MKL 后端都可能占用实时核，使 16 ms 窗口超时。当前只定义了 `EIGEN_MPL2_ONLY`，尚未通过 `EIGEN_DONT_PARALLELIZE` 或 `Eigen::setNbThreads(1)` 强制单线程。
+3. **所有权不明确。** 必须明确哪些角色可以调用 MORA、修改目标或替换快照，不能由多个线程直接写同一对象。
 
-不要让 MORA 提供「在这根 `pthread_t` 上跑 `DetectCollision`」。核绑定和优先级是本库 + 启动脚本的事。MORA 只保证：一份环境只属于一个线程，查询里不偷开工人。
+不要求 MORA 接受指定 `pthread_t` 来执行 `DetectCollision`。CPU 亲和性和线程优先级由本库及启动脚本管理；MORA 只需保证一份环境由一个线程独占，且查询过程不隐式创建工作线程。
 
 ## 3. 角色
 
@@ -123,9 +123,13 @@ polish 是同线程一次额外分解，不是工人池。柜上关它是因为 
 不必先写通用线程池。先把契约变成代码：
 
 1. 角色守卫：只有快层线程能进 `computeStep` / `osqp_solve` / 快照上的 `DetectCollision`。
+
 2. 快层入口锁并行：Eigen 1 线程；若链了 OpenMP 也锁成 1。
+
 3. 三只邮箱（快照指针、via、停滞），规划线程还没写也可以先留接口。
+
 4. 规划线程由本库或调用方创建，进去先 clone 一份 Scene，再调 MORA。
+
 5. ~~`CollisionQuery` 热路径预分配行缓冲~~ 已做：候选、分组、选择与 sticky 都是按组预分配的 scratch，每窗不再分配。剩 MORA 侧 `DetectCollision` 的预分配工作区（[mora_todo.md](mora_todo.md) §4.5）。
 
 `WorkspacePlanner` 仍是离线直线评测，不是这张表里的规划线程。`RrtPlanner` 是同一契约的离线先行：同求解器、同 Scene clone 隔离、路点链逐 via 投给 `setGoal`，只是循环还在调用方（`walkViaChain`），邮箱和线程留给下一版。
