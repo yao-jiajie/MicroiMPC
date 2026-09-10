@@ -59,7 +59,7 @@ namespace microi_mpc
     {
         JointPosition command_rad{};
         /// Constant jerk of the window the command ends; see mpc::MpcOutput.
-        JointPosition jerk_rad_s3{};
+        JointPosition jerk{};
         bool solver_success = false;
         double solve_time_ms = 0.0;
 

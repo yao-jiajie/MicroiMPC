@@ -130,7 +130,7 @@ int main(int argc, char **argv)
             std::printf("compute failed at k=%d: %s\n", k, res.message.c_str());
             return 1;
         }
-        const auto raw = res.value.next_command_rad;
+        const auto raw = res.value.next_command;
         const auto cmd = safety.clampCommand(est, raw);
         const bool clamped = std::abs(cmd[0] - raw[0]) > 1e-12;
         est.pushCommand(cmd);

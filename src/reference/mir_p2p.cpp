@@ -290,10 +290,10 @@ namespace microi_mpc::reference
                     const auto col = static_cast<Eigen::Index>(k);
                     MirFrame frame;
                     frame.time_s = (k < sampled.times.size()) ? sampled.times[k] : static_cast<double>(k) * options.dt;
-                    frame.position_rad = toJoint(sampled.positions, col);
-                    frame.velocity_rad_s = toJointOrZero(sampled.velocities, col);
-                    frame.acceleration_rad_s2 = toJointOrZero(sampled.accelerations, col);
-                    frame.jerk_rad_s3 = toJointOrZero(sampled.jerks, col);
+                    frame.position = toJoint(sampled.positions, col);
+                    frame.velocity = toJointOrZero(sampled.velocities, col);
+                    frame.acceleration = toJointOrZero(sampled.accelerations, col);
+                    frame.jerk = toJointOrZero(sampled.jerks, col);
                     frames.push_back(frame);
                 }
             }
@@ -319,7 +319,7 @@ namespace microi_mpc::reference
         if (frames.empty())
         {
             MirFrame frame;
-            frame.position_rad = waypoints_rad.back();
+            frame.position = waypoints_rad.back();
             frames.push_back(frame);
         }
         return Out::success(std::move(frames));
@@ -340,7 +340,7 @@ namespace microi_mpc::reference
         traj.reserve(planned.value.size());
         for (const auto& frame : planned.value)
         {
-            traj.push_back(frame.position_rad);
+            traj.push_back(frame.position);
         }
         if (traj.empty())
         {

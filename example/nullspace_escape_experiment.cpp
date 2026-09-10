@@ -173,9 +173,9 @@ namespace
             if (have_previous_jerk)
             {
                 result.max_cross_jerk =
-                    std::max(result.max_cross_jerk, maxAbsDiff(step.value.jerk_rad_s3, previous_jerk));
+                    std::max(result.max_cross_jerk, maxAbsDiff(step.value.jerk, previous_jerk));
             }
-            previous_jerk = step.value.jerk_rad_s3;
+            previous_jerk = step.value.jerk;
             have_previous_jerk = true;
             JointPosition setpoint{};
             if (controller.reference().get(0, setpoint))

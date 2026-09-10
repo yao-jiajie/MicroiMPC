@@ -23,12 +23,12 @@ namespace microi_mpc::mpc
     /// Position-level MPC output for one control step.
     struct MpcOutput
     {
-        JointPosition next_command_rad{};
+        JointPosition next_command{};
         /// Constant jerk the QP chose for the first window, clipped to the
         /// jerk box after OSQP. The command above is the cubic it defines
         /// evaluated at the end of that window, so a batch sender fills the
         /// window from this instead of re-deriving one.
-        JointPosition next_jerk_rad_s3{};
+        JointPosition next_jerk{};
         bool solver_success = false;
         double solve_time_ms = 0.0;
 

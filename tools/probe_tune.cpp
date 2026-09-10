@@ -128,7 +128,7 @@ namespace
                 {
                     for (size_t j = 0; j < constants::kNumArmAxes; ++j)
                     {
-                        jump = std::max(jump, std::abs(step.value.jerk_rad_s3[j] - prev_w[j]));
+                        jump = std::max(jump, std::abs(step.value.jerk[j] - prev_w[j]));
                     }
                 }
                 const double j_lim = limit.jerk_max[0];
@@ -137,7 +137,7 @@ namespace
                     ++out.jerk_jumps;
                 }
                 out.max_jump_j = std::max(out.max_jump_j, jump / j_lim);
-                prev_w = step.value.jerk_rad_s3;
+                prev_w = step.value.jerk;
                 have_prev = true;
             }
             if (step.value.solver_converged)

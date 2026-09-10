@@ -399,7 +399,7 @@ PYBIND11_MODULE(microi_mpc, m)
             [](microi_mpc::estimation::StateEstimator& self, const py::object& q, const py::object& v,
                const py::object& a)
             { self.setCommandState(toJointPosition(q), toJointPosition(v), toJointPosition(a)); },
-            py::arg("position_rad"), py::arg("velocity_rad_s"), py::arg("acceleration_rad_s2"),
+            py::arg("position"), py::arg("velocity"), py::arg("acceleration"),
             "Overwrite the command history so the derivative getters return "
             "exactly this state. Use when a batch send played a micro "
             "trajectory the estimator never saw sample by sample.")
@@ -724,10 +724,10 @@ PYBIND11_MODULE(microi_mpc, m)
             "rows; feed exactly these to PositionMpc.compute().");
 
     py::class_<microi_mpc::mpc::MpcOutput>(m, "MpcOutput")
-        .def_property_readonly("next_command_rad", [](const microi_mpc::mpc::MpcOutput& self)
-                               { return fromJointPosition(self.next_command_rad); })
-        .def_property_readonly("next_jerk_rad_s3", [](const microi_mpc::mpc::MpcOutput& self)
-                               { return fromJointPosition(self.next_jerk_rad_s3); })
+        .def_property_readonly("next_command", [](const microi_mpc::mpc::MpcOutput& self)
+                               { return fromJointPosition(self.next_command); })
+        .def_property_readonly("next_jerk", [](const microi_mpc::mpc::MpcOutput& self)
+                               { return fromJointPosition(self.next_jerk); })
         .def_readonly("solver_success", &microi_mpc::mpc::MpcOutput::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::mpc::MpcOutput::solve_time_ms)
         .def_readonly("max_slack", &microi_mpc::mpc::MpcOutput::max_slack,
@@ -1078,7 +1078,7 @@ PYBIND11_MODULE(microi_mpc, m)
         [](const py::object& position, std::uint32_t seq, bool last_fragment, bool wire_degrees)
         {
             microi_mpc::transport::RealtimeCommand cmd;
-            cmd.position_rad = toJointPosition(position);
+            cmd.position = toJointPosition(position);
             cmd.seq = seq;
             cmd.last_fragment = last_fragment;
             const auto unit = wire_degrees ? microi_mpc::transport::JointWireUnit::Degrees
@@ -1126,9 +1126,9 @@ PYBIND11_MODULE(microi_mpc, m)
             py::list points;
             for (const auto& cmd : seg.points)
             {
-                points.append(py::dict("position_rad"_a = fromJointPosition(cmd.position_rad),
-                                       "velocity_rad_s"_a = fromJointPosition(cmd.velocity_rad_s),
-                                       "acceleration_rad_s2"_a = fromJointPosition(cmd.acceleration_rad_s2),
+                points.append(py::dict("position"_a = fromJointPosition(cmd.position),
+                                       "velocity"_a = fromJointPosition(cmd.velocity),
+                                       "acceleration"_a = fromJointPosition(cmd.acceleration),
                                        "seq"_a = cmd.seq, "last_fragment"_a = cmd.last_fragment,
                                        "time_from_start_s"_a = cmd.time_from_start_s));
             }
@@ -1143,10 +1143,10 @@ PYBIND11_MODULE(microi_mpc, m)
         [](const py::object& position, const py::object& velocity)
         {
             microi_mpc::transport::JointFeedback fb;
-            fb.position_rad = toJointPosition(position);
+            fb.position = toJointPosition(position);
             if (!velocity.is_none())
             {
-                fb.velocity_rad_s = toJointPosition(velocity);
+                fb.velocity = toJointPosition(velocity);
                 fb.has_velocity = true;
             }
             return py::bytes(microi_mpc::transport::encodeFeedback(fb, microi_mpc::transport::JointWireUnit::Radians));
@@ -1177,7 +1177,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent.size());
                 for (const auto& cmd : self.sent)
                 {
-                    out.push_back(cmd.position_rad);
+                    out.push_back(cmd.position);
                 }
                 return toNumpy(out);
             },
@@ -1190,7 +1190,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent.size());
                 for (const auto& cmd : self.sent)
                 {
-                    out.push_back(cmd.velocity_rad_s);
+                    out.push_back(cmd.velocity);
                 }
                 return toNumpy(out);
             },
@@ -1203,7 +1203,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent.size());
                 for (const auto& cmd : self.sent)
                 {
-                    out.push_back(cmd.acceleration_rad_s2);
+                    out.push_back(cmd.acceleration);
                 }
                 return toNumpy(out);
             },
@@ -1448,7 +1448,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent().size());
                 for (const auto& cmd : self.sent())
                 {
-                    out.push_back(cmd.position_rad);
+                    out.push_back(cmd.position);
                 }
                 return toNumpy(out);
             },
@@ -1462,7 +1462,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent().size());
                 for (const auto& cmd : self.sent())
                 {
-                    out.push_back(cmd.velocity_rad_s);
+                    out.push_back(cmd.velocity);
                 }
                 return toNumpy(out);
             },
@@ -1475,7 +1475,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 out.reserve(self.sent().size());
                 for (const auto& cmd : self.sent())
                 {
-                    out.push_back(cmd.acceleration_rad_s2);
+                    out.push_back(cmd.acceleration);
                 }
                 return toNumpy(out);
             },
@@ -1586,17 +1586,17 @@ PYBIND11_MODULE(microi_mpc, m)
             for (const auto& frame : frames)
             {
                 times.push_back(frame.time_s);
-                position.push_back(frame.position_rad);
-                velocity.push_back(frame.velocity_rad_s);
-                acceleration.push_back(frame.acceleration_rad_s2);
-                jerk.push_back(frame.jerk_rad_s3);
+                position.push_back(frame.position);
+                velocity.push_back(frame.velocity);
+                acceleration.push_back(frame.acceleration);
+                jerk.push_back(frame.jerk);
             }
             py::dict out;
             out["time_s"] = py::array_t<double>(static_cast<py::ssize_t>(times.size()), times.data());
-            out["position_rad"] = toNumpy(position);
-            out["velocity_rad_s"] = toNumpy(velocity);
-            out["acceleration_rad_s2"] = toNumpy(acceleration);
-            out["jerk_rad_s3"] = toNumpy(jerk);
+            out["position"] = toNumpy(position);
+            out["velocity"] = toNumpy(velocity);
+            out["acceleration"] = toNumpy(acceleration);
+            out["jerk"] = toNumpy(jerk);
             return out;
         },
         py::arg("waypoints"), py::arg("limit") = py::none(),
@@ -1605,8 +1605,8 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
         py::arg("minimum_duration_s") = 0.0,
         "Same plan as mir_plan(), returning MIR's own state per frame as a "
-        "dict of time_s, position_rad, velocity_rad_s, acceleration_rad_s2 "
-        "and jerk_rad_s3.\n\n"
+        "dict of time_s, position, velocity, acceleration "
+        "and jerk.\n\n"
         "The wire carries velocity and acceleration next to every position; "
         "re-differentiating positions to fill them loses the boundary state "
         "the next window has to start from. Frame 0 is the start state.");
@@ -1618,10 +1618,10 @@ PYBIND11_MODULE(microi_mpc, m)
         [](const std::string& path, const py::dict& states)
         {
             const auto times = py::array_t<double>::ensure(states["time_s"]);
-            const auto position = py::array_t<double>::ensure(states["position_rad"]);
-            const auto velocity = py::array_t<double>::ensure(states["velocity_rad_s"]);
-            const auto acceleration = py::array_t<double>::ensure(states["acceleration_rad_s2"]);
-            const auto jerk = py::array_t<double>::ensure(states["jerk_rad_s3"]);
+            const auto position = py::array_t<double>::ensure(states["position"]);
+            const auto velocity = py::array_t<double>::ensure(states["velocity"]);
+            const auto acceleration = py::array_t<double>::ensure(states["acceleration"]);
+            const auto jerk = py::array_t<double>::ensure(states["jerk"]);
             if (!times || times.ndim() != 1)
             {
                 throw std::invalid_argument("write_trajectory_csv: time_s must be a 1-d array");
@@ -1634,10 +1634,10 @@ PYBIND11_MODULE(microi_mpc, m)
                     throw std::invalid_argument(std::string("write_trajectory_csv: ") + name + " must be shape (N, 6)");
                 }
             };
-            check(position, "position_rad");
-            check(velocity, "velocity_rad_s");
-            check(acceleration, "acceleration_rad_s2");
-            check(jerk, "jerk_rad_s3");
+            check(position, "position");
+            check(velocity, "velocity");
+            check(acceleration, "acceleration");
+            check(jerk, "jerk");
 
             std::vector<microi_mpc::reference::MirFrame> frames(static_cast<size_t>(n));
             const auto t = times.unchecked<1>();
@@ -1650,10 +1650,10 @@ PYBIND11_MODULE(microi_mpc, m)
                 frames[static_cast<size_t>(i)].time_s = t(i);
                 for (py::ssize_t ax = 0; ax < 6; ++ax)
                 {
-                    frames[static_cast<size_t>(i)].position_rad[static_cast<size_t>(ax)] = q(i, ax);
-                    frames[static_cast<size_t>(i)].velocity_rad_s[static_cast<size_t>(ax)] = v(i, ax);
-                    frames[static_cast<size_t>(i)].acceleration_rad_s2[static_cast<size_t>(ax)] = a(i, ax);
-                    frames[static_cast<size_t>(i)].jerk_rad_s3[static_cast<size_t>(ax)] = jrk(i, ax);
+                    frames[static_cast<size_t>(i)].position[static_cast<size_t>(ax)] = q(i, ax);
+                    frames[static_cast<size_t>(i)].velocity[static_cast<size_t>(ax)] = v(i, ax);
+                    frames[static_cast<size_t>(i)].acceleration[static_cast<size_t>(ax)] = a(i, ax);
+                    frames[static_cast<size_t>(i)].jerk[static_cast<size_t>(ax)] = jrk(i, ax);
                 }
             }
             checkResult(microi_mpc::reference::writeTrajectoryCsv(path, frames));

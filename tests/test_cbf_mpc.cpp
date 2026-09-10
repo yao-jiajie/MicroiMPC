@@ -153,7 +153,7 @@ namespace
             log.max_slack = std::max(log.max_slack, result.value.max_slack);
             log.unconverged_solves += result.value.solver_converged ? 0 : 1;
 
-            const auto raw = result.value.next_command_rad;
+            const auto raw = result.value.next_command;
             const auto cmd = safety.clampCommand(estimator, raw);
             double clamped = 0.0;
             for (size_t j = 0; j < kAxes; ++j)
@@ -172,7 +172,7 @@ namespace
                 const auto a0 = estimator.commandAcceleration();
                 for (size_t j = 0; j < kAxes; ++j)
                 {
-                    const double w = result.value.next_jerk_rad_s3[j];
+                    const double w = result.value.next_jerk[j];
                     v_end[j] = v0[j] + a0[j] * kDt + 0.5 * w * kDt * kDt;
                     a_end[j] = a0[j] + w * kDt;
                 }
@@ -353,12 +353,12 @@ TEST(CbfMpcTest, SoftMinLoopStopsBeforeTwoWallsWithOneRow)
 
         const auto result = mpc.compute(estimator, reference, k, rows);
         ASSERT_TRUE(result.ok()) << result.message;
-        const auto cmd = safety.clampCommand(estimator, result.value.next_command_rad);
+        const auto cmd = safety.clampCommand(estimator, result.value.next_command);
         JointPosition v_end{};
         JointPosition a_end{};
         for (size_t j = 0; j < kAxes; ++j)
         {
-            const double w = result.value.next_jerk_rad_s3[j];
+            const double w = result.value.next_jerk[j];
             v_end[j] = estimator.commandVelocity()[j] + estimator.commandAcceleration()[j] * kDt + 0.5 * w * kDt * kDt;
             a_end[j] = estimator.commandAcceleration()[j] + w * kDt;
         }
@@ -461,7 +461,7 @@ TEST(CbfMpcTest, InfeasibleBarrierReportsSlackInsteadOfFailing)
     EXPECT_EQ(result.value.active_cbf_rows, 1);
 
     // It still moves the right way: away from the obstacle.
-    EXPECT_LT(result.value.next_command_rad[0], 0.0);
+    EXPECT_LT(result.value.next_command[0], 0.0);
 }
 
 TEST(CbfMpcTest, StrideKeepsTheLastConstrainedStep)

@@ -192,7 +192,7 @@ namespace
                 for (size_t sample = first; sample + 1 < first + kPoints; ++sample)
                 {
                     samples.push_back(
-                        (sent[sample + 1].acceleration_rad_s2[axis] - sent[sample].acceleration_rad_s2[axis]) /
+                        (sent[sample + 1].acceleration[axis] - sent[sample].acceleration[axis]) /
                         constants::kAgilebotSamplePeriodSeconds);
                 }
                 const auto mid = samples.begin() + static_cast<long>(samples.size() / 2);

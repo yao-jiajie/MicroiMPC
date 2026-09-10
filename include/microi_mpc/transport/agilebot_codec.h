@@ -38,8 +38,8 @@ namespace microi_mpc::transport
 
     struct JointFeedback
     {
-        JointPosition position_rad{};
-        JointPosition velocity_rad_s{};
+        JointPosition position{};     // [rad]
+        JointPosition velocity{};     // [rad/s]
         JointPosition effort{};
         TrajTime time_stamp{};
         bool has_velocity = false;
@@ -47,9 +47,9 @@ namespace microi_mpc::transport
 
     struct RealtimeCommand
     {
-        JointPosition position_rad{};
-        JointPosition velocity_rad_s{};
-        JointPosition acceleration_rad_s2{};
+        JointPosition position{};        // [rad]
+        JointPosition velocity{};        // [rad/s]
+        JointPosition acceleration{};    // [rad/s^2]
         std::uint32_t seq = 0;
         bool last_fragment = false;
         double time_from_start_s = 0.0;

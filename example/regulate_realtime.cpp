@@ -360,21 +360,21 @@ namespace
         for (size_t i = 1; i < frames.value.size(); ++i)
         {
             microi_mpc::transport::RealtimeCommand cmd;
-            cmd.position_rad = frames.value[i].position_rad;
-            cmd.velocity_rad_s = frames.value[i].velocity_rad_s;
-            cmd.acceleration_rad_s2 = frames.value[i].acceleration_rad_s2;
+            cmd.position = frames.value[i].position;
+            cmd.velocity = frames.value[i].velocity;
+            cmd.acceleration = frames.value[i].acceleration;
             points.push_back(cmd);
         }
         if (points.empty())
         {
             microi_mpc::transport::RealtimeCommand cmd;
-            cmd.position_rad = goal;
+            cmd.position = goal;
             points.push_back(cmd);
         }
         // Pad the tail so the last packet is full. MIR has already braked to
         // rest here, so a repeated sample is the trajectory, not a stall.
         microi_mpc::transport::RealtimeCommand rest;
-        rest.position_rad = points.back().position_rad;
+        rest.position = points.back().position;
         while (points.size() % static_cast<size_t>(n) != 0)
         {
             points.push_back(rest);
@@ -388,7 +388,7 @@ namespace
         for (int i = 0; i < n; ++i)
         {
             microi_mpc::transport::RealtimeCommand cmd;
-            cmd.position_rad = start;
+            cmd.position = start;
             wire.push_back(cmd);
         }
         wire.insert(wire.end(), points.begin(), points.end());
@@ -415,7 +415,7 @@ namespace
             {
                 std::printf("seq=%-4u n=%2d last=%d t=[%.3f, %.3f]s  j1 %.5f -> %.5f\n", segment.front().seq, n,
                             last ? 1 : 0, segment.front().time_from_start_s, segment.back().time_from_start_s,
-                            segment.front().position_rad[0], segment.back().position_rad[0]);
+                            segment.front().position[0], segment.back().position[0]);
             }
             // Every packet but the last one paces the stream through its ACK.
             if (!last)

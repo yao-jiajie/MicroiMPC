@@ -32,9 +32,9 @@ namespace microi_mpc::cbf
         double margin_growth_per_step_m = 0.0005;
 
         /// End-to-end delay charged against the approach speed in the brake
-        /// margin [s]. The 16 ms x 16 sweep selected 50 ms; replace it with the
-        /// measured command-to-servo delay when feedback is available.
-        double brake_delay_s = 0.050;
+        /// margin [s]. Default 0: do not invent a delay before it is measured.
+        /// After a feedback run, write RealtimeLoopResult::servo_delay_s here.
+        double brake_delay_s = 0.0;
 
         /// Quadratic / linear slack penalties. The quadratic term must dominate
         /// the tracking weight by orders of magnitude so slack is a last resort;

@@ -232,12 +232,12 @@ namespace
             JointPosition a_end{};
             for (size_t j = 0; j < kAxes; ++j)
             {
-                const double w = step.value.next_jerk_rad_s3[j];
+                const double w = step.value.next_jerk[j];
                 v_end[j] =
                     estimator.commandVelocity()[j] + estimator.commandAcceleration()[j] * kDt + 0.5 * w * kDt * kDt;
                 a_end[j] = estimator.commandAcceleration()[j] + w * kDt;
             }
-            estimator.setCommandState(safety.clampCommand(estimator, step.value.next_command_rad), v_end, a_end);
+            estimator.setCommandState(safety.clampCommand(estimator, step.value.next_command), v_end, a_end);
         }
 
         result.final_command = estimator.commandPosition();

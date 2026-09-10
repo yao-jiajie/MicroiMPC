@@ -108,7 +108,7 @@ namespace
             return {};
         }
         OneStep out;
-        out.command = result.value.next_command_rad;
+        out.command = result.value.next_command;
         out.max_slack = result.value.max_slack;
         out.tangent_norm = result.value.tangent_cost_norm_rad;
         return out;
@@ -154,7 +154,7 @@ TEST(NullspaceCost, NoActiveRowLeavesTheSolveUntouched)
     auto result = mpc.compute(estimator, reference, 0, {});
     ASSERT_TRUE(result.ok()) << result.message;
     EXPECT_EQ(result.value.tangent_cost_norm_rad, 0.0);
-    EXPECT_NEAR(result.value.next_command_rad[1], 0.0, 1e-8);
+    EXPECT_NEAR(result.value.next_command[1], 0.0, 1e-8);
 }
 
 /// The bounded tangent target clips the preference: the reported target norm

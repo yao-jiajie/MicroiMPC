@@ -79,12 +79,12 @@ def push_analytic_state(estimator: mim.StateEstimator, cmd, out: mim.MpcOutput) 
     """Commit the cubic's own end state, mirroring the runtime: a backward
     difference lags the true derivative and makes the QP plan from a state its
     own plan never passes through."""
-    if np.max(np.abs(np.asarray(cmd) - np.asarray(out.next_command_rad))) >= 1e-12:
+    if np.max(np.abs(np.asarray(cmd) - np.asarray(out.next_command))) >= 1e-12:
         estimator.push_command(cmd)
         return
     v0 = np.asarray(estimator.command_velocity())
     a0 = np.asarray(estimator.command_acceleration())
-    w = np.asarray(out.next_jerk_rad_s3)
+    w = np.asarray(out.next_jerk)
     v_end = v0 + a0 * DT + 0.5 * w * DT * DT
     a_end = a0 + w * DT
     estimator.set_command_state(cmd, v_end, a_end)
@@ -153,7 +153,7 @@ def test_mpc_stops_the_command_at_the_wall():
         rows = builder.finalize(estimator, [row])
         out = mpc.compute(estimator, reference, k, rows)
         assert out.solver_success
-        cmd = safety.clamp_command(estimator, out.next_command_rad)
+        cmd = safety.clamp_command(estimator, out.next_command)
         push_analytic_state(estimator, cmd, out)
 
     # The reference asks for 0.4 rad, eight times past the wall. The barrier is
@@ -174,7 +174,7 @@ def test_mpc_without_rows_tracks_straight_through():
     for k in range(frames_for(2.56)):
         out = mpc.compute(estimator, reference, k)
         assert out.active_cbf_rows == 0
-        push_analytic_state(estimator, out.next_command_rad, out)
+        push_analytic_state(estimator, out.next_command, out)
 
     assert estimator.command_position()[0] == pytest.approx(0.4, abs=1e-4)
 

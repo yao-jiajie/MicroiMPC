@@ -292,8 +292,8 @@ def test_mir_plan_states_returns_mirs_own_derivatives():
         speed_scale=1.0,
         hold_seconds=0.0,
     )
-    q = states["position_rad"]
-    v = states["velocity_rad_s"]
+    q = states["position"]
+    v = states["velocity"]
     t = states["time_s"]
     assert q.shape == v.shape
     assert len(t) == len(q)
@@ -321,7 +321,7 @@ def test_minimum_duration_stretches_a_short_hop():
         minimum_duration_s=SEGMENT_DT,
     )
     assert filled["time_s"][-1] >= SEGMENT_DT - 1e-9
-    assert filled["position_rad"][-1, 0] == pytest.approx(1e-6, abs=1e-9)
+    assert filled["position"][-1, 0] == pytest.approx(1e-6, abs=1e-9)
 
 
 def _warmup(stream, start, goal, steps: int = 8) -> None:

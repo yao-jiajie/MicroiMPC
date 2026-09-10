@@ -26,22 +26,22 @@ namespace microi_mpc::estimation
         }
     }
 
-    void StateEstimator::setCommandState(const JointPosition &position_rad, const JointPosition &velocity_rad_s,
-                                         const JointPosition &acceleration_rad_s2)
+    void StateEstimator::setCommandState(const JointPosition &position, const JointPosition &velocity,
+                                         const JointPosition &acceleration)
     {
         // Invert the backward differences the getters use: v = (q2 - q1) / dt
         // and a = ((q2 - q1) - (q1 - q0)) / dt^2.
         JointPosition q1{};
         JointPosition q0{};
-        for (size_t i = 0; i < position_rad.size(); ++i)
+        for (size_t i = 0; i < position.size(); ++i)
         {
-            q1[i] = position_rad[i] - velocity_rad_s[i] * dt_;
-            q0[i] = q1[i] - (velocity_rad_s[i] - acceleration_rad_s2[i] * dt_) * dt_;
+            q1[i] = position[i] - velocity[i] * dt_;
+            q0[i] = q1[i] - (velocity[i] - acceleration[i] * dt_) * dt_;
         }
         command_history_.clear();
         command_history_.push_back(q0);
         command_history_.push_back(q1);
-        command_history_.push_back(position_rad);
+        command_history_.push_back(position);
     }
 
     void StateEstimator::pushServoObservation(const JointPosition &servo_rad, uint32_t time_stamp_ms)

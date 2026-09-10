@@ -7,6 +7,8 @@
 ## Unreleased
 
 - **MIR 1.3 采样**：`mirPlan` / `mirPlanStates` 的停留改走 `insertStandingSegments`（不再在采样后补静止点），采样显式用 `SamplingMode::Continuous`（全程均匀 dt 网格，末点必采）。硬依赖升到 `microi_ruckig` ≥ 1.3。
+- **CBF 制动延迟默认 0**：`CbfConfig::brake_delay_s` 未标定不再占 50 ms；有反馈后写入实测 `servo_delay_s`。刹停距离项仍按当前接近速度扣除。
+- **运动学字段去掉 SI 后缀**：`position` / `velocity` / `acceleration` / `jerk`（及 `next_command` / `next_jerk`）不再带 `_rad` / `_rad_s`；单位仍是库 SI，度相关名字（`wire_degrees`、`JointWireUnit::Degrees`）保留。
 
 ---
 

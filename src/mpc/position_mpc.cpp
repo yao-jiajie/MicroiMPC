@@ -919,10 +919,10 @@ namespace microi_mpc::mpc
         {
             const auto ax = static_cast<Eigen::Index>(j);
             const double w0 = impl_->jerk_scale[j] * w_tilde[ax];
-            out.next_jerk_rad_s3[j] = w0;
+            out.next_jerk[j] = w0;
             next_q[ax] += v0[ax] * dt + 0.5 * a0[ax] * dt2 + w0 * dt3 / 6.0;
         }
-        out.next_command_rad = toJointRad(next_q);
+        out.next_command = toJointRad(next_q);
 
         if (active_rows > 0)
         {

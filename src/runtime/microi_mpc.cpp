@@ -428,7 +428,7 @@ namespace microi_mpc
             return Result<ControlStepResult>::failure(mpc_out.code, std::move(mpc_out.message));
         }
 
-        auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command_rad);
+        auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);
         if (!safety_->isSanityValid(safe_cmd))
         {
             return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, "command sanity check failed");
@@ -442,7 +442,7 @@ namespace microi_mpc
         // accumulates. If the limiter had to move the command, its position is
         // no longer on that cubic and only the difference chain is honest.
         const double dt = config_.control_period;
-        if (maxAbsDiff(safe_cmd, mpc_out.value.next_command_rad) < 1e-12)
+        if (maxAbsDiff(safe_cmd, mpc_out.value.next_command) < 1e-12)
         {
             JointPosition v_end{};
             JointPosition a_end{};
@@ -450,7 +450,7 @@ namespace microi_mpc
             const auto& a0 = estimator_.commandAcceleration();
             for (size_t j = 0; j < constants::kNumArmAxes; ++j)
             {
-                const double w = mpc_out.value.next_jerk_rad_s3[j];
+                const double w = mpc_out.value.next_jerk[j];
                 v_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
                 a_end[j] = a0[j] + w * dt;
             }
@@ -464,7 +464,7 @@ namespace microi_mpc
 
         ControlStepResult out;
         out.command_rad = safe_cmd;
-        out.jerk_rad_s3 = mpc_out.value.next_jerk_rad_s3;
+        out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;
         out.solve_time_ms = mpc_out.value.solve_time_ms;
         out.max_slack = mpc_out.value.max_slack;
