@@ -113,7 +113,7 @@ namespace microi_mpc
             for (int i = 0; i < n; ++i)
             {
                 auto& cmd = points[static_cast<size_t>(i)];
-                cmd.position_rad = q;
+                cmd.position = q;
                 cmd.seq = seq;
                 cmd.last_fragment = last_fragment;
                 cmd.time_from_start_s =
@@ -159,10 +159,10 @@ namespace microi_mpc
                 for (size_t j = 0; j < constants::kNumArmAxes; ++j)
                 {
                     const double u = jerk[j];
-                    f.position_rad[j] = start.q[j] + start.v[j] * t + 0.5 * start.a[j] * t * t + u * t * t * t / 6.0;
-                    f.velocity_rad_s[j] = start.v[j] + start.a[j] * t + 0.5 * u * t * t;
-                    f.acceleration_rad_s2[j] = start.a[j] + u * t;
-                    f.jerk_rad_s3[j] = u;
+                    f.position[j] = start.q[j] + start.v[j] * t + 0.5 * start.a[j] * t * t + u * t * t * t / 6.0;
+                    f.velocity[j] = start.v[j] + start.a[j] * t + 0.5 * u * t * t;
+                    f.acceleration[j] = start.a[j] + u * t;
+                    f.jerk[j] = u;
                 }
             }
             return out;
@@ -187,11 +187,11 @@ namespace microi_mpc
 
             for (size_t i = 0; i < frames.size(); ++i)
             {
-                const int bad = robot_model::firstOutsideAxis(limit, frames[i].position_rad);
+                const int bad = robot_model::firstOutsideAxis(limit, frames[i].position);
                 if (bad >= 0)
                 {
                     return Out::failure(ErrorCode::kLimitViolation,
-                                        std::isfinite(frames[i].position_rad[bad])
+                                        std::isfinite(frames[i].position[bad])
                                             ? "command position outside its box" + at(i, static_cast<size_t>(bad))
                                             : "non-finite command position" + at(i, static_cast<size_t>(bad)));
                 }
@@ -199,7 +199,7 @@ namespace microi_mpc
                 JointPosition a{};
                 for (size_t j = 0; j < constants::kNumArmAxes; ++j)
                 {
-                    const double q = frames[i].position_rad[j];
+                    const double q = frames[i].position[j];
                     v[j] = (q - prev_q[j]) / dt;
                     a[j] = (v[j] - prev_v[j]) / dt;
                     const double jerk = (a[j] - prev_a[j]) / dt;
@@ -208,7 +208,7 @@ namespace microi_mpc
                     const double rj = std::abs(jerk) / limit.jerk_max[j];
                     worst = std::max({worst, rv, ra, rj});
                 }
-                prev_q = frames[i].position_rad;
+                prev_q = frames[i].position;
                 prev_v = v;
                 prev_a = a;
             }
@@ -245,7 +245,7 @@ namespace microi_mpc
                 {
                     continue;
                 }
-                auto clearance = stream.barrierClearanceAt(frames[i].position_rad);
+                auto clearance = stream.barrierClearanceAt(frames[i].position);
                 if (!clearance)
                 {
                     return Out::failure(clearance.code, std::move(clearance.message));
@@ -281,13 +281,13 @@ namespace microi_mpc
             command.reserve(sent.size());
             for (const auto& s : sent)
             {
-                command.push_back({s.time_from_start_s, s.position_rad});
+                command.push_back({s.time_from_start_s, s.position});
             }
             std::vector<estimation::TimedPosition> servo;
             servo.reserve(servo_history.size());
             for (const auto& s : servo_history)
             {
-                servo.push_back({static_cast<double>(s.time_stamp_ms) * 0.001, s.position_rad});
+                servo.push_back({static_cast<double>(s.time_stamp_ms) * 0.001, s.position});
             }
             return estimation::estimateDelaySamples(command, servo);
         }
@@ -471,7 +471,7 @@ namespace microi_mpc
                 if (polled.value)
                 {
                     const auto ms = static_cast<std::uint32_t>(transport::trajTimeToSeconds(fb.time_stamp) * 1000.0);
-                    stream.pushServoObservation(fb.position_rad, ms);
+                    stream.pushServoObservation(fb.position, ms);
                 }
             }
 
@@ -584,15 +584,15 @@ namespace microi_mpc
                         // Past the profile end the goal is held at rest.
                         if (idx + 1 == landing.size())
                         {
-                            frames.back().velocity_rad_s = JointPosition{};
-                            frames.back().acceleration_rad_s2 = JointPosition{};
+                            frames.back().velocity = JointPosition{};
+                            frames.back().acceleration = JointPosition{};
                         }
                     }
                     landing_cursor += static_cast<size_t>(n);
                 }
                 else
                 {
-                    frames = fillSegment(before, step.value.jerk_rad_s3, n, sample_dt);
+                    frames = fillSegment(before, step.value.jerk, n, sample_dt);
                 }
                 diag.plan_ms = elapsedMs(plan_start);
 
@@ -635,23 +635,23 @@ namespace microi_mpc
                 points.resize(frames.size());
                 for (size_t i = 0; i < frames.size(); ++i)
                 {
-                    points[i].position_rad = frames[i].position_rad;
-                    points[i].velocity_rad_s = frames[i].velocity_rad_s;
-                    points[i].acceleration_rad_s2 = frames[i].acceleration_rad_s2;
+                    points[i].position = frames[i].position;
+                    points[i].velocity = frames[i].velocity;
+                    points[i].acceleration = frames[i].acceleration;
                 }
             }
             else
             {
                 transport::RealtimeCommand cmd;
-                cmd.position_rad = step.value.command_rad;
-                cmd.velocity_rad_s = stream.estimator().commandVelocity();
-                cmd.acceleration_rad_s2 = stream.estimator().commandAcceleration();
+                cmd.position = step.value.command_rad;
+                cmd.velocity = stream.estimator().commandVelocity();
+                cmd.acceleration = stream.estimator().commandAcceleration();
                 points.push_back(cmd);
             }
 
             const bool settled = config.check_settle && stream.hasGoal() &&
-                                 nearGoal(points.back().position_rad, stream.goal(), config.settle_rad) &&
-                                 nearRest(points.back().velocity_rad_s, 2.0 * config.settle_rad / segment_dt);
+                                 nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
+                                 nearRest(points.back().velocity, 2.0 * config.settle_rad / segment_dt);
             const bool last_fragment = batch && settled;
             // Stall marker: far from the goal but the window commands neither
             // motion nor acceleration. A jerk-limited ramp always starts with
@@ -659,9 +659,9 @@ namespace microi_mpc
             // genuinely frozen (opposing barriers, flat cost) -- the signal
             // the replanning layer keys on.
             diag.stalled = !settled && stream.hasGoal() &&
-                           !nearGoal(points.back().position_rad, stream.goal(), config.settle_rad) &&
-                           maxAbsValue(points.back().velocity_rad_s) < kStallVelocityEps &&
-                           maxAbsValue(points.back().acceleration_rad_s2) < kStallAccelerationEps;
+                           !nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
+                           maxAbsValue(points.back().velocity) < kStallVelocityEps &&
+                           maxAbsValue(points.back().acceleration) < kStallAccelerationEps;
             if (diag.stalled)
             {
                 ++out.stalled_segments;
@@ -679,14 +679,14 @@ namespace microi_mpc
 
             ++seq;
             ++out.steps;
-            out.final_command_rad = points.back().position_rad;
+            out.final_command_rad = points.back().position;
 
             // The segment is on the wire, so its last sample is now the only
             // state the next window may start from.
             if (batch)
             {
-                stream.estimator().setCommandState(frames.back().position_rad, frames.back().velocity_rad_s,
-                                                   frames.back().acceleration_rad_s2);
+                stream.estimator().setCommandState(frames.back().position, frames.back().velocity,
+                                                   frames.back().acceleration);
                 chain = gate_chain;
             }
 
@@ -696,8 +696,8 @@ namespace microi_mpc
             diag.last_fragment = last_fragment;
             diag.first_time_s = points.front().time_from_start_s;
             diag.last_time_s = points.back().time_from_start_s;
-            diag.first_rad = points.front().position_rad;
-            diag.last_rad = points.back().position_rad;
+            diag.first_rad = points.front().position;
+            diag.last_rad = points.back().position;
             diag.ack_ms = ack_ms;
             diag.work_ms = std::max(0.0, cycle_ms - ack_ms);
             out.max_ack_ms = std::max(out.max_ack_ms, diag.ack_ms);

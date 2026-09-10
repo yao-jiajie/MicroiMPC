@@ -67,8 +67,8 @@ TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
 
     const auto converged = firstStep(20000, 1e-10);
     EXPECT_TRUE(converged.solver_converged);
-    EXPECT_NEAR(converged.next_command_rad[0], jerk_step, jerk_step * 1e-3);
-    EXPECT_NEAR(converged.next_jerk_rad_s3[0], limits.jerk_max[0], 1e-6);
+    EXPECT_NEAR(converged.next_command[0], jerk_step, jerk_step * 1e-3);
+    EXPECT_NEAR(converged.next_jerk[0], limits.jerk_max[0], 1e-6);
 
     // Solving for w / j_max puts the jerk box at |w_tilde| <= 1 whatever the
     // period is, so the real-time cap no longer decides the sign of the first
@@ -76,9 +76,9 @@ TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
     // ADMM x can still leave that box; the decode clips it, so a capped
     // solve cannot hand the filler a jerk past j_max.
     const auto capped = firstStep(200, 1e-3);
-    EXPECT_LE(std::abs(capped.next_jerk_rad_s3[0]), limits.jerk_max[0]);
-    EXPECT_LE(std::abs(capped.next_command_rad[0]), jerk_step + 1e-12);
-    EXPECT_GT(firstStep(500, 1e-4).next_command_rad[0], 0.0);
+    EXPECT_LE(std::abs(capped.next_jerk[0]), limits.jerk_max[0]);
+    EXPECT_LE(std::abs(capped.next_command[0]), jerk_step + 1e-12);
+    EXPECT_GT(firstStep(500, 1e-4).next_command[0], 0.0);
 }
 
 // polish off + a loose residual is the cabinet path: OSQP's x can sit a few
@@ -104,7 +104,7 @@ TEST(PositionMpcTest, ClipsAdmmJerkBackToTheBox)
     ASSERT_TRUE(result.ok()) << result.message;
     for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
     {
-        EXPECT_LE(std::abs(result.value.next_jerk_rad_s3[j]), limits.jerk_max[j]) << "axis " << j;
+        EXPECT_LE(std::abs(result.value.next_jerk[j]), limits.jerk_max[j]) << "axis " << j;
     }
 }
 
@@ -138,11 +138,11 @@ TEST(PositionMpcTest, ReachesAConstantSetpointAndStops)
         JointPosition a_end{};
         for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
         {
-            const double w = result.value.next_jerk_rad_s3[j];
+            const double w = result.value.next_jerk[j];
             v_end[j] = est.commandVelocity()[j] + est.commandAcceleration()[j] * config.dt + 0.5 * w * kDt * kDt;
             a_end[j] = est.commandAcceleration()[j] + w * config.dt;
         }
-        est.setCommandState(result.value.next_command_rad, v_end, a_end);
+        est.setCommandState(result.value.next_command, v_end, a_end);
     }
     EXPECT_NEAR(est.commandPosition()[0], kTargetRad, 1e-3);
     EXPECT_LT(std::abs(est.commandVelocity()[0]), 0.02);

@@ -50,9 +50,9 @@ OBSTACLE_COUNT = 4
 SHUTTLE_PERIOD_S = 8.0  # one round trip
 FRAME_HZ = 20.0
 MAX_S = 16.0
-SPEED = 0.1  # limit scaling, same knob as regulate_realtime.py
-SAFE = 0.015  # CBF air gap [m]
-START = [1.5, 2.0, -0.9, 0.0, 0.0, 0.0]  # initial command joints [rad]
+SPEED = 0.4  # limit scaling, same knob as regulate_realtime.py
+SAFE = 0.05  # CBF air gap [m]
+START = [0.2, 1.5, -0.9, 0.0, 0.0, 0.0]  # initial command joints [rad]
 GOAL = [0.0, 1.0, -0.9, 2.0, -1.0, 1.0]  # target command joints [rad]
 PLOT = True
 VIZ = True
@@ -93,11 +93,9 @@ def find_scene_viz():
     explicit = os.environ.get("MICROI_MPC_SCENE_VIZ")
     candidates = [
         Path(explicit) if explicit else None,
-        Path(__file__).resolve().parents[2]
-        / "build/example/microi_mpc_scene_viz",
+        Path(__file__).resolve().parents[2] / "build/example/microi_mpc_scene_viz",
         Path.cwd() / "build/example/microi_mpc_scene_viz",
-        Path(__file__).resolve().parents[2]
-        / "build-viz/example/microi_mpc_scene_viz",
+        Path(__file__).resolve().parents[2] / "build-viz/example/microi_mpc_scene_viz",
         Path.cwd() / "build-viz/example/microi_mpc_scene_viz",
     ]
     return next(
@@ -204,6 +202,7 @@ def main() -> int:
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_jerk = 0.5
     cfg.mpc.polish = False
+
     cfg.cbf.enabled = True
     cfg.cbf.slack_weight_quadratic = 1.0e6
     cfg.collision.safe_distance_m = SAFE
@@ -276,6 +275,8 @@ def main() -> int:
     loop.period_s = PLAN_DT
     loop.max_duration_s = args.duration
     loop.sleep = False
+    loop.limit_margin = 2.0  # 必须 >= 1
+
     loop.use_feedback = False
     loop.check_settle = False  # the obstacle keeps the arm busy
     loop.segment_wall_budget_s = 1.0  # offline recorder has no cabinet queue to starve

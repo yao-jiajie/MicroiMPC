@@ -42,7 +42,7 @@ $$
 
 - $v_n=-\nabla h^\top v^{\mathrm{cmd}}$。离开或相切不扣。
 - $a_n^{\mathrm{eff}}=a_{\min}\,|\nabla h|$：各轴 $a_{\max}$ 的最小者投影到 $\nabla h$。
-- $\tau_{\mathrm{delay}}$ 默认 50 ms。标定：开反馈跑一次 Regulate，`RealtimeLoopResult::servo_delay_s` 是 sent 样本与 servo 历史的交叉相关延迟（同一线时间轴），把该值填进 `CbfConfig::brake_delay_s`；标定前它只是余量。
+- $\tau_{\mathrm{delay}}$ 默认 0。标定：开反馈跑一次 Regulate，`RealtimeLoopResult::servo_delay_s` 是 sent 样本与 servo 历史的交叉相关延迟（同一线时间轴），把该值填进 `CbfConfig::brake_delay_s`；未标定前不扣延迟行程。
 
 `finalize` 改写 $h\leftarrow\tilde h$，丢掉退化梯度，按余量排序，截到 `max_rows`（默认 12）。
 

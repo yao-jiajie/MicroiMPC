@@ -95,10 +95,10 @@ namespace microi_mpc::reference
     struct MirFrame
     {
         double time_s = 0.0;
-        JointPosition position_rad{};
-        JointPosition velocity_rad_s{};
-        JointPosition acceleration_rad_s2{};
-        JointPosition jerk_rad_s3{};
+        JointPosition position{};        // [rad]
+        JointPosition velocity{};        // [rad/s]
+        JointPosition acceleration{};    // [rad/s^2]
+        JointPosition jerk{};            // [rad/s^3]
     };
 
     /// Plan a jerk-limited trajectory through waypoints_rad via MIR::plan,

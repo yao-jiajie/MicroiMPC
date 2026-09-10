@@ -90,7 +90,7 @@ int main(int argc, char** argv)
     {
         for (size_t j = 0; j < constants::kNumArmAxes; ++j)
         {
-            vmax = std::max(vmax, std::abs(cmd.velocity_rad_s[j]));
+            vmax = std::max(vmax, std::abs(cmd.velocity[j]));
         }
     }  // Where the time goes: reaching cruise, holding it, and coming off it.
     double t_up = 0.0;
@@ -100,7 +100,7 @@ int main(int argc, char** argv)
         double v = 0.0;
         for (size_t j = 0; j < constants::kNumArmAxes; ++j)
         {
-            v = std::max(v, std::abs(t.sent[i].velocity_rad_s[j]));
+            v = std::max(v, std::abs(t.sent[i].velocity[j]));
         }
         const double at = static_cast<double>(i + 1) * sample_dt;
         if (t_up == 0.0 && v >= 0.95 * vmax)
@@ -114,7 +114,7 @@ int main(int argc, char** argv)
     }
     double d0 = 0.0;
     double d1 = 0.0;
-    const auto& last = t.sent.back().position_rad;
+    const auto& last = t.sent.back().position;
     for (size_t j = 0; j < constants::kNumArmAxes; ++j)
     {
         d0 = std::max(d0, std::abs(start[j] - goal[j]));

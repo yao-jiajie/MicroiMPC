@@ -288,11 +288,11 @@ TEST(MirP2p, StatesCarryMirsOwnDerivativesNotPositionDifferences)
 
     // Frame 0 is the start state the caller already has.
     EXPECT_NEAR(frames.value.front().time_s, 0.0, 1e-12);
-    EXPECT_NEAR(frames.value.front().position_rad[0], 0.0, 1e-12);
-    EXPECT_NEAR(frames.value.front().velocity_rad_s[0], 0.0, 1e-12);
-    EXPECT_NEAR(frames.value.back().position_rad[0], 0.6, 1e-6);
-    EXPECT_NEAR(frames.value.back().velocity_rad_s[0], 0.0, 1e-6);
-    EXPECT_NEAR(frames.value.back().acceleration_rad_s2[0], 0.0, 1e-6);
+    EXPECT_NEAR(frames.value.front().position[0], 0.0, 1e-12);
+    EXPECT_NEAR(frames.value.front().velocity[0], 0.0, 1e-12);
+    EXPECT_NEAR(frames.value.back().position[0], 0.6, 1e-6);
+    EXPECT_NEAR(frames.value.back().velocity[0], 0.0, 1e-6);
+    EXPECT_NEAR(frames.value.back().acceleration[0], 0.0, 1e-6);
 
     // Backward differencing lags the true derivative by roughly half a
     // sample, which is exactly the state a splice would lose.
@@ -305,13 +305,13 @@ TEST(MirP2p, StatesCarryMirsOwnDerivativesNotPositionDifferences)
         {
             EXPECT_NEAR(frames.value[i].time_s, static_cast<double>(i) * kDt, 1e-9);
         }
-        const double fd = (frames.value[i].position_rad[0] - frames.value[i - 1].position_rad[0]) / kDt;
-        if (std::abs(frames.value[i].velocity_rad_s[0] - fd) > 1e-6)
+        const double fd = (frames.value[i].position[0] - frames.value[i - 1].position[0]) / kDt;
+        if (std::abs(frames.value[i].velocity[0] - fd) > 1e-6)
         {
             differs = true;
         }
-        EXPECT_LE(std::abs(frames.value[i].velocity_rad_s[0]), limit.velocity_max[0] * 1.001);
-        EXPECT_LE(std::abs(frames.value[i].acceleration_rad_s2[0]), limit.acceleration_max[0] * 1.001);
+        EXPECT_LE(std::abs(frames.value[i].velocity[0]), limit.velocity_max[0] * 1.001);
+        EXPECT_LE(std::abs(frames.value[i].acceleration[0]), limit.acceleration_max[0] * 1.001);
     }
     EXPECT_TRUE(differs);
 
@@ -321,7 +321,7 @@ TEST(MirP2p, StatesCarryMirsOwnDerivativesNotPositionDifferences)
     ASSERT_EQ(positions.value.size(), frames.value.size());
     for (size_t i = 0; i < positions.value.size(); ++i)
     {
-        EXPECT_NEAR(positions.value[i][0], frames.value[i].position_rad[0], 1e-12) << "frame " << i;
+        EXPECT_NEAR(positions.value[i][0], frames.value[i].position[0], 1e-12) << "frame " << i;
     }
 }
 
@@ -344,22 +344,22 @@ TEST(MirP2p, MinimumDurationStretchesAShortHopToFillTheWindow)
     const auto filled = mirPlanStates(hop, limit, stretched);
     ASSERT_TRUE(filled.ok()) << filled.message;
     EXPECT_GE(filled.value.back().time_s, window - 1e-9);
-    EXPECT_NEAR(filled.value.back().position_rad[0], hop_rad, 1e-9);
-    EXPECT_NEAR(filled.value.back().velocity_rad_s[0], 0.0, 1e-6);
+    EXPECT_NEAR(filled.value.back().position[0], hop_rad, 1e-9);
+    EXPECT_NEAR(filled.value.back().velocity[0], 0.0, 1e-6);
 
     // Stretching must not widen the boxes: the whole point is that a hop
     // spread over the window is slower, not that it is allowed more.
     for (const auto &frame : filled.value)
     {
-        EXPECT_LE(std::abs(frame.velocity_rad_s[0]), limit.velocity_max[0]);
-        EXPECT_LE(std::abs(frame.acceleration_rad_s2[0]), limit.acceleration_max[0]);
+        EXPECT_LE(std::abs(frame.velocity[0]), limit.velocity_max[0]);
+        EXPECT_LE(std::abs(frame.acceleration[0]), limit.acceleration_max[0]);
     }
 
     // The samples inside the window keep moving instead of arriving early
     // and repeating the goal.
     const size_t knots = static_cast<size_t>(std::lround(window / natural.dt));
     ASSERT_GT(filled.value.size(), knots - 1);
-    EXPECT_GT(std::abs(filled.value[knots].position_rad[0] - filled.value[knots - 1].position_rad[0]), 0.0);
+    EXPECT_GT(std::abs(filled.value[knots].position[0] - filled.value[knots - 1].position[0]), 0.0);
 }
 
 TEST(MirP2p, MinimumDurationOnlyAppliesToTwoWaypoints)

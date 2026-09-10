@@ -319,9 +319,9 @@ TEST(AgilebotCodec, PopsCoalescedAcksWithoutLosingTheTail)
 TEST(AgilebotCodec, TrajectorySegmentRoundTripThroughFeedbackShape)
 {
     RealtimeCommand cmd;
-    cmd.position_rad[0] = 0.2;
-    cmd.position_rad[1] = -0.4;
-    cmd.velocity_rad_s[0] = 0.01;
+    cmd.position[0] = 0.2;
+    cmd.position[1] = -0.4;
+    cmd.velocity[0] = 0.01;
     cmd.seq = 7;
     cmd.last_fragment = false;
     cmd.time_from_start_s = 0.012;
@@ -336,19 +336,19 @@ TEST(AgilebotCodec, TrajectorySegmentRoundTripThroughFeedbackShape)
 TEST(AgilebotCodec, FeedbackRoundTripDegrees)
 {
     JointFeedback fb;
-    fb.position_rad[0] = microi_mpc::deg2rad(12.5);
-    fb.position_rad[2] = microi_mpc::deg2rad(-3.0);
-    fb.velocity_rad_s[0] = microi_mpc::deg2rad(1.0);
+    fb.position[0] = microi_mpc::deg2rad(12.5);
+    fb.position[2] = microi_mpc::deg2rad(-3.0);
+    fb.velocity[0] = microi_mpc::deg2rad(1.0);
     fb.has_velocity = true;
     fb.time_stamp.sec = 4;
     fb.time_stamp.nsec = 500000000;
     const auto bytes = encodeFeedback(fb, JointWireUnit::Degrees);
     auto back = decodeFeedback(bytes, JointWireUnit::Degrees);
     ASSERT_TRUE(back) << back.message;
-    EXPECT_NEAR(back.value.position_rad[0], fb.position_rad[0], 1e-12);
-    EXPECT_NEAR(back.value.position_rad[2], fb.position_rad[2], 1e-12);
+    EXPECT_NEAR(back.value.position[0], fb.position[0], 1e-12);
+    EXPECT_NEAR(back.value.position[2], fb.position[2], 1e-12);
     EXPECT_TRUE(back.value.has_velocity);
-    EXPECT_NEAR(back.value.velocity_rad_s[0], fb.velocity_rad_s[0], 1e-12);
+    EXPECT_NEAR(back.value.velocity[0], fb.velocity[0], 1e-12);
     EXPECT_EQ(back.value.time_stamp.sec, 4u);
     EXPECT_EQ(back.value.time_stamp.nsec, 500000000u);
 }
@@ -378,9 +378,9 @@ TEST(AgilebotCodec, TrajectorySegmentMatchesSdk)
     RealtimeCommand cmd;
     // Wire numbers from the IR.A SDK (degrees). Radians unit skips conversion
     // so this is a bit-exact proto2 compare, not a rad2deg check.
-    cmd.position_rad[0] = 11.459155902616466;
-    cmd.position_rad[1] = -22.91831180523293;
-    cmd.velocity_rad_s[0] = 0.5729577951308232;
+    cmd.position[0] = 11.459155902616466;
+    cmd.position[1] = -22.91831180523293;
+    cmd.velocity[0] = 0.5729577951308232;
     cmd.seq = 7;
     cmd.time_from_start_s = 0.012;
     const auto bytes = encodeTrajectorySegment(cmd, JointWireUnit::Radians);
@@ -397,8 +397,8 @@ TEST(AgilebotCodec, MultiPointSegmentWritesTotalPoints)
 {
     RealtimeCommand a;
     RealtimeCommand b;
-    a.position_rad[0] = 0.1;
-    b.position_rad[0] = 0.2;
+    a.position[0] = 0.1;
+    b.position[0] = 0.2;
     a.seq = b.seq = 3;
     a.time_from_start_s = 0.0;
     b.time_from_start_s = microi_mpc::constants::kAgilebotSamplePeriodSeconds;
@@ -443,8 +443,8 @@ TEST(AgilebotCodec, FullSixteenPointSegmentIsOneSeqOnTheOneMsAxis)
         cmd.seq = seq;
         // The wire time axis is global: seq 3 owns samples 48..63.
         cmd.time_from_start_s = static_cast<double>(static_cast<int>(seq) * n + i) * sample;
-        cmd.position_rad[0] = 0.1 + 0.001 * static_cast<double>(i);
-        cmd.velocity_rad_s[0] = 0.25;
+        cmd.position[0] = 0.1 + 0.001 * static_cast<double>(i);
+        cmd.velocity[0] = 0.25;
     }
     points.back().last_fragment = true;
 
@@ -468,10 +468,10 @@ TEST(AgilebotCodec, FullSixteenPointSegmentIsOneSeqOnTheOneMsAxis)
 TEST(AgilebotCodec, SegmentJointUnitConversionAppliesToEverySample)
 {
     std::vector<RealtimeCommand> points(2);
-    points[0].position_rad[0] = 0.5;
-    points[1].position_rad[0] = 0.75;
-    points[0].velocity_rad_s[1] = 0.25;
-    points[1].velocity_rad_s[1] = 0.25;
+    points[0].position[0] = 0.5;
+    points[1].position[0] = 0.75;
+    points[0].velocity[1] = 0.25;
+    points[1].velocity[1] = 0.25;
 
     const auto radians = readSegment(encodeTrajectorySegment(points, JointWireUnit::Radians));
     const auto degrees = readSegment(encodeTrajectorySegment(points, JointWireUnit::Degrees));
@@ -479,9 +479,9 @@ TEST(AgilebotCodec, SegmentJointUnitConversionAppliesToEverySample)
     ASSERT_EQ(degrees.points.size(), 2u);
     for (size_t i = 0; i < 2; ++i)
     {
-        EXPECT_NEAR(radians.points[i].position[0], points[i].position_rad[0], 1e-12);
-        EXPECT_NEAR(degrees.points[i].position[0], microi_mpc::rad2deg(points[i].position_rad[0]), 1e-9);
-        EXPECT_NEAR(degrees.points[i].velocity[1], microi_mpc::rad2deg(points[i].velocity_rad_s[1]), 1e-9);
+        EXPECT_NEAR(radians.points[i].position[0], points[i].position[0], 1e-12);
+        EXPECT_NEAR(degrees.points[i].position[0], microi_mpc::rad2deg(points[i].position[0]), 1e-9);
+        EXPECT_NEAR(degrees.points[i].velocity[1], microi_mpc::rad2deg(points[i].velocity[1]), 1e-9);
     }
     EXPECT_FALSE(radians.last_fragment);
 }
@@ -496,9 +496,9 @@ TEST(AgilebotCodec, TrajectorySegmentDecodeRoundTrip)
         auto& cmd = points[static_cast<size_t>(i)];
         cmd.seq = 4;
         cmd.time_from_start_s = static_cast<double>(4 * n + i) * sample;
-        cmd.position_rad[0] = 0.2 + 0.002 * static_cast<double>(i);
-        cmd.velocity_rad_s[1] = -0.15;
-        cmd.acceleration_rad_s2[2] = 0.4;
+        cmd.position[0] = 0.2 + 0.002 * static_cast<double>(i);
+        cmd.velocity[1] = -0.15;
+        cmd.acceleration[2] = 0.4;
     }
     points.back().last_fragment = true;
 
@@ -516,9 +516,9 @@ TEST(AgilebotCodec, TrajectorySegmentDecodeRoundTrip)
         EXPECT_EQ(got.seq, 4u);
         EXPECT_EQ(got.last_fragment, i + 1 == n);
         EXPECT_NEAR(got.time_from_start_s, want.time_from_start_s, 1e-9);
-        EXPECT_NEAR(got.position_rad[0], want.position_rad[0], 1e-12);
-        EXPECT_NEAR(got.velocity_rad_s[1], want.velocity_rad_s[1], 1e-12);
-        EXPECT_NEAR(got.acceleration_rad_s2[2], want.acceleration_rad_s2[2], 1e-12);
+        EXPECT_NEAR(got.position[0], want.position[0], 1e-12);
+        EXPECT_NEAR(got.velocity[1], want.velocity[1], 1e-12);
+        EXPECT_NEAR(got.acceleration[2], want.acceleration[2], 1e-12);
     }
 
     const auto stop = decodeTrajectorySegment(encodeStopSegment(), JointWireUnit::Radians);

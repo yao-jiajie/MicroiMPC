@@ -4,7 +4,7 @@
 
 这些参数只调整快层的平滑性、安全余量、计算时间和停车行为，不能代替全局规划，见[设计前提](README.md#设计前提)。
 
-默认上柜配方：`POINTS=16`（16 ms 窗，`PLAN_DT = SAMPLE_DT × POINTS`）、`horizon=16`、`weight_tracking=100`、`weight_jerk=1`、`weight_velocity=weight_acceleration=0`、`eps=1e-4`、`slack_Q/L=1e6/1e3`、`safe=15 mm`、`hysteresis=0`、`brake_delay=50 ms`、`cbf_check_stride=0`。选择依据见 [experiments.md](experiments.md) 第 16 节；本文第 2 节只保留旧配方的追溯数据。
+默认上柜配方：`POINTS=16`（16 ms 窗，`PLAN_DT = SAMPLE_DT × POINTS`）、`horizon=16`、`weight_tracking=100`、`weight_jerk=1`、`weight_velocity=weight_acceleration=0`、`eps=1e-4`、`slack_Q/L=1e6/1e3`、`safe=15 mm`、`hysteresis=0`、`brake_delay=0`、`cbf_check_stride=0`。选择依据见 [experiments.md](experiments.md) 第 16 节；本文第 2 节只保留旧配方的追溯数据。
 
 ## 1. 当前参数说明
 
@@ -34,7 +34,7 @@
 | `constrained_step_stride` | **2** | 约束密度 | 16×16 下 stride 1/4 无平滑收益；1 更慢，4 只省时间。>4 有穿透案例 |
 | `decay_gamma` | 0.05 | 第一窗口最多可消耗约 5% 的当前余量；值越大，允许接近得越快 | 历史 probe 扫过 0 / 0.2；当前值与制动裕度配合使用 |
 | `margin_epsilon_m` / `margin_growth_per_step_m` | 0 / **0.5 mm/step** | 每结点余量 | 保持现有默认 |
-| `enable_brake_margin` / `brake_delay_s` | true / **0.050** | 扣刹停距离与延迟行程 | 16×16 扫 0–200 ms 差异小；默认 50 ms，真机应替换成实测 servo 延迟 |
+| `enable_brake_margin` / `brake_delay_s` | true / **0** | 扣刹停距离与延迟行程 | 未标定默认 0，不扣延迟项；16×16 扫 0–200 ms 差异小。有反馈后写入实测 `servo_delay_s` |
 | `barrier_length_scale_m` | 10 mm | 行归一化（界 O(1)、容差不再是物理违约） | probe_tune 扫 1 / 100 mm；**按窗除以梯度范数的归一化已证伪**（eps_abs 绝对容差被放大 60 倍，experiments §15b） |
 | `slack_weight_quadratic` / `_linear` | **1e6 / 1e3** | 松弛代价 | 16×16：L=1e3 将未收敛率约 51%→4.1%，峰值 slack 0.425 mm；L=0 slack 更大，L≥3e3 conditioning 变差 |
 

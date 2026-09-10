@@ -138,7 +138,7 @@ TEST(RealtimeLoop, HandshakeIsTheCurrentCommandNotAJump)
     ASSERT_TRUE(result) << result.message;
     ASSERT_FALSE(bus.sent.empty());
     EXPECT_EQ(bus.sent.front().seq, 0u);
-    EXPECT_NEAR(bus.sent.front().position_rad[0], start[0], 1e-12);
+    EXPECT_NEAR(bus.sent.front().position[0], start[0], 1e-12);
     // A moving run on the one-point path must not read as stalled just
     // because each segment carries a single sample.
     EXPECT_EQ(stalled, 0);
@@ -147,7 +147,7 @@ TEST(RealtimeLoop, HandshakeIsTheCurrentCommandNotAJump)
     for (const auto& cmd : bus.sent)
     {
         EXPECT_NEAR(cmd.time_from_start_s, static_cast<double>(cmd.seq) * dt, 1e-15);
-        EXPECT_LT(std::abs(cmd.position_rad[0] - start[0]), 0.03);
+        EXPECT_LT(std::abs(cmd.position[0] - start[0]), 0.03);
     }
     EXPECT_GE(bus.stops, 1);
 }
@@ -317,7 +317,7 @@ TEST(RealtimeLoop, SixteenPointSegmentIsOneSeqAndOneMsSamples)
     for (int i = 0; i < n; ++i)
     {
         EXPECT_EQ(run.bus.sent[static_cast<size_t>(i)].seq, 0u);
-        EXPECT_NEAR(run.bus.sent[static_cast<size_t>(i)].position_rad[0], start[0], 1e-12);
+        EXPECT_NEAR(run.bus.sent[static_cast<size_t>(i)].position[0], start[0], 1e-12);
         EXPECT_NEAR(run.bus.sent[static_cast<size_t>(i)].time_from_start_s, static_cast<double>(i) * sample, 1e-15);
         EXPECT_EQ(run.bus.sent[static_cast<size_t>(n + i)].seq, 1u);
         EXPECT_NEAR(run.bus.sent[static_cast<size_t>(n + i)].time_from_start_s, static_cast<double>(n + i) * sample,
@@ -326,13 +326,13 @@ TEST(RealtimeLoop, SixteenPointSegmentIsOneSeqAndOneMsSamples)
     bool moved = false;
     for (int i = n; i < 2 * n; ++i)
     {
-        if (std::abs(run.bus.sent[static_cast<size_t>(i)].position_rad[0] - start[0]) > 1e-6)
+        if (std::abs(run.bus.sent[static_cast<size_t>(i)].position[0] - start[0]) > 1e-6)
         {
             moved = true;
         }
     }
     EXPECT_TRUE(moved);
-    EXPECT_LT(std::abs(run.bus.sent.back().position_rad[0] - start[0]), 0.08);
+    EXPECT_LT(std::abs(run.bus.sent.back().position[0] - start[0]), 0.08);
     EXPECT_EQ(run.bus.stops, 1);
 }
 
@@ -368,7 +368,7 @@ TEST(RealtimeLoop, StartupHoldSegmentsArePipelinedBeforeAckAndMotion)
     EXPECT_EQ(bus.events[6], "send3");
     for (size_t i = 0; i < 3u * static_cast<size_t>(kBatchPoints); ++i)
     {
-        EXPECT_EQ(bus.sent[i].position_rad, start);
+        EXPECT_EQ(bus.sent[i].position, start);
     }
 }
 
@@ -403,13 +403,13 @@ TEST(RealtimeLoop, BatchWireStateIsMirsOwnNotAPositionDifference)
     bool differs = false;
     for (size_t i = static_cast<size_t>(kBatchPoints) + 1; i < run.bus.sent.size(); ++i)
     {
-        const double fd = (run.bus.sent[i].position_rad[0] - run.bus.sent[i - 1].position_rad[0]) / kBatchSample;
-        if (std::abs(run.bus.sent[i].velocity_rad_s[0] - fd) > 1e-6)
+        const double fd = (run.bus.sent[i].position[0] - run.bus.sent[i - 1].position[0]) / kBatchSample;
+        if (std::abs(run.bus.sent[i].velocity[0] - fd) > 1e-6)
         {
             differs = true;
         }
-        EXPECT_TRUE(std::isfinite(run.bus.sent[i].velocity_rad_s[0]));
-        EXPECT_TRUE(std::isfinite(run.bus.sent[i].acceleration_rad_s2[0]));
+        EXPECT_TRUE(std::isfinite(run.bus.sent[i].velocity[0]));
+        EXPECT_TRUE(std::isfinite(run.bus.sent[i].acceleration[0]));
     }
     EXPECT_TRUE(differs);
 
@@ -418,7 +418,7 @@ TEST(RealtimeLoop, BatchWireStateIsMirsOwnNotAPositionDifference)
     bool moving = false;
     for (const auto& cmd : run.bus.sent)
     {
-        if (std::abs(cmd.velocity_rad_s[0]) > 1e-4)
+        if (std::abs(cmd.velocity[0]) > 1e-4)
         {
             moving = true;
         }
@@ -439,14 +439,14 @@ TEST(RealtimeLoop, EstimatorCarriesTheLastSentStateNotTheCarrot)
     const auto& last = run.bus.sent.back();
     for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
     {
-        EXPECT_NEAR(run.stream.estimator().commandPosition()[j], last.position_rad[j], 1e-12) << "axis " << j;
-        EXPECT_NEAR(run.stream.estimator().commandVelocity()[j], last.velocity_rad_s[j], 1e-9) << "axis " << j;
-        EXPECT_NEAR(run.stream.estimator().commandAcceleration()[j], last.acceleration_rad_s2[j], 1e-6) << "axis " << j;
+        EXPECT_NEAR(run.stream.estimator().commandPosition()[j], last.position[j], 1e-12) << "axis " << j;
+        EXPECT_NEAR(run.stream.estimator().commandVelocity()[j], last.velocity[j], 1e-9) << "axis " << j;
+        EXPECT_NEAR(run.stream.estimator().commandAcceleration()[j], last.acceleration[j], 1e-6) << "axis " << j;
     }
     // Still short of the goal: the window is a leading prefix, not a jump to
     // wherever the QP is currently aiming.
-    EXPECT_LT(last.position_rad[0], goal[0]);
-    EXPECT_GT(last.position_rad[0], 0.0);
+    EXPECT_LT(last.position[0], goal[0]);
+    EXPECT_GT(last.position[0], 0.0);
 }
 
 TEST(RealtimeLoop, BatchSamplesStayContinuousAcrossTheSplice)
@@ -481,9 +481,9 @@ TEST(RealtimeLoop, BatchSamplesStayContinuousAcrossTheSplice)
     {
         for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
         {
-            const double dv = std::abs(run.bus.sent[i].velocity_rad_s[j] - run.bus.sent[i - 1].velocity_rad_s[j]);
+            const double dv = std::abs(run.bus.sent[i].velocity[j] - run.bus.sent[i - 1].velocity[j]);
             const double da =
-                std::abs(run.bus.sent[i].acceleration_rad_s2[j] - run.bus.sent[i - 1].acceleration_rad_s2[j]);
+                std::abs(run.bus.sent[i].acceleration[j] - run.bus.sent[i - 1].acceleration[j]);
             EXPECT_LE(dv, limit.acceleration_max[j] * kBatchSample * 1.5 + 1e-9) << "sample " << i << " axis " << j;
             EXPECT_LE(da, limit.jerk_max[j] * kBatchSample * 1.5 + 1e-9) << "sample " << i << " axis " << j;
         }
@@ -511,13 +511,13 @@ TEST(RealtimeLoop, NearGoalIsStretchedOverTheWindowNotPaddedWithRepeats)
     for (int i = kBatchPoints; i < 2 * kBatchPoints; ++i)
     {
         const auto& cmd = run.bus.sent[static_cast<size_t>(i)];
-        if (std::abs(cmd.position_rad[0] - goal[0]) < 1e-9)
+        if (std::abs(cmd.position[0] - goal[0]) < 1e-9)
         {
             ++settled_samples;
         }
         if (i > kBatchPoints)
         {
-            EXPECT_NE(cmd.position_rad[0], run.bus.sent[static_cast<size_t>(i - 1)].position_rad[0])
+            EXPECT_NE(cmd.position[0], run.bus.sent[static_cast<size_t>(i - 1)].position[0])
                 << "sample " << i << " repeats its predecessor";
         }
     }
@@ -541,19 +541,19 @@ TEST(RealtimeLoop, FarGoalWindowIsALeadingPrefixThatIsStillMoving)
     const auto& handshake_end = run.bus.sent[static_cast<size_t>(kBatchPoints) - 1];
     // Frame 0 of the MIR plan is the state already on the wire, so the segment
     // starts at t + 1 ms rather than resending the previous end point.
-    EXPECT_NE(first_new.position_rad[0], handshake_end.position_rad[0]);
+    EXPECT_NE(first_new.position[0], handshake_end.position[0]);
 
     for (int i = kBatchPoints + 1; i < 2 * kBatchPoints; ++i)
     {
-        EXPECT_GT(run.bus.sent[static_cast<size_t>(i)].position_rad[0],
-                  run.bus.sent[static_cast<size_t>(i - 1)].position_rad[0])
+        EXPECT_GT(run.bus.sent[static_cast<size_t>(i)].position[0],
+                  run.bus.sent[static_cast<size_t>(i - 1)].position[0])
             << "sample " << i;
     }
     // A prefix, not an endpoint: the arm is still accelerating out of the
     // window, so forcing rest here would be an invented stop.
     const auto& last = run.bus.sent.back();
-    EXPECT_GT(last.velocity_rad_s[0], 1e-4);
-    EXPECT_LT(last.position_rad[0], goal[0]);
+    EXPECT_GT(last.velocity[0], 1e-4);
+    EXPECT_LT(last.position[0], goal[0]);
 }
 
 TEST(RealtimeLoop, FailedSendRollsTheCommandStateBack)

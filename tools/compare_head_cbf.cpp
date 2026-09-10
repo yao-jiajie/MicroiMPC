@@ -35,7 +35,7 @@ int main(int argc, char** argv)
     const double slack_linear = argc > 8 ? std::atof(argv[8]) : 1.0e3;
     const double gamma = argc > 9 ? std::atof(argv[9]) : 0.05;
     const double margin_growth = argc > 10 ? std::atof(argv[10]) : 0.0005;
-    const double brake_delay = argc > 11 ? std::atof(argv[11]) : 0.050;
+    const double brake_delay = argc > 11 ? std::atof(argv[11]) : 0.0;
     const int stride = argc > 12 ? std::atoi(argv[12]) : 4;
     const bool brake_margin = argc > 13 ? std::atoi(argv[13]) != 0 : true;
     const double weight_tracking = argc > 14 ? std::atof(argv[14]) : 50.0;
@@ -132,11 +132,11 @@ int main(int argc, char** argv)
         int previous_sign = 0;
         for (const auto& command : bus.sent)
         {
-            if (std::abs(command.velocity_rad_s[j]) <= 0.01)
+            if (std::abs(command.velocity[j]) <= 0.01)
             {
                 continue;
             }
-            const int sign = command.velocity_rad_s[j] > 0.0 ? 1 : -1;
+            const int sign = command.velocity[j] > 0.0 ? 1 : -1;
             total_flips += previous_sign != 0 && sign != previous_sign ? 1 : 0;
             previous_sign = sign;
         }
@@ -152,15 +152,15 @@ int main(int argc, char** argv)
         for (size_t i = 0; i < bus.sent.size(); ++i)
         {
             const auto& command = bus.sent[i];
-            q_min = std::min(q_min, command.position_rad[j]);
-            q_max = std::max(q_max, command.position_rad[j]);
-            if (first_near == bus.sent.size() && std::abs(command.position_rad[j] - goal[j]) <= 0.01)
+            q_min = std::min(q_min, command.position[j]);
+            q_max = std::max(q_max, command.position[j]);
+            if (first_near == bus.sent.size() && std::abs(command.position[j] - goal[j]) <= 0.01)
             {
                 first_near = i;
             }
-            if (std::abs(command.velocity_rad_s[j]) > 0.01)
+            if (std::abs(command.velocity[j]) > 0.01)
             {
-                const int sign = command.velocity_rad_s[j] > 0.0 ? 1 : -1;
+                const int sign = command.velocity[j] > 0.0 ? 1 : -1;
                 if (previous_sign != 0 && sign != previous_sign)
                 {
                     ++flips;
@@ -168,12 +168,12 @@ int main(int argc, char** argv)
                 previous_sign = sign;
             }
         }
-        double tail_min = bus.sent.empty() ? start[j] : bus.sent.back().position_rad[j];
+        double tail_min = bus.sent.empty() ? start[j] : bus.sent.back().position[j];
         double tail_max = tail_min;
         for (size_t i = first_near; i < bus.sent.size(); ++i)
         {
-            tail_min = std::min(tail_min, bus.sent[i].position_rad[j]);
-            tail_max = std::max(tail_max, bus.sent[i].position_rad[j]);
+            tail_min = std::min(tail_min, bus.sent[i].position[j]);
+            tail_max = std::max(tail_max, bus.sent[i].position[j]);
         }
         std::printf("J%zu range=[%.6f,%.6f] flips=%d first_near=%.3f tail_p2p=%.3f_mrad\n", j, q_min, q_max, flips,
                     first_near < bus.sent.size() ? first_near * sample_dt : -1.0, (tail_max - tail_min) * 1000.0);

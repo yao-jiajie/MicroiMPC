@@ -39,8 +39,8 @@ namespace microi_mpc::estimation
         /// Rebuilding it with reset() + pushCommand() would drop the
         /// acceleration and turn v into a control-period average, so the
         /// full state is written back here instead. Servo history is kept.
-        void setCommandState(const JointPosition &position_rad, const JointPosition &velocity_rad_s,
-                             const JointPosition &acceleration_rad_s2);
+        void setCommandState(const JointPosition &position, const JointPosition &velocity,
+                             const JointPosition &acceleration);
 
         /// Push observed servo position [rad].
         void pushServoObservation(const JointPosition &servo_rad, uint32_t time_stamp_ms);
@@ -51,7 +51,7 @@ namespace microi_mpc::estimation
         struct ServoObservation
         {
             std::uint32_t time_stamp_ms = 0;
-            JointPosition position_rad{};
+            JointPosition position{};  // [rad]
         };
         [[nodiscard]] const std::deque<ServoObservation> &servoHistory() const noexcept { return servo_history_; }
 

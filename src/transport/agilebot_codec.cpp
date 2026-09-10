@@ -367,18 +367,18 @@ namespace microi_mpc::transport
             {
                 return false;
             }
-            out->position_rad = jointsFromWire(wire, unit);
+            out->position = jointsFromWire(wire, unit);
             if (velocity.size() >= constants::kNumArmAxes)
             {
                 JointPosition vwire{};
                 fillJoints(velocity, &vwire);
-                out->velocity_rad_s = jointsFromWire(vwire, unit);
+                out->velocity = jointsFromWire(vwire, unit);
             }
             if (acceleration.size() >= constants::kNumArmAxes)
             {
                 JointPosition awire{};
                 fillJoints(acceleration, &awire);
-                out->acceleration_rad_s2 = jointsFromWire(awire, unit);
+                out->acceleration = jointsFromWire(awire, unit);
             }
             if (saw_time)
             {
@@ -403,9 +403,9 @@ namespace microi_mpc::transport
         {
             std::string point;
             writeMessage(&point, 1, encodeTrajTime(secondsToTrajTime(cmd.time_from_start_s)));
-            writeMessage(&point, 2, encodeDoubleList(jointsToWire(cmd.position_rad, unit)));
-            writeMessage(&point, 3, encodeDoubleList(jointsToWire(cmd.velocity_rad_s, unit)));
-            writeMessage(&point, 4, encodeDoubleList(jointsToWire(cmd.acceleration_rad_s2, unit)));
+            writeMessage(&point, 2, encodeDoubleList(jointsToWire(cmd.position, unit)));
+            writeMessage(&point, 3, encodeDoubleList(jointsToWire(cmd.velocity, unit)));
+            writeMessage(&point, 4, encodeDoubleList(jointsToWire(cmd.acceleration, unit)));
             writeMessage(&point, 5, encodeDoubleList(JointPosition{}));
             writeMessage(&point, 6, encodeTrajIoList());
             return point;
@@ -794,8 +794,8 @@ namespace microi_mpc::transport
     std::string encodeFeedback(const JointFeedback& fb, JointWireUnit unit)
     {
         std::string out;
-        writeMessage(&out, 1, encodeDoubleList(jointsToWire(fb.position_rad, unit)));
-        writeMessage(&out, 2, encodeDoubleList(jointsToWire(fb.velocity_rad_s, unit)));
+        writeMessage(&out, 1, encodeDoubleList(jointsToWire(fb.position, unit)));
+        writeMessage(&out, 2, encodeDoubleList(jointsToWire(fb.velocity, unit)));
         writeMessage(&out, 3, encodeDoubleList(fb.effort));
         writeMessage(&out, 4, encodeTrajTime(fb.time_stamp));
         return out;
@@ -894,12 +894,12 @@ namespace microi_mpc::transport
         {
             return Result<JointFeedback>::failure(ErrorCode::kProtocolError, "feedback position needs 6 finite values");
         }
-        fb.position_rad = jointsFromWire(wire, unit);
+        fb.position = jointsFromWire(wire, unit);
         if (velocity.size() >= constants::kNumArmAxes)
         {
             JointPosition vwire{};
             fillJoints(velocity, &vwire);
-            fb.velocity_rad_s = jointsFromWire(vwire, unit);
+            fb.velocity = jointsFromWire(vwire, unit);
             fb.has_velocity = true;
         }
         if (effort.size() >= constants::kNumArmAxes)
