@@ -8,20 +8,7 @@ namespace microi_mpc::collision
 
     namespace
     {
-        bool poseIsFinite(const mora::SE3 &tf)
-        {
-            for (int r = 0; r < 4; ++r)
-            {
-                for (int c = 0; c < 4; ++c)
-                {
-                    if (!std::isfinite(tf(r, c)))
-                    {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
+        bool poseIsFinite(const mora::SE3 &tf) { return tf.matrix().allFinite(); }
     }  // namespace
 
     DynamicObstacleMailbox::DynamicObstacleMailbox(std::vector<std::string> registered_ids)

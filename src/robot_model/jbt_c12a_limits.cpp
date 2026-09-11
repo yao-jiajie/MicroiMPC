@@ -1,5 +1,8 @@
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
+#include <algorithm>
+#include <iterator>
+
 namespace microi_mpc::robot_model
 {
 
@@ -14,14 +17,11 @@ namespace microi_mpc::robot_model
         const double acc[] = {6.0, 6.0, 8.0, 10.0, 10.0, 10.0, 0.0, 0.0, 0.0};
         const double jerk[] = {60.0, 60.0, 80.0, 100.0, 100.0, 100.0, 0.0, 0.0, 0.0};
 
-        for (size_t i = 0; i < limit.position_min.size(); ++i)
-        {
-            limit.position_min[i] = pos_min[i];
-            limit.position_max[i] = pos_max[i];
-            limit.velocity_max[i] = vel[i];
-            limit.acceleration_max[i] = acc[i];
-            limit.jerk_max[i] = jerk[i];
-        }
+        std::copy(std::begin(pos_min), std::end(pos_min), limit.position_min.begin());
+        std::copy(std::begin(pos_max), std::end(pos_max), limit.position_max.begin());
+        std::copy(std::begin(vel), std::end(vel), limit.velocity_max.begin());
+        std::copy(std::begin(acc), std::end(acc), limit.acceleration_max.begin());
+        std::copy(std::begin(jerk), std::end(jerk), limit.jerk_max.begin());
 
         return limit;
     }

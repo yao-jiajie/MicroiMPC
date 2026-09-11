@@ -97,6 +97,10 @@ namespace microi_mpc::transport
 
         [[nodiscard]] Result<void> rpc(const char* method, const std::string& request, std::string& response);
         [[nodiscard]] Result<void> fetchRpcTable();
+        /// One NNG request/response round trip: wrap `request` under `hash`,
+        /// send it, and return the unwrapped payload. `what` names the call in
+        /// send/receive error messages.
+        [[nodiscard]] Result<std::string> nngRequest(std::uint32_t hash, const std::string& request, const char* what);
         [[nodiscard]] Result<std::uint32_t> methodHash(const char* method) const;
         [[nodiscard]] Result<void> tcpConnect();
         void tcpClose() noexcept;
@@ -117,7 +121,6 @@ namespace microi_mpc::transport
         bool connected_ = false;
         bool in_trajectory_ = false;
         bool subscribed_ = false;
-        TrajTime session_stamp_{};
     };
 
 }  // namespace microi_mpc::transport

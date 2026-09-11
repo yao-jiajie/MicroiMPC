@@ -24,6 +24,9 @@ namespace microi_mpc::constants
     constexpr size_t kMaxAxes = 9;
     constexpr size_t kNumArmAxes = 6;
 
+    /// Pi, so angle literals do not drift between files.
+    constexpr double kPi = 3.14159265358979323846;
+
     // Control / MPC
     constexpr int kDefaultMpcHorizon = 16;
 

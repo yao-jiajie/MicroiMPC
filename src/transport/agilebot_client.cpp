@@ -255,36 +255,48 @@ namespace microi_mpc::transport
                                               std::string("RPC method not in table: ") + method);
     }
 
-    Result<void> AgilebotRealtimeClient::rpc(const char* method, const std::string& request, std::string& response)
+    Result<std::string> AgilebotRealtimeClient::nngRequest(std::uint32_t hash, const std::string& request,
+                                                           const char* what)
     {
+        using Out = Result<std::string>;
         if (nng_ == nullptr || !nng_->open)
         {
-            return Result<void>::failure(ErrorCode::kNotConnected, "NNG socket is not open");
+            return Out::failure(ErrorCode::kNotConnected, "NNG socket is not open");
         }
-        auto hash = methodHash(method);
-        if (!hash)
-        {
-            return Result<void>::failure(hash.code, hash.message);
-        }
-        const std::string framed = wrapRpc(hash.value, request);
+        const std::string framed = wrapRpc(hash, request);
         std::lock_guard<std::mutex> lock(rpc_mutex_);
         int rv = nng_send(nng_->sock, const_cast<char*>(framed.data()), framed.size(), 0);
         if (rv != 0)
         {
-            return Result<void>::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
-                                         "nng_send: " + nngError(rv));
+            return Out::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
+                                std::string(what) + " send: " + nngError(rv));
         }
         void* buf = nullptr;
         std::size_t n = 0;
         rv = nng_recv(nng_->sock, &buf, &n, NNG_FLAG_ALLOC);
         if (rv != 0)
         {
-            return Result<void>::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
-                                         "nng_recv: " + nngError(rv));
+            return Out::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
+                                std::string(what) + " recv: " + nngError(rv));
         }
         std::string raw(static_cast<const char*>(buf), n);
         nng_free(buf, n);
-        auto payload = unwrapRpc(raw, hash.value);
+        auto payload = unwrapRpc(raw, hash);
+        if (!payload)
+        {
+            return Out::failure(payload.code, std::move(payload.message));
+        }
+        return Out::success(std::move(payload.value));
+    }
+
+    Result<void> AgilebotRealtimeClient::rpc(const char* method, const std::string& request, std::string& response)
+    {
+        auto hash = methodHash(method);
+        if (!hash)
+        {
+            return Result<void>::failure(hash.code, hash.message);
+        }
+        auto payload = nngRequest(hash.value, request, method);
         if (!payload)
         {
             return Result<void>::failure(payload.code, std::move(payload.message));
@@ -295,29 +307,7 @@ namespace microi_mpc::transport
 
     Result<void> AgilebotRealtimeClient::fetchRpcTable()
     {
-        if (nng_ == nullptr || !nng_->open)
-        {
-            return Result<void>::failure(ErrorCode::kNotConnected, "NNG socket is not open");
-        }
-        const std::string framed = wrapRpc(constants::kAgilebotRpcTableHash, encodeRpcVoidRequest());
-        std::lock_guard<std::mutex> lock(rpc_mutex_);
-        int rv = nng_send(nng_->sock, const_cast<char*>(framed.data()), framed.size(), 0);
-        if (rv != 0)
-        {
-            return Result<void>::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
-                                         "rpc table send: " + nngError(rv));
-        }
-        void* buf = nullptr;
-        std::size_t n = 0;
-        rv = nng_recv(nng_->sock, &buf, &n, NNG_FLAG_ALLOC);
-        if (rv != 0)
-        {
-            return Result<void>::failure(rv == NNG_ETIMEDOUT ? ErrorCode::kTimeout : ErrorCode::kCommunicationError,
-                                         "rpc table recv: " + nngError(rv));
-        }
-        std::string raw(static_cast<const char*>(buf), n);
-        nng_free(buf, n);
-        auto payload = unwrapRpc(raw, constants::kAgilebotRpcTableHash);
+        auto payload = nngRequest(constants::kAgilebotRpcTableHash, encodeRpcVoidRequest(), "rpc table");
         if (!payload)
         {
             return Result<void>::failure(payload.code, std::move(payload.message));
@@ -384,8 +374,8 @@ namespace microi_mpc::transport
         if (::connect(tcp_->fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0)
         {
             tcp_.reset();
-            return Result<void>::failure(ErrorCode::kNotConnected,
-                                         std::string("TCP :5604 connect failed: ") + std::strerror(errno));
+            return Result<void>::failure(ErrorCode::kNotConnected, "TCP :" + std::to_string(config_.tcp_port) +
+                                                                       " connect failed: " + std::strerror(errno));
         }
         return Result<void>::success();
     }
@@ -483,8 +473,9 @@ namespace microi_mpc::transport
         if (::bind(udp_->fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0)
         {
             udp_.reset();
-            return Result<void>::failure(ErrorCode::kCommunicationError,
-                                         std::string("UDP bind :5605 failed: ") + std::strerror(errno));
+            return Result<void>::failure(
+                ErrorCode::kCommunicationError,
+                "UDP bind :" + std::to_string(config_.udp_port) + " failed: " + std::strerror(errno));
         }
         const int flags = fcntl(udp_->fd, F_GETFL, 0);
         fcntl(udp_->fd, F_SETFL, flags | O_NONBLOCK);
@@ -571,7 +562,9 @@ namespace microi_mpc::transport
         }
         if (values.value.size() < constants::kNumArmAxes)
         {
-            return Result<JointPosition>::failure(ErrorCode::kProtocolError, "getJointsFeedBack returned < 6 values");
+            return Result<JointPosition>::failure(
+                ErrorCode::kProtocolError,
+                "getJointsFeedBack returned < " + std::to_string(constants::kNumArmAxes) + " values");
         }
         // :5600 getJointsFeedBack is degrees. TCP :5604 and UDP :5605 stay rad.
         JointPosition deg{};

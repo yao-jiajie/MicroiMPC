@@ -137,6 +137,9 @@ namespace microi_mpc::collision
         [[nodiscard]] Result<void> addDynamicSphere(const std::string& id, double radius, const mora::SE3& tf);
 
        private:
+        /// One place for the "call initialize() first" guard.
+        [[nodiscard]] Result<void> ensureInitialized() const;
+
         Result<void> addDynamicObject(const std::string& id, const std::shared_ptr<mora::ObjectsBase>& object,
                                       const mora::SE3& tf);
 

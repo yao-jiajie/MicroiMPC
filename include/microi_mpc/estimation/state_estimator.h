@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -77,8 +76,6 @@ namespace microi_mpc::estimation
         double dt_;
         std::deque<JointPosition> command_history_;
         JointPosition servo_position_{};
-        uint32_t servo_time_stamp_ms_ = 0;
-        bool has_servo_ = false;
         /// Bounded servo log for delay calibration; ~4 s at 1 ms feedback.
         std::deque<ServoObservation> servo_history_;
         static constexpr size_t kMaxServoHistory = 4096;

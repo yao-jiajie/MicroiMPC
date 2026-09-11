@@ -10,6 +10,13 @@
 - **CBF 制动延迟默认 0**：`CbfConfig::brake_delay_s` 未标定不再占 50 ms；有反馈后写入实测 `servo_delay_s`。刹停距离项仍按当前接近速度扣除。
 - **运动学字段去掉 SI 后缀**：`position` / `velocity` / `acceleration` / `jerk`（及 `next_command` / `next_jerk`）不再带 `_rad` / `_rad_s`；单位仍是库 SI，度相关名字（`wire_degrees`、`JointWireUnit::Degrees`）保留。
 
+### 代码清理（行为不变）
+
+- **修 Python 枚举漏项**：`ErrorCode` 绑定补 `INFEASIBLE`（两个 planner 都会返回该码），C++ / Python 两侧不再漂移。
+- **删死代码**：`MicroiMPC` 只写不读的 `last_active_cbf_rows_`、`StateEstimator` 的 `has_servo_` / `servo_time_stamp_ms_`、`AgilebotRealtimeClient::session_stamp_`、`RealtimeLoop` 收尾不可达块、`estimateDelaySamples` 不可达分支。
+- **合并重复**：关节向量 `jointMaxAbsDiff` / `jointMaxAbsValue`（4 份局部实现→1 份）、`regulateHorizonSeconds`、动态障碍 mailbox 尾部、CollisionQuery 初始化守卫、后向差分公式、`rowsOppose` / `gradientNormSq`（stall 信号与 soft-min 共用）、soft-min 单趟权重、RRT via 走行累计、MIR 空计划兜底、OSQP q/l/u 拷贝、bindings 的 `MirPlanOptions` / `SceneLoaderOptions` 构造、NNG RPC 往返。
+- **可读性**：`position_mpc` 诊断/钳位改 Eigen 表达式、零空间 P 恢复路径合一；`jbt_c12a_limits` 改 `std::copy`；硬编码 6 / 端口 / `0.064` 改常量；新增 `constants::kPi` 统一 pi 字面量。
+
 ---
 
 ## V0.2.0

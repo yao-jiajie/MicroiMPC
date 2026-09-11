@@ -20,6 +20,11 @@ namespace microi_mpc::cbf
     CbfConstraintBuilder::CbfConstraintBuilder(CbfConfig config, robot_model::JointLimit limit)
         : config_(config), limit_(std::move(limit))
     {
+        min_acceleration_ = limit_.acceleration_max[0];
+        for (size_t j = 1; j < kNumAxes; ++j)
+        {
+            min_acceleration_ = std::min(min_acceleration_, limit_.acceleration_max[j]);
+        }
     }
 
     double CbfConstraintBuilder::brakeAwareMargin(double h, double grad_norm, double v_n) const
@@ -33,12 +38,7 @@ namespace microi_mpc::cbf
         // acceleration limits onto the gradient direction with the smallest axis
         // limit is conservative and costs nothing; the exact value would need a
         // small LP and does not change the answer much.
-        double a_min = limit_.acceleration_max[0];
-        for (size_t j = 1; j < kNumAxes; ++j)
-        {
-            a_min = std::min(a_min, limit_.acceleration_max[j]);
-        }
-        const double a_n = a_min * grad_norm;
+        const double a_n = min_acceleration_ * grad_norm;
         const double braking = (a_n > kMinGradientNorm) ? (v_n * v_n) / (2.0 * a_n) : 0.0;
         return h - braking - v_n * config_.brake_delay_s;
     }
@@ -61,14 +61,12 @@ namespace microi_mpc::cbf
                 continue;
             }
 
-            double grad_sq = 0.0;
             double h_dot = 0.0;  // grad h . qdot = rate of change of clearance
             for (size_t j = 0; j < kNumAxes; ++j)
             {
-                grad_sq += row.grad[j] * row.grad[j];
                 h_dot += row.grad[j] * v_cmd[j];
             }
-            const double grad_norm = std::sqrt(grad_sq);
+            const double grad_norm = std::sqrt(gradientNormSq(row));
             if (!std::isfinite(grad_norm) || grad_norm < kMinGradientNorm)
             {
                 continue;
@@ -97,8 +95,6 @@ namespace microi_mpc::cbf
 
     namespace
     {
-        constexpr size_t kAxesSoftMin = constants::kNumArmAxes;
-
         // One soft-min row per link. Closest-first input is assumed; the offset
         // by the group minimum keeps the exponentials bounded even for deeply
         // negative (penetrating) h.
@@ -131,16 +127,7 @@ namespace microi_mpc::cbf
                 {
                     for (size_t l = k + 1; l < j; ++l)
                     {
-                        double dot = 0.0;
-                        double nk = 0.0;
-                        double nl = 0.0;
-                        for (size_t a = 0; a < kAxesSoftMin; ++a)
-                        {
-                            dot += rows[k].grad[a] * rows[l].grad[a];
-                            nk += rows[k].grad[a] * rows[k].grad[a];
-                            nl += rows[l].grad[a] * rows[l].grad[a];
-                        }
-                        if (nk > 0.0 && nl > 0.0 && dot < -0.5 * std::sqrt(nk * nl))
+                        if (rowsOppose(rows[k], rows[l]))
                         {
                             oppose = true;
                             break;
@@ -157,11 +144,22 @@ namespace microi_mpc::cbf
                     continue;
                 }
 
-                const double h_min = rows[i].h;  // closest in this group (sorted)
+                // One pass: the weights are w = exp(-(h - h_min) / T), with
+                // h_min the closest row of the group (input is sorted). The
+                // weighted gradient is divided by the weight sum afterwards, so
+                // each exponential is evaluated exactly once. sum >= 1 by
+                // construction; the guard catches non-finite h instead.
+                const double h_min = rows[i].h;
+                CbfRow agg;
                 double sum = 0.0;
                 for (size_t k = i; k < j; ++k)
                 {
-                    sum += std::exp(-(rows[k].h - h_min) * inv_t);
+                    const double w = std::exp(-(rows[k].h - h_min) * inv_t);
+                    sum += w;
+                    for (size_t a = 0; a < kNumAxes; ++a)
+                    {
+                        agg.grad[a] += w * rows[k].grad[a];
+                    }
                 }
                 if (!(sum > 1.0) || !std::isfinite(sum))
                 {
@@ -170,21 +168,10 @@ namespace microi_mpc::cbf
                     continue;
                 }
 
-                CbfRow agg;
                 agg.h = h_min - temperature_m * std::log(sum);
-                double wsum = 0.0;
-                for (size_t k = i; k < j; ++k)
+                for (size_t a = 0; a < kNumAxes; ++a)
                 {
-                    const double w = std::exp(-(rows[k].h - h_min) * inv_t);
-                    wsum += w;
-                    for (size_t a = 0; a < kAxesSoftMin; ++a)
-                    {
-                        agg.grad[a] += w * rows[k].grad[a];
-                    }
-                }
-                for (size_t a = 0; a < kAxesSoftMin; ++a)
-                {
-                    agg.grad[a] /= wsum;
+                    agg.grad[a] /= sum;
                 }
                 agg.link_index = link;
                 agg.is_self_collision = rows[i].is_self_collision;

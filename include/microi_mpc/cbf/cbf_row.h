@@ -29,6 +29,16 @@ namespace microi_mpc::cbf
         bool active = false;
     };
 
+    /// Squared Euclidean norm of the joint-space gradient [m^2/rad^2].
+    [[nodiscard]] double gradientNormSq(const CbfRow& row) noexcept;
+
+    /// True when two rows push against each other: their unit gradients oppose
+    /// by more than `cos_threshold` (dot product < -cos_threshold). Rows with a
+    /// degenerate gradient are never opposing. This is the one place the
+    /// threshold and normalization live; both the stall signal and the soft-min
+    /// aggregation use it.
+    [[nodiscard]] bool rowsOppose(const CbfRow& a, const CbfRow& b, double cos_threshold = 0.5) noexcept;
+
     /// True when two active rows push against each other: their unit
     /// gradients oppose by more than `cos_threshold` (dot product <
     /// -cos_threshold). Opposing barriers cancel in the QP, so this is the

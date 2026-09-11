@@ -39,47 +39,10 @@ namespace microi_mpc
 
         bool nearGoal(const JointPosition& q, const JointPosition& goal, double settle_rad)
         {
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                if (std::abs(q[j] - goal[j]) > settle_rad)
-                {
-                    return false;
-                }
-            }
-            return true;
+            return jointMaxAbsDiff(q, goal) <= settle_rad;
         }
 
-        bool nearRest(const JointPosition& v, double settle_rad_s)
-        {
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                if (std::abs(v[j]) > settle_rad_s)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        double maxAbsDiff(const JointPosition& a, const JointPosition& b)
-        {
-            double m = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                m = std::max(m, std::abs(a[j] - b[j]));
-            }
-            return m;
-        }
-
-        double maxAbsValue(const JointPosition& x)
-        {
-            double m = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                m = std::max(m, std::abs(x[j]));
-            }
-            return m;
-        }
+        bool nearRest(const JointPosition& v, double settle_rad_s) { return jointMaxAbsValue(v) <= settle_rad_s; }
 
         /// The one state the next window may start from: what the last sample
         /// actually sent carries.
@@ -535,10 +498,7 @@ namespace microi_mpc
                 if (landing.empty() && stream.hasGoal() && stream.config().sgr.enabled)
                 {
                     const auto& limit_ref = stream.model().jointLimit();
-                    // configure() normalizes control_period and mpc.dt to one
-                    // value, so either field is the effective window period.
-                    const double horizon_s =
-                        stream.config().control_period * static_cast<double>(std::max(1, stream.config().mpc.horizon));
+                    const double horizon_s = regulateHorizonSeconds(stream.config());
                     size_t lead = 0;
                     double worst = -1.0;
                     for (size_t j = 0; j < constants::kNumArmAxes; ++j)
@@ -660,8 +620,8 @@ namespace microi_mpc
             // the replanning layer keys on.
             diag.stalled = !settled && stream.hasGoal() &&
                            !nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
-                           maxAbsValue(points.back().velocity) < kStallVelocityEps &&
-                           maxAbsValue(points.back().acceleration) < kStallAccelerationEps;
+                           jointMaxAbsValue(points.back().velocity) < kStallVelocityEps &&
+                           jointMaxAbsValue(points.back().acceleration) < kStallAccelerationEps;
             if (diag.stalled)
             {
                 ++out.stalled_segments;
@@ -804,14 +764,6 @@ namespace microi_mpc
             else
             {
                 elapsed += config.period_s;
-            }
-        }
-
-        if (config.use_feedback)
-        {
-            if (auto delay = measureServoDelay(sent_, stream.estimator().servoHistory()))
-            {
-                out.servo_delay_s = delay->delay_s;
             }
         }
     }

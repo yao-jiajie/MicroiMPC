@@ -20,15 +20,21 @@ namespace microi_mpc
     using JointPosition = std::array<double, constants::kMaxAxes>;
 
     /// Convert degrees to radians.
-    [[nodiscard]] constexpr double deg2rad(double degrees) noexcept { return degrees * 3.14159265358979323846 / 180.0; }
+    [[nodiscard]] constexpr double deg2rad(double degrees) noexcept { return degrees * constants::kPi / 180.0; }
 
     /// Convert radians to degrees.
-    [[nodiscard]] constexpr double rad2deg(double radians) noexcept { return radians * 180.0 / 3.14159265358979323846; }
+    [[nodiscard]] constexpr double rad2deg(double radians) noexcept { return radians * 180.0 / constants::kPi; }
 
     /// Element-wise degrees → radians.
     [[nodiscard]] JointPosition degToRad(const JointPosition &deg) noexcept;
 
     /// Element-wise radians → degrees.
     [[nodiscard]] JointPosition radToDeg(const JointPosition &rad) noexcept;
+
+    /// Largest per-axis |a - b|; 0 when the vectors are equal.
+    [[nodiscard]] double jointMaxAbsDiff(const JointPosition &a, const JointPosition &b) noexcept;
+
+    /// Largest per-axis |x|.
+    [[nodiscard]] double jointMaxAbsValue(const JointPosition &x) noexcept;
 
 }  // namespace microi_mpc

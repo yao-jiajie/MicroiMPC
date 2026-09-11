@@ -5,44 +5,43 @@
 namespace microi_mpc::cbf
 {
 
+    double gradientNormSq(const CbfRow& row) noexcept
+    {
+        double sq = 0.0;
+        for (double g : row.grad)
+        {
+            sq += g * g;
+        }
+        return sq;
+    }
+
+    bool rowsOppose(const CbfRow& a, const CbfRow& b, double cos_threshold) noexcept
+    {
+        const double na_sq = gradientNormSq(a);
+        const double nb_sq = gradientNormSq(b);
+        if (!(na_sq > 0.0) || !(nb_sq > 0.0))
+        {
+            return false;
+        }
+        double dot = 0.0;
+        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        {
+            dot += a.grad[j] * b.grad[j];
+        }
+        return dot < -cos_threshold * std::sqrt(na_sq * nb_sq);
+    }
+
     bool hasOpposingActiveRows(const std::vector<CbfRow>& rows, double cos_threshold) noexcept
     {
         for (size_t a = 0; a < rows.size(); ++a)
         {
-            const CbfRow& ra = rows[a];
-            if (!ra.active)
+            if (!rows[a].active)
             {
                 continue;
             }
-            double na_sq = 0.0;
-            for (double g : ra.grad)
-            {
-                na_sq += g * g;
-            }
-            if (na_sq <= 0.0)
-            {
-                continue;
-            }
-            const double inv_na = 1.0 / std::sqrt(na_sq);
             for (size_t b = a + 1; b < rows.size(); ++b)
             {
-                const CbfRow& rb = rows[b];
-                if (!rb.active)
-                {
-                    continue;
-                }
-                double nb_sq = 0.0;
-                double dot = 0.0;
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-                {
-                    dot += ra.grad[j] * rb.grad[j];
-                    nb_sq += rb.grad[j] * rb.grad[j];
-                }
-                if (nb_sq <= 0.0)
-                {
-                    continue;
-                }
-                if (dot * inv_na / std::sqrt(nb_sq) < -cos_threshold)
+                if (rows[b].active && rowsOppose(rows[a], rows[b], cos_threshold))
                 {
                     return true;
                 }
