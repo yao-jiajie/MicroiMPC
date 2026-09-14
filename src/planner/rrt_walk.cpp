@@ -8,14 +8,37 @@ namespace microi_mpc::planner
 
     namespace
     {
-        double maxAbsDiff(const JointPosition &a, const JointPosition &b)
+        /// Fold one control step into the walk's running diagnostics.
+        void accumulateStep(ViaWalkResult &out, MicroiMPC &mpc, const ControlStepResult &step,
+                            const ViaWalkOptions &options)
         {
-            double worst = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            ++out.total_steps;
+            out.max_slack_m = std::max(out.max_slack_m, step.max_slack);
+            out.max_active_cbf_rows = std::max(out.max_active_cbf_rows, step.active_cbf_rows);
+            out.opposing_rows_seen = out.opposing_rows_seen || step.opposing_rows;
+            if (std::isfinite(step.min_barrier_h))
             {
-                worst = std::max(worst, std::abs(a[j] - b[j]));
+                out.min_barrier_h = std::min(out.min_barrier_h, step.min_barrier_h);
             }
-            return worst;
+            if (options.track_true_clearance)
+            {
+                auto clearance = mpc.barrierClearanceAt(step.command_rad);
+                if (clearance)
+                {
+                    out.min_true_clearance_m = std::min(out.min_true_clearance_m, clearance.value.signed_distance_m);
+                }
+            }
+        }
+
+        ViaWalkProgress makeProgress(const ControlStepResult &step, size_t via, size_t steps_in_via, size_t total_steps)
+        {
+            ViaWalkProgress progress;
+            progress.via_index = via;
+            progress.steps_in_via = steps_in_via;
+            progress.total_steps = total_steps;
+            progress.command_rad = step.command_rad;
+            progress.step = &step;
+            return progress;
         }
     }  // namespace
 
@@ -60,29 +83,9 @@ namespace microi_mpc::planner
                 }
                 const auto &step = stepped.value;
                 ++steps;
-                ++out.total_steps;
-                out.max_slack_m = std::max(out.max_slack_m, step.max_slack);
-                out.max_active_cbf_rows = std::max(out.max_active_cbf_rows, step.active_cbf_rows);
-                out.opposing_rows_seen = out.opposing_rows_seen || step.opposing_rows;
-                if (std::isfinite(step.min_barrier_h))
-                {
-                    out.min_barrier_h = std::min(out.min_barrier_h, step.min_barrier_h);
-                }
-                if (options.track_true_clearance)
-                {
-                    auto clearance = mpc.barrierClearanceAt(step.command_rad);
-                    if (clearance)
-                    {
-                        out.min_true_clearance_m = std::min(out.min_true_clearance_m, clearance.value.signed_distance_m);
-                    }
-                }
+                accumulateStep(out, mpc, step, options);
 
-                ViaWalkProgress progress;
-                progress.via_index = via;
-                progress.steps_in_via = steps;
-                progress.total_steps = out.total_steps;
-                progress.command_rad = step.command_rad;
-                progress.step = &step;
+                ViaWalkProgress progress = makeProgress(step, via, steps, out.total_steps);
 
                 if (step.max_slack > options.max_slack_m)
                 {
@@ -93,7 +96,7 @@ namespace microi_mpc::planner
                             std::to_string(step.max_slack) + " m > " + std::to_string(options.max_slack_m) + " m");
                 }
 
-                if (maxAbsDiff(step.command_rad, waypoints[via]) <= options.settle_rad)
+                if (jointMaxAbsDiff(step.command_rad, waypoints[via]) <= options.settle_rad)
                 {
                     settled = true;
                     progress.via_reached = true;
@@ -127,35 +130,16 @@ namespace microi_mpc::planner
                 return Result<ViaWalkResult>::failure(stepped.code, std::move(stepped.message));
             }
             const auto &step = stepped.value;
-            ++out.total_steps;
-            out.max_slack_m = std::max(out.max_slack_m, step.max_slack);
-            out.max_active_cbf_rows = std::max(out.max_active_cbf_rows, step.active_cbf_rows);
-            out.opposing_rows_seen = out.opposing_rows_seen || step.opposing_rows;
-            if (std::isfinite(step.min_barrier_h))
-            {
-                out.min_barrier_h = std::min(out.min_barrier_h, step.min_barrier_h);
-            }
-            if (options.track_true_clearance)
-            {
-                auto clearance = mpc.barrierClearanceAt(step.command_rad);
-                if (clearance)
-                {
-                    out.min_true_clearance_m = std::min(out.min_true_clearance_m, clearance.value.signed_distance_m);
-                }
-            }
-            ViaWalkProgress progress;
-            progress.via_index = waypoints.size() - 1;
-            progress.steps_in_via = out.steps_per_via.back() + k + 1;
-            progress.total_steps = out.total_steps;
-            progress.command_rad = step.command_rad;
-            progress.step = &step;
+            accumulateStep(out, mpc, step, options);
+            ViaWalkProgress progress =
+                makeProgress(step, waypoints.size() - 1, out.steps_per_via.back() + k + 1, out.total_steps);
             if (on_step)
             {
                 on_step(progress);
             }
         }
 
-        out.final_goal_error_rad = maxAbsDiff(mpc.estimator().commandPosition(), waypoints.back());
+        out.final_goal_error_rad = jointMaxAbsDiff(mpc.estimator().commandPosition(), waypoints.back());
         return Result<ViaWalkResult>::success(std::move(out));
     }
 

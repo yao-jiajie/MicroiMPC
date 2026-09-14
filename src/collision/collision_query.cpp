@@ -86,12 +86,21 @@ namespace microi_mpc::collision
         return Result<void>::success();
     }
 
-    Result<int> CollisionQuery::applyDynamicFrame(const DynamicObstacleFrame &frame) noexcept
+    Result<void> CollisionQuery::ensureInitialized() const
     {
         if (!initialized_)
         {
-            return Result<int>::failure(ErrorCode::kSessionNotReady,
-                                        "CollisionQuery not initialized: call initialize() first");
+            return Result<void>::failure(ErrorCode::kSessionNotReady,
+                                         "CollisionQuery not initialized: call initialize() first");
+        }
+        return Result<void>::success();
+    }
+
+    Result<int> CollisionQuery::applyDynamicFrame(const DynamicObstacleFrame &frame) noexcept
+    {
+        if (auto ok = ensureInitialized(); !ok)
+        {
+            return Result<int>::failure(ok.code, ok.message);
         }
         int applied = 0;
         for (std::size_t i = 0; i < frame.size; ++i)
@@ -112,11 +121,11 @@ namespace microi_mpc::collision
                                                  const mora::SE3& tf)
     {
         if (scene_.dynamic_devices.count(id) != 0)
-            {
-                return Result<void>::failure(ErrorCode::kInvalidArgument, "dynamic obstacle id already registered: " + id);
-            }
-            object->SetName(id);
-            object->SetCollisionObjectType(mora::CollisionObjectType::kEnv);
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "dynamic obstacle id already registered: " + id);
+        }
+        object->SetName(id);
+        object->SetCollisionObjectType(mora::CollisionObjectType::kEnv);
         auto group = std::make_shared<mora::ObjectGroup>();
         group->SetName("dyn/" + id);
         if (!group->AddObject(object, mora::SE3::Identity(), /*rename=*/false))
@@ -135,10 +144,9 @@ namespace microi_mpc::collision
 
     Result<void> CollisionQuery::addDynamicBox(const std::string& id, const Eigen::Vector3d& side, const mora::SE3& tf)
     {
-        if (!initialized_)
+        if (auto ok = ensureInitialized(); !ok)
         {
-            return Result<void>::failure(ErrorCode::kSessionNotReady,
-                                         "CollisionQuery not initialized: call initialize() first");
+            return ok;
         }
         if (id.empty())
         {
@@ -154,10 +162,9 @@ namespace microi_mpc::collision
 
     Result<void> CollisionQuery::addDynamicSphere(const std::string& id, double radius, const mora::SE3& tf)
     {
-        if (!initialized_)
+        if (auto ok = ensureInitialized(); !ok)
         {
-            return Result<void>::failure(ErrorCode::kSessionNotReady,
-                                         "CollisionQuery not initialized: call initialize() first");
+            return ok;
         }
         if (id.empty())
         {
@@ -173,10 +180,9 @@ namespace microi_mpc::collision
 
     Result<void> CollisionQuery::setJointPosition(const JointPosition &q_model_rad)
     {
-        if (!initialized_)
+        if (auto ok = ensureInitialized(); !ok)
         {
-            return Result<void>::failure(ErrorCode::kSessionNotReady,
-                                         "CollisionQuery not initialized: call initialize() first");
+            return ok;
         }
         auto &robot = *scene_.robot;
         const size_t dof = robot.GetDOF();
@@ -371,10 +377,9 @@ namespace microi_mpc::collision
     Result<int> CollisionQuery::toJointGradients(const JointPosition &q_model_rad, const std::vector<ContactRow> &rows,
                                                  std::vector<cbf::CbfRow> &out) const
     {
-        if (!initialized_)
+        if (auto ok = ensureInitialized(); !ok)
         {
-            return Result<int>::failure(ErrorCode::kSessionNotReady,
-                                        "CollisionQuery not initialized: call initialize() first");
+            return Result<int>::failure(ok.code, ok.message);
         }
 
         out.clear();

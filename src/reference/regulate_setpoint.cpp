@@ -12,6 +12,11 @@ namespace microi_mpc::reference
     {
 
         constexpr double kInfSpeed = 1e30;
+        /// Smallest displacement the rest-reach algebra treats as real; below
+        /// it the axis is at rest / already there and numerical noise decides.
+        constexpr double kEpsilon = 1e-15;
+
+        bool hasJerkBox(double j_max) { return j_max > 0.0 && std::isfinite(j_max); }
 
         double clampAbs(double v, double v_max)
         {
@@ -31,7 +36,7 @@ namespace microi_mpc::reference
             {
                 return 0.0;
             }
-            if (!(j_max > 0.0) || !std::isfinite(j_max))
+            if (!hasJerkBox(j_max))
             {
                 return v / a_max;
             }
@@ -47,7 +52,7 @@ namespace microi_mpc::reference
             {
                 return 0.0;
             }
-            if (!(j_max > 0.0) || !std::isfinite(j_max))
+            if (!hasJerkBox(j_max))
             {
                 return s * mag * mag / (2.0 * a_max);
             }
@@ -70,7 +75,7 @@ namespace microi_mpc::reference
             {
                 return 0.0;
             }
-            const double ramp = (j_max > 0.0 && std::isfinite(j_max)) ? a_max / j_max : 0.0;
+            const double ramp = hasJerkBox(j_max) ? a_max / j_max : 0.0;
             const double usable = horizon_s - 2.0 * ramp;
             if (!(usable > 0.0))
             {
@@ -111,7 +116,7 @@ namespace microi_mpc::reference
             {
                 return 0.0;
             }
-            if (!(j_max > 0.0) || !std::isfinite(j_max))
+            if (!hasJerkBox(j_max))
             {
                 const double t = std::min(horizon_s, mag / a_max);
                 return s * std::min(full, mag * t - 0.5 * a_max * t * t);
@@ -145,7 +150,8 @@ namespace microi_mpc::reference
                 return 0.0;
             }
             const double s = (dir >= 0.0) ? 1.0 : -1.0;
-            const double vf = clampAbs(v, v_max) * s;
+            // Callers pass an already-clamped v (restReachableInterval).
+            const double vf = v * s;
             const double t_stop = stopTime(vf, a_max, j_max);
             const double d_stop = stopDistance(vf, a_max, j_max);
 
@@ -173,7 +179,7 @@ namespace microi_mpc::reference
         RestReachInterval out;
         if (!(a_max > 0.0) || !(horizon_s > 0.0))
         {
-            out.can_stop = std::abs(v) < 1e-15;
+            out.can_stop = std::abs(v) < kEpsilon;
             return out;
         }
         v = clampAbs(v, v_max);
@@ -183,7 +189,7 @@ namespace microi_mpc::reference
         {
             std::swap(out.lo, out.hi);
         }
-        out.can_stop = stopTime(v, a_max, j_max) <= horizon_s + 1e-15;
+        out.can_stop = stopTime(v, a_max, j_max) <= horizon_s + kEpsilon;
         return out;
     }
 
@@ -203,7 +209,7 @@ namespace microi_mpc::reference
             // whenever the window has nothing better to ask for: when the axis
             // cannot stop inside the horizon at all, and when the rest set has
             // receded past the goal so sat(to_goal, lo, hi) moves away from it.
-            if (!reach.can_stop || std::abs(q_s - goal[j]) > std::abs(to_goal) + 1e-15)
+            if (!reach.can_stop || std::abs(q_s - goal[j]) > std::abs(to_goal) + kEpsilon)
             {
                 q_s = q[j];
             }

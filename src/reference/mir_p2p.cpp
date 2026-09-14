@@ -301,6 +301,15 @@ namespace microi_mpc::reference
             {
                 return Out::failure(ErrorCode::kSolverFailed, std::string("MIR planning failed: ") + e.what());
             }
+            if (frames.empty())
+            {
+                // Zero displacement with no dwell asked for. One frame still
+                // beats an empty reference, which a tracker reads as "no
+                // reference at all".
+                MirFrame frame;
+                frame.position = waypoints_rad.back();
+                frames.push_back(frame);
+            }
             return Out::success(std::move(frames));
         }
     }  // namespace
@@ -308,21 +317,7 @@ namespace microi_mpc::reference
     Result<std::vector<MirFrame>> mirPlanStates(const std::vector<JointPosition>& waypoints_rad,
                                                 const robot_model::JointLimit& limit, const MirPlanOptions& options)
     {
-        using Out = Result<std::vector<MirFrame>>;
-
-        auto planned = planFrames(waypoints_rad, limit, options);
-        if (!planned)
-        {
-            return planned;
-        }
-        auto frames = std::move(planned.value);
-        if (frames.empty())
-        {
-            MirFrame frame;
-            frame.position = waypoints_rad.back();
-            frames.push_back(frame);
-        }
-        return Out::success(std::move(frames));
+        return planFrames(waypoints_rad, limit, options);
     }
 
     Result<std::vector<JointPosition>> mirPlan(const std::vector<JointPosition>& waypoints_rad,
@@ -341,12 +336,6 @@ namespace microi_mpc::reference
         for (const auto& frame : planned.value)
         {
             traj.push_back(frame.position);
-        }
-        if (traj.empty())
-        {
-            // Zero displacement with no dwell asked for. One frame still beats an
-            // empty reference, which a tracker reads as "no reference at all".
-            traj.push_back(waypoints_rad.back());
         }
         return Out::success(std::move(traj));
     }

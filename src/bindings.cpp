@@ -102,7 +102,8 @@ namespace
         const auto seq = py::reinterpret_borrow<py::sequence>(obj);
         if (seq.size() < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
         {
-            throw std::invalid_argument("joint vector requires at least 6 elements");
+            throw std::invalid_argument("joint vector requires at least " +
+                                        std::to_string(microi_mpc::constants::kNumArmAxes) + " elements");
         }
         microi_mpc::JointPosition out{};
         for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
@@ -122,6 +123,41 @@ namespace
         return out;
     }
 
+    /// Shared MirPlanOptions assembly for mir_plan / mir_plan_states /
+    /// mir_plan_csv, so their keyword defaults cannot drift apart.
+    microi_mpc::reference::MirPlanOptions makeMirPlanOptions(double dt, double speed_scale, double hold_seconds,
+                                                             const py::object& start_velocity,
+                                                             const py::object& start_acceleration,
+                                                             std::size_t max_frames, double minimum_duration_s)
+    {
+        microi_mpc::reference::MirPlanOptions options;
+        options.dt = dt;
+        options.speed_scale = speed_scale;
+        options.hold_seconds = hold_seconds;
+        options.max_frames = max_frames;
+        options.minimum_duration_s = minimum_duration_s;
+        if (!start_velocity.is_none())
+        {
+            options.start_velocity = toJointPosition(start_velocity);
+        }
+        if (!start_acceleration.is_none())
+        {
+            options.start_acceleration = toJointPosition(start_acceleration);
+        }
+        return options;
+    }
+
+    microi_mpc::collision::SceneLoaderOptions makeSceneLoaderOptions(
+        const std::vector<std::string>& exclude, bool load_flange_tools,
+        const std::vector<std::string>& dynamic_device_ids = {})
+    {
+        microi_mpc::collision::SceneLoaderOptions options;
+        options.excluded_static_pieces = exclude;
+        options.load_flange_tools = load_flange_tools;
+        options.dynamic_device_ids = dynamic_device_ids;
+        return options;
+    }
+
     std::vector<microi_mpc::JointPosition> toReferenceTrajectory(const py::object& obj)
     {
         if (py::isinstance<py::array>(obj))
@@ -133,7 +169,8 @@ namespace
             }
             if (arr.ndim() != 2 || arr.shape(1) < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
             {
-                throw std::invalid_argument("reference numpy array must have shape (N, >=6)");
+                throw std::invalid_argument("reference numpy array must have shape (N, >=" +
+                                            std::to_string(microi_mpc::constants::kNumArmAxes) + ")");
             }
             std::vector<microi_mpc::JointPosition> traj;
             traj.reserve(static_cast<size_t>(arr.shape(0)));
@@ -252,6 +289,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .value("PROTOCOL_ERROR", microi_mpc::ErrorCode::kProtocolError)
         .value("SESSION_NOT_READY", microi_mpc::ErrorCode::kSessionNotReady)
         .value("SOLVER_FAILED", microi_mpc::ErrorCode::kSolverFailed)
+        .value("INFEASIBLE", microi_mpc::ErrorCode::kInfeasible)
         .value("LIMIT_VIOLATION", microi_mpc::ErrorCode::kLimitViolation)
         .value("MODEL_ERROR", microi_mpc::ErrorCode::kModelError)
         .value("UNKNOWN_ERROR", microi_mpc::ErrorCode::kUnknownError);
@@ -431,17 +469,22 @@ PYBIND11_MODULE(microi_mpc, m)
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())
         .def(
-            "load_robot_model", [](microi_mpc::MicroiMPC& self, const std::string& urdf)
-            { checkResult(self.loadRobotModel(urdf)); }, py::arg("urdf_file"))
+            "load_robot_model",
+            [](microi_mpc::MicroiMPC& self, const std::string& urdf) { checkResult(self.loadRobotModel(urdf)); },
+            py::arg("urdf_file"))
         .def(
-            "configure", [](microi_mpc::MicroiMPC& self, const microi_mpc::MicroiMPCConfig& cfg)
-            { checkResult(self.configure(cfg)); }, py::arg("config"))
+            "configure",
+            [](microi_mpc::MicroiMPC& self, const microi_mpc::MicroiMPCConfig& cfg)
+            { checkResult(self.configure(cfg)); },
+            py::arg("config"))
         .def(
             "reset", [](microi_mpc::MicroiMPC& self, const py::object& joints) { self.reset(toJointPosition(joints)); },
             py::arg("initial_command_rad"))
         .def(
-            "set_goal", [](microi_mpc::MicroiMPC& self, const py::object& joints)
-            { checkResult(self.setGoal(toJointPosition(joints))); }, py::arg("goal_rad"),
+            "set_goal",
+            [](microi_mpc::MicroiMPC& self, const py::object& joints)
+            { checkResult(self.setGoal(toJointPosition(joints))); },
+            py::arg("goal_rad"),
             "Name a joint goal [rad].\n\n"
             "Raises if the goal is unusable, leaving the previous setpoint "
             "in place.")
@@ -450,10 +493,7 @@ PYBIND11_MODULE(microi_mpc, m)
             [](microi_mpc::MicroiMPC& self, const std::string& scene_dir, const std::vector<std::string>& exclude,
                bool load_flange_tools, const std::vector<std::string>& dynamic_device_ids)
             {
-                microi_mpc::collision::SceneLoaderOptions options;
-                options.excluded_static_pieces = exclude;
-                options.load_flange_tools = load_flange_tools;
-                options.dynamic_device_ids = dynamic_device_ids;
+                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools, dynamic_device_ids);
                 checkResult(self.loadScene(scene_dir, options));
                 return *self.scene();
             },
@@ -556,9 +596,10 @@ PYBIND11_MODULE(microi_mpc, m)
             "Loaded SceneInfo, or None.")
         .def("scene_dir", &microi_mpc::MicroiMPC::sceneDir, "Last load_scene() directory, or empty.")
         .def(
-            "push_servo_observation", [](microi_mpc::MicroiMPC& self, const py::object& joints, uint32_t time_stamp_ms)
-            { self.pushServoObservation(toJointPosition(joints), time_stamp_ms); }, py::arg("servo_rad"),
-            py::arg("time_stamp_ms") = 0)
+            "push_servo_observation",
+            [](microi_mpc::MicroiMPC& self, const py::object& joints, uint32_t time_stamp_ms)
+            { self.pushServoObservation(toJointPosition(joints), time_stamp_ms); },
+            py::arg("servo_rad"), py::arg("time_stamp_ms") = 0)
         .def(
             "compute_step", [](microi_mpc::MicroiMPC& self) { return unwrapResult(self.computeStep()); },
             py::call_guard<py::gil_scoped_release>())
@@ -598,8 +639,10 @@ PYBIND11_MODULE(microi_mpc, m)
         .def("is_configured", &microi_mpc::MicroiMPC::isConfigured)
         .def("cbf_enabled", &microi_mpc::MicroiMPC::cbfEnabled)
         .def(
-            "set_joint_limit", [](microi_mpc::MicroiMPC& self, const microi_mpc::robot_model::JointLimit& limit)
-            { self.model().setJointLimit(limit); }, py::arg("limit"),
+            "set_joint_limit",
+            [](microi_mpc::MicroiMPC& self, const microi_mpc::robot_model::JointLimit& limit)
+            { self.model().setJointLimit(limit); },
+            py::arg("limit"),
             "Override command-space limits. Call before configure() so the QP "
             "and limiter pick up the new box.")
         .def(
@@ -830,9 +873,7 @@ PYBIND11_MODULE(microi_mpc, m)
                const microi_mpc::collision::CollisionQuery::Config& config, const std::vector<std::string>& exclude,
                bool load_flange_tools, unsigned robot_instance_id)
             {
-                microi_mpc::collision::SceneLoaderOptions options;
-                options.excluded_static_pieces = exclude;
-                options.load_flange_tools = load_flange_tools;
+                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools);
                 auto scene =
                     unwrapResult(microi_mpc::collision::SceneLoader::load(scene_dir, robot_instance_id, options));
                 // Copy the counts out before the scene is handed over.
@@ -873,9 +914,10 @@ PYBIND11_MODULE(microi_mpc, m)
             "Distances and joint-space gradients at q. Not RT-safe: MORA "
             "allocates.")
         .def(
-            "set_joint_position", [](microi_mpc::collision::CollisionQuery& self, const py::object& q)
-            { checkResult(self.setJointPosition(toJointPosition(q))); }, py::arg("q_model_rad"),
-            "Move the robot without querying distances.")
+            "set_joint_position",
+            [](microi_mpc::collision::CollisionQuery& self, const py::object& q)
+            { checkResult(self.setJointPosition(toJointPosition(q))); },
+            py::arg("q_model_rad"), "Move the robot without querying distances.")
         .def("reset_hysteresis", &microi_mpc::collision::CollisionQuery::resetHysteresis,
              "Drop the witness stickiness. Call this when jumping to an "
              "unrelated pose, e.g. between runs.")
@@ -910,24 +952,22 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(
             "configure",
             [](microi_mpc::planner::WorkspacePlanner& self, const microi_mpc::planner::WorkspacePlannerConfig& cfg)
-            { checkResult(self.configure(cfg)); }, py::arg("config"))
+            { checkResult(self.configure(cfg)); },
+            py::arg("config"))
         .def(
             "load_scene",
             [](microi_mpc::planner::WorkspacePlanner& self, const std::string& scene_dir,
                const std::vector<std::string>& exclude, bool load_flange_tools)
-            {
-                microi_mpc::collision::SceneLoaderOptions options;
-                options.excluded_static_pieces = exclude;
-                options.load_flange_tools = load_flange_tools;
-                checkResult(self.loadScene(scene_dir, options));
-            },
+            { checkResult(self.loadScene(scene_dir, makeSceneLoaderOptions(exclude, load_flange_tools))); },
             py::arg("scene_dir"), py::arg("exclude") = std::vector<std::string>{}, py::arg("load_flange_tools") = true,
             "Load a cell. Exclude stays empty unless geometry is structurally "
             "in contact with the arm.")
         .def("has_scene", &microi_mpc::planner::WorkspacePlanner::hasScene)
         .def(
-            "set_goal", [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
-            { checkResult(self.setGoal(toJointPosition(joints))); }, py::arg("goal_rad"))
+            "set_goal",
+            [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
+            { checkResult(self.setGoal(toJointPosition(joints))); },
+            py::arg("goal_rad"))
         .def("has_goal", &microi_mpc::planner::WorkspacePlanner::hasGoal)
         .def("goal",
              [](const microi_mpc::planner::WorkspacePlanner& self)
@@ -936,12 +976,15 @@ PYBIND11_MODULE(microi_mpc, m)
                  return std::vector<double>(q.begin(), q.begin() + microi_mpc::constants::kNumArmAxes);
              })
         .def(
-            "clearance", [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
-            { return unwrapResult(self.clearance(toJointPosition(joints))); }, py::arg("q_rad"),
-            "Signed distance at q [m].")
+            "clearance",
+            [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
+            { return unwrapResult(self.clearance(toJointPosition(joints))); },
+            py::arg("q_rad"), "Signed distance at q [m].")
         .def(
-            "plan", [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
-            { return unwrapResult(self.plan(toJointPosition(joints))); }, py::arg("start_rad"),
+            "plan",
+            [](microi_mpc::planner::WorkspacePlanner& self, const py::object& joints)
+            { return unwrapResult(self.plan(toJointPosition(joints))); },
+            py::arg("start_rad"),
             "Plan from a collision-free start to the named goal. Raises if no "
             "seed stays non-penetrating.");
 
@@ -1028,25 +1071,24 @@ PYBIND11_MODULE(microi_mpc, m)
     py::class_<microi_mpc::planner::RrtPlanner>(m, "RrtPlanner")
         .def(py::init<>())
         .def(
-            "configure", [](microi_mpc::planner::RrtPlanner& self, const microi_mpc::planner::RrtPlannerConfig& cfg)
-            { checkResult(self.configure(cfg)); }, py::arg("config"))
+            "configure",
+            [](microi_mpc::planner::RrtPlanner& self, const microi_mpc::planner::RrtPlannerConfig& cfg)
+            { checkResult(self.configure(cfg)); },
+            py::arg("config"))
         .def(
             "load_scene",
             [](microi_mpc::planner::RrtPlanner& self, const std::string& scene_dir,
                const std::vector<std::string>& exclude, bool load_flange_tools)
-            {
-                microi_mpc::collision::SceneLoaderOptions options;
-                options.excluded_static_pieces = exclude;
-                options.load_flange_tools = load_flange_tools;
-                checkResult(self.loadScene(scene_dir, options));
-            },
+            { checkResult(self.loadScene(scene_dir, makeSceneLoaderOptions(exclude, load_flange_tools))); },
             py::arg("scene_dir"), py::arg("exclude") = std::vector<std::string>{}, py::arg("load_flange_tools") = true,
             "Load a cell. Exclude stays empty unless geometry is structurally "
             "in contact with the arm.")
         .def("has_scene", &microi_mpc::planner::RrtPlanner::hasScene)
         .def(
-            "set_goal", [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
-            { checkResult(self.setGoal(toJointPosition(joints))); }, py::arg("goal_rad"))
+            "set_goal",
+            [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
+            { checkResult(self.setGoal(toJointPosition(joints))); },
+            py::arg("goal_rad"))
         .def("has_goal", &microi_mpc::planner::RrtPlanner::hasGoal)
         .def("goal",
              [](const microi_mpc::planner::RrtPlanner& self)
@@ -1055,12 +1097,15 @@ PYBIND11_MODULE(microi_mpc, m)
                  return std::vector<double>(q.begin(), q.begin() + microi_mpc::constants::kNumArmAxes);
              })
         .def(
-            "clearance", [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
-            { return unwrapResult(self.clearance(toJointPosition(joints))); }, py::arg("q_rad"),
-            "Signed distance at q [m].")
+            "clearance",
+            [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
+            { return unwrapResult(self.clearance(toJointPosition(joints))); },
+            py::arg("q_rad"), "Signed distance at q [m].")
         .def(
-            "plan", [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
-            { return unwrapResult(self.plan(toJointPosition(joints))); }, py::arg("start_rad"),
+            "plan",
+            [](microi_mpc::planner::RrtPlanner& self, const py::object& joints)
+            { return unwrapResult(self.plan(toJointPosition(joints))); },
+            py::arg("start_rad"),
             "RRT-Connect from a collision-free start to the named goal; "
             "returns the simplified waypoint chain. Raises on failure.");
 
@@ -1504,7 +1549,9 @@ PYBIND11_MODULE(microi_mpc, m)
             return fromJointPosition(microi_mpc::reference::regulateSetpoint(toJointPosition(q), toJointPosition(v),
                                                                              toJointPosition(goal), limit, horizon_s));
         },
-        py::arg("q"), py::arg("v"), py::arg("goal"), py::arg("limit") = py::none(), py::arg("horizon_s") = 0.064,
+        py::arg("q"), py::arg("v"), py::arg("goal"), py::arg("limit") = py::none(),
+        py::arg("horizon_s") =
+            microi_mpc::constants::kDefaultControlPeriodSeconds * microi_mpc::constants::kDefaultMpcHorizon,
         "Project a Regulate goal onto the rest-reachable set of (q, v).");
 
     m.def(
@@ -1515,20 +1562,8 @@ PYBIND11_MODULE(microi_mpc, m)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            microi_mpc::reference::MirPlanOptions options;
-            options.dt = dt;
-            options.speed_scale = speed_scale;
-            options.hold_seconds = hold_seconds;
-            options.max_frames = max_frames;
-            options.minimum_duration_s = minimum_duration_s;
-            if (!start_velocity.is_none())
-            {
-                options.start_velocity = toJointPosition(start_velocity);
-            }
-            if (!start_acceleration.is_none())
-            {
-                options.start_acceleration = toJointPosition(start_acceleration);
-            }
+            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
+                                                    max_frames, minimum_duration_s);
 
             return toNumpy(
                 unwrapResult(microi_mpc::reference::mirPlan(toReferenceTrajectory(waypoints), limit, options)));
@@ -1556,20 +1591,8 @@ PYBIND11_MODULE(microi_mpc, m)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            microi_mpc::reference::MirPlanOptions options;
-            options.dt = dt;
-            options.speed_scale = speed_scale;
-            options.hold_seconds = hold_seconds;
-            options.max_frames = max_frames;
-            options.minimum_duration_s = minimum_duration_s;
-            if (!start_velocity.is_none())
-            {
-                options.start_velocity = toJointPosition(start_velocity);
-            }
-            if (!start_acceleration.is_none())
-            {
-                options.start_acceleration = toJointPosition(start_acceleration);
-            }
+            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
+                                                    max_frames, minimum_duration_s);
 
             const auto frames =
                 unwrapResult(microi_mpc::reference::mirPlanStates(toReferenceTrajectory(waypoints), limit, options));
@@ -1629,9 +1652,11 @@ PYBIND11_MODULE(microi_mpc, m)
             const auto n = times.shape(0);
             const auto check = [n](const py::array_t<double>& a, const char* name)
             {
-                if (!a || a.ndim() != 2 || a.shape(0) != n || a.shape(1) < 6)
+                if (!a || a.ndim() != 2 || a.shape(0) != n ||
+                    a.shape(1) < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
                 {
-                    throw std::invalid_argument(std::string("write_trajectory_csv: ") + name + " must be shape (N, 6)");
+                    throw std::invalid_argument(std::string("write_trajectory_csv: ") + name + " must be shape (N, " +
+                                                std::to_string(microi_mpc::constants::kNumArmAxes) + ")");
                 }
             };
             check(position, "position");
@@ -1648,7 +1673,7 @@ PYBIND11_MODULE(microi_mpc, m)
             for (py::ssize_t i = 0; i < n; ++i)
             {
                 frames[static_cast<size_t>(i)].time_s = t(i);
-                for (py::ssize_t ax = 0; ax < 6; ++ax)
+                for (py::ssize_t ax = 0; ax < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes); ++ax)
                 {
                     frames[static_cast<size_t>(i)].position[static_cast<size_t>(ax)] = q(i, ax);
                     frames[static_cast<size_t>(i)].velocity[static_cast<size_t>(ax)] = v(i, ax);
@@ -1670,20 +1695,8 @@ PYBIND11_MODULE(microi_mpc, m)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            microi_mpc::reference::MirPlanOptions options;
-            options.dt = dt;
-            options.speed_scale = speed_scale;
-            options.hold_seconds = hold_seconds;
-            options.max_frames = max_frames;
-            options.minimum_duration_s = minimum_duration_s;
-            if (!start_velocity.is_none())
-            {
-                options.start_velocity = toJointPosition(start_velocity);
-            }
-            if (!start_acceleration.is_none())
-            {
-                options.start_acceleration = toJointPosition(start_acceleration);
-            }
+            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
+                                                    max_frames, minimum_duration_s);
             checkResult(microi_mpc::reference::mirPlanCsv(path, toReferenceTrajectory(waypoints), limit, options));
         },
         py::arg("path"), py::arg("waypoints"), py::arg("limit") = py::none(),

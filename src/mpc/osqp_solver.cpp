@@ -50,6 +50,16 @@ namespace microi_mpc::mpc
     namespace
     {
 
+        /// Copy an Eigen vector into an OSQP-owned raw buffer. The caller has
+        /// already checked the sizes.
+        void copyToRaw(const Eigen::VectorXd &src, OSQPFloat *dst, OSQPInt n)
+        {
+            for (OSQPInt i = 0; i < n; ++i)
+            {
+                dst[i] = src[i];
+            }
+        }
+
         OSQPCscMatrix *eigenSparseToCsc(const Eigen::SparseMatrix<double> &mat, bool upper_triangular_only = false)
         {
             const auto rows = static_cast<OSQPInt>(mat.rows());
@@ -169,15 +179,9 @@ namespace microi_mpc::mpc
         impl_->l = new OSQPFloat[impl_->m];
         impl_->u = new OSQPFloat[impl_->m];
 
-        for (OSQPInt i = 0; i < impl_->n; ++i)
-        {
-            impl_->q[i] = q[i];
-        }
-        for (OSQPInt i = 0; i < impl_->m; ++i)
-        {
-            impl_->l[i] = l[i];
-            impl_->u[i] = u[i];
-        }
+        copyToRaw(q, impl_->q, impl_->n);
+        copyToRaw(l, impl_->l, impl_->m);
+        copyToRaw(u, impl_->u, impl_->m);
 
         impl_->settings = new OSQPSettings;
         osqp_set_default_settings(impl_->settings);
@@ -272,15 +276,9 @@ namespace microi_mpc::mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "update size mismatch");
         }
 
-        for (OSQPInt i = 0; i < impl_->n; ++i)
-        {
-            impl_->q[i] = q[i];
-        }
-        for (OSQPInt i = 0; i < impl_->m; ++i)
-        {
-            impl_->l[i] = l[i];
-            impl_->u[i] = u[i];
-        }
+        copyToRaw(q, impl_->q, impl_->n);
+        copyToRaw(l, impl_->l, impl_->m);
+        copyToRaw(u, impl_->u, impl_->m);
 
         const OSQPInt exitflag = osqp_update_data_vec(impl_->solver, impl_->q, impl_->l, impl_->u);
         if (exitflag != 0)

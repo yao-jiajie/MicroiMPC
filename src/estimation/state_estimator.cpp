@@ -6,6 +6,17 @@ namespace microi_mpc::estimation
     namespace
     {
         constexpr size_t kHistorySize = 4;
+
+        /// One backward difference: (curr - prev) / dt.
+        JointPosition backwardVelocity(const JointPosition &prev, const JointPosition &curr, double dt) noexcept
+        {
+            JointPosition out{};
+            for (size_t i = 0; i < out.size(); ++i)
+            {
+                out[i] = (curr[i] - prev[i]) / dt;
+            }
+            return out;
+        }
     }
 
     StateEstimator::StateEstimator(double control_period_seconds) : dt_(control_period_seconds) {}
@@ -14,7 +25,6 @@ namespace microi_mpc::estimation
     {
         command_history_.clear();
         command_history_.push_back(initial_command_rad);
-        has_servo_ = false;
     }
 
     void StateEstimator::pushCommand(const JointPosition &command_rad)
@@ -47,8 +57,6 @@ namespace microi_mpc::estimation
     void StateEstimator::pushServoObservation(const JointPosition &servo_rad, uint32_t time_stamp_ms)
     {
         servo_position_ = servo_rad;
-        servo_time_stamp_ms_ = time_stamp_ms;
-        has_servo_ = true;
         servo_history_.push_back({time_stamp_ms, servo_rad});
         while (servo_history_.size() > kMaxServoHistory)
         {
@@ -69,35 +77,28 @@ namespace microi_mpc::estimation
 
     JointPosition StateEstimator::commandVelocity() const
     {
-        JointPosition out{};
         if (command_history_.size() < 2)
         {
-            return out;
+            return JointPosition{};
         }
-        const auto &prev = command_history_[command_history_.size() - 2];
-        const auto &curr = command_history_.back();
-        for (size_t i = 0; i < out.size(); ++i)
-        {
-            out[i] = (curr[i] - prev[i]) / dt_;
-        }
-        return out;
+        return backwardVelocity(command_history_[command_history_.size() - 2], command_history_.back(), dt_);
     }
 
     JointPosition StateEstimator::commandAcceleration() const
     {
-        JointPosition out{};
         if (command_history_.size() < 3)
         {
-            return out;
+            return JointPosition{};
         }
         const auto &p0 = command_history_[command_history_.size() - 3];
         const auto &p1 = command_history_[command_history_.size() - 2];
         const auto &p2 = command_history_.back();
+        const JointPosition v0 = backwardVelocity(p0, p1, dt_);
+        const JointPosition v1 = backwardVelocity(p1, p2, dt_);
+        JointPosition out{};
         for (size_t i = 0; i < out.size(); ++i)
         {
-            const double v0 = (p1[i] - p0[i]) / dt_;
-            const double v1 = (p2[i] - p1[i]) / dt_;
-            out[i] = (v1 - v0) / dt_;
+            out[i] = (v1[i] - v0[i]) / dt_;
         }
         return out;
     }

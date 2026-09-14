@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <utility>
 
 #include "microi_mpc/constants.h"
@@ -13,27 +12,8 @@ namespace microi_mpc
     namespace
     {
 
-        double regulateHorizonSeconds(const MicroiMPCConfig& config) noexcept
-        {
-            return config.control_period * static_cast<double>(std::max(1, config.mpc.horizon));
-        }
-
-        /// A Regulate setpoint has to be checked here, or the position rows
-        /// would keep the command legal while the cost pulls at a goal it can
-        /// never reach. The shared box helper reports the offending axis.
-
-        double maxAbsDiff(const JointPosition& a, const JointPosition& b)
-        {
-            double worst = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                worst = std::max(worst, std::abs(a[j] - b[j]));
-            }
-            return worst;
-        }
-
-        /// Both nullspace mechanisms share the same "preferred position" box
-        /// check; the message carries which knob owns it.
+        /// The shared "preferred position" box check for the nullspace knobs;
+        /// the message carries which knob owns it.
         Result<void> validatePreferredPosition(const JointPosition& preferred, const robot_model::JointLimit& limit,
                                                const char* knob)
         {
@@ -120,7 +100,6 @@ namespace microi_mpc
         cbf_rows_.reserve(static_cast<size_t>(std::max(0, config.cbf.max_rows)));
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
-        last_active_cbf_rows_ = 0;
 
         if (has_goal_)
         {
@@ -172,17 +151,7 @@ namespace microi_mpc
         {
             return added;
         }
-        if (dynamic_mailbox_ == nullptr)
-        {
-            dynamic_mailbox_ = std::make_unique<collision::DynamicObstacleMailbox>(
-                std::vector<std::string>(query_->scene().dynamic_device_ids.begin(),
-                                         query_->scene().dynamic_device_ids.end()));
-        }
-        else if (!dynamic_mailbox_->registerObstacle(id))
-        {
-            return Result<void>::failure(ErrorCode::kInvalidArgument, "dynamic obstacle id already registered: " + id);
-        }
-        return Result<void>::success();
+        return ensureDynamicMailbox(id);
     }
 
     Result<void> MicroiMPC::addDynamicSphere(const std::string& id, double radius, const mora::SE3& tf)
@@ -196,13 +165,19 @@ namespace microi_mpc
         {
             return added;
         }
+        return ensureDynamicMailbox(id);
+    }
+
+    Result<void> MicroiMPC::ensureDynamicMailbox(const std::string& id)
+    {
         if (dynamic_mailbox_ == nullptr)
         {
-            dynamic_mailbox_ = std::make_unique<collision::DynamicObstacleMailbox>(
-                std::vector<std::string>(query_->scene().dynamic_device_ids.begin(),
-                                         query_->scene().dynamic_device_ids.end()));
+            const auto& ids = query_->scene().dynamic_device_ids;
+            dynamic_mailbox_ =
+                std::make_unique<collision::DynamicObstacleMailbox>(std::vector<std::string>(ids.begin(), ids.end()));
+            return Result<void>::success();
         }
-        else if (!dynamic_mailbox_->registerObstacle(id))
+        if (!dynamic_mailbox_->registerObstacle(id))
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "dynamic obstacle id already registered: " + id);
         }
@@ -224,7 +199,6 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         opposing_rows_ = false;
         goal_status_ = Result<void>::success();
-        last_active_cbf_rows_ = 0;
         if (query_ != nullptr)
         {
             query_->resetHysteresis();
@@ -442,7 +416,7 @@ namespace microi_mpc
         // accumulates. If the limiter had to move the command, its position is
         // no longer on that cubic and only the difference chain is honest.
         const double dt = config_.control_period;
-        if (maxAbsDiff(safe_cmd, mpc_out.value.next_command) < 1e-12)
+        if (jointMaxAbsDiff(safe_cmd, mpc_out.value.next_command) < 1e-12)
         {
             JointPosition v_end{};
             JointPosition a_end{};
@@ -460,7 +434,6 @@ namespace microi_mpc
         {
             estimator_.pushCommand(safe_cmd);
         }
-        last_active_cbf_rows_ = mpc_out.value.active_cbf_rows;
 
         ControlStepResult out;
         out.command_rad = safe_cmd;

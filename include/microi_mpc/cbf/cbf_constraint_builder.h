@@ -56,6 +56,9 @@ namespace microi_mpc::cbf
        private:
         CbfConfig config_{};
         robot_model::JointLimit limit_{};
+        /// Smallest acceleration limit over the axes [rad/s^2]; the brake
+        /// margin's conservative projection onto grad h uses it every cycle.
+        double min_acceleration_ = 0.0;
     };
 
 }  // namespace microi_mpc::cbf

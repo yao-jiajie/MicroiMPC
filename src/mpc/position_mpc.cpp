@@ -6,7 +6,6 @@
 #include <array>
 #include <chrono>
 #include <cmath>
-#include <limits>
 
 #include "microi_mpc/mpc/osqp_solver.h"
 
@@ -60,21 +59,15 @@ namespace microi_mpc::mpc
 
         Eigen::VectorXd toEigen(const JointPosition& arr)
         {
-            Eigen::VectorXd out(static_cast<Eigen::Index>(kNumAxes));
-            for (size_t i = 0; i < kNumAxes; ++i)
-            {
-                out[static_cast<Eigen::Index>(i)] = arr[i];
-            }
-            return out;
+            return Eigen::Map<const Eigen::VectorXd>(arr.data(), static_cast<Eigen::Index>(kNumAxes));
         }
 
         JointPosition toJointRad(const Eigen::VectorXd& vec)
         {
             JointPosition out{};
-            for (size_t i = 0; i < kNumAxes && i < static_cast<size_t>(vec.size()); ++i)
-            {
-                out[i] = vec[static_cast<Eigen::Index>(i)];
-            }
+            const size_t n = std::min(kNumAxes, static_cast<size_t>(vec.size()));
+            Eigen::Map<Eigen::VectorXd>(out.data(), static_cast<Eigen::Index>(n)) =
+                vec.head(static_cast<Eigen::Index>(n));
             return out;
         }
 
@@ -604,6 +597,8 @@ namespace microi_mpc::mpc
                 return count;
             }();
 
+            double beta_eff = 0.0;
+            Eigen::Matrix<double, kNumAxes, kNumAxes> projector = Eigen::Matrix<double, kNumAxes, kNumAxes>::Zero();
             if (enforced_count > 0 && impl_->ns_cost.gain > 0.0 && impl_->ns_cost.tangent_step_rad > 0.0)
             {
                 Eigen::MatrixXd G(static_cast<Eigen::Index>(enforced_count), kNumAxes);
@@ -625,8 +620,7 @@ namespace microi_mpc::mpc
                 }
                 Eigen::CompleteOrthogonalDecomposition<Eigen::MatrixXd> cod(G);
                 const Eigen::MatrixXd pinv = cod.pseudoInverse();
-                Eigen::Matrix<double, kNumAxes, kNumAxes> projector =
-                    Eigen::Matrix<double, kNumAxes, kNumAxes>::Identity() - pinv * G;
+                projector = Eigen::Matrix<double, kNumAxes, kNumAxes>::Identity() - pinv * G;
 
                 const auto pref = toEigen(impl_->ns_cost.preferred_position_rad);
                 Eigen::VectorXd tangent = projector * (pref - q0);
@@ -644,32 +638,21 @@ namespace microi_mpc::mpc
                 {
                     ref1_rad = estimator.commandPosition();
                 }
-                double dist = 0.0;
-                for (size_t j = 0; j < kNumAxes; ++j)
-                {
-                    dist = std::max(dist, std::abs(ref1_rad[j] - estimator.commandPosition()[j]));
-                }
-                const double beta_eff =
-                    impl_->ns_cost.gain * std::clamp(dist / impl_->ns_cost.yield_band_rad, 0.0, 1.0);
+                const double dist = jointMaxAbsDiff(ref1_rad, estimator.commandPosition());
+                beta_eff = impl_->ns_cost.gain * std::clamp(dist / impl_->ns_cost.yield_band_rad, 0.0, 1.0);
 
                 if (beta_eff > 0.0)
                 {
-                    double* values = impl_->P.valuePtr();
-                    for (const auto& slot : impl_->ns_slots)
-                    {
-                        values[slot.index] = slot.base + beta_eff * slot.coeff * projector(slot.j, slot.m);
-                    }
-
                     for (int k = 1; k <= N; ++k)
                     {
                         const double t_k = static_cast<double>(k) * dt;
-                        Eigen::VectorXd off = v0 * t_k + 0.5 * a0 * t_k * t_k;
+                        const Eigen::VectorXd off = v0 * t_k + 0.5 * a0 * t_k * t_k;
                         const Eigen::VectorXd target = static_cast<double>(k) * tangent;
                         const Eigen::VectorXd pull = projector * off - target;
                         for (size_t j = 0; j < kNumAxes; ++j)
                         {
-                            const double gain_j = beta_eff * pull[static_cast<Eigen::Index>(j)] *
-                                                  impl_->jerk_scale[j] * dt3;
+                            const double gain_j =
+                                beta_eff * pull[static_cast<Eigen::Index>(j)] * impl_->jerk_scale[j] * dt3;
                             for (int i = 0; i < k; ++i)
                             {
                                 impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
@@ -678,22 +661,14 @@ namespace microi_mpc::mpc
                         }
                     }
                 }
-                else
-                {
-                    double* values = impl_->P.valuePtr();
-                    for (const auto& slot : impl_->ns_slots)
-                    {
-                        values[slot.index] = slot.base;
-                    }
-                }
             }
-            else
+
+            // One write loop; beta_eff == 0 restores the assembly values, so
+            // the no-enforced-row / faded-out cases need no separate path.
+            double* values = impl_->P.valuePtr();
+            for (const auto& slot : impl_->ns_slots)
             {
-                double* values = impl_->P.valuePtr();
-                for (const auto& slot : impl_->ns_slots)
-                {
-                    values[slot.index] = slot.base;
-                }
+                values[slot.index] = slot.base + beta_eff * slot.coeff * projector(slot.j, slot.m);
             }
         }
 
@@ -893,43 +868,30 @@ namespace microi_mpc::mpc
         // unclamped 1.07 trips limit_margin. Project the jerk block back
         // before anything consumes it. Slack stays as returned.
         out.tangent_cost_norm_rad = tangent_norm;
-        for (Eigen::Index i = 0; i < impl_->n_u; ++i)
-        {
-            const double mag = std::abs(solution.value[i]);
-            out.max_w_tilde = std::max(out.max_w_tilde, mag);
-            if (i < static_cast<Eigen::Index>(kNumAxes))
-            {
-                out.max_w0_tilde = std::max(out.max_w0_tilde, mag);
-            }
-            if (mag > 1.0)
-            {
-                ++out.n_w_outside;
-            }
-        }
+
+        const auto w_block = solution.value.head(impl_->n_u);
+        out.max_w_tilde = w_block.cwiseAbs().maxCoeff();
+        out.max_w0_tilde = w_block.head(static_cast<Eigen::Index>(kNumAxes)).cwiseAbs().maxCoeff();
+        out.n_w_outside = static_cast<int>((w_block.cwiseAbs().array() > 1.0).count());
+
         Eigen::VectorXd w_tilde = solution.value;
-        for (Eigen::Index i = 0; i < impl_->n_u; ++i)
-        {
-            w_tilde[i] = std::clamp(w_tilde[i], -1.0, 1.0);
-        }
+        w_tilde.head(impl_->n_u) = w_tilde.head(impl_->n_u).cwiseMax(-1.0).cwiseMin(1.0);
 
         // The first window's jerk is the whole plan for that window -- the
         // sender plays out the cubic it defines.
-        Eigen::VectorXd next_q = q0;
+        Eigen::VectorXd w0(static_cast<Eigen::Index>(kNumAxes));
         for (size_t j = 0; j < kNumAxes; ++j)
         {
             const auto ax = static_cast<Eigen::Index>(j);
-            const double w0 = impl_->jerk_scale[j] * w_tilde[ax];
-            out.next_jerk[j] = w0;
-            next_q[ax] += v0[ax] * dt + 0.5 * a0[ax] * dt2 + w0 * dt3 / 6.0;
+            w0[ax] = impl_->jerk_scale[j] * w_tilde[ax];
+            out.next_jerk[j] = w0[ax];
         }
-        out.next_command = toJointRad(next_q);
+        out.next_command = toJointRad(q0 + v0 * dt + (0.5 * a0 + w0 * (dt / 6.0)) * dt2);
 
         if (active_rows > 0)
         {
-            for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
-            {
-                out.max_slack = std::max(out.max_slack, impl_->slack_scale * solution.value[impl_->n_u + b]);
-            }
+            out.max_slack = std::max(
+                out.max_slack, (solution.value.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained: h_k = h_0 + g' s_k.

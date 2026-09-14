@@ -131,7 +131,7 @@ namespace microi_mpc::planner
         /// this angle [rad, 0..pi] of progress toward the opposite tree /
         /// goal. 2*pi/3 focuses the tree on the opposite endpoint (reference
         /// planner); pi allows every direction.
-        double connect_progress_angle = 2.0943951023931953;
+        double connect_progress_angle = constants::kPi * 2.0 / 3.0;
         /// Probability in [0, 1] of local Gaussian sampling around a
         /// reward-scored node (narrow-passage helper).
         double reward_local_sampling_probability = 0.6;

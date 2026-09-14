@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -53,6 +54,14 @@ namespace microi_mpc
         mpc::NullspaceCostConfig nullspace_cost;
         collision::CollisionQuery::Config collision;
     };
+
+    /// Effective length of the QP horizon [s]. configure() normalizes
+    /// control_period and mpc.dt to one value, so either field is the window
+    /// period; callers on the send path (landing trigger) use the same formula.
+    [[nodiscard]] inline double regulateHorizonSeconds(const MicroiMPCConfig& config) noexcept
+    {
+        return config.control_period * static_cast<double>(std::max(1, config.mpc.horizon));
+    }
 
     /// One control step result (offline or inside RealtimeLoop).
     struct ControlStepResult
@@ -196,6 +205,9 @@ namespace microi_mpc
         [[nodiscard]] Result<void> installRegulateReference();
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
+        /// Lazily create the dynamic-obstacle mailbox from the scene's device
+        /// list, or extend an existing one with `id`.
+        [[nodiscard]] Result<void> ensureDynamicMailbox(const std::string& id);
 
         MicroiMPCConfig config_{};
         robot_model::RobotModelAdapter model_;
@@ -220,7 +232,6 @@ namespace microi_mpc
         /// Deferred failure from a replan inside the void reset(); surfaced by
         /// computeStep() so a stale setpoint is never tracked silently.
         Result<void> goal_status_ = Result<void>::success();
-        int last_active_cbf_rows_ = 0;
 
         std::string scene_dir_;
     };

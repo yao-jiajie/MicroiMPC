@@ -10,6 +10,10 @@ namespace microi_mpc::estimation
 
     namespace
     {
+        /// Correlation grid step [s]. Feedback timestamps are milliseconds, so
+        /// a millisecond grid is the finest lag the data can resolve.
+        constexpr double kDelayGridSeconds = 0.001;
+
         /// Linear interpolation of `history` (ascending time) at time_s; clamps
         /// to the ends. Positions are all six axes.
         JointPosition sampleAt(const std::vector<TimedPosition>& history, double time_s) noexcept
@@ -65,7 +69,7 @@ namespace microi_mpc::estimation
         // Only lags whose overlapping window is non-empty are candidates.
         const double lo = std::max(-max_delay_s, t_lo);
         const double hi = std::min(max_delay_s, t_hi);
-        const int steps = static_cast<int>(std::ceil((hi - lo) / 0.001));
+        const int steps = static_cast<int>(std::ceil((hi - lo) / kDelayGridSeconds));
         if (steps < 1)
         {
             return std::nullopt;
@@ -74,7 +78,7 @@ namespace microi_mpc::estimation
         DelayEstimate best;
         for (int s = 0; s <= steps; ++s)
         {
-            const double delay = lo + static_cast<double>(s) * 0.001;
+            const double delay = lo + static_cast<double>(s) * kDelayGridSeconds;
             double sum_sq = 0.0;
             std::int64_t n = 0;
             for (const auto& sv : servo)
@@ -86,10 +90,6 @@ namespace microi_mpc::estimation
                     sum_sq += d * d;
                 }
                 n += constants::kNumArmAxes;
-            }
-            if (n == 0)
-            {
-                continue;
             }
             const double rms = std::sqrt(sum_sq / static_cast<double>(n));
             if (rms < best.rms_rad)

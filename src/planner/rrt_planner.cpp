@@ -189,7 +189,7 @@ namespace microi_mpc::planner
                                              "joint_weight entries must be positive and finite");
             }
         }
-        if (config.connect_progress_angle < 0.0 || config.connect_progress_angle > 3.141592653589793)
+        if (config.connect_progress_angle < 0.0 || config.connect_progress_angle > constants::kPi)
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument,
                                          "connect_progress_angle must be in [0, pi] rad (got " +
