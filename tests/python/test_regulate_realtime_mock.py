@@ -203,7 +203,7 @@ def test_batch_state_is_mirs_own_and_lands_in_the_estimator():
     assert np.asarray(stream.command_position()) == pytest.approx(q[-1], abs=1e-12)
     assert np.asarray(stream.command_velocity()) == pytest.approx(v[-1], abs=1e-9)
     assert np.asarray(stream.command_acceleration()) == pytest.approx(a[-1], abs=1e-6)
-    assert result.max_limit_ratio <= 1.05
+    assert result.max_limit_ratio <= 1.0 + 1e-9
     assert result.max_work_ms > 0.0
 
 
@@ -278,7 +278,7 @@ def test_segment_diagnostics_reach_python():
         assert d.last_time_s - d.first_time_s == pytest.approx(
             (N_POINTS - 1) * SAMPLE_DT, abs=1e-12
         )
-        assert d.max_limit_ratio <= loop.limit_margin
+        assert d.max_limit_ratio <= 1.0 + 1e-9
         assert d.work_ms >= 0.0
         assert np.isinf(d.min_barrier_h)
     loop.on_segment = None

@@ -275,7 +275,6 @@ def main() -> int:
     loop.period_s = PLAN_DT
     loop.max_duration_s = args.duration
     loop.sleep = False
-    loop.limit_margin = 2.0  # 必须 >= 1
 
     loop.use_feedback = False
     loop.check_settle = False  # the obstacle keeps the arm busy

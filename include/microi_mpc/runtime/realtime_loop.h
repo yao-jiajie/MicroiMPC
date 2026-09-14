@@ -15,8 +15,8 @@
  * written back into the estimator. Every failure path restores the previous
  * one and sends a 二类停止; the loop never idles or retransmits a seq.
  *
- * Before a segment goes out it must pass the finite-difference gate on the
- * command positions (velocity / acceleration / jerk boxes). Collision is the
+ * Before a segment goes out its analytic q / v / a / j states must pass the
+ * joint boxes. Collision is the
  * QP CBF at the knots; the 1 ms samples are not queried unless
  * cbf_check_stride > 0.
  *
@@ -58,14 +58,14 @@ namespace microi_mpc
 
         double plan_ms = 0.0;   ///< Cubic fill or terminal MIR landing.
         double solve_ms = 0.0;  ///< computeStep().
-        double gate_ms = 0.0;   ///< finite-difference + CBF checks.
+        double gate_ms = 0.0;   ///< Analytic state + CBF checks.
         double ack_ms = 0.0;    ///< blocked on the segment ACK.
         /// Everything but the ACK wait. This is what has to fit in one play
         /// window or the cabinet queue starves.
         double work_ms = 0.0;
 
-        /// Worst |value| / limit over the wire-grid finite differences of the
-        /// command positions, across velocity, acceleration and jerk.
+        /// Worst |value| / limit over analytic wire velocity, acceleration
+        /// and jerk.
         double max_limit_ratio = 0.0;
         /// Smallest raw barrier over the sampled points [m]; infinity when
         /// the CBF is off or the gate is disabled.
@@ -122,13 +122,9 @@ namespace microi_mpc
         /// it still gates the drain after the last fragment.
         bool sleep = true;
 
-        /// Re-check the wire-grid finite differences of every batch segment
-        /// before sending. Sample clearance is separate (`cbf_check_stride`).
+        /// Re-check every batch frame's analytic q / v / a / j state before
+        /// sending. Sample clearance is separate (`cbf_check_stride`).
         bool verify_micro_trajectory = true;
-        /// Allowed slack on the finite-difference boxes. Differencing a
-        /// jerk-limited cubic is exact away from switch points, so this only
-        /// covers rounding; raise it only with evidence.
-        double limit_margin = 1.05;
         /// Per-sample scene probe on the 1 ms fill. 0 (default) skips it:
         /// collision lives in the QP CBF rows at the knots. A positive N
         /// checks every N-th sample plus the last (offline diagnostics);
@@ -188,7 +184,7 @@ namespace microi_mpc
         JointPosition final_command_rad{};
         std::string message;
 
-        /// Worst finite-difference box ratio over the whole run.
+        /// Worst analytic velocity / acceleration / jerk box ratio over the whole run.
         double max_limit_ratio = 0.0;
         /// Worst non-ACK work time in one segment [ms].
         double max_work_ms = 0.0;

@@ -174,6 +174,10 @@ namespace microi_mpc::reference
 
     }  // namespace
 
+    double restStopTime(double v, double a_max, double j_max) { return stopTime(v, a_max, j_max); }
+
+    double restStopDistance(double v, double a_max, double j_max) { return stopDistance(v, a_max, j_max); }
+
     RestReachInterval restReachableInterval(double v, double v_max, double a_max, double j_max, double horizon_s)
     {
         RestReachInterval out;

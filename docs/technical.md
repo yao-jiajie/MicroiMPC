@@ -2,7 +2,7 @@
 
 构建、公开 API、测试与示例。产品与算法不在这里（[product.md](product.md)、[regulate.md](regulate.md)）。
 
-版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.2.0**。
+版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.3.0**。
 
 命名：
 
@@ -107,7 +107,7 @@ config/                  scene.json + scene.local.json.example
 | --- | --- |
 | `kDefaultControlPeriodSeconds` | 0.004（离线 / 单点路径；**不是** GBT 线周期） |
 | `kAgilebotSamplePeriodSeconds` | 0.001 |
-| `kAgilebotSegmentPeriodSeconds` | 0.032 |
+| `kAgilebotSegmentPeriodSeconds` | 0.016（16 × 1 ms） |
 | `kDefaultMpcHorizon` | 16 |
 | `kNumArmAxes` / `kMaxAxes` | 6 / 9 |
 
@@ -118,14 +118,17 @@ config/                  scene.json + scene.local.json.example
 | 方法 | 说明 |
 | --- | --- |
 | `loadRobotModel(urdf)` | 加载 MORA URDF |
-| `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定 |
+| `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定；`track.enabled` 与 `mpc.reference_mode == kTrack` 必须同时设 |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做） |
-| `reset(q0_rad)` | 重置 command 历史 |
-| `setGoal(q_rad)` | 关节目标；越界拒绝 |
+| `reset(q0_rad)` | 重置 command 历史；清 Track/Fallback 状态 |
+| `setGoal(q_rad)` | 关节目标；越界拒绝；会从 Track 切回 Regulate |
+| `submitTrackReference(window)` | 慢线程投一窗移动参考；返回拒绝原因（0 = 接受），latest-only |
+| `trackReferenceDiagnostics()` / `trackRejoinRejections()` | 名义邮箱计数 / 回退后无法重接续被丢弃的窗数 |
+| `controlMode()` | 当前 `ControlMode::{Regulate, Track, Fallback}` |
 | `pushServoObservation(q_rad)` | 可选反馈 |
-| `computeStep()` | 查询 → MPC → 限幅 → pushCommand |
+| `computeStep()` | drain 邮箱 → 查询 → MPC → 限幅 → 回退验证 → pushCommand |
 
-没有 `setCartesianGoal`。笛卡尔先 MORA 逆解再 `setGoal`。没有 `setGoal` 就 `computeStep()` 返回 `kSessionNotReady`。`max_slack` 抬起由调用方换目标或停。
+没有 `setCartesianGoal`。笛卡尔先 MORA 逆解再 `setGoal`。没有 `setGoal` 且没有 Track 参考时 `computeStep()` 返回 `kSessionNotReady`；Track 配置下未收到参考时按当前 command 保持。`max_slack` 抬起由调用方换目标或停。
 
 ```cpp
 microi_mpc::MicroiMPC stream;
@@ -137,6 +140,25 @@ stream.loadScene(scene_dir, options);
 stream.reset(q_start);
 if (auto ok = stream.setGoal(q_goal); !ok) { /* 越界 */ }
 auto step = stream.computeStep();
+auto& r = step.value;  // r.mode / r.max_slack / r.backup_valid / r.reference_age_s
+```
+
+Track（默认关，需 `cfg.mpc.reference_mode = mpc::ReferenceMode::kTrack`）：
+
+```cpp
+cfg.track.enabled = true;
+cfg.track.verify_backup = true;       // 每窗从提交末端验证刹停 rollout
+cfg.track.deviation_budget_rad = 0.05;
+cfg.track.stale_after_s = 0.6;
+stream.configure(cfg);
+
+reference::MirNominalSource source(model.jointLimit(), {.dt = cfg.control_period});
+// 慢线程：从最后已发 command 状态生成一窗，再 submitTrackReference()
+auto window = source.planToGoal(stream.estimator().commandPosition(),
+                                stream.estimator().commandVelocity(),
+                                stream.estimator().commandAcceleration(),
+                                goal, sequence++);
+stream.submitTrackReference(std::move(window.value));
 ```
 
 ---
@@ -145,7 +167,7 @@ auto step = stream.computeStep();
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`。
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -190,6 +212,6 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 
 4. 下一窗初态 = 实际发出的最后一帧。失败回滚、二类停止。
 
-5. 门禁：1 ms 有限差分限幅。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
+5. 门禁：逐个 1 ms frame 检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
 
 6. 四步验收（`--hold` → `--replay-deg` → `--delta-deg` → `--cbf`）的完整说明见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。

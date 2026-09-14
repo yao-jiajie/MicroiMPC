@@ -4,7 +4,9 @@
 
 ---
 
-## Unreleased
+## V0.3.0
+
+**版本定位：** 移动参考执行与安全回退——`Regulate`（SGR）行为不变，新增 `Track`：MIR 名义窗口经 latest-only 邮箱进入快层，每窗从实际提交末端验证 `StoppableBackup`，过期 / 耗尽 / 超预算进入 `Fallback`；`MirNominalSource` 在慢线程从最后已发 command 状态生成窗口，安全仍归 CBF 与备份验证。同时纠正「控制柜对速度 / 加速度做限幅校验」的误区：它们只作控制前馈，状态写回一律用常 jerk 三次式解析值。Track 默认关闭。
 
 - **MIR 1.3 采样**：`mirPlan` / `mirPlanStates` 的停留改走 `insertStandingSegments`（不再在采样后补静止点），采样显式用 `SamplingMode::Continuous`（全程均匀 dt 网格，末点必采）。硬依赖升到 `microi_ruckig` ≥ 1.3。
 - **CBF 制动延迟默认 0**：`CbfConfig::brake_delay_s` 未标定不再占 50 ms；有反馈后写入实测 `servo_delay_s`。刹停距离项仍按当前接近速度扣除。
@@ -16,6 +18,19 @@
 - **删死代码**：`MicroiMPC` 只写不读的 `last_active_cbf_rows_`、`StateEstimator` 的 `has_servo_` / `servo_time_stamp_ms_`、`AgilebotRealtimeClient::session_stamp_`、`RealtimeLoop` 收尾不可达块、`estimateDelaySamples` 不可达分支。
 - **合并重复**：关节向量 `jointMaxAbsDiff` / `jointMaxAbsValue`（4 份局部实现→1 份）、`regulateHorizonSeconds`、动态障碍 mailbox 尾部、CollisionQuery 初始化守卫、后向差分公式、`rowsOppose` / `gradientNormSq`（stall 信号与 soft-min 共用）、soft-min 单趟权重、RRT via 走行累计、MIR 空计划兜底、OSQP q/l/u 拷贝、bindings 的 `MirPlanOptions` / `SceneLoaderOptions` 构造、NNG RPC 往返。
 - **可读性**：`position_mpc` 诊断/钳位改 Eigen 表达式、零空间 P 恢复路径合一；`jbt_c12a_limits` 改 `std::copy`；硬编码 6 / 端口 / `0.064` 改常量；新增 `constants::kPi` 统一 pi 字面量。
+
+### Track 移动参考与安全执行（默认关）
+
+- **移动状态参考 QP**：`MpcConfig::reference_mode = ReferenceMode::kTrack` 把参考从静止 $q^\star$ 扩为逐窗 $\{q_{r,k},v_{r,k},a_{r,k},j_{r,k}\}$：位置/速度/加速度偏差进代价（`weight_track_velocity` / `weight_track_acceleration`），jerk 项改写成相对 $j_{r,k}$ 的偏差，终端跟踪 nominal 而非强制 $(v_N,a_N)\to0$。`kRegulate` 默认不变。
+- **参考准入**：`reference::NominalState` / `NominalWindow` + `ReferenceValidator`——有限、四盒、采样时间与状态一致（按 jerk 界推 Taylor 残差）、sequence / source time 严格前进；`NominalReferenceMailbox` 为 SPSC latest-only，旧窗丢弃计数、零 source time 由邮箱打单调时钟。
+- **慢线程名义源**：`NominalSource` 接口 + `MirNominalSource`（内部 `mirPlanStates`，从最后已发 command 状态接续；MIR 不读障碍、不改 `CommandState`）。
+- **`StoppableBackup`**：从任意 $(q,v,a)$ 解析给出刹停点（先把当前加速度以 $j_{\max}$ 收到 0，再 jerk-limited 停），rollout 由 MIR 生成并验证（四盒、终止静止、时长上限）；候选 rollout 是回退集的内近似，不声称任意盒内状态可停。
+- **运行时模式机**：`ControlMode::{Regulate, Track, Fallback}` + `TrackConfig`（deviation budget / stale / `verify_backup` / 可选碰撞步长）。Track 每窗从已发 command 状态推进一个样本；每窗用实际将发送的 cubic 末端生成并验证 backup，失败则拒绝该窗、改用回退；参考过期、偏离超预算进 `Fallback`，执行已验证制动（无可用 rollout 时按 SGR 可停保持），只有从 command 状态重接续的新窗才回到 Track。**参考走完是正常结束**：在窗口末端落地并继续跟踪该端点直到 command 收敛，不是故障回退；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效）。`ControlStepResult` 增加 `backup_message` 诊断。
+- **`StoppableBackup` 容忍求解器容差**：QP 在求解容差内停下时，提交末端可能微微出 v/a 盒（`start_box_tolerance`，默认 1e-3 相对量），此时把初始状态夹回盒内继续验证，而不是把数值毛刺当成域外状态拒绝。
+- **`SafetyLimiter` 修正**：一步盒改用常 jerk 植物的精确区间（$vT+\tfrac12 aT^2\pm jT^3/6$）。旧式 $aT^2\pm jT^3$ 的下沿在 $a>0$ 时会截掉 QP 刚证明可行的 cubic，导致每次被夹的窗都退化成位置后向差分状态提交；Track 短周期下这会显著拖慢跟踪。
+- **Python 绑定**：`ReferenceMode` / `ControlMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`，以及 `ControlStepResult` 的 `mode` / `nominal_error_rad` / `backup_valid` / `reference_sequence` / `reference_age_s`。
+- **测试**：C++ 新增 `test_nominal_reference` / `test_stoppable_backup` / `test_track_mode` / `test_microi_mpc_track`；Python 新增 `test_track_bindings` 与 `example/python/track_realtime.py`。`Regulate` 配方与既有断言保持原行为（Python 墙测试对齐 `test_cbf_mpc.cpp` 的容差与 slack 权重，消除 200 迭代截断造成的假穿墙）。
+- **状态写回与发送门禁统一使用解析状态**：控制柜对速度 / 加速度只作控制前馈、不做限幅校验，`computeStep()` 在限幅修正后不再退化到位置后向差分（会滞后半个窗并丢掉加速度），一律写回常 jerk 三次式的解析末端状态；发送门禁直接检查待发 frame 的 q/v/a/j，删除位置三级差分链与 `limit_margin`。
 
 ---
 
@@ -118,7 +133,7 @@
 
 ### 传输
 
-- `AgilebotRealtimeClient`（默认 TCP :5604 / UDP :5605；`use_rpc` 才拨 NNG :5600）+ `RealtimeLoop`：一包 16×1 ms、ACK 驱动、seq 0 握手、启动保持包、有限差分门禁（`limit_margin`）、失败回滚 + 二类停止、`segment_wall_budget_s` 看门狗、末段 drain。
+- `AgilebotRealtimeClient`（默认 TCP :5604 / UDP :5605；`use_rpc` 才拨 NNG :5600）+ `RealtimeLoop`：一包 16×1 ms、ACK 驱动、seq 0 握手、启动保持包、解析 q/v/a/j 门禁、失败回滚 + 二类停止、`segment_wall_budget_s` 看门狗、末段 drain。
 - 1 ms 填充是 QP 常 jerk 的解析三次式，线上 vel/acc 用解析值（或 MIR 原生值），不用位置后向差分；下一窗初态 = 实际发出的最后一帧（`StateEstimator::setCommandState`）。
 - 线编解码为自研 proto2 编解码器，不依赖 libprotobuf 与 Python SDK（`docs/protocol_agilebot_realtime.md`）。
 

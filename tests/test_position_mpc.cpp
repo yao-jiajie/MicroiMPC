@@ -83,7 +83,7 @@ TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
 
 // polish off + a loose residual is the cabinet path: OSQP's x can sit a few
 // percent past |w_tilde| = 1. The decode must still return a box-feasible w
-// or the 1 ms gate sees ratio ~1.07 against limit_margin 1.05.
+// because the 1 ms analytic-state gate checks that same decision directly.
 TEST(PositionMpcTest, ClipsAdmmJerkBackToTheBox)
 {
     const auto limits = getJbtC12aDefaultLimits();

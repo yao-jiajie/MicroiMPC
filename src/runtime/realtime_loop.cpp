@@ -131,21 +131,14 @@ namespace microi_mpc
             return out;
         }
 
-        /// Re-derive velocity / acceleration / jerk from the command positions
-        /// on the wire grid and hold them to the boxes.
-        ///
-        /// `chain` is the running finite-difference state, not MIR's
-        /// instantaneous one: backward differences lag the true derivative by
-        /// one sample, so carrying MIR's values across the splice would
-        /// invent a jerk step that is not on the wire. Returns the worst
-        /// |value| / limit ratio and advances `chain`.
-        Result<double> gateFiniteDifferences(const JointPosition& q0, CommandState* chain, const Frames& frames,
-                                             const robot_model::JointLimit& limit, double dt, double margin)
+        /// Validate the analytic state carried by every wire frame. Cubic
+        /// fills use the QP jerk directly; MIR landings carry MIR's native
+        /// derivatives, so reconstructing them from position samples would
+        /// discard the state that is actually sent and committed.
+        Result<double> gateAnalyticStates(const Frames& frames, const robot_model::JointLimit& limit)
         {
             using Out = Result<double>;
-            JointPosition prev_q = q0;
-            JointPosition prev_v = chain->v;
-            JointPosition prev_a = chain->a;
+            constexpr double kRatioTolerance = 1e-9;
             double worst = 0.0;
 
             for (size_t i = 0; i < frames.size(); ++i)
@@ -158,32 +151,27 @@ namespace microi_mpc
                                             ? "command position outside its box" + at(i, static_cast<size_t>(bad))
                                             : "non-finite command position" + at(i, static_cast<size_t>(bad)));
                 }
-                JointPosition v{};
-                JointPosition a{};
                 for (size_t j = 0; j < constants::kNumArmAxes; ++j)
                 {
-                    const double q = frames[i].position[j];
-                    v[j] = (q - prev_q[j]) / dt;
-                    a[j] = (v[j] - prev_v[j]) / dt;
-                    const double jerk = (a[j] - prev_a[j]) / dt;
-                    const double rv = std::abs(v[j]) / limit.velocity_max[j];
-                    const double ra = std::abs(a[j]) / limit.acceleration_max[j];
+                    const double velocity = frames[i].velocity[j];
+                    const double acceleration = frames[i].acceleration[j];
+                    const double jerk = frames[i].jerk[j];
+                    if (!std::isfinite(velocity) || !std::isfinite(acceleration) || !std::isfinite(jerk))
+                    {
+                        return Out::failure(ErrorCode::kLimitViolation, "non-finite analytic command state" + at(i, j));
+                    }
+                    const double rv = std::abs(velocity) / limit.velocity_max[j];
+                    const double ra = std::abs(acceleration) / limit.acceleration_max[j];
                     const double rj = std::abs(jerk) / limit.jerk_max[j];
                     worst = std::max({worst, rv, ra, rj});
                 }
-                prev_q = frames[i].position;
-                prev_v = v;
-                prev_a = a;
             }
 
-            if (worst > margin)
+            if (worst > 1.0 + kRatioTolerance)
             {
                 return Out::failure(ErrorCode::kLimitViolation,
-                                    "wire finite differences exceed the box by ratio " + std::to_string(worst));
+                                    "analytic wire state exceeds the box by ratio " + std::to_string(worst));
             }
-            chain->q = prev_q;
-            chain->v = prev_v;
-            chain->a = prev_a;
             return Out::success(worst);
         }
 
@@ -327,12 +315,6 @@ namespace microi_mpc
                 ErrorCode::kInvalidArgument,
                 "batch mode needs handshake_hold: seq 0 owns the first samples of the wire time axis");
         }
-        if (!(config.limit_margin >= 1.0))
-        {
-            return Result<RealtimeLoopResult>::failure(
-                ErrorCode::kInvalidArgument,
-                "limit_margin must be >= 1 (got " + std::to_string(config.limit_margin) + ")");
-        }
         if (config.startup_hold_segments < 1)
         {
             return Result<RealtimeLoopResult>::failure(
@@ -354,8 +336,6 @@ namespace microi_mpc
         RealtimeLoopResult out;
         out.final_command_rad = stream.estimator().commandPosition();
         std::uint32_t seq = 0;
-        // Backward-difference chain the gate walks; see gateFiniteDifferences.
-        CommandState chain = snapshotCommand(stream);
         // One-shot MIR landing trajectory (poly-fill endgame); played out
         // window by window instead of re-aiming, cursor tracks progress.
         Frames landing;
@@ -478,7 +458,6 @@ namespace microi_mpc
 
             std::vector<transport::RealtimeCommand> points;
             Frames frames;
-            CommandState gate_chain = chain;
 
             if (batch)
             {
@@ -559,8 +538,7 @@ namespace microi_mpc
                 const auto gate_start = Clock::now();
                 if (gate)
                 {
-                    auto ratio = gateFiniteDifferences(before.q, &gate_chain, frames, stream.model().jointLimit(),
-                                                       sample_dt, config.limit_margin);
+                    auto ratio = gateAnalyticStates(frames, stream.model().jointLimit());
                     if (!ratio)
                     {
                         restoreCommand(stream, before);
@@ -647,7 +625,6 @@ namespace microi_mpc
             {
                 stream.estimator().setCommandState(frames.back().position, frames.back().velocity,
                                                    frames.back().acceleration);
-                chain = gate_chain;
             }
 
             const double cycle_ms = elapsedMs(cycle_start);

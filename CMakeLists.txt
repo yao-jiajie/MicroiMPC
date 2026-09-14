@@ -5,7 +5,7 @@
 
 cmake_minimum_required(VERSION 3.18)
 
-project(microi_mpc VERSION 0.2.0 LANGUAGES CXX)
+project(microi_mpc VERSION 0.3.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -194,6 +194,9 @@ set(MICROI_MPC_SOURCES
     src/reference/mir_p2p.cpp
     src/reference/trajectory_csv.cpp
     src/reference/regulate_setpoint.cpp
+    src/reference/nominal_reference.cpp
+    src/reference/nominal_source.cpp
+    src/reference/stoppable_backup.cpp
     src/mpc/position_mpc.cpp
     src/mpc/osqp_solver.cpp
     src/cbf/cbf_constraint_builder.cpp

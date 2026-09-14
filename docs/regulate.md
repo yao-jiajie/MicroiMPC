@@ -61,7 +61,7 @@
 
 ## 2. 问题设定
 
-被控对象在命令层是积分器链：输出位置，速度、加速度、加加速度由命令的一阶至三阶差分定义。可行性必须按**有限差分**核算——闭式光滑的曲线采样后未必满足 jerk 盒。
+被控对象在命令层是积分器链：QP 直接决策 jerk，并解析积分得到位置、速度和加速度。发送层使用并检查同一份 q/v/a/j 状态，不从位置样本重新构造导数。
 
 SGR 没有时间轴。整个预测窗瞄准同一个静止设定点，并要求窗末停住。
 
@@ -292,7 +292,7 @@ CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则 `eps_abs` 写�
    a(t)=a_0+w_0 t
    $$
 
-5. 有限差分门禁（柜子校核的是采样差分）；
+5. 解析 frame 门禁：逐个检查待发的 q/v/a/j 关节盒（本库自检，不是柜端要求）；
 
 6. 末帧解析 $(q,v,a)$ 写回估计器。不要后向差分，也不要用位置命中式末速 $3\Delta q/T$。
 
@@ -347,7 +347,7 @@ MORA 已有 RRT-Connect、lazy 校验、shortcut、经验库。粗校验只挡�
 
 ### 13.1 入口
 
-命名目标一律 `setGoal`。不要注入时间轴参考。笛卡尔位姿先 MORA 逆解，再 `setGoal`。
+命名目标一律 `setGoal`（Regulate）。0.3.0 的移动参考走 `submitTrackReference(window)`，两者互斥：`setGoal` 会切回 Regulate。除 Track 外不要注入时间轴参考。笛卡尔位姿先 MORA 逆解，再 `setGoal`。
 
 ```text
 configure(cfg)
@@ -388,3 +388,9 @@ configure(cfg)
 | `example/python/regulate_realtime.py`        | 预演后上柜                     |
 | `example/python/dynamic_obstacle_cbf.py`     | 固定拓扑动态障碍闭环与 MORA 点动 |
 | `example/python/teach_pendant.py`            | 示教器记关节（不是引导）       |
+
+## 14. 0.3.0 Track 与 SGR 的关系
+
+0.2.0 的 Regulate 是 0.3.0 Track 的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。Track 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪 nominal 而不是强制 $(v_N,a_N)\to0$；CBF 行、四盒、松弛、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, Track}`）。`Fallback` 回到 SGR 的静止语义，并优先执行已验证的 `StoppableBackup` 制动 rollout，没有可用 rollout 时才用可停保持。
+
+安全边界不因 Track 变化：CBF 只约束预测 command，nominal 只进代价；`max_slack` 门限、发送门禁和二类停止不变。参考准入、名义邮箱、最迟窗口进度与每窗回退验证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。

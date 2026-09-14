@@ -9,7 +9,7 @@ import microi_mpc
 
 
 def test_version():
-    assert microi_mpc.__version__ == "0.2.0"
+    assert microi_mpc.__version__ == "0.3.0"
 
 
 def test_constants():

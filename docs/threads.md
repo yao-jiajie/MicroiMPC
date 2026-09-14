@@ -9,7 +9,7 @@
 `RealtimeLoop::run` 占整条热路径，都在**调用方那一条线程**上：
 
 ```text
-DetectCollision → OSQP → 三次式填充 → 有限差分门禁 → send / waitAck
+DetectCollision → OSQP → 三次式填充 → 解析状态门禁 → send / waitAck
 ```
 
 没有在线规划线程、核绑定或角色守卫。Regulate 在同一条快线程中逐窗生成设定点；外部动态障碍生产者只通过邮箱提交位姿帧。
@@ -36,7 +36,7 @@ MORA 环境不是线程安全的。`SetJointPosition` 会修改共享状态；�
 
 | 角色 | 节拍 | 谁创建 | 职责 | 现状 |
 | --- | --- | --- | --- | --- |
-| **快层** | 16 ms 窗 + 1 ms 填充 | 调用 `RealtimeLoop::run` 的那条 | 读冻结快照；`DetectCollision`；OSQP；填充；门禁；ACK | 已接，独占整条路径 |
+| **快层** | 16 ms 窗 + 1 ms 填充 | 调用 `RealtimeLoop::run` 的那条 | 读冻结快照；drain 动态位姿 / 名义参考邮箱；`DetectCollision`；OSQP；Track 回退验证；填充；门禁；ACK | 已接，独占整条路径 |
 | **规划** | 50–200 ms | 本库 `std::thread` 或调用方 | 自己的 Scene clone；RRT / 路图；邮箱投下一个 via | 0.2.0 离线：`RrtPlanner`（Scene clone 上的 RRT-Connect）+ `walkViaChain` 逐 via `setGoal`；无线程、无邮箱 |
 | **动态障碍生产者** | 200 ms（0.1.0） | 调用方慢线程 | 生成 `DynamicObstacleFrame`；只写邮箱，不碰 MORA | 0.1.0 已接：`submitDynamicObstacleFrame` |
 | **监督** | 任意 | 调用方 | 日志、参数、停 | 部分在示例 |
@@ -78,6 +78,7 @@ MORA 环境不是线程安全的。`SetJointPosition` 会修改共享状态；�
 | --- | --- | --- | --- |
 | 场景快照 | 感知 | 快层（规划读自己的 clone，或只读同一冻结指针） | 冻结 `PlanEnvironment*`，双缓冲换指针，不要每窗深拷贝 |
 | 下一个 via | 规划 | 快层 | 一个关节目标；到了再投下一个。不是时间轴参考 |
+| 名义参考 | 慢线程 `NominalSource` | 快层 | 一个 `NominalWindow`（q/v/a/j + sequence / source time）；latest-only，`Track` 每窗 drain 一次，过期或无法重接续即 `Fallback` |
 | 停滞 | 快层 | 规划 | 残差不降 + 屏障激活 / slack 抬头 + 速度已在可停盒，连续 $K$ 窗 |
 
 ### 4.1 0.1.0 的 200 ms 位姿邮箱

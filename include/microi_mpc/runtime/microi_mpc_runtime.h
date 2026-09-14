@@ -22,7 +22,9 @@
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/mpc/mpc_config.h"
 #include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/reference_buffer.h"
+#include "microi_mpc/reference/stoppable_backup.h"
 #include "microi_mpc/robot_model/robot_model_adapter.h"
 #include "microi_mpc/safety/safety_limiter.h"
 #include "microi_mpc/types.h"
@@ -30,12 +32,71 @@
 namespace microi_mpc
 {
 
+    /// Guide mode. Regulate and Track are selected by configuration and the
+    /// reference input; Fallback is entered automatically when the moving
+    /// reference is stale, exhausted, too far from the command or fails the
+    /// brake-rollout check, and returns to Track only when a new reference
+    /// re-joins from the actual command state.
+    enum class ControlMode : std::uint8_t
+    {
+        /// Rest setpoint (SGR). The 0.2.0 behavior.
+        kRegulate = 0,
+        /// Moving nominal reference (0.3.0 Track).
+        kTrack,
+        /// Brake / hold after losing the Track reference.
+        kFallback
+    };
+
+    [[nodiscard]] const char* controlModeToString(ControlMode mode) noexcept;
+
     /// Stoppable-goal regulation. Default on: each window tracks a rest point
     /// the horizon can reach and stop at. Off aims the QP at the raw setGoal()
     /// (the short-horizon overshoot form in docs/regulate.md §3).
     struct SgrConfig
     {
         bool enabled = true;
+    };
+
+    /// Moving-reference tracking (0.3.0 Track). Requires
+    /// `mpc.reference_mode == mpc::ReferenceMode::kTrack`; a moving window is
+    /// offered through submitTrackReference() and drained at the top of
+    /// computeStep().
+    struct TrackConfig
+    {
+        /// Enable the Track input and QP semantics. When false,
+        /// submitTrackReference() is rejected and the runtime stays in
+        /// Regulate.
+        bool enabled = false;
+
+        /// Command-vs-reference deviation budget [rad]. Above it the nominal
+        /// is treated as infeasible: report, brake with the verified backup
+        /// and wait for a new reference instead of pulling harder.
+        double deviation_budget_rad = 0.05;
+
+        /// Reference age [s] above which the nominal is stale: Fallback, stop
+        /// tracking. Matches the dynamic-obstacle stale default (3 update
+        /// periods at 5 Hz). 0 disables the stale stop: a precomputed window
+        /// is then valid until it has been walked out, and only exhaustion
+        /// starts the landing.
+        double stale_after_s = 0.6;
+
+        /// Plan a brake rollout from the committed endpoint of every Track
+        /// window and accept the window only if it ends at rest inside the
+        /// boxes. This is the recursive-safety check, not a proof.
+        bool verify_backup = true;
+
+        /// Cap on the brake rollout duration [s]. A stop that would take
+        /// longer is "no verified backup".
+        double backup_max_duration_s = 3.0;
+
+        /// Collision-check the brake rollout through the loaded scene every N
+        /// samples (0 = kinematic checks only). MORA allocates per query, so
+        /// this is off by default; enabling it spends from the 16 ms budget.
+        int backup_collision_stride = 0;
+
+        /// Sample period of the backup rollout [s]. 0 defers to
+        /// control_period.
+        double backup_dt = 0.0;
     };
 
     /// Runtime configuration. Agilebot I/O is `transport::AgilebotRealtimeClient`
@@ -47,6 +108,7 @@ namespace microi_mpc
         /// value actually used, so the three consumers cannot drift apart.
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         SgrConfig sgr;
+        TrackConfig track;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
         /// Experimental tangent cost on the SGR QP (default off). Keeps the
@@ -96,6 +158,22 @@ namespace microi_mpc
         /// Applied per-window tangent target norm of the experimental
         /// nullspace cost [rad]; 0 when off or without an active barrier row.
         double tangent_cost_norm_rad = 0.0;
+
+        /// Guide mode that produced this step.
+        ControlMode mode = ControlMode::kRegulate;
+        /// |command - reference| at the committed endpoint [rad]; 0 in
+        /// Regulate. A value above TrackConfig::deviation_budget_rad moves the
+        /// next window to Fallback.
+        double nominal_error_rad = 0.0;
+        /// Whether the brake rollout from this window's committed endpoint
+        /// passed. Always true in Regulate; false means the window was
+        /// rejected and a fallback/brake window was sent instead.
+        bool backup_valid = true;
+        /// Why the brake rollout was rejected; empty when it passed.
+        std::string backup_message;
+        /// Sequence and age of the applied moving reference. 0 in Regulate.
+        std::uint64_t reference_sequence = 0;
+        double reference_age_s = 0.0;
     };
 
     struct BarrierClearance
@@ -165,13 +243,35 @@ namespace microi_mpc
         void reset(const JointPosition& initial_command_rad);
 
         /// Name a joint goal [rad]. Fails if the goal is unusable, leaving
-        /// the previous setpoint.
+        /// the previous setpoint. In Track configuration this installs a
+        /// rest state reference, so both modes share one QP path.
         [[nodiscard]] Result<void> setGoal(const JointPosition& goal_rad);
+
+        /// Slow thread: offer one moving reference window (0.3.0 Track).
+        /// Validated against the robot limit and the previous accepted
+        /// sequence / source time; the newest window wins, older pending
+        /// windows are dropped and counted. Returns the rejection reason;
+        /// nothing touches the QP or MORA here. Needs configure() with
+        /// track.enabled.
+        [[nodiscard]] reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window);
+
+        /// Mailbox counters for the moving reference (submitted / accepted /
+        /// dropped / applied / per-reason rejects, last accepted sequence).
+        [[nodiscard]] reference::NominalReferenceDiagnostics trackReferenceDiagnostics() const;
+
+        /// Windows discarded because they could not re-join from the current
+        /// command after a fallback (first sample farther than the deviation
+        /// budget).
+        [[nodiscard]] std::uint64_t trackRejoinRejections() const noexcept { return track_rejoin_rejections_; }
+
+        /// Current guide mode; see ControlMode.
+        [[nodiscard]] ControlMode controlMode() const noexcept { return mode_; }
 
         /// Optional servo observation [rad] for logging / future closed-loop terms.
         void pushServoObservation(const JointPosition& servo_rad, uint32_t time_stamp_ms = 0);
 
-        /// Run one control step: query → MPC → safety → pushCommand.
+        /// Run one control step: query → MPC → safety → commit the cubic's
+        /// analytic end state.
         [[nodiscard]] Result<ControlStepResult> computeStep();
 
         /// Smallest raw barrier (signed distance minus air gap) at a command
@@ -203,6 +303,17 @@ namespace microi_mpc
 
        private:
         [[nodiscard]] Result<void> installRegulateReference();
+        /// Static hold at the current command; the Fallback reference when no
+        /// brake rollout can be verified.
+        void installHoldReference();
+        /// Switch to Fallback and install the verified brake rollout from the
+        /// command state, or the static hold when planning fails.
+        void enterFallback();
+        /// Plan and (optionally) collision-check a brake rollout.
+        [[nodiscard]] reference::BackupPlan planBackup(const JointPosition& position, const JointPosition& velocity,
+                                                       const JointPosition& acceleration);
+        /// Apply a drained mailbox window to the reference buffer and mode.
+        void installTrackReference(const std::shared_ptr<const reference::NominalWindow>& window);
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
         /// Lazily create the dynamic-obstacle mailbox from the scene's device
@@ -232,6 +343,35 @@ namespace microi_mpc
         /// Deferred failure from a replan inside the void reset(); surfaced by
         /// computeStep() so a stale setpoint is never tracked silently.
         Result<void> goal_status_ = Result<void>::success();
+
+        /// Moving-reference mailbox (Track). Created by configure() when
+        /// track.enabled; submit() runs on the slow thread, drain() at the top
+        /// of computeStep().
+        std::unique_ptr<reference::NominalReferenceMailbox> track_mailbox_;
+        reference::StoppableBackup backup_;
+        ControlMode mode_ = ControlMode::kRegulate;
+        bool has_track_reference_ = false;
+        /// Walk position inside the installed moving reference, in samples
+        /// committed (one per control window). Also used for the fallback
+        /// brake profile.
+        std::size_t track_index_ = 0;
+        std::size_t fallback_index_ = 0;
+        /// True once the moving reference has been walked to its end and the
+        /// runtime is only converging on its fixed endpoint. This is a normal
+        /// ending: the reference is re-projected through the SGR rest interval
+        /// every window until the command settles, and a fresh window
+        /// re-enters Track.
+        bool track_landing_ = false;
+        std::uint64_t track_sequence_ = 0;
+        double track_source_time_s_ = 0.0;
+        std::uint64_t track_rejoin_rejections_ = 0;
+        /// Fixed rest point the emergency hold aims at. Anchored once (at
+        /// fallback entry or when a brake profile ends) and re-projected
+        /// through the SGR rest-reachable interval each window; re-anchoring
+        /// it to the current command would let the QP walk the target and
+        /// never kill velocity.
+        JointPosition hold_anchor_{};
+        bool has_hold_anchor_ = false;
 
         std::string scene_dir_;
     };

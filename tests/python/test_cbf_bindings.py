@@ -59,6 +59,11 @@ def tracking_config() -> mim.MpcConfig:
     # Wall-distance and limiter-correction assertions were tuned on the
     # unregularized, warm-started problem; both defaults changed.
     cfg.weight_jerk = 0.0
+    # Same tolerance and slack weights as test_cbf_mpc.cpp: with the default
+    # 1e-4 the 200-iteration cap truncates this hard reference and the wall
+    # distance is then decided by where ADMM stopped, not by the barrier.
+    cfg.solver_eps_abs = 3.0e-5
+    cfg.solver_eps_rel = 3.0e-5
     cfg.solver_warm_start = True
     cfg.terminal_weight_factor = 8.0
     return cfg
@@ -71,17 +76,15 @@ def enabled_cbf() -> mim.CbfConfig:
     cfg.margin_growth_per_step_m = 0.0
     cfg.enable_brake_margin = False
     cfg.constrained_step_stride = 1
+    cfg.slack_weight_quadratic = 1.0e5  # as test_cbf_mpc.cpp
     cfg.slack_weight_linear = 1.0e3  # wall-settling behaviour was tuned at 1e3
     return cfg
 
 
 def push_analytic_state(estimator: mim.StateEstimator, cmd, out: mim.MpcOutput) -> None:
-    """Commit the cubic's own end state, mirroring the runtime: a backward
-    difference lags the true derivative and makes the QP plan from a state its
-    own plan never passes through."""
-    if np.max(np.abs(np.asarray(cmd) - np.asarray(out.next_command))) >= 1e-12:
-        estimator.push_command(cmd)
-        return
+    """Commit the cubic's own end state, mirroring the runtime: JBT consumes
+    velocity / acceleration for control only and does not validate them, so
+    there is no backward-difference fallback."""
     v0 = np.asarray(estimator.command_velocity())
     a0 = np.asarray(estimator.command_acceleration())
     w = np.asarray(out.next_jerk)

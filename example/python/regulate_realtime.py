@@ -49,16 +49,15 @@ VIZ = True  # dump traces and open scene_viz before sending
 USE_RRT = False  # False keeps the original direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 0.3  # scale vel/acc/jerk, in (0, 1]
+SPEED = 1  # scale vel/acc/jerk, in (0, 1]
 CBF = True
-SGR = True  # False tracks the raw setGoal() (short-horizon overshoot form)
+SGR = False  # False tracks the raw setGoal() (short-horizon overshoot form)
 SAFE = 0.02  # RRT margin, CBF air gap, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 USE_FEEDBACK = False
 USE_RPC = True  # compat only; the cabinet path is TCP-only
 TRACE = True  # one line per TrajectorySegment while sending
 STARTUP_HOLD_PACKETS = 1  # 1 × 16 ms = 16 ms queued before the first live QP
-LIMIT_MARGIN = 1.05  # 1 ms finite-difference gate vs the joint box (RealtimeLoop default)
 MAX_S = 40.0
 DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_regulate")
 DUMP_CSV = True  # write output/microi
@@ -84,7 +83,7 @@ VIZ_BIN = ""  # empty => look next to the build tree
 # --- end knobs ---
 
 SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms wire sample
-POINTS = 32  # 16 × 1 ms; 32 bought >1 mm of CBF slack on this deep-penetration move
+POINTS = 16  # 16 × 1 ms; 32 bought >1 mm of CBF slack on this deep-penetration move
 PLAN_DT = SAMPLE_DT * POINTS  # 16 ms Regulate / QP step
 DT = SAMPLE_DT  # recorded / viz command is the 1 ms cubic fill
 AXES = mim.constants.NUM_ARM_AXES
@@ -146,7 +145,7 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     cfg.control_period = PLAN_DT
     cfg.collision.witness_hysteresis_m = 0.000
     cfg.mpc.dt = PLAN_DT
-    cfg.mpc.horizon = 20  # × 16 ms = 256 ms lookahead
+    cfg.mpc.horizon = 16  # × 16 ms = 256 ms lookahead
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_acceleration = 0.0
     cfg.mpc.weight_velocity = 0.0
@@ -174,7 +173,7 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     )
     # Cost: leave the SGR setpoint alone; add a bounded tangent PSD term.
     # gain is beta vs weight_tracking; tangent_step_rad caps ||d_perp||.
-    cfg.nullspace_cost.enabled = True
+    cfg.nullspace_cost.enabled = False
     cfg.nullspace_cost.gain = 50.0
     cfg.nullspace_cost.tangent_step_rad = 1e-2
     cfg.nullspace_cost.yield_band_rad = 0.1
@@ -258,7 +257,6 @@ def loop_cfg(
     loop.sample_period_s = SAMPLE_DT
     loop.period_s = PLAN_DT
     loop.startup_hold_segments = STARTUP_HOLD_PACKETS
-    loop.limit_margin = LIMIT_MARGIN
     # Collision is the QP CBF at the knots. Probing every 1 ms fill sample
     # is diagnostic only and blew the cabinet play window (gate 14–35 ms).
     loop.cbf_check_stride = 0

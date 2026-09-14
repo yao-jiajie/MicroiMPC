@@ -110,7 +110,7 @@ CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则容差写在米
 
 ### 7. 解完必须把 $\tilde w$ 钳回 $[-1,1]$
 
-OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒。1 ms 填充照播后，门禁对常 jerk 三次式的后向差分就等于这个 $w$，曾到过 ratio 1.07，超过 `limit_margin` 1.05。钳的是 jerk 块，松弛变量不动。
+OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒，曾观察到 $|w/j_{max}|=1.07$。因此 decode 必须先把 jerk 块钳回 $[-1,1]$，再用该决策量解析填充 1 ms frame；发送门禁直接检查 frame 携带的 q/v/a/j。钳的是 jerk 块，松弛变量不动。
 
 ---
 

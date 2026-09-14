@@ -4,7 +4,7 @@
 
 ## 1. 要接上的两件事
 
-C12A 只收关节 destination position，并对已收 command 做 vel / acc / jerk 差分校验。手眼协同要把两件事接到这条通道上：
+C12A 的轨迹通道以关节 destination position 为准，随点的 velocity / acceleration 只作控制器前馈，控制柜不对它们做限幅校验。限幅、连续性和 1 ms 门禁都是本库自己加的执行约束。手眼协同要把两件事接到这条通道上：
 
 | 输入 | 来源 | 库里怎么处理 |
 | --- | --- | --- |
@@ -92,12 +92,12 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | --- | --- | --- |
 | Robot model | `robot_model/` | MORA `SpecialRobot`、C12A 限幅、command↔model |
 | Estimation | `estimation/` | 已发 command 的 $q,v,a$；servo 只观测 |
-| Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates` |
+| Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates`；0.3.0 移动参考：`NominalWindow` / `ReferenceValidator` / `NominalReferenceMailbox` / `NominalSource`（`MirNominalSource`）/ `StoppableBackup` |
 | Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
-| MPC | `mpc/` | 窗口常 jerk QP + OSQP |
+| MPC | `mpc/` | 窗口常 jerk QP + OSQP；`ReferenceMode::{Regulate, Track}` |
 | Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
-| Safety | `safety/` | 位置 / vel / acc / jerk 投影 |
-| Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop` |
+| Safety | `safety/` | 位置 / vel / acc / jerk 投影（一步常 jerk 植物精确区间） |
+| Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop`；`ControlMode::{Regulate, Track, Fallback}` |
 | Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
 
 语言：热路径 C++17。Python 只配置并调用 C++，不实现线协议。
@@ -118,15 +118,16 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | 依赖 | 本库用它做什么 | 不让它做什么 |
 | --- | --- | --- |
 | MORA | FK、IK、Jacobian、凸块距离、场景 | 通信、节拍、QP |
-| MIR | **只生成参考轨迹**（纯时间参数化，路点 q/v/a 冻结）：终局着陆、离线时间参数化、对照基准 | 每窗重规划、避障、动路点 |
+| MIR | **只生成参考轨迹**（纯时间参数化，路点 q/v/a 冻结；Track 名义窗口同样从已发 command 状态接管）：终局着陆、离线时间参数化、对照基准、0.3.0 `MirNominalSource` 慢线程窗口 | 进每窗 QP、避障、改 `CommandState` |
 
-MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
+MIR 在本库的定位是**参考轨迹来源**，消费点有四个：
 
-1. **终局着陆**：目标进入可停集后，一次 `mirPlanStates` 排出着陆参考并播完（每目标至多一次；失败则继续 QP 三次式，下窗重试）。这是 MIR 唯一进实时环的地方，但不在每窗 QP 路径上。
+1. **终局着陆**：目标进入可停集后，一次 `mirPlanStates` 排出着陆参考并播完（每目标至多一次；失败则继续 QP 三次式，下窗重试）。这是 MIR 在 `Regulate` 下唯一进实时环的地方，但不在每窗 QP 路径上。
 2. **离线时间参数化**：`WorkspacePlanner` 的直线排时间、柜上 1 ms CSV 导出与 `--replay-deg` 重放。
 3. **对照基准**：离线 demo 用 MIR 参考做跟踪 / CBF 对照（如「MIR 基线 2.64 s」）。
+4. **Track 名义窗口**（0.3.0）：`MirNominalSource` 在慢线程从最后已发 command 状态生成 `NominalWindow`，经邮箱进入 `Track`；安全仍由 CBF 和 `StoppableBackup` 验证决定，MIR 不读障碍。
 
-每窗运动全部来自 QP 的常 jerk 三次式填充，与 MIR 无关；MIR 不参与避障、不参与规划、不做每窗重规划。
+每窗 QP 的运动全部来自常 jerk 三次式填充；MIR 不进 QP、不参与避障、不改路点。`Fallback` 用 `StoppableBackup`（内部走 MIR）验证并在执行前检查。
 
 笛卡尔目标的逆解必须用 MORA，种子为当前命令。环境缺口见 [mora_todo.md](mora_todo.md)。
 
@@ -152,6 +153,7 @@ MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
 | 做 | 不做 |
 | --- | --- |
 | 关节空间可停目标镇定（SGR；代码 `Regulate`） | 在 QP 里加笛卡尔跟踪代价 |
+| 移动关节参考跟踪 + 已验证刹停回退（0.3.0 `Track` / `Fallback`） | 把 nominal 当安全论证；CBF 只约束预测 command |
 | 窗口级常 jerk QP + 1 ms 发送 | 力矩 / 电流指令 |
 | 跟踪层 CBF（静态或动态凸块同一查询） | 把点云直接塞进快层 |
 | 调用 MORA IK 把笛卡尔收成关节（runtime 待接） | 用伺服反馈当命令链起点 |
@@ -162,6 +164,7 @@ MIR 在本库的定位是**参考轨迹来源**，消费点只有三个：
 | 已落地 | 还没有 |
 | --- | --- |
 | 关节 `setGoal` + Regulate + CBF | runtime 的 IK 入口（`setCartesianGoal` 一类） |
+| 移动参考 `Track` / `Fallback`：输入准入、名义邮箱、每窗回退验证（0.3.0） | 几何路径进度 / 在线路径更新（0.3.0 后续） |
 | 离线 `loadScene` 读 MORA 静态单元 | MORA：动态层替换 + 点云在线凸分解 |
 | Agilebot 16×1 ms 发送环 | 读动态快照的 CBF（等 MORA 接口） |
 | 离线直线评测 `WorkspacePlanner`；离线 RRT 路点链 + 逐路点走行（0.2.0） | 动态环境下的规划线程 / 换边触发（接口见 threads.md） |

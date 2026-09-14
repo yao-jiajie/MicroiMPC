@@ -41,6 +41,14 @@ namespace microi_mpc::reference
     [[nodiscard]] RestReachInterval restReachableInterval(double v, double v_max, double a_max, double j_max,
                                                           double horizon_s);
 
+    /// Time-optimal stop time from velocity `v` at zero acceleration [s],
+    /// against |a| <= a_max and |j| <= j_max. Zero when there is nothing to
+    /// stop; `v / a_max` when jerk is unavailable.
+    [[nodiscard]] double restStopTime(double v, double a_max, double j_max);
+
+    /// Signed displacement covered by that stop [rad], same sign as `v`.
+    [[nodiscard]] double restStopDistance(double v, double a_max, double j_max);
+
     /// Per-axis projection of `goal` onto the rest-reachable set of `(q, v)`
     /// in `horizon_s`. Axes past kNumArmAxes are copied from `q`.
     ///

@@ -161,27 +161,21 @@ namespace
                 clamped = std::max(clamped, std::abs(cmd[j] - raw[j]));
             }
             log.max_limiter_correction = std::max(log.max_limiter_correction, clamped);
-            // Mirror the runtime: commit the cubic's own end state, not a
-            // backward difference, unless the limiter moved the command off
-            // that cubic.
-            if (clamped < 1e-12)
+            // Mirror the runtime: commit the cubic's analytic end state. JBT
+            // consumes the stream's velocity / acceleration for control only
+            // and does not validate them, so there is no backward-difference
+            // fallback even when the limiter corrected the position.
+            JointPosition v_end{};
+            JointPosition a_end{};
+            const auto v0 = estimator.commandVelocity();
+            const auto a0 = estimator.commandAcceleration();
+            for (size_t j = 0; j < kAxes; ++j)
             {
-                JointPosition v_end{};
-                JointPosition a_end{};
-                const auto v0 = estimator.commandVelocity();
-                const auto a0 = estimator.commandAcceleration();
-                for (size_t j = 0; j < kAxes; ++j)
-                {
-                    const double w = result.value.next_jerk[j];
-                    v_end[j] = v0[j] + a0[j] * kDt + 0.5 * w * kDt * kDt;
-                    a_end[j] = a0[j] + w * kDt;
-                }
-                estimator.setCommandState(cmd, v_end, a_end);
+                const double w = result.value.next_jerk[j];
+                v_end[j] = v0[j] + a0[j] * kDt + 0.5 * w * kDt * kDt;
+                a_end[j] = a0[j] + w * kDt;
             }
-            else
-            {
-                estimator.pushCommand(cmd);
-            }
+            estimator.setCommandState(cmd, v_end, a_end);
 
             const auto v = estimator.commandVelocity();
             const auto a = estimator.commandAcceleration();

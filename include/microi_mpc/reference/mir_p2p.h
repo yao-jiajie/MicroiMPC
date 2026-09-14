@@ -67,9 +67,9 @@ namespace microi_mpc::reference
         /// into, so MIR answers with the head of a braking profile and the
         /// window crawls. A batch send must pass the state the coarse layer
         /// intends to be in at the guide target -- for the QP, its own step-1
-        /// finite differences, which its acceleration and jerk rows already
-        /// proved reachable from (start_velocity, start_acceleration) in one
-        /// period.
+        /// analytically integrated velocity and acceleration, which its state
+        /// and jerk rows already proved reachable from
+        /// (start_velocity, start_acceleration) in one period.
         JointPosition goal_velocity{};
         JointPosition goal_acceleration{};
 
@@ -95,10 +95,10 @@ namespace microi_mpc::reference
     struct MirFrame
     {
         double time_s = 0.0;
-        JointPosition position{};        // [rad]
-        JointPosition velocity{};        // [rad/s]
-        JointPosition acceleration{};    // [rad/s^2]
-        JointPosition jerk{};            // [rad/s^3]
+        JointPosition position{};      // [rad]
+        JointPosition velocity{};      // [rad/s]
+        JointPosition acceleration{};  // [rad/s^2]
+        JointPosition jerk{};          // [rad/s^3]
     };
 
     /// Plan a jerk-limited trajectory through waypoints_rad via MIR::plan,

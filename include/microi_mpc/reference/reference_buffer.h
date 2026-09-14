@@ -4,8 +4,10 @@
 
 #pragma once
 
+#include <memory>
 #include <vector>
 
+#include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/types.h"
 
 namespace microi_mpc::reference
@@ -34,8 +36,29 @@ namespace microi_mpc::reference
         /// The solver reads index 0; storage is reused across calls.
         void setSetpoint(const JointPosition& setpoint_rad, size_t window_size);
 
+        /// Track: replace the window with a timed state sequence. The
+        /// position window is filled from the same samples, so consumers that
+        /// only read positions keep working. setSetpoint() / setReference()
+        /// clear the states again.
+        void setStateReference(std::vector<NominalState> states);
+
+        /// Track: install a state sequence already owned elsewhere (the
+        /// runtime's reference mailbox). No sample copy; the position window
+        /// still reuses its own storage.
+        void setStateReference(std::shared_ptr<const std::vector<NominalState>> states);
+
         /// Read frame at absolute index. Returns false if out of range.
         [[nodiscard]] bool get(size_t index, JointPosition& out) const noexcept;
+
+        /// Read the full state at absolute index. False when the buffer holds
+        /// positions only or the index is out of range.
+        [[nodiscard]] bool getState(size_t index, NominalState& out) const noexcept;
+
+        /// Whether the last setter installed a state sequence.
+        [[nodiscard]] bool hasStateReference() const noexcept
+        {
+            return state_window_ != nullptr && !state_window_->empty();
+        }
 
         /// Current window size.
         [[nodiscard]] size_t size() const noexcept;
@@ -44,7 +67,10 @@ namespace microi_mpc::reference
         [[nodiscard]] bool empty() const noexcept;
 
        private:
+        void rebuildPositionWindow();
+
         std::vector<JointPosition> window_;
+        std::shared_ptr<const std::vector<NominalState>> state_window_;
     };
 
 }  // namespace microi_mpc::reference

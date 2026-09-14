@@ -9,6 +9,20 @@
 namespace microi_mpc
 {
 
+    const char* controlModeToString(ControlMode mode) noexcept
+    {
+        switch (mode)
+        {
+            case ControlMode::kRegulate:
+                return "regulate";
+            case ControlMode::kTrack:
+                return "track";
+            case ControlMode::kFallback:
+                return "fallback";
+        }
+        return "unknown";
+    }
+
     namespace
     {
 
@@ -22,10 +36,10 @@ namespace microi_mpc
                 const double value = preferred[joint];
                 if (!std::isfinite(value) || value < limit.position_min[joint] || value > limit.position_max[joint])
                 {
-                    return Result<void>::failure(
-                        ErrorCode::kInvalidArgument,
-                        std::string(knob) + " preferred position is outside the position box at joint " +
-                            std::to_string(joint + 1));
+                    return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                                 std::string(knob) +
+                                                     " preferred position is outside the position box at joint " +
+                                                     std::to_string(joint + 1));
                 }
             }
             return Result<void>::success();
@@ -47,8 +61,7 @@ namespace microi_mpc
         }
         if (config.nullspace_cost.enabled && !config.cbf.enabled)
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                          "nullspace_cost requires CbfConfig::enabled");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "nullspace_cost requires CbfConfig::enabled");
         }
         if (config.nullspace_cost.enabled &&
             (!(config.nullspace_cost.gain > 0.0) || !std::isfinite(config.nullspace_cost.gain)))
@@ -71,9 +84,51 @@ namespace microi_mpc
         if (config.nullspace_cost.enabled)
         {
             if (auto checked = validatePreferredPosition(config.nullspace_cost.preferred_position_rad,
-                                                         model_.jointLimit(), "nullspace_cost"); !checked)
+                                                         model_.jointLimit(), "nullspace_cost");
+                !checked)
             {
                 return checked;
+            }
+        }
+        if (config.track.enabled != (config.mpc.reference_mode == mpc::ReferenceMode::kTrack))
+        {
+            return Result<void>::failure(
+                ErrorCode::kInvalidArgument,
+                "TrackConfig::enabled and MpcConfig::reference_mode == kTrack must be set together");
+        }
+        if (config.track.enabled)
+        {
+            if (!(config.track.deviation_budget_rad > 0.0) || !std::isfinite(config.track.deviation_budget_rad))
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "TrackConfig::deviation_budget_rad must be positive");
+            }
+            if (!(config.track.stale_after_s >= 0.0) || !std::isfinite(config.track.stale_after_s))
+            {
+                return Result<void>::failure(
+                    ErrorCode::kInvalidArgument,
+                    "TrackConfig::stale_after_s must be non-negative (0 disables the stale stop)");
+            }
+            if (!(config.track.backup_max_duration_s > 0.0) || !std::isfinite(config.track.backup_max_duration_s))
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "TrackConfig::backup_max_duration_s must be positive");
+            }
+            if (config.track.backup_collision_stride < 0)
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "TrackConfig::backup_collision_stride must be non-negative");
+            }
+            if (!(config.track.backup_dt >= 0.0) || !std::isfinite(config.track.backup_dt))
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "TrackConfig::backup_dt must be non-negative");
+            }
+            if (config.track.verify_backup && config.track.backup_collision_stride > 0 && !config.cbf.enabled)
+            {
+                return Result<void>::failure(
+                    ErrorCode::kInvalidArgument,
+                    "Track backup collision checking needs CbfConfig::enabled (barrierAt is infinite otherwise)");
             }
         }
 
@@ -100,6 +155,30 @@ namespace microi_mpc
         cbf_rows_.reserve(static_cast<size_t>(std::max(0, config.cbf.max_rows)));
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
+
+        // Moving-reference input and the brake rollout contract. One clock for
+        // both: the backup samples at the same period the QP fills.
+        if (config_.track.enabled)
+        {
+            track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit());
+            reference::StoppableBackup::Config backup_config;
+            backup_config.dt = (config_.track.backup_dt > 0.0) ? config_.track.backup_dt : dt;
+            backup_config.max_duration_s = config_.track.backup_max_duration_s;
+            backup_ = reference::StoppableBackup(backup_config);
+        }
+        else
+        {
+            track_mailbox_.reset();
+        }
+        mode_ = ControlMode::kRegulate;
+        has_track_reference_ = false;
+        track_index_ = 0;
+        fallback_index_ = 0;
+        track_sequence_ = 0;
+        track_source_time_s_ = 0.0;
+        track_rejoin_rejections_ = 0;
+        has_hold_anchor_ = false;
+        track_landing_ = false;
 
         if (has_goal_)
         {
@@ -199,6 +278,14 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         opposing_rows_ = false;
         goal_status_ = Result<void>::success();
+        mode_ = ControlMode::kRegulate;
+        has_track_reference_ = false;
+        track_index_ = 0;
+        fallback_index_ = 0;
+        track_sequence_ = 0;
+        track_source_time_s_ = 0.0;
+        has_hold_anchor_ = false;
+        track_landing_ = false;
         if (query_ != nullptr)
         {
             query_->resetHysteresis();
@@ -229,14 +316,21 @@ namespace microi_mpc
             has_goal_ = had_goal;
             return installed;
         }
+        // A named rest goal takes over from a moving reference; the next
+        // submitTrackReference() switches back to Track.
+        mode_ = ControlMode::kRegulate;
+        has_track_reference_ = false;
+        track_index_ = 0;
+        has_hold_anchor_ = false;
+        track_landing_ = false;
         goal_status_ = Result<void>::success();
         return Result<void>::success();
     }
 
     void MicroiMPC::rebuildMpc()
     {
-        mpc_ = std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf,
-                                                  config_.nullspace_cost);
+        mpc_ =
+            std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf, config_.nullspace_cost);
     }
 
     Result<void> MicroiMPC::installRegulateReference()
@@ -262,8 +356,150 @@ namespace microi_mpc
                                               model_.jointLimit(), regulateHorizonSeconds(config_));
         }
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
-        reference_.setSetpoint(q_s, frames);
+        if (config_.mpc.reference_mode == mpc::ReferenceMode::kTrack)
+        {
+            // Track configuration with a rest goal: same rest-reachable
+            // setpoint, expressed as a state sequence with zero derivatives so
+            // the QP sees one reference type only.
+            std::vector<reference::NominalState> states(frames);
+            for (size_t i = 0; i < frames; ++i)
+            {
+                states[i].position = q_s;
+                states[i].time_s = static_cast<double>(i) * config_.control_period;
+            }
+            reference_.setStateReference(std::move(states));
+        }
+        else
+        {
+            reference_.setSetpoint(q_s, frames);
+        }
         return Result<void>::success();
+    }
+
+    void MicroiMPC::installHoldReference()
+    {
+        const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
+        if (!has_hold_anchor_)
+        {
+            hold_anchor_ = estimator_.commandPosition();
+            has_hold_anchor_ = true;
+        }
+        // Re-project the fixed anchor onto the rest-reachable set every
+        // window, exactly like Regulate: an anchor the horizon cannot stop at
+        // would let the QP coast past it.
+        JointPosition q_s = hold_anchor_;
+        if (config_.sgr.enabled)
+        {
+            q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), hold_anchor_,
+                                              model_.jointLimit(), regulateHorizonSeconds(config_));
+        }
+        if (config_.mpc.reference_mode == mpc::ReferenceMode::kTrack)
+        {
+            std::vector<reference::NominalState> states(frames);
+            for (size_t i = 0; i < frames; ++i)
+            {
+                states[i].position = q_s;
+                states[i].time_s = static_cast<double>(i) * config_.control_period;
+            }
+            reference_.setStateReference(std::move(states));
+        }
+        else
+        {
+            reference_.setSetpoint(q_s, frames);
+        }
+    }
+
+    reference::BackupPlan MicroiMPC::planBackup(const JointPosition& position, const JointPosition& velocity,
+                                                const JointPosition& acceleration)
+    {
+        auto plan = backup_.plan(position, velocity, acceleration, model_.jointLimit());
+        if (!plan.valid || config_.track.backup_collision_stride <= 0 || !config_.cbf.enabled || query_ == nullptr)
+        {
+            return plan;
+        }
+        const auto stride = static_cast<size_t>(config_.track.backup_collision_stride);
+        for (size_t i = 0; i < plan.samples.size(); i += stride)
+        {
+            auto h = barrierAt(plan.samples[i].position);
+            if (!h)
+            {
+                plan.valid = false;
+                plan.message = "backup collision check failed: " + h.message;
+                return plan;
+            }
+            if (h.value < 0.0)
+            {
+                plan.valid = false;
+                plan.message = "backup rollout penetrates the air gap at sample " + std::to_string(i);
+                return plan;
+            }
+        }
+        return plan;
+    }
+
+    void MicroiMPC::enterFallback()
+    {
+        mode_ = ControlMode::kFallback;
+        track_landing_ = false;
+        const auto plan =
+            planBackup(estimator_.commandPosition(), estimator_.commandVelocity(), estimator_.commandAcceleration());
+        if (plan.valid)
+        {
+            // The QP reads a full horizon of knots, so a brake profile shorter
+            // than that is padded with its own end state. The emergency hold
+            // aims at the profile's endpoint, not at wherever the command
+            // happens to be when the profile runs out: anchoring mid-braking
+            // would make the arm reverse afterwards.
+            std::vector<reference::NominalState> samples = plan.samples;
+            hold_anchor_ = samples.back().position;
+            has_hold_anchor_ = true;
+            const auto padding = 2 * static_cast<size_t>(std::max(1, config_.mpc.horizon));
+            const reference::NominalState end_state = samples.back();
+            const double end_time = samples.back().time_s;
+            for (size_t i = 0; i < padding; ++i)
+            {
+                reference::NominalState held = end_state;
+                held.time_s = end_time + static_cast<double>(i + 1) * config_.control_period;
+                samples.push_back(held);
+            }
+            reference_.setStateReference(std::move(samples));
+        }
+        else
+        {
+            // No verified stop from here: hold the current command with the
+            // rest machinery. This is the "lost the fallback basis" case and
+            // is reported through backup_valid == false.
+            has_hold_anchor_ = false;
+            installHoldReference();
+        }
+        fallback_index_ = 0;
+    }
+
+    void MicroiMPC::installTrackReference(const std::shared_ptr<const reference::NominalWindow>& window)
+    {
+        std::shared_ptr<const std::vector<reference::NominalState>> samples(window, &window->samples);
+        reference_.setStateReference(std::move(samples));
+        mode_ = ControlMode::kTrack;
+        has_track_reference_ = true;
+        track_index_ = 0;
+        track_sequence_ = window->sequence;
+        track_source_time_s_ = window->source_time_s;
+        has_hold_anchor_ = false;
+        track_landing_ = false;
+    }
+
+    reference::ReferenceRejectReason MicroiMPC::submitTrackReference(reference::NominalWindow window)
+    {
+        if (!isConfigured() || track_mailbox_ == nullptr)
+        {
+            return reference::ReferenceRejectReason::TrackDisabled;
+        }
+        return track_mailbox_->submit(std::move(window));
+    }
+
+    reference::NominalReferenceDiagnostics MicroiMPC::trackReferenceDiagnostics() const
+    {
+        return track_mailbox_ != nullptr ? track_mailbox_->diagnostics() : reference::NominalReferenceDiagnostics{};
     }
 
     void MicroiMPC::pushServoObservation(const JointPosition& servo_rad, uint32_t time_stamp_ms)
@@ -362,11 +598,12 @@ namespace microi_mpc
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
                                                       "call configure() before computeStep()");
         }
-        if (!has_goal_)
+        if (!has_goal_ && !has_track_reference_ && track_mailbox_ == nullptr)
         {
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
-                                                      "Regulate requires setGoal() before computeStep()");
+                                                      "computeStep() requires setGoal() or a track reference");
         }
+        const double dt = config_.control_period;
         if (!goal_status_)
         {
             return Result<ControlStepResult>::failure(goal_status_.code, goal_status_.message);
@@ -387,16 +624,97 @@ namespace microi_mpc
             }
         }
 
+        // Moving reference: drain the newest window at the top of the window.
+        // While in Fallback it is accepted only if it rejoins from the actual
+        // command state, otherwise it is dropped and counted.
+        if (track_mailbox_ != nullptr)
+        {
+            std::shared_ptr<const reference::NominalWindow> window;
+            if (track_mailbox_->drain(&window) && window != nullptr)
+            {
+                const double rejoin_error =
+                    jointMaxAbsDiff(window->samples.front().position, estimator_.commandPosition());
+                if (mode_ == ControlMode::kFallback && rejoin_error > config_.track.deviation_budget_rad)
+                {
+                    ++track_rejoin_rejections_;
+                }
+                else
+                {
+                    installTrackReference(window);
+                }
+            }
+        }
+        const int horizon = std::max(1, config_.mpc.horizon);
+        if (mode_ == ControlMode::kTrack && has_track_reference_)
+        {
+            if (!track_landing_)
+            {
+                const double age = reference::steadyNowSeconds() - track_source_time_s_;
+                if (config_.track.stale_after_s > 0.0 && age > config_.track.stale_after_s)
+                {
+                    // The nominal went stale mid-motion: brake with the
+                    // verified backup and wait for a new window.
+                    enterFallback();
+                }
+                else if (track_index_ + static_cast<size_t>(horizon) > reference_.size())
+                {
+                    // The nominal has been walked to its end. That is a normal
+                    // ending, not a failure: land on its endpoint and keep
+                    // tracking it until the command converges.
+                    reference::NominalState last{};
+                    if (reference_.getState(reference_.size() - 1, last))
+                    {
+                        hold_anchor_ = last.position;
+                        has_hold_anchor_ = true;
+                    }
+                    track_landing_ = true;
+                    installHoldReference();
+                }
+            }
+            else
+            {
+                // Re-project the fixed endpoint onto the current horizon every
+                // window until the command settles on it.
+                installHoldReference();
+            }
+        }
+        if (mode_ == ControlMode::kFallback && fallback_index_ + static_cast<size_t>(horizon) > reference_.size())
+        {
+            // Brake profile played out (or never existed): hold the current
+            // command until a new reference rejoins.
+            installHoldReference();
+            fallback_index_ = 0;
+        }
+
         if (auto rows = collectCbfRows(); !rows)
         {
             return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
         }
-        if (auto aimed = installRegulateReference(); !aimed)
+
+        std::size_t reference_index = 0;
+        if (mode_ == ControlMode::kFallback)
         {
-            return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
+            reference_index = fallback_index_;
+        }
+        else if (mode_ == ControlMode::kTrack)
+        {
+            reference_index = track_landing_ ? 0 : track_index_;
+        }
+        else if (has_goal_)
+        {
+            if (auto aimed = installRegulateReference(); !aimed)
+            {
+                return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
+            }
+        }
+        else
+        {
+            // Track configured, no reference received yet: hold the current
+            // command instead of aiming at the default goal.
+            installHoldReference();
         }
 
-        auto mpc_out = mpc_->compute(estimator_, reference_, 0, cbf_rows_);
+        auto mpc_out = mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
         if (!mpc_out)
         {
             return Result<ControlStepResult>::failure(mpc_out.code, std::move(mpc_out.message));
@@ -408,31 +726,102 @@ namespace microi_mpc
             return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, "command sanity check failed");
         }
 
-        // Commit the end state of the cubic the QP just solved, not a backward
-        // difference of the sampled positions. The two are not the same -- a
-        // difference lags the true derivative by half a window -- and feeding
-        // the lagged one back means the next solve plans from a state its own
-        // plan never passes through, so an acceleration the QP is ramping never
-        // accumulates. If the limiter had to move the command, its position is
-        // no longer on that cubic and only the difference chain is honest.
-        const double dt = config_.control_period;
-        if (jointMaxAbsDiff(safe_cmd, mpc_out.value.next_command) < 1e-12)
+        // Track acceptance: the committed window must end at a state from
+        // which a verified brake still exists. The check runs on the raw cubic
+        // endpoint (what the sender would play); the limiter can only reduce
+        // it. A window that fails is not sent -- re-solve against the fallback
+        // brake and report backup_valid == false.
+        double nominal_error = 0.0;
+        bool backup_valid = true;
+        std::string backup_message;
+        if (mode_ == ControlMode::kTrack)
         {
-            JointPosition v_end{};
-            JointPosition a_end{};
+            JointPosition v_plan_end{};
+            JointPosition a_plan_end{};
             const auto& v0 = estimator_.commandVelocity();
             const auto& a0 = estimator_.commandAcceleration();
             for (size_t j = 0; j < constants::kNumArmAxes; ++j)
             {
                 const double w = mpc_out.value.next_jerk[j];
-                v_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
-                a_end[j] = a0[j] + w * dt;
+                v_plan_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
+                a_plan_end[j] = a0[j] + w * dt;
             }
-            estimator_.setCommandState(safe_cmd, v_end, a_end);
+            reference::NominalState reference_state{};
+            if (track_landing_)
+            {
+                // The reference is now the fixed endpoint: convergence is the
+                // command settling on it, not a walk position.
+                nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, hold_anchor_);
+            }
+            else
+            {
+                const auto error_index = std::min(track_index_ + 1, reference_.size() > 0 ? reference_.size() - 1 : 0);
+                if (reference_.getState(error_index, reference_state))
+                {
+                    nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, reference_state.position);
+                }
+            }
+            if (config_.track.verify_backup)
+            {
+                const auto plan = planBackup(mpc_out.value.next_command, v_plan_end, a_plan_end);
+                backup_valid = plan.valid;
+                if (!plan.valid)
+                {
+                    backup_message = plan.message;
+                    enterFallback();
+                    auto retry = mpc_->compute(estimator_, reference_, fallback_index_, cbf_rows_);
+                    if (!retry)
+                    {
+                        return Result<ControlStepResult>::failure(retry.code, std::move(retry.message));
+                    }
+                    mpc_out = retry;
+                    safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);
+                    if (!safety_->isSanityValid(safe_cmd))
+                    {
+                        return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation,
+                                                                  "fallback command sanity check failed");
+                    }
+                }
+            }
         }
-        else
+
+        // Commit the end state of the cubic the QP just solved. JBT uses the
+        // stream's velocity / acceleration for control only and does not
+        // validate them, so there is no reason to reconstruct a lagged state
+        // by differencing sent positions: the analytic values are what the
+        // next window must continue from. This holds even when the limiter
+        // moved the command, because the arm never rejects the stream over
+        // those values -- the position box is the binding contract.
+        JointPosition v_end{};
+        JointPosition a_end{};
+        const auto& v0 = estimator_.commandVelocity();
+        const auto& a0 = estimator_.commandAcceleration();
+        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
         {
-            estimator_.pushCommand(safe_cmd);
+            const double w = mpc_out.value.next_jerk[j];
+            v_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
+            a_end[j] = a0[j] + w * dt;
+        }
+        estimator_.setCommandState(safe_cmd, v_end, a_end);
+
+        // One committed window advances the reference walk. A deviation above
+        // budget means this nominal is not executable: brake next window.
+        // While landing the reference is the fixed endpoint, so there is no
+        // walk and no budget to exceed -- keep converging.
+        if (mode_ == ControlMode::kTrack)
+        {
+            if (!track_landing_)
+            {
+                ++track_index_;
+                if (nominal_error > config_.track.deviation_budget_rad)
+                {
+                    enterFallback();
+                }
+            }
+        }
+        else if (mode_ == ControlMode::kFallback)
+        {
+            ++fallback_index_;
         }
 
         ControlStepResult out;
@@ -453,6 +842,12 @@ namespace microi_mpc
         out.n_w_outside = mpc_out.value.n_w_outside;
         out.opposing_rows = opposing_rows_;
         out.tangent_cost_norm_rad = mpc_out.value.tangent_cost_norm_rad;
+        out.mode = mode_;
+        out.nominal_error_rad = nominal_error;
+        out.backup_valid = backup_valid;
+        out.backup_message = std::move(backup_message);
+        out.reference_sequence = has_track_reference_ ? track_sequence_ : 0;
+        out.reference_age_s = has_track_reference_ ? (reference::steadyNowSeconds() - track_source_time_s_) : 0.0;
         return Result<ControlStepResult>::success(out);
     }
 

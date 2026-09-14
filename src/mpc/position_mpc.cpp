@@ -180,9 +180,9 @@ namespace microi_mpc::mpc
         NullspaceCostConfig ns_cost;
         struct NsSlot
         {
-            int index = 0;   // slot into P.valuePtr()
-            int j = 0;       // row joint
-            int m = 0;       // column joint
+            int index = 0;       // slot into P.valuePtr()
+            int j = 0;           // row joint
+            int m = 0;           // column joint
             double coeff = 0.0;  // s_j dt^3 b_i * s_m dt^3 b_l
             /// Value the entry held at assembly: the constant tracking/jerk
             /// part where the patterns overlap, zero elsewhere. A cycle writes
@@ -356,11 +356,14 @@ namespace microi_mpc::mpc
         p_triplets.reserve(static_cast<size_t>(n) * 8);
 
         const double wt = config.weight_tracking;
-        const double ws = config.weight_velocity;
-        const double wa = config.weight_acceleration;
-        const double wj = config.weight_jerk;
-        const double wtv = config.weight_terminal_velocity;
-        const double wta = config.weight_terminal_acceleration;
+        const bool track = (config.reference_mode == ReferenceMode::kTrack);
+        const double wtr_vel = track ? config.weight_track_velocity : config.weight_velocity;
+        const double wtr_acc = track ? config.weight_track_acceleration : config.weight_acceleration;
+        const double wj = track ? config.weight_track_jerk : config.weight_jerk;
+        // The terminal rest penalties belong to Regulate; Track follows the
+        // nominal's own terminal state.
+        const double wtv = track ? 0.0 : config.weight_terminal_velocity;
+        const double wta = track ? 0.0 : config.weight_terminal_acceleration;
 
         // Every knot quantity is affine in w: x_k = r' w_tilde + offset. Only
         // the r r' outer product is constant, so it lives here; the offsets are
@@ -370,7 +373,7 @@ namespace microi_mpc::mpc
         // v * T and a * T, keeping the same units as the position error q - q*.
         for (int k = 1; k <= N; ++k)
         {
-            const double w_track = (k == N) ? wt * config.terminal_weight_factor : wt;
+            const double w_track = (k == N && !track) ? wt * config.terminal_weight_factor : wt;
             for (size_t j = 0; j < kNumAxes; ++j)
             {
                 const double s = impl_->jerk_scale[j];
@@ -381,8 +384,8 @@ namespace microi_mpc::mpc
                 // Quadratic weights on (position, velocity, acceleration) at
                 // this knot, all in the same units the old step basis used.
                 double w_pos = w_track;
-                double w_vel = ws * dt2;
-                double w_acc = wa * dt2;
+                double w_vel = wtr_vel * dt2;
+                double w_acc = wtr_acc * dt2;
                 if (k == N)
                 {
                     w_vel += wtv;
@@ -533,17 +536,25 @@ namespace microi_mpc::mpc
         // Every knot quantity is affine in the jerks: x_k = r' w_tilde + off_k,
         // with off_k the free response of (q0, v0, a0). P holds r r'; the cross
         // term 2 W (off_k - target) r is what belongs here.
+        // Track asks for feedforward only when the reference really carries a
+        // state sequence; otherwise the window is Regulate's rest setpoint.
+        const bool track = (impl_->config.reference_mode == ReferenceMode::kTrack) && reference.hasStateReference();
+
         impl_->q.setZero();
         for (int k = 1; k <= N; ++k)
         {
+            reference::NominalState ref_state{};
+            const bool has_state =
+                track && reference.getState(reference_start_index + static_cast<size_t>(k - 1), ref_state);
             JointPosition ref_rad{};
             if (!reference.get(reference_start_index + static_cast<size_t>(k - 1), ref_rad))
             {
                 ref_rad = estimator.commandPosition();  // hold current if no ref
             }
             const auto ref = toEigen(ref_rad);
-            const double w_track = (k == N) ? impl_->config.weight_tracking * impl_->config.terminal_weight_factor
-                                            : impl_->config.weight_tracking;
+            const double w_track = (k == N && !track)
+                                       ? impl_->config.weight_tracking * impl_->config.terminal_weight_factor
+                                       : impl_->config.weight_tracking;
             const double t_k = static_cast<double>(k) * dt;
             for (size_t j = 0; j < kNumAxes; ++j)
             {
@@ -553,17 +564,20 @@ namespace microi_mpc::mpc
                 const double vel_gain = s * dt2;
                 const double acc_gain = s * dt;
 
-                double w_vel = impl_->config.weight_velocity * dt2;
-                double w_acc = impl_->config.weight_acceleration * dt2;
-                if (k == N)
+                const double w_vel_ref = track ? impl_->config.weight_track_velocity : impl_->config.weight_velocity;
+                const double w_acc_ref =
+                    track ? impl_->config.weight_track_acceleration : impl_->config.weight_acceleration;
+                double w_vel = w_vel_ref * dt2;
+                double w_acc = w_acc_ref * dt2;
+                if (k == N && !track)
                 {
                     w_vel += impl_->config.weight_terminal_velocity;
                     w_acc += impl_->config.weight_terminal_acceleration * dt2;
                 }
 
                 const double pos_off = q0[ax] + v0[ax] * t_k + 0.5 * a0[ax] * t_k * t_k - ref[ax];
-                const double vel_off = v0[ax] + a0[ax] * t_k;
-                const double acc_off = a0[ax];
+                const double vel_off = (v0[ax] + a0[ax] * t_k) - (has_state ? ref_state.velocity[ax] : 0.0);
+                const double acc_off = a0[ax] - (has_state ? ref_state.acceleration[ax] : 0.0);
 
                 for (int i = 0; i < k; ++i)
                 {
@@ -571,6 +585,30 @@ namespace microi_mpc::mpc
                     impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
                         2.0 * (w_track * pos_off * pos_gain * b.pos + w_vel * vel_off * vel_gain * b.vel +
                                w_acc * acc_off * acc_gain * b.acc);
+                }
+            }
+        }
+
+        // Track's jerk term is a deviation from the nominal jerk, so the
+        // linear pull lands here; the P diagonal was assembled with the same
+        // weight. Regulate keeps its plain jerk regularization.
+        if (track)
+        {
+            const double wj = impl_->config.weight_track_jerk;
+            for (int i = 0; i < N; ++i)
+            {
+                reference::NominalState ref_state{};
+                if (!reference.getState(reference_start_index + static_cast<size_t>(i), ref_state))
+                {
+                    continue;
+                }
+                for (size_t j = 0; j < kNumAxes; ++j)
+                {
+                    const double gain = impl_->jerk_scale[j] * dt;
+                    // The decision variable is w / j_max, so the physical jerk
+                    // reference is divided back by the same scale.
+                    impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
+                        -2.0 * wj * gain * gain * (ref_state.jerk[j] / impl_->jerk_scale[j]);
                 }
             }
         }
@@ -655,8 +693,7 @@ namespace microi_mpc::mpc
                                 beta_eff * pull[static_cast<Eigen::Index>(j)] * impl_->jerk_scale[j] * dt3;
                             for (int i = 0; i < k; ++i)
                             {
-                                impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] +=
-                                    gain_j * basisAt(k, i).pos;
+                                impl_->q[static_cast<Eigen::Index>(i * kNumAxes + j)] += gain_j * basisAt(k, i).pos;
                             }
                         }
                     }
@@ -864,9 +901,8 @@ namespace microi_mpc::mpc
         // Back to radians and metres: the solver worked in w / j_max and
         // xi / slack_scale. ADMM's x can leave |w_tilde| <= 1 when polish is
         // off or the iterate is capped; the 1 ms fill plays this jerk and the
-        // gate's backward difference of a constant-jerk cubic equals w, so an
-        // unclamped 1.07 trips limit_margin. Project the jerk block back
-        // before anything consumes it. Slack stays as returned.
+        // analytic wire-state gate checks it directly. Project the jerk block
+        // back before anything consumes it. Slack stays as returned.
         out.tangent_cost_norm_rad = tangent_norm;
 
         const auto w_block = solution.value.head(impl_->n_u);
