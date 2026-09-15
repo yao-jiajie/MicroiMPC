@@ -206,6 +206,7 @@ set(MICROI_MPC_SOURCES
     src/collision/scene_loader.cpp
     src/collision/collision_query.cpp
     src/collision/dynamic_obstacles.cpp
+    src/planner/cell_planner_base.cpp
     src/planner/workspace_planner.cpp
     src/planner/rrt_planner.cpp
     src/planner/rrt_walk.cpp

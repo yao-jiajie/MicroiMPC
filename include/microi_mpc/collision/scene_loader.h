@@ -106,8 +106,8 @@ namespace microi_mpc::collision
     };
 
     /// Machine / deploy paths. The committed `config/scene.json` ships with a
-    /// relative `assets_root` ("assets") that resolves against the repo, so a
-    /// fresh checkout loads the in-tree scene without any local file. Machine
+    /// relative `assets_root` ("../assets") that resolves against the repo, so
+    /// a fresh checkout loads the in-tree scene without any local file. Machine
     /// paths (or a different cell) go in `config/scene.local.json` or the
     /// environment; relative paths there resolve against that file's directory.
     struct SceneSiteConfig

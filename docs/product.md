@@ -118,7 +118,7 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | 依赖 | 本库用它做什么 | 不让它做什么 |
 | --- | --- | --- |
 | MORA | FK、IK、Jacobian、凸块距离、场景 | 通信、节拍、QP |
-| MIR | **只生成参考轨迹**（纯时间参数化，路点 q/v/a 冻结；Track 名义窗口同样从已发 command 状态接管）：终局着陆、离线时间参数化、对照基准、0.3.0 `MirNominalSource` 慢线程窗口 | 进每窗 QP、避障、改 `CommandState` |
+| MIR | **只生成参考轨迹**（位置路径固定；默认冻结路点 v/a，RRT 多点管线可优化中间点通过 v/a；Track 名义窗口从已发 command 状态接管）：终局着陆、离线时间参数化、对照基准、0.3.0 `MirNominalSource` 慢线程窗口 | 进每窗 QP、避障、改 `CommandState` |
 
 MIR 在本库的定位是**参考轨迹来源**，消费点有四个：
 

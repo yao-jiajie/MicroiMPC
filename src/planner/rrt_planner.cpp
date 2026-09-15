@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "microi_mpc/constants.h"
-#include "microi_mpc/planner/workspace_planner.h"
 
 namespace microi_mpc::planner
 {
@@ -82,7 +81,7 @@ namespace microi_mpc::planner
                                                      : mora::SolverLoggerLevel::kBrief;
         }
 
-        mora::JointArray toMoraArray(const JointPosition &q)
+        mora::JointArray toMoraArray(const JointPosition& q)
         {
             mora::JointArray out(constants::kNumArmAxes);
             for (size_t j = 0; j < constants::kNumArmAxes; ++j)
@@ -92,7 +91,7 @@ namespace microi_mpc::planner
             return out;
         }
 
-        JointPosition fromMoraArray(const mora::Vector &q)
+        JointPosition fromMoraArray(const mora::Vector& q)
         {
             JointPosition out{};
             for (size_t j = 0; j < constants::kNumArmAxes && j < static_cast<size_t>(q.size()); ++j)
@@ -103,9 +102,7 @@ namespace microi_mpc::planner
         }
     }  // namespace
 
-    RrtPlanner::RrtPlanner() : goal_(defaultC12aLoadGoal()), has_goal_(true) {}
-
-    Result<void> RrtPlanner::configure(const RrtPlannerConfig &config)
+    Result<void> RrtPlanner::configure(const RrtPlannerConfig& config)
     {
         if (!(config.expand_step_size_rad > 0.0) || !std::isfinite(config.expand_step_size_rad))
         {
@@ -126,9 +123,8 @@ namespace microi_mpc::planner
         }
         if (!(config.max_time_s > 0.0) || !std::isfinite(config.max_time_s))
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "max_time_s must be positive and finite (got " +
-                                             std::to_string(config.max_time_s) + ")");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "max_time_s must be positive and finite (got " +
+                                                                          std::to_string(config.max_time_s) + ")");
         }
         if (config.max_iteration == 0)
         {
@@ -136,15 +132,14 @@ namespace microi_mpc::planner
         }
         if (!(config.safe_distance_m >= 0.0) || !std::isfinite(config.safe_distance_m))
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "safe_distance_m must be >= 0 and finite (got " +
-                                             std::to_string(config.safe_distance_m) + ")");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "safe_distance_m must be >= 0 and finite (got " +
+                                                                          std::to_string(config.safe_distance_m) + ")");
         }
         if (config.pose_clearance_m < 0.0)
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "pose_clearance_m must be >= 0 (got " +
-                                             std::to_string(config.pose_clearance_m) + ")");
+            return Result<void>::failure(
+                ErrorCode::kInvalidArgument,
+                "pose_clearance_m must be >= 0 (got " + std::to_string(config.pose_clearance_m) + ")");
         }
         if (!(config.discrete_check_resolution_rad > 0.0))
         {
@@ -160,15 +155,15 @@ namespace microi_mpc::planner
         }
         if (!(config.discrete_check_time_s > 0.0))
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "discrete_check_time_s must be positive (got " +
-                                             std::to_string(config.discrete_check_time_s) + ")");
+            return Result<void>::failure(
+                ErrorCode::kInvalidArgument,
+                "discrete_check_time_s must be positive (got " + std::to_string(config.discrete_check_time_s) + ")");
         }
         if (!(config.joint_step_size_limit > 0.0))
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "joint_step_size_limit must be positive (got " +
-                                             std::to_string(config.joint_step_size_limit) + ")");
+            return Result<void>::failure(
+                ErrorCode::kInvalidArgument,
+                "joint_step_size_limit must be positive (got " + std::to_string(config.joint_step_size_limit) + ")");
         }
         if (config.batch_size == 0)
         {
@@ -197,10 +192,9 @@ namespace microi_mpc::planner
         }
         if (config.reward_local_sampling_probability < 0.0 || config.reward_local_sampling_probability > 1.0)
         {
-            return Result<void>::failure(
-                ErrorCode::kInvalidArgument,
-                "reward_local_sampling_probability must be in [0, 1] (got " +
-                    std::to_string(config.reward_local_sampling_probability) + ")");
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "reward_local_sampling_probability must be in [0, 1] (got " +
+                                             std::to_string(config.reward_local_sampling_probability) + ")");
         }
         if (!(config.gaussian_sampling_radius_rate > 0.0))
         {
@@ -214,90 +208,13 @@ namespace microi_mpc::planner
         }
         if (config.seed_mode == RrtSeedMode::kFixed && config.random_seed == 0)
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "kFixed seed mode requires random_seed > 0");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "kFixed seed mode requires random_seed > 0");
         }
         config_ = config;
         return Result<void>::success();
     }
 
-    Result<void> RrtPlanner::loadScene(const std::string &scene_dir, const collision::SceneLoaderOptions &options)
-    {
-        auto scene = collision::SceneLoader::load(scene_dir, 0u, options);
-        if (!scene)
-        {
-            return Result<void>::failure(scene.code, std::move(scene.message));
-        }
-        collision::CollisionQuery::Config qcfg;
-        qcfg.activation_distance_m = config_.activation_distance_m;
-        qcfg.max_rows = config_.query_max_rows;
-        qcfg.safe_distance_m = config_.safe_distance_m;
-        qcfg.include_self_collision = true;
-        return query_.initialize(std::move(scene.value), qcfg);
-    }
-
-    Result<void> RrtPlanner::setGoal(const JointPosition &goal_rad)
-    {
-        if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_rad) >= 0)
-        {
-            return Result<void>::failure(
-                ErrorCode::kInvalidArgument,
-                robot_model::positionBoxMessage("goal is outside the position box", model_.jointLimit(), goal_rad));
-        }
-        if (query_.initialized())
-        {
-            auto d = clearance(goal_rad);
-            if (!d)
-            {
-                return Result<void>::failure(d.code, std::move(d.message));
-            }
-            if (d.value < config_.pose_clearance_m)
-            {
-                return Result<void>::failure(ErrorCode::kInfeasible, clearanceMessage("goal is in collision", d.value));
-            }
-        }
-        goal_ = goal_rad;
-        has_goal_ = true;
-        return Result<void>::success();
-    }
-
-    Result<double> RrtPlanner::clearance(const JointPosition &q_rad)
-    {
-        if (!query_.initialized())
-        {
-            return Result<double>::failure(ErrorCode::kSessionNotReady, "call loadScene() before clearance()");
-        }
-        return clearanceModel(model_.commandToModel(q_rad));
-    }
-
-    Result<double> RrtPlanner::clearanceModel(const JointPosition &q_model)
-    {
-        query_.resetHysteresis();
-        std::vector<collision::ContactRow> rows;
-        auto n = query_.query(q_model, rows);
-        if (!n)
-        {
-            return Result<double>::failure(n.code, std::move(n.message));
-        }
-        if (rows.empty())
-        {
-            return Result<double>::success(config_.activation_distance_m);
-        }
-        double best = std::numeric_limits<double>::infinity();
-        for (const auto &row : rows)
-        {
-            best = std::min(best, row.h + query_.config().deductedSafeDistanceM(row.is_self_collision));
-        }
-        return Result<double>::success(best);
-    }
-
-    std::string RrtPlanner::clearanceMessage(const char *what, double clearance_m) const
-    {
-        return std::string(what) + ": clearance " + std::to_string(clearance_m) + " m < required " +
-               std::to_string(config_.pose_clearance_m) + " m";
-    }
-
-    Result<RrtPlan> RrtPlanner::solveRrt(const JointPosition &start_rad)
+    Result<RrtPlan> RrtPlanner::solveRrt(const JointPosition& start_rad)
     {
         auto problem_env = query_.scene().env->Clone();
         if (problem_env == nullptr)
@@ -328,18 +245,16 @@ namespace microi_mpc::planner
         options->lazy_validation = config_.lazy_validation;
         options->try_one_shot = config_.try_one_shot;
         options->sample_in_informed_set = config_.sample_in_informed_set;
-        options->random_seed_type = config_.seed_mode == RrtSeedMode::kFixed
-                                        ? mora::RandomSeedType::kFixLifeLong
-                                        : mora::RandomSeedType::kNewSeed;
+        options->random_seed_type = config_.seed_mode == RrtSeedMode::kFixed ? mora::RandomSeedType::kFixLifeLong
+                                                                             : mora::RandomSeedType::kNewSeed;
         options->random_seed = config_.random_seed;
         options->check_order = toMoraCheckOrder(config_.check_order);
         options->move_type = toMoraMoveType(config_.move_type);
         options->joint_step_size_limit = config_.joint_step_size_limit;
         options->simplify_path = toMoraSimplify(config_.simplify_level);
         options->number_of_multithreading = resolveThreadCount(config_.number_of_multithreading);
-        options->discrete_check_resolution =
-            mora::DiscreteStepSize(config_.discrete_check_resolution_rad, config_.discrete_check_resolution_m,
-                                   config_.discrete_check_time_s);
+        options->discrete_check_resolution = mora::DiscreteStepSize(
+            config_.discrete_check_resolution_rad, config_.discrete_check_resolution_m, config_.discrete_check_time_s);
         options->safe_distance = std::make_shared<mora::SafeDistance>(config_.safe_distance_m);
         options->post_check_trajectory = config_.post_check_trajectory;
         options->connect_progress_angle = config_.connect_progress_angle;
@@ -371,9 +286,9 @@ namespace microi_mpc::planner
         }
         if (result->solution.cols() < 2)
         {
-            return Result<RrtPlan>::failure(ErrorCode::kSolverFailed,
-                                            "RRT solution has " + std::to_string(result->solution.cols()) +
-                                                " waypoint(s); expected at least 2");
+            return Result<RrtPlan>::failure(
+                ErrorCode::kSolverFailed,
+                "RRT solution has " + std::to_string(result->solution.cols()) + " waypoint(s); expected at least 2");
         }
 
         RrtPlan out;
@@ -389,8 +304,8 @@ namespace microi_mpc::planner
             if (robot_model::firstOutsideAxis(model_.jointLimit(), q) >= 0)
             {
                 return Result<RrtPlan>::failure(
-                    ErrorCode::kSolverFailed,
-                    robot_model::positionBoxMessage("RRT waypoint is outside the position box", model_.jointLimit(), q));
+                    ErrorCode::kSolverFailed, robot_model::positionBoxMessage(
+                                                  "RRT waypoint is outside the position box", model_.jointLimit(), q));
             }
             out.waypoints_rad.push_back(q);
             if (has_previous)
@@ -430,7 +345,7 @@ namespace microi_mpc::planner
         return Result<RrtPlan>::success(std::move(out));
     }
 
-    Result<RrtPlan> RrtPlanner::plan(const JointPosition &start_rad)
+    Result<RrtPlan> RrtPlanner::plan(const JointPosition& start_rad)
     {
         if (!query_.initialized())
         {
@@ -454,7 +369,8 @@ namespace microi_mpc::planner
         }
         if (d_start.value < config_.pose_clearance_m)
         {
-            return Result<RrtPlan>::failure(ErrorCode::kInfeasible, clearanceMessage("start is in collision", d_start.value));
+            return Result<RrtPlan>::failure(ErrorCode::kInfeasible,
+                                            clearanceMessage("start is in collision", d_start.value));
         }
         auto d_goal = clearance(goal_);
         if (!d_goal)
@@ -463,7 +379,8 @@ namespace microi_mpc::planner
         }
         if (d_goal.value < config_.pose_clearance_m)
         {
-            return Result<RrtPlan>::failure(ErrorCode::kInfeasible, clearanceMessage("goal is in collision", d_goal.value));
+            return Result<RrtPlan>::failure(ErrorCode::kInfeasible,
+                                            clearanceMessage("goal is in collision", d_goal.value));
         }
 
         return solveRrt(start_rad);

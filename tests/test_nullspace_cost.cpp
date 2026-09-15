@@ -7,6 +7,7 @@
 #include "microi_mpc/mpc/position_mpc.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
+#include "test_support.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::cbf::CbfConfig;
@@ -17,40 +18,14 @@ using microi_mpc::mpc::NullspaceCostConfig;
 using microi_mpc::mpc::PositionMpc;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
+using microi_mpc::test::enabledCbf;
+using microi_mpc::test::trackingConfig;
+using microi_mpc::test::wallOnJoint0;
 
 namespace
 {
     constexpr double kDt = 0.032;
     constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
-
-    MpcConfig trackingConfig()
-    {
-        MpcConfig c;
-        c.horizon = 16;
-        c.dt = kDt;
-        c.weight_tracking = 50.0;
-        c.weight_velocity = 0.05;
-        c.weight_acceleration = 0.01;
-        c.weight_jerk = 0.0;
-        c.solver_eps_abs = 3.0e-5;
-        c.solver_eps_rel = 3.0e-5;
-        c.solver_warm_start = true;
-        c.terminal_weight_factor = 8.0;
-        return c;
-    }
-
-    CbfConfig enabledCbf()
-    {
-        CbfConfig c;
-        c.enabled = true;
-        c.max_rows = 4;
-        c.margin_growth_per_step_m = 0.0;
-        c.enable_brake_margin = false;
-        c.constrained_step_stride = 1;
-        c.slack_weight_quadratic = 1.0e5;
-        c.slack_weight_linear = 1.0e3;
-        return c;
-    }
 
     NullspaceCostConfig enabledCost()
     {
@@ -61,16 +36,6 @@ namespace
         c.yield_band_rad = 0.01;            // target 50 mrad away: preference fully engaged
         c.preferred_position_rad[1] = 0.3;  // tangent direction on joint 1
         return c;
-    }
-
-    CbfRow wallOnJoint0(double h_at_zero, double q0_now)
-    {
-        CbfRow row;
-        row.h = h_at_zero - q0_now;
-        row.grad[0] = -1.0;
-        row.active = true;
-        row.link_index = 1;
-        return row;
     }
 
     /// Regulate's window is a locked rest point (the goal once rest-reachable),

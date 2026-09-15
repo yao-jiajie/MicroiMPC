@@ -179,31 +179,36 @@ Implemented modules under `include/microi_mpc/` and `src/`:
 
 - `robot_model/`: `RobotModelAdapter` (MORA `SpecialRobot`), `jbt_c12a_limits`
 - `estimation/`: `StateEstimator` (`q_command` history + `q_servo`;
-  `setCommandState` writes back a batch segment's real end state)
+  `setCommandState` writes back a batch segment's real end state),
+  `DelayEstimate` (send-path delay tracking used by `RealtimeLoop`)
 - `reference/`: `ReferenceBuffer`, `mirPlan` / `mirPlanStates`,
   `regulateSetpoint` / `restReachableInterval` (jerk-aware); 0.3.0 moving
   reference: `NominalState` / `NominalWindow`, `ReferenceValidator`,
   `NominalReferenceMailbox`, `NominalSource` / `MirNominalSource`,
-  `StoppableBackup` (verified jerk-limited brake rollout)
+  `StoppableBackup` (verified jerk-limited brake rollout), `trajectory_csv`
+  (offline CSV playback used by examples/tools)
 - `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
   `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
   tracking)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`)
-- `runtime/`: `MicroiMPC` (`configure` / `computeStep`); `Regulate` (SGR) +
-  0.3.0 `Track` / `Fallback` with the `NominalReferenceMailbox` and the
-  per-window `StoppableBackup` acceptance check. No planner thread. CBF
-  query is inside `computeStep()` when `CbfConfig::enabled` (SGR + CBF =
-  SCM). Cabinet path: 16 points × 1 ms, one seq, ACK-driven; QP window =
-  that packet.
+- `runtime/`: `MicroiMPC` (`configure` / `computeStep`) and `RealtimeLoop`
+  (send path: fill / gates / ACK); `Regulate` (SGR) + 0.3.0 `Track` /
+  `Fallback` with the `NominalReferenceMailbox` and the per-window
+  `StoppableBackup` acceptance check. No planner thread. CBF query is
+  inside `computeStep()` when `CbfConfig::enabled` (SGR + CBF = SCM).
+  Cabinet path: 16 points × 1 ms, one seq, ACK-driven; QP window = that
+  packet.
 - `collision/` + `cbf/`: `SceneLoader`, `CollisionQuery`,
-  `CbfConstraintBuilder`; always built
+  `DynamicObstacleMailbox` (fixed-shape pose updates), `CbfConstraintBuilder`;
+  always built
 - `planner/`: offline `WorkspacePlanner` (line or refuse); offline slow
   layer `RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
   chain) + `walkViaChain` (caller-side walk, one `setGoal` per via).
   Not the product planner thread yet.
 - `transport/`: `AgilebotRealtimeClient` (TCP :5604 / UDP :5605; NNG :5600
-  only if `use_rpc`); proto2 codec (no libprotobuf)
+  only if `use_rpc`), `RecordingTransport` (offline capture); proto2 codec
+  (no libprotobuf)
 - `src/bindings.cpp`: pybind11 module `microi_mpc`
 
 Not yet implemented: MORA IK entry on `MicroiMPC`, dynamic scene
@@ -218,7 +223,7 @@ Python must not run the 1 ms wire loop.
 | Project | Role |
 | --- | --- |
 | cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
-| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource`, generated on the slow thread from the last command state). Pure time-parameterization (waypoints frozen). Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource`, generated on the slow thread from the last command state). Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
 | Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
 
 ## Editing Guidance

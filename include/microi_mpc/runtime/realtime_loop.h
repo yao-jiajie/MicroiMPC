@@ -1,5 +1,5 @@
 /*
- * microi_mpc - send loop (Regulate)
+ * microi_mpc - send loop (Regulate / Track / Fallback)
  *
  * Default: one point per TrajectorySegment at period_s (tests / dry-run).
  * Cabinet path sets points_per_segment=16 at a 1 ms sample_period_s: the QP
@@ -98,8 +98,9 @@ namespace microi_mpc
         /// Samples packed in one TrajectorySegment. 1 keeps the one-point
         /// path, which only makes sense off the wire (tests / dry-run): at the
         /// cabinet's 1 ms sample it would mean one TCP packet per millisecond.
-        /// Official file player uses 16 (16 ms of play at 1 ms); the cabinet path uses 32. The proto caps
-        /// the list at 50.
+        /// Official file player uses 16 (16 ms of play at 1 ms), and the
+        /// cabinet path uses the same 16x16 recipe (docs/tuning.md). The proto
+        /// caps the list at 50.
         int points_per_segment = 1;
         /// Wire sample inside a multi-point segment [s]. Ignored when
         /// points_per_segment == 1 (period_s is the sample).

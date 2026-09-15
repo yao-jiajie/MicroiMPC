@@ -183,7 +183,8 @@ namespace microi_mpc::reference
                                              const Eigen::VectorXd& start_velocity,
                                              const Eigen::VectorXd& start_acceleration,
                                              const Eigen::VectorXd& goal_velocity,
-                                             const Eigen::VectorXd& goal_acceleration)
+                                             const Eigen::VectorXd& goal_acceleration,
+                                             bool optimize_intermediate_states)
         {
             const Eigen::VectorXd rest = Eigen::VectorXd::Zero(kAxesIndex);
             const size_t last = waypoints_rad.size() - 1;
@@ -205,8 +206,9 @@ namespace microi_mpc::reference
                 }
                 microi_ruckig::WaypointState waypoint(toVec(waypoints_rad[i], 1.0), *velocity, *acceleration);
                 waypoint.optimize_position = false;
-                waypoint.optimize_velocity = false;
-                waypoint.optimize_acceleration = false;
+                const bool optimize_state = optimize_intermediate_states && i != 0 && i != last;
+                waypoint.optimize_velocity = optimize_state;
+                waypoint.optimize_acceleration = optimize_state;
                 path.waypoints.push_back(std::move(waypoint));
             }
             return path;
@@ -265,8 +267,8 @@ namespace microi_mpc::reference
                 Eigen::VectorXd goal_acceleration = toVec(options.goal_acceleration, 1.0);
                 clampStateToBox(goal_velocity, goal_acceleration, limit, s);
 
-                const auto path =
-                    makePath(waypoints_rad, start_velocity, start_acceleration, goal_velocity, goal_acceleration);
+                const auto path = makePath(waypoints_rad, start_velocity, start_acceleration, goal_velocity,
+                                           goal_acceleration, options.optimize_intermediate_states);
                 auto segments = planner.plan(path);
                 if (options.hold_seconds > 0.0 && !segments.empty())
                 {
@@ -278,8 +280,8 @@ namespace microi_mpc::reference
                 // Rest vias no longer restart the grid (that was Normal), so
                 // finite differences stay on a uniform period — the quantity
                 // the QP and the wire gate actually see.
-                const auto sampled = planner.sampleTrajectorySegments(options.dt, segments,
-                                                                      microi_ruckig::SamplingMode::Continuous);
+                const auto sampled =
+                    planner.sampleTrajectorySegments(options.dt, segments, microi_ruckig::SamplingMode::Continuous);
 
                 const auto sampled_cols = static_cast<size_t>(sampled.positions.cols());
                 const size_t keep =

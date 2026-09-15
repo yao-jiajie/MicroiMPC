@@ -7,10 +7,7 @@
 namespace microi_mpc::reference
 {
 
-    MirNominalSource::MirNominalSource(robot_model::JointLimit limit)
-        : MirNominalSource(std::move(limit), Config{})
-    {
-    }
+    MirNominalSource::MirNominalSource(robot_model::JointLimit limit) : MirNominalSource(std::move(limit), Config{}) {}
 
     MirNominalSource::MirNominalSource(robot_model::JointLimit limit, Config config)
         : limit_(std::move(limit)), config_(config)
@@ -49,13 +46,7 @@ namespace microi_mpc::reference
         window.samples.reserve(frames.value.size());
         for (const auto& frame : frames.value)
         {
-            NominalState state;
-            state.position = frame.position;
-            state.velocity = frame.velocity;
-            state.acceleration = frame.acceleration;
-            state.jerk = frame.jerk;
-            state.time_s = frame.time_s;
-            window.samples.push_back(state);
+            window.samples.push_back(toNominalState(frame));
         }
         return Out::success(std::move(window));
     }

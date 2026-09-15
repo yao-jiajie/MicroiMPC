@@ -303,6 +303,9 @@ namespace microi_mpc
 
        private:
         [[nodiscard]] Result<void> installRegulateReference();
+        /// Install a rest setpoint as the reference: one static setpoint in
+        /// Regulate, a zero-derivative state sequence in Track.
+        void installRestSetpointReference(const JointPosition& q_s);
         /// Static hold at the current command; the Fallback reference when no
         /// brake rollout can be verified.
         void installHoldReference();
@@ -328,7 +331,8 @@ namespace microi_mpc
         std::unique_ptr<safety::SafetyLimiter> safety_;
         cbf::CbfConstraintBuilder cbf_builder_{};
         std::vector<cbf::CbfRow> cbf_rows_;
-        /// Reused by barrierAt() so the send-path gate does not allocate.
+        /// Reused by barrierClearanceAt() so the send-path gate does not
+        /// allocate.
         std::vector<collision::ContactRow> barrier_scratch_;
         std::unique_ptr<collision::CollisionQuery> query_;
         /// Pose mailbox; created by loadScene() when the scene has
@@ -352,8 +356,7 @@ namespace microi_mpc
         ControlMode mode_ = ControlMode::kRegulate;
         bool has_track_reference_ = false;
         /// Walk position inside the installed moving reference, in samples
-        /// committed (one per control window). Also used for the fallback
-        /// brake profile.
+        /// committed (one per control window).
         std::size_t track_index_ = 0;
         std::size_t fallback_index_ = 0;
         /// True once the moving reference has been walked to its end and the

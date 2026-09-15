@@ -2,7 +2,7 @@
 
 ## 1. 文档定位
 
-本文是 **0.3.0 设计提案**，不是当前实现的能力声明。`Track`、参考调节器和经过验证的 backup 尚待实现；当前算法见 [regulate.md](regulate.md)。引入移动参考和每窗 MIR nominal 生成涉及现有架构边界的正式变更，实施前需同步 `AGENTS.md`、`product.md` 和算法文档。
+本文是 **0.3.0 的设计正文**。`Track` / `Fallback`、`ReferenceValidator`、`StoppableBackup` 与 latest-only 参考邮箱已实现并通过测试（`include/microi_mpc/reference/nominal_*.h`、`stoppable_backup.h`；运行时见 `include/microi_mpc/runtime/microi_mpc_runtime.h` 的 `TrackConfig` 与 `ControlMode`）。0.2.0 的 `Regulate` 算法见 [regulate.md](regulate.md)，行为不变。§10 的 A/B/C 是已落地的分期验收口径；**路径进度管理、`Yielding` 进度调节与在线路径更新仍未实现**。
 
 0.2.0 的 MIM（MicroiMPC）主要以关节目标为输入，使用 SGR（Stoppable-Goal Regulation）和 SCM（SGR-CBF-MPC）完成关节空间的安全点到点运动。
 
@@ -437,6 +437,8 @@ $$
 这样安全层可以降低 `s` 的推进速度，而不需要修改路径几何。路径进度调节属于参考管理器，不应在 CBF 行中隐式实现。
 
 ## 9. 运行状态机
+
+实现状态：运行时以 `ControlMode::{Regulate, Track, Fallback}` 三模式机表达，加上“参考走完后在端点落地并收敛”的 `track_landing_` 状态；`Fallback` 中经邮箱从 command 状态接续新名义即本节的 `Rejoin`。`Deviating` 是 Track 内偏离预算内的隐式行为，`Yielding`（降低参考进度）尚未实现。
 
 ```text
 Idle

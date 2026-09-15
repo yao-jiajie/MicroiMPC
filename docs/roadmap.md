@@ -4,7 +4,7 @@
 
 ## 1. 现在在跑什么
 
-引导只有 SGR（可停目标镇定，代码 `Regulate`）：`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上，QP 求该窗常 jerk，柜上按 1 ms 求值发送。CBF 打开时同一套 QP 加屏障行，此时即 SCM。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
+运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经 latest-only 邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。三种模式共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，此时即 SCM。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
 
 GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16×16 默认配方实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、门禁和 ACK 记账时间。
 
@@ -76,6 +76,7 @@ ctest --test-dir build --output-on-failure
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选上柜）；`USE_RRT=False` 保留直达 Regulate |
 | `python example/python/track_realtime.py` | 0.3.0 Track：`MirNominalSource` 名义窗口 → 邮箱 → SCM 跟走，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
+| `python example/python/rrt_track_pipeline.py` | RRT 链 → 一次 MIR 整链定时窗（`OPTIMIZE_INTERMEDIATE`：连续通过 vs 逐点 rest）→ Track/SCM 执行；事件触发时从当前 command 状态重定时剩余链，游标只前进不回退，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
 
@@ -347,7 +348,7 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 - RRT 在线重规划 / 经验库（`RetrieveRepairRRT`）、动态障碍参与规划（规划层仍看静态场景 clone）。
 - 同伦锁定与侧别翻转抑制（`regulate.md` §11.1；离线链天然锁侧，上线才需要）。
 
-## 9. 0.3.0 计划：轨迹能力与安全执行
+## 9. 0.3.0 轨迹能力与安全执行（已落地）
 
 本节是 0.3.0 的**实施计划与状态记录**；架构与论证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)，QP 与接口的工程展开见 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)。它把 [survey.md](survey.md) §8.3 的中期方向（名义轨迹生成运动、QP 退回安全滤波）落地：`Regulate`（静止目标）保留，新增 `Track`（移动名义跟踪），持续可回退能力抽为独立安全合同 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、门禁和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
 

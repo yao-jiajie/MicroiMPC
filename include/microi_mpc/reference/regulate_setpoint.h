@@ -57,8 +57,9 @@ namespace microi_mpc::reference
     /// it — unless that point is farther from the goal than `q` (velocity
     /// points the other way and the rest interval lies entirely on that
     /// side). Then the guide target stays at `q` so the window is a stop, not a
-    /// receding lead. If the axis cannot stop in time the emergency-stop
-    /// displacement is kept: that coast is unavoidable.
+    /// receding lead. The same hold applies when the axis cannot stop inside
+    /// the horizon: aiming at the braking coast would ask the QP for speed,
+    /// not for the stop the window is meant to provide.
     [[nodiscard]] JointPosition regulateSetpoint(const JointPosition& q, const JointPosition& v,
                                                  const JointPosition& goal, const robot_model::JointLimit& limit,
                                                  double horizon_s);

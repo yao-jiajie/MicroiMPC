@@ -554,7 +554,8 @@ park 到 load 的关节直线路径会深度穿过机床框架，局部 SCM 会�
 - 窗口常 jerk MPC 与 OSQP 热启动；
 - 静态场景和固定形状动态障碍的 CBF；
 - 解析 1 ms 填充、解析状态门禁、ACK 和反馈处理；
-- 离线 RRT-Connect 路点链及逐路点执行。
+- 离线 RRT-Connect 路点链及逐路点执行；
+- 0.3.0 Track：MIR 名义窗口 + latest-only 邮箱 + 每窗 `StoppableBackup` 验证，异常进 `Fallback` 并可从 command 状态重接续（`TrackConfig` 默认关闭，SGR 行为不变）。
 
 ### 8.2 尚未实现
 
@@ -562,6 +563,7 @@ park 到 load 的关节直线路径会深度穿过机床框架，局部 SCM 会�
 - 点云到多凸块的在线转换；
 - 动态障碍拓扑替换和不可变场景快照；
 - 规划线程、via 邮箱和停滞触发后的在线重规划；
+- 名义路径进度管理 / `Yielding` 调速；
 - MORA 碰撞查询热路径的完整预分配。
 
 ### 8.3 结论

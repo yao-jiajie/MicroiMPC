@@ -8,6 +8,7 @@
 #include "microi_mpc/mpc/position_mpc.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/safety/safety_limiter.h"
+#include "test_support.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::cbf::CbfConfig;
@@ -20,6 +21,9 @@ using microi_mpc::mpc::PositionMpc;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
+using microi_mpc::test::enabledCbf;
+using microi_mpc::test::trackingConfig;
+using microi_mpc::test::wallOnJoint0;
 
 namespace
 {
@@ -32,37 +36,6 @@ namespace
     /// no admissible trajectory can do.
     constexpr double kDt = 0.032;
     constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
-
-    MpcConfig trackingConfig()
-    {
-        MpcConfig c;
-        c.horizon = 16;
-        c.dt = kDt;
-        c.weight_tracking = 50.0;
-        c.weight_velocity = 0.05;
-        c.weight_acceleration = 0.01;
-        // Wall-distance and limiter-correction assertions were tuned on
-        // the unregularized, warm-started problem at this tolerance.
-        c.weight_jerk = 0.0;
-        c.solver_eps_abs = 3.0e-5;
-        c.solver_eps_rel = 3.0e-5;
-        c.solver_warm_start = true;
-        c.terminal_weight_factor = 8.0;
-        return c;
-    }
-
-    CbfConfig enabledCbf()
-    {
-        CbfConfig c;
-        c.enabled = true;
-        c.max_rows = 4;
-        c.margin_growth_per_step_m = 0.0;  // isolate the barrier from the margin ramp
-        c.enable_brake_margin = false;     // fed rows are already final in these tests
-        c.constrained_step_stride = 1;     // exercise the dense formulation
-        c.slack_weight_quadratic = 1.0e5;
-        c.slack_weight_linear = 1.0e3;  // wall-settling behaviour was tuned at 1e3
-        return c;
-    }
 
     /// Frames spanning `seconds` at the control period. These tests are written
     /// in seconds so they keep their meaning when the period changes.
@@ -96,18 +69,6 @@ namespace
         ReferenceBuffer buffer;
         buffer.setReference(traj);
         return buffer;
-    }
-
-    /// A barrier that shrinks as joint 0 advances: h(q) = h_at_zero - q[0], so
-    /// grad h = [-1, 0, ...] and the reachable set is q[0] <= h_at_zero.
-    CbfRow wallOnJoint0(double h_at_zero, double q0_now)
-    {
-        CbfRow row;
-        row.h = h_at_zero - q0_now;
-        row.grad[0] = -1.0;
-        row.active = true;
-        row.link_index = 1;
-        return row;
     }
 
     struct RunLog

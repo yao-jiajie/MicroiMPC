@@ -9,6 +9,7 @@
 **版本定位：** 移动参考执行与安全回退——`Regulate`（SGR）行为不变，新增 `Track`：MIR 名义窗口经 latest-only 邮箱进入快层，每窗从实际提交末端验证 `StoppableBackup`，过期 / 耗尽 / 超预算进入 `Fallback`；`MirNominalSource` 在慢线程从最后已发 command 状态生成窗口，安全仍归 CBF 与备份验证。同时纠正「控制柜对速度 / 加速度做限幅校验」的误区：它们只作控制前馈，状态写回一律用常 jerk 三次式解析值。Track 默认关闭。
 
 - **MIR 1.3 采样**：`mirPlan` / `mirPlanStates` 的停留改走 `insertStandingSegments`（不再在采样后补静止点），采样显式用 `SamplingMode::Continuous`（全程均匀 dt 网格，末点必采）。硬依赖升到 `microi_ruckig` ≥ 1.3。
+- **RRT 多点连续通过**：`MirPlanOptions::optimize_intermediate_states`（Python 同名参数）允许 MIR 固定 RRT 路点位置并时间优化中间点速度/加速度；默认关闭以保留既有 rest-at-via 行为。示例 `rrt_track_pipeline.py` 用 `OPTIMIZE_INTERMEDIATE` 选择连续通过或逐点停顿，整链在一次 MIR 规划中完成，事件触发时按同一设置重定时剩余链。
 - **CBF 制动延迟默认 0**：`CbfConfig::brake_delay_s` 未标定不再占 50 ms；有反馈后写入实测 `servo_delay_s`。刹停距离项仍按当前接近速度扣除。
 - **运动学字段去掉 SI 后缀**：`position` / `velocity` / `acceleration` / `jerk`（及 `next_command` / `next_jerk`）不再带 `_rad` / `_rad_s`；单位仍是库 SI，度相关名字（`wire_degrees`、`JointWireUnit::Degrees`）保留。
 
@@ -48,7 +49,7 @@
 ### 路点链走行
 
 - **`planner::walkViaChain`**：逐 via `setGoal` → `computeStep` 到每轴进入 `kGoalSettleRad` 再投下一个；`max_slack > kBarrierHoldM` 或超步数中止并报 via 号；可选逐步 `barrierClearanceAt` 记录真实净空。调用方编排，快层仍是纯 SGR。
-- **示例**：`example/rrt_regulate.cpp` 与 `example/python/rrt_regulate.py`（RRT → preview → `scene_viz` 三轨：MIR 直线 / RRT 链 / 实际命令 → 可选上柜）。Python 上柜走**单条线上会话**：`on_segment` 在 0.05 rad + 慢窗条件（0.03 rad/窗）下交接 via，先于 loop 自身 0.01 rad settle 至少一窗，避免会话在 via 上被 settle 截断。
+- **示例**：`example/rrt_regulate.cpp` 与 `example/python/regulate_realtime.py`（`USE_RRT=True`；RRT → preview → `scene_viz` 三轨：MIR 直线 / RRT 链 / 实际命令 → 可选上柜）。Python 上柜走**单条线上会话**：`on_segment` 在 0.05 rad + 慢窗条件（0.03 rad/窗）下交接 via，先于 loop 自身 0.01 rad settle 至少一窗，避免会话在 via 上被 settle 截断。
 - **三个必须同步的旋钮**（roadmap §8.2，踩坑实录）：规划余量 = 快层气隙（装载点距壁 5.6 mm，两端配 5 mm）；离线走行也用柜上配方（16 ms × 16，4 ms × 16 下整臂爬行 ~1 mrad/s）；两端装同一份场景（快层 `load_flange_tools=True` 会把臂挡在目标前 ~0.5 rad）。
 
 ### 上柜收尾 drain
@@ -141,7 +142,7 @@
 
 - `WorkspacePlanner`：起点→终点关节直线，穿障拒绝，速度按最小间隙收缩。
 - `mirPlan` / `mirPlanStates`：MIR `plan(path)` 时间参数化，路点 q/v/a 冻结；用于着陆与离线对照、柜上 1 ms CSV 重放。
-- `example/python/mock_cabinet.py`（假柜子）、`teach_pendant.py`（MORA 示教器记点）、`scene_viz`（OSG 检视）；`dynamic_obstacle_cbf.py` 运行真实 `RealtimeLoop + RecordingTransport` 动态避障，记录实际机械臂命令和障碍位姿，再交给 MORA 离线同步回放（Left/Right 原子切换机器人与完整障碍快照，不提供 Live 流或自动播放）。
+- `tests/python/test_regulate_realtime_mock.py`（假柜子）、`example/python/teach_pendant.py`（MORA 示教器记点）、`scene_viz`（OSG 检视）；`dynamic_obstacle_cbf.py` 运行真实 `RealtimeLoop + RecordingTransport` 动态避障，记录实际机械臂命令和障碍位姿，再交给 MORA 离线同步回放（Left/Right 原子切换机器人与完整障碍快照，不提供 Live 流或自动播放）。
 - 调参探针 `tools/probe_tune` / `probe_tune_16x16` / `probe_jerk_clip` / `probe_hysteresis` / `probe_softmin_case` / `probe_dynamic_frames`（不进 CMake）。`probe_tune_16x16` 走完整 `RealtimeLoop`、16 个 1 ms cubic fill 与段末状态写回。
 - 调参指南 [tuning.md](docs/tuning.md)：每个旋钮的作用、实测数据、症状对照。
 

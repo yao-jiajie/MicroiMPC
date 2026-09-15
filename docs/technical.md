@@ -27,7 +27,21 @@
 | microi_ruckig ≥ 1.3（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
 | OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
 | GTest / pybind11 ≥ 3.0.4 | 测试 / Python |
-| nng | 可选 RPC `ws://:5600` |
+| nng | 必需：Agilebot client 的 RPC `ws://:5600`；优先系统 `libnng-dev`，否则自动 FetchContent v1.8.0 |
+
+构建选项（CMake）：
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `MICROI_MPC_BUILD_TESTS` | ON | C++ GTest |
+| `MICROI_MPC_BUILD_EXAMPLES` | ON | `example/` 可执行 / 可视化 |
+| `MICROI_MPC_BUILD_PYTHON_MODULE` | OFF | pybind11 模块 |
+| `MICROI_MPC_INSTALL_CPP` | OFF | 安装 C++ 库与头（构建 Python 模块时也可开） |
+| `MICROI_MPC_BUILD_VIZ` | ON | OSG 离线 viewer，需 MORA 带 OSG；无 OSG 时置 OFF |
+| `MICROI_MPC_ENABLE_SANITIZERS` | OFF | ASan + UBSan |
+| `MICROI_MPC_BUNDLE_RUNTIME_LIBS` | OFF | wheel 旁打包 MORA/OSQP 等非发行版运行库 |
+
+`pyproject.toml` 固定 `BUILD_PYTHON_MODULE=ON` / `BUILD_TESTS=OFF` / `BUILD_EXAMPLES=OFF` / `BUILD_VIZ=ON` / `BUNDLE_RUNTIME_LIBS=ON`；MORA 不带 OSG 时 wheel 构建需本地覆盖 `MICROI_MPC_BUILD_VIZ=OFF`（CI 已覆盖）。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -167,7 +181,7 @@ stream.submitTrackReference(std::move(window.value));
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`。
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -195,10 +209,17 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `MirP2p` | 差分可行性、原生 PVA |
 | `SafetyLimiterTest` | 四盒求交 |
 | `PositionMpcTest` / `CbfMpcTest` | QP 与屏障行 |
+| `RegulateSetpointTest` | 可停区间与目标投影 |
+| `NominalReferenceTest` / `StoppableBackupTest` | Track 参考校验与制动 rollout |
+| `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kTrack` 与运行时模式机 |
+| `RrtPlannerTest` / `RrtRegulateWalkTest` | 离线 RRT 链与逐路点走行 |
+| `DynamicObstaclesTest` | 固定形状障碍位姿邮箱 |
 | `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、drain |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
+| `example/python/track_realtime.py` | Track 名义窗口 → 邮箱 → SCM 跟走演示 |
+| `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → 一次 MIR 整链定时窗（`OPTIMIZE_INTERMEDIATE` 选连续通过/逐点停顿）→ Track 执行；事件触发时从当前状态重定时剩余链 |
 
 ---
 

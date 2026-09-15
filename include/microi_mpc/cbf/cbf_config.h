@@ -81,9 +81,9 @@ namespace microi_mpc::cbf
         /// Skip the brake margin. Only useful to isolate its effect in tests.
         bool enable_brake_margin = true;
 
-        /// Length the CBF rows are measured in, when MpcConfig::
-        /// nondimensionalize is on. The rows carry physical units, so without
-        /// this the solver tolerance is a physical allowance: at eps_abs = 1e-3
+        /// Length the CBF rows are measured in. The rows carry physical units,
+        /// so without this the solver tolerance is a physical allowance: at
+        /// eps_abs = 1e-3
         /// on rows written in metres, OSQP may stop with the barrier crossed by
         /// a millimetre, which is a fifth of a typical d_safe. Dividing the row
         /// through by 10 mm turns that into 10 um and puts the row's bounds in

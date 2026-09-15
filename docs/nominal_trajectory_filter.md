@@ -1,6 +1,6 @@
 # 名义轨迹 + 窗口 QP 安全滤波（B 方案）
 
-本文展开「MIR / Ruckig 在线名义轨迹 + SCM 窗口 QP 安全滤波」的工程方案，即 [survey.md](survey.md) §8.2 中期方向的具体化。定位是**设计提案**：不描述当前实现，落地前需要按硬规则走一次设计变更（见 §9）。CBF 公式、几何合同、发送门禁均不变，变的只有 QP 的参考和失败回退。
+本文展开「MIR / Ruckig 在线名义轨迹 + SCM 窗口 QP 安全滤波」的工程方案，即 [survey.md](survey.md) §8.2 中期方向的具体化。0.3.0 已按本文落地（`ReferenceMode::kTrack`、`NominalSource`、`ReferenceValidator`、`StoppableBackup`），设计变更已同步 `AGENTS.md` 与 `product.md`；本文保留接口合同与验收口径，实现状态以 [roadmap.md](roadmap.md) §9 为准。CBF 公式、几何合同、发送门禁均不变，变的只有 QP 的参考和失败回退。
 
 相关：预测安全滤波（Wabersich & Zeilinger, Automatica 2021）、scheduled PSF（Saccani 等, 2026）、RMPCC（Yoon 等, IROS 2025）、离散时间 CBF-MPC（Zeng 等, 2021）。
 
@@ -181,13 +181,13 @@ Python 绑定只暴露配置与诊断（模式、偏离量、fallback 计数）�
 3. 验收：空旷到达时间接近 MIR 基线；擦边偏离有界且无穿透；深穿停在障碍前且 `stalled` 正确上报。
 4. 指标：RMS $\Delta j/j_{\max}$、jerk 符号翻转、solve p99、最小真实净空、slack、到达时间（[survey.md](survey.md) §8.3 的对照口径）。
 
-**P1 在线名义 + Fallback**
+**P1 在线名义 + Fallback（已落地）**
 
 1. `NominalSource` 同步跑在快线程，从窗首已发状态生成。
 2. 模式机与 fallback 上报；偏离预算与终端检查生效。
 3. 验收动态障碍：靠近 → 偏离；完全阻挡 → `Fallback` 停；移开 → 新名义恢复。
 
-**P2 路径参数与规划线程**
+**P2 路径参数与规划线程（未落地）**
 
 1. MIR 输出 $q_r(s)$ + 进度 $s(t)$，接受上层调速（RMPCC）。
 2. 规划线程经 via 邮箱提交名义，停滞事件触发重规划（[threads.md](threads.md)）。
@@ -200,7 +200,7 @@ Python 绑定只暴露配置与诊断（模式、偏离量、fallback 计数）�
 1. **同名但不同义的"名义"**：名义必须同伦安全；被挡只能停或重规划，滤波不会换边。
 2. **状态互追**：名义源永远从已发 command 状态重算；禁止用名义状态或 servo 当 QP 起点（[product.md](product.md) §6、硬规则 5）。
 3. **名义 stale**：动态障碍场景下名义可能瞬间失效；用 age 阈值降速/停，复用动态帧 stale 语义。
-4. **规则冲突**：`product.md` §7 与 `AGENTS.md` 目前写明"MIR 不进每窗 QP / 不做每窗重规划"。P1 是正式设计变更，必须先改这两处，把新边界（名义可重算、安全仍归 CBF、MIR 不读障碍）写清楚。
+4. **规则冲突（已解决）**：`product.md` §7 与 `AGENTS.md` 已写明新边界——名义可重算、安全仍归 CBF、MIR 不读障碍、不参与避障。
 5. **预算**：现状 16×16 带 CBF 的 QP 约 3.3 ms mean / 6.5 ms peak；名义生成通常远小于此。不要借机拉长时域、加 NLP 或把 γ 变成决策变量。
 6. **不碰**：笛卡尔 tracking cost（名义在关节空间）、learned solver、ESDF / 点云几何、把安全做进生成器内部。
 

@@ -4,6 +4,8 @@
 #include <iterator>
 #include <utility>
 
+#include "microi_mpc/reference/mir_p2p.h"
+
 namespace microi_mpc::reference
 {
 
@@ -30,19 +32,6 @@ namespace microi_mpc::reference
         static_assert(std::size(kReasonNames) == static_cast<size_t>(ReferenceRejectReason::Count),
                       "every ReferenceRejectReason needs a name");
 
-        bool finiteState(const NominalState& sample) noexcept
-        {
-            for (size_t j = 0; j < kAxes; ++j)
-            {
-                if (!std::isfinite(sample.position[j]) || !std::isfinite(sample.velocity[j]) ||
-                    !std::isfinite(sample.acceleration[j]) || !std::isfinite(sample.jerk[j]))
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
         double boxTolerance(double bound) noexcept { return 1e-9 * std::abs(bound) + 1e-12; }
 
         bool exceedsBox(double value, double bound) noexcept
@@ -63,6 +52,63 @@ namespace microi_mpc::reference
         }
 
     }  // namespace
+
+    NominalState toNominalState(const MirFrame& frame)
+    {
+        NominalState state;
+        state.position = frame.position;
+        state.velocity = frame.velocity;
+        state.acceleration = frame.acceleration;
+        state.jerk = frame.jerk;
+        state.time_s = frame.time_s;
+        return state;
+    }
+
+    SequenceCheck checkSampledSequence(const std::vector<NominalState>& samples, double dt,
+                                       const robot_model::JointLimit& limit) noexcept
+    {
+        const double t_tol = 1e-9 + 1e-6 * dt;
+        for (size_t i = 0; i < samples.size(); ++i)
+        {
+            const auto& sample = samples[i];
+            for (size_t j = 0; j < kAxes; ++j)
+            {
+                if (!std::isfinite(sample.position[j]) || !std::isfinite(sample.velocity[j]) ||
+                    !std::isfinite(sample.acceleration[j]) || !std::isfinite(sample.jerk[j]))
+                {
+                    return {SequenceFailure::kNonFinite, i, 0};
+                }
+                if (sample.position[j] < limit.position_min[j] || sample.position[j] > limit.position_max[j])
+                {
+                    return {SequenceFailure::kPositionOutside, i, j};
+                }
+            }
+            if (i == 0)
+            {
+                continue;
+            }
+            const double previous = samples[i - 1].time_s;
+            if (i + 1 == samples.size())
+            {
+                // Continuous sampling keeps the exact segment end, which may
+                // sit between grid points. Accept it as long as it is forward
+                // and no farther than one step.
+                if (sample.time_s < previous || sample.time_s > previous + dt * (1.0 + 1e-6))
+                {
+                    return {SequenceFailure::kTimeGrid, i, 0};
+                }
+            }
+            else
+            {
+                const double expected = samples.front().time_s + static_cast<double>(i) * dt;
+                if (std::abs(sample.time_s - expected) > t_tol)
+                {
+                    return {SequenceFailure::kTimeGrid, i, 0};
+                }
+            }
+        }
+        return {};
+    }
 
     const char* referenceRejectReasonToString(ReferenceRejectReason reason) noexcept
     {
@@ -88,52 +134,35 @@ namespace microi_mpc::reference
         }
 
         const double dt = window.dt;
-        const double t_tol = 1e-9 + 1e-6 * dt;
+
+        const SequenceCheck sequence = checkSampledSequence(window.samples, dt, limit);
+        if (!sequence.ok())
+        {
+            switch (sequence.failure)
+            {
+                case SequenceFailure::kNonFinite:
+                    out.reason = ReferenceRejectReason::NonFiniteState;
+                    out.message = "sample " + std::to_string(sequence.sample) + " has a non-finite state";
+                    return out;
+                case SequenceFailure::kTimeGrid:
+                    out.reason = ReferenceRejectReason::TimeInconsistent;
+                    out.message = "sample " + std::to_string(sequence.sample) + " time does not follow the dt grid";
+                    return out;
+                case SequenceFailure::kPositionOutside:
+                    out.reason = ReferenceRejectReason::PositionOutsideBox;
+                    out.message = "sample " + std::to_string(sequence.sample) + " position outside the box at joint " +
+                                  std::to_string(sequence.joint + 1);
+                    return out;
+                case SequenceFailure::kNone:
+                    break;
+            }
+        }
 
         for (size_t i = 0; i < window.samples.size(); ++i)
         {
             const auto& sample = window.samples[i];
-            if (!finiteState(sample))
-            {
-                out.reason = ReferenceRejectReason::NonFiniteState;
-                out.message = "sample " + std::to_string(i) + " has a non-finite state";
-                return out;
-            }
-            if (i > 0)
-            {
-                const double previous = window.samples[i - 1].time_s;
-                if (i + 1 == window.samples.size())
-                {
-                    // Continuous sampling keeps the exact segment end, which
-                    // may sit between grid points. Accept it as long as it is
-                    // forward and no farther than one step.
-                    if (sample.time_s < previous || sample.time_s > previous + dt * (1.0 + 1e-6))
-                    {
-                        out.reason = ReferenceRejectReason::TimeInconsistent;
-                        out.message = "sample " + std::to_string(i) + " time does not follow the dt grid";
-                        return out;
-                    }
-                }
-                else
-                {
-                    const double expected = window.samples.front().time_s + static_cast<double>(i) * dt;
-                    if (std::abs(sample.time_s - expected) > t_tol)
-                    {
-                        out.reason = ReferenceRejectReason::TimeInconsistent;
-                        out.message = "sample " + std::to_string(i) + " time does not follow the dt grid";
-                        return out;
-                    }
-                }
-            }
             for (size_t j = 0; j < kAxes; ++j)
             {
-                if (sample.position[j] < limit.position_min[j] || sample.position[j] > limit.position_max[j])
-                {
-                    out.reason = ReferenceRejectReason::PositionOutsideBox;
-                    out.message =
-                        "sample " + std::to_string(i) + " position outside the box at joint " + std::to_string(j + 1);
-                    return out;
-                }
                 if (exceedsBox(sample.velocity[j], limit.velocity_max[j]))
                 {
                     out.reason = ReferenceRejectReason::VelocityOutsideBox;

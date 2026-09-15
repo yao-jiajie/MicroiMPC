@@ -44,6 +44,20 @@ namespace microi_mpc
             }
             return Result<void>::success();
         }
+
+        /// End state of the constant-jerk window the QP just solved. JBT does
+        /// not validate the stream's velocity / acceleration, and differencing
+        /// sent positions would lag the true state, so the next window must
+        /// continue from exactly this analytic state.
+        void cubicEndState(const JointPosition& v0, const JointPosition& a0, const JointPosition& jerk, double dt,
+                           JointPosition& v_end, JointPosition& a_end)
+        {
+            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            {
+                v_end[j] = v0[j] + a0[j] * dt + 0.5 * jerk[j] * dt * dt;
+                a_end[j] = a0[j] + jerk[j] * dt;
+            }
+        }
     }  // namespace
 
     MicroiMPC::MicroiMPC() : estimator_(constants::kDefaultControlPeriodSeconds) {}
@@ -355,10 +369,16 @@ namespace microi_mpc
             q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), goal_,
                                               model_.jointLimit(), regulateHorizonSeconds(config_));
         }
+        installRestSetpointReference(q_s);
+        return Result<void>::success();
+    }
+
+    void MicroiMPC::installRestSetpointReference(const JointPosition& q_s)
+    {
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         if (config_.mpc.reference_mode == mpc::ReferenceMode::kTrack)
         {
-            // Track configuration with a rest goal: same rest-reachable
+            // A rest target in Track configuration: the same rest-reachable
             // setpoint, expressed as a state sequence with zero derivatives so
             // the QP sees one reference type only.
             std::vector<reference::NominalState> states(frames);
@@ -373,12 +393,10 @@ namespace microi_mpc
         {
             reference_.setSetpoint(q_s, frames);
         }
-        return Result<void>::success();
     }
 
     void MicroiMPC::installHoldReference()
     {
-        const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         if (!has_hold_anchor_)
         {
             hold_anchor_ = estimator_.commandPosition();
@@ -393,20 +411,7 @@ namespace microi_mpc
             q_s = reference::regulateSetpoint(estimator_.commandPosition(), estimator_.commandVelocity(), hold_anchor_,
                                               model_.jointLimit(), regulateHorizonSeconds(config_));
         }
-        if (config_.mpc.reference_mode == mpc::ReferenceMode::kTrack)
-        {
-            std::vector<reference::NominalState> states(frames);
-            for (size_t i = 0; i < frames; ++i)
-            {
-                states[i].position = q_s;
-                states[i].time_s = static_cast<double>(i) * config_.control_period;
-            }
-            reference_.setStateReference(std::move(states));
-        }
-        else
-        {
-            reference_.setSetpoint(q_s, frames);
-        }
+        installRestSetpointReference(q_s);
     }
 
     reference::BackupPlan MicroiMPC::planBackup(const JointPosition& position, const JointPosition& velocity,
@@ -738,14 +743,8 @@ namespace microi_mpc
         {
             JointPosition v_plan_end{};
             JointPosition a_plan_end{};
-            const auto& v0 = estimator_.commandVelocity();
-            const auto& a0 = estimator_.commandAcceleration();
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-            {
-                const double w = mpc_out.value.next_jerk[j];
-                v_plan_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
-                a_plan_end[j] = a0[j] + w * dt;
-            }
+            cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
+                          v_plan_end, a_plan_end);
             reference::NominalState reference_state{};
             if (track_landing_)
             {
@@ -794,14 +793,8 @@ namespace microi_mpc
         // those values -- the position box is the binding contract.
         JointPosition v_end{};
         JointPosition a_end{};
-        const auto& v0 = estimator_.commandVelocity();
-        const auto& a0 = estimator_.commandAcceleration();
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-        {
-            const double w = mpc_out.value.next_jerk[j];
-            v_end[j] = v0[j] + a0[j] * dt + 0.5 * w * dt * dt;
-            a_end[j] = a0[j] + w * dt;
-        }
+        cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
+                      v_end, a_end);
         estimator_.setCommandState(safe_cmd, v_end, a_end);
 
         // One committed window advances the reference walk. A deviation above

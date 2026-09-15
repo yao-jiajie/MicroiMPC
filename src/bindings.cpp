@@ -131,7 +131,8 @@ namespace
     microi_mpc::reference::MirPlanOptions makeMirPlanOptions(double dt, double speed_scale, double hold_seconds,
                                                              const py::object& start_velocity,
                                                              const py::object& start_acceleration,
-                                                             std::size_t max_frames, double minimum_duration_s)
+                                                             std::size_t max_frames, double minimum_duration_s,
+                                                             bool optimize_intermediate_states)
     {
         microi_mpc::reference::MirPlanOptions options;
         options.dt = dt;
@@ -139,6 +140,7 @@ namespace
         options.hold_seconds = hold_seconds;
         options.max_frames = max_frames;
         options.minimum_duration_s = minimum_duration_s;
+        options.optimize_intermediate_states = optimize_intermediate_states;
         if (!start_velocity.is_none())
         {
             options.start_velocity = toJointPosition(start_velocity);
@@ -1452,7 +1454,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("udp_port", &microi_mpc::transport::AgilebotClientConfig::udp_port)
         .def_readwrite("rpc_timeout_s", &microi_mpc::transport::AgilebotClientConfig::rpc_timeout_s)
         .def_readwrite("ack_timeout_s", &microi_mpc::transport::AgilebotClientConfig::ack_timeout_s)
-        .def_readwrite("fifo_size", &microi_mpc::transport::AgilebotClientConfig::fifo_size)
+        .def_readwrite("fifo_size", &microi_mpc::transport::AgilebotClientConfig::fifo_size,
+                       "Controller FIFO depth reported by setFifoSize(); writing "
+                       "the field alone does not reach the controller.")
         .def_readwrite("use_rpc", &microi_mpc::transport::AgilebotClientConfig::use_rpc,
                        "Dial NNG :5600 for enter / FIFO / getJoints. Off: TCP "
                        ":5604 and UDP :5605 only, like the cabinet file player.");
@@ -1701,12 +1705,12 @@ PYBIND11_MODULE(microi_mpc, m)
         "mir_plan",
         [](const py::object& waypoints, const py::object& limit_obj, double dt, double speed_scale, double hold_seconds,
            const py::object& start_velocity, const py::object& start_acceleration, std::size_t max_frames,
-           double minimum_duration_s)
+           double minimum_duration_s, bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
             const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+                                                    max_frames, minimum_duration_s, optimize_intermediate_states);
 
             return toNumpy(
                 unwrapResult(microi_mpc::reference::mirPlan(toReferenceTrajectory(waypoints), limit, options)));
@@ -1715,12 +1719,13 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("dt") = microi_mpc::constants::kDefaultControlPeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.5,
         py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Sample a MicroiRuckig::plan trajectory at dt, as an (N, 6) array in "
         "radians, with `hold_seconds` of dwell on the last waypoint so a "
         "tracking loop settles on it.\n\n"
-        "Waypoints keep the given q / v / a; MIR does not optimize them. "
-        "Intermediate waypoints are at rest. `start_velocity` / "
+        "Positions and endpoint states stay fixed. Intermediate waypoints are "
+        "at rest unless `optimize_intermediate_states=True`, which asks MIR "
+        "to optimize their pass-through velocity and acceleration. `start_velocity` / "
         "`start_acceleration` default to rest. `max_frames` keeps only the "
         "first N samples (0 = the whole profile). `speed_scale` dilates time "
         "uniformly. `minimum_duration_s` stretches a two-waypoint hop to fill "
@@ -1730,12 +1735,12 @@ PYBIND11_MODULE(microi_mpc, m)
         "mir_plan_states",
         [](const py::object& waypoints, const py::object& limit_obj, double dt, double speed_scale, double hold_seconds,
            const py::object& start_velocity, const py::object& start_acceleration, std::size_t max_frames,
-           double minimum_duration_s)
+           double minimum_duration_s, bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
             const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+                                                    max_frames, minimum_duration_s, optimize_intermediate_states);
 
             const auto frames =
                 unwrapResult(microi_mpc::reference::mirPlanStates(toReferenceTrajectory(waypoints), limit, options));
@@ -1769,7 +1774,7 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("dt") = microi_mpc::constants::kDefaultControlPeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.5,
         py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Same plan as mir_plan(), returning MIR's own state per frame as a "
         "dict of time_s, position, velocity, acceleration "
         "and jerk.\n\n"
@@ -1834,19 +1839,20 @@ PYBIND11_MODULE(microi_mpc, m)
         "mir_plan_csv",
         [](const std::string& path, const py::object& waypoints, const py::object& limit_obj, double dt,
            double speed_scale, double hold_seconds, const py::object& start_velocity,
-           const py::object& start_acceleration, std::size_t max_frames, double minimum_duration_s)
+           const py::object& start_acceleration, std::size_t max_frames, double minimum_duration_s,
+           bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
             const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+                                                    max_frames, minimum_duration_s, optimize_intermediate_states);
             checkResult(microi_mpc::reference::mirPlanCsv(path, toReferenceTrajectory(waypoints), limit, options));
         },
         py::arg("path"), py::arg("waypoints"), py::arg("limit") = py::none(),
         py::arg("dt") = microi_mpc::constants::kAgilebotSamplePeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.0,
         py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Plan with mir_plan_states() and write a USA_L5-style 1 ms CSV "
         "(archive/USA_L5_1_1ms.csv). dt defaults to the cabinet sample. "
         "hold_seconds defaults to 0 so the file ends on the last waypoint.");

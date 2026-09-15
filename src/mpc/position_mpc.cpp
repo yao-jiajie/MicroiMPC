@@ -143,8 +143,8 @@ namespace microi_mpc::mpc
         ///
         /// slack_scale = 1 / sqrt(w_xi) keeps the slack column commensurate with
         /// the jerk block of P: it normalizes the slack penalty to unit
-        /// curvature, and at the default w_xi = 1e5 it happens to be 3.2 mm,
-        /// which is also the right physical order for a slack in metres.
+        /// curvature, and at the default w_xi = 1e6 it is 1 mm, which is also
+        /// the right physical order for a slack in metres.
         std::array<double, kNumAxes> jerk_scale{};
         double slack_scale = 1.0;
         /// Divides the CBF rows -- gradient coefficients, slack coefficient and

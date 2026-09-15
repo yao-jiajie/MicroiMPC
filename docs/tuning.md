@@ -57,6 +57,24 @@
 | `drain_after_last` / `drain_after_last_s` | true / **0.060** | 末包播完再断 TCP。开反馈（`use_feedback`）盯 `FeedbackJointState.time_stamp` 越过最后采样即提前结束（证明播完）；无反馈按 60 ms ≈ 上一段 + 本段 + 余量计时。ACK 只代表入队，别只等一窗就拆（protocol §2） |
 | `nullspace_cost.enabled / gain / tangent_step_rad / yield_band_rad / preferred_position_rad` | **关** / 0 / 0 / 0.05 / 关节盒中心 | 实验性：保持 SGR 设定点不变，在 QP 中加入有界切向次级代价，见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md) §6.2。该项使 Hessian 变稠密，平均求解时间增加 18%；[当前零空间实验](experiments.md#当前零空间实验)没有观察到到达收益，因此默认关闭 |
 
+### TrackConfig / ReferenceMode（0.3.0 Track）
+
+Track 默认关闭；`mpc.reference_mode = kTrack` 选择移动参考语义，`track.enabled` 打开名义窗户输入与 `StoppableBackup` 验收。验收口径见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)、[nominal_trajectory_filter.md](nominal_trajectory_filter.md)；本节暂无独立消融数据，保持默认。
+
+| 参数 | 默认 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `mpc.reference_mode` | `kRegulate` | 静止设定点（SGR）或移动名义状态序列 | 参考缓冲没有状态序列时 QP 退回 Regulate 解释 |
+| `mpc.weight_track_velocity` / `_acceleration` / `_jerk` | 1 / 0 / 1 | 名义速度 / 加速度 / jerk 偏差权重 | 与 `weight_tracking` 同尺度；位置偏差始终用 `weight_tracking` |
+| `track.enabled` | false | 打开 Track 输入、邮箱与回退模式机 | 关闭时 `submitTrackReference()` 被拒，运行时停在 Regulate |
+| `track.deviation_budget_rad` | 0.05 | command 与名义的最大允许偏差 [rad] | 超限判定该名义不可执行：上报、执行已验证刹停、等新名义，不继续拉大偏差 |
+| `track.stale_after_s` | 0.6 | 名义 age 超时 [s] | 0 关闭过期停机：预计算窗口在被走完前一直有效；动态场景建议 >0 |
+| `track.verify_backup` | true | 每窗从提交端点 rollout 一次刹停并验证 | 拒绝的窗口不发送，改用 fallback 制动并报 `backup_message` |
+| `track.backup_max_duration_s` | 3.0 | 制动 rollout 时长上限 [s] | 超时即“无有效回退” |
+| `track.backup_collision_stride` | 0 | 制动 rollout 每 N 个采样做一次碰撞检查 | 0 = 只查运动学；MORA 逐次分配，开它会吃 16 ms 预算 |
+| `track.backup_dt` | 0 | 制动 rollout 采样周期 [s] | 0 取 `control_period` |
+
+`example/python/track_realtime.py` 的 `REPLAN_*` 旋钮演示慢线程名义生成策略：`fallback`、`max_slack ≥ kBarrierHoldM`、偏差接近预算（仅 CBF 开启时）触发从当前 command 状态重生成，`REPLAN_MIN_GAP` 只做防抖；无 CBF 或 CBF 未介入时零重规划。
+
 ### RrtPlannerConfig（RRT 慢层，0.2.0）
 
 RRT 只在离线 / 规划线程跑，不进 16 ms 窗；这些旋钮影响的是**解出来没有、路径长短、via 走不走得通**，不影响实时预算。`configure()` 逐项校验；MORA 侧字段的映射见 `planner/rrt_planner.cpp::solveRrt`。规划余量 `safe_distance_m` 与快层气隙 `collision.safe_distance_m` 必须一致（roadmap §8.2）。

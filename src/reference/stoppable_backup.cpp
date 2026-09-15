@@ -119,17 +119,7 @@ namespace microi_mpc::reference
         plan.samples.reserve(frames.value.size());
         for (const auto& frame : frames.value)
         {
-            NominalState sample;
-            sample.position = frame.position;
-            sample.velocity = frame.velocity;
-            sample.acceleration = frame.acceleration;
-            sample.jerk = frame.jerk;
-            sample.time_s = frame.time_s;
-            plan.samples.push_back(sample);
-        }
-        if (!plan.samples.empty())
-        {
-            plan.duration_s = plan.samples.back().time_s - plan.samples.front().time_s;
+            plan.samples.push_back(toNominalState(frame));
         }
         return validate(plan.samples, limit);
     }
@@ -156,22 +146,31 @@ namespace microi_mpc::reference
             return plan;
         }
 
+        const SequenceCheck sequence = checkSampledSequence(samples, config_.dt, limit);
+        if (!sequence.ok())
+        {
+            switch (sequence.failure)
+            {
+                case SequenceFailure::kNonFinite:
+                    plan.message = "non-finite rollout at sample " + std::to_string(sequence.sample);
+                    return plan;
+                case SequenceFailure::kTimeGrid:
+                    plan.message =
+                        "rollout sample times do not follow the dt grid at sample " + std::to_string(sequence.sample);
+                    return plan;
+                case SequenceFailure::kPositionOutside:
+                    plan.message = "rollout leaves the position box at sample " + std::to_string(sequence.sample);
+                    return plan;
+                case SequenceFailure::kNone:
+                    break;
+            }
+        }
+
         for (size_t i = 0; i < samples.size(); ++i)
         {
             const auto& sample = samples[i];
             for (size_t j = 0; j < kAxes; ++j)
             {
-                if (!std::isfinite(sample.position[j]) || !std::isfinite(sample.velocity[j]) ||
-                    !std::isfinite(sample.acceleration[j]) || !std::isfinite(sample.jerk[j]))
-                {
-                    plan.message = "non-finite rollout at sample " + std::to_string(i);
-                    return plan;
-                }
-                if (sample.position[j] < limit.position_min[j] || sample.position[j] > limit.position_max[j])
-                {
-                    plan.message = "rollout leaves the position box at sample " + std::to_string(i);
-                    return plan;
-                }
                 if (limit.velocity_max[j] > 0.0)
                 {
                     plan.max_velocity_ratio =
@@ -185,31 +184,6 @@ namespace microi_mpc::reference
                 if (limit.jerk_max[j] > 0.0)
                 {
                     plan.max_jerk_ratio = std::max(plan.max_jerk_ratio, std::abs(sample.jerk[j]) / limit.jerk_max[j]);
-                }
-            }
-            if (i > 0)
-            {
-                const double previous = samples[i - 1].time_s;
-                if (i + 1 == samples.size())
-                {
-                    // Continuous sampling keeps the exact segment end, which
-                    // may sit between grid points.
-                    if (sample.time_s < previous || sample.time_s > previous + config_.dt * (1.0 + 1e-6))
-                    {
-                        plan.message = "rollout sample times do not follow the dt grid at sample " +
-                                       std::to_string(i);
-                        return plan;
-                    }
-                }
-                else
-                {
-                    const double expected = samples.front().time_s + static_cast<double>(i) * config_.dt;
-                    if (std::abs(sample.time_s - expected) > 1e-9 + 1e-6 * config_.dt)
-                    {
-                        plan.message = "rollout sample times do not follow the dt grid at sample " +
-                                       std::to_string(i);
-                        return plan;
-                    }
                 }
             }
         }

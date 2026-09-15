@@ -67,6 +67,43 @@ namespace microi_mpc::reference
         return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
+    struct MirFrame;
+
+    /// Copy a MIR frame into the tracking-layer sample type.
+    [[nodiscard]] NominalState toNominalState(const MirFrame& frame);
+
+    /// Why a sampled state sequence failed the shared precondition checks.
+    enum class SequenceFailure : std::uint8_t
+    {
+        kNone = 0,
+        /// A state entry is NaN or infinity.
+        kNonFinite,
+        /// Sample times do not follow the dt grid.
+        kTimeGrid,
+        /// A position sits outside the joint box.
+        kPositionOutside,
+    };
+
+    struct SequenceCheck
+    {
+        SequenceFailure failure = SequenceFailure::kNone;
+        /// Offending sample index; 0 when `failure == kNone`.
+        std::size_t sample = 0;
+        /// Offending joint index (only for kPositionOutside); 0 otherwise.
+        std::size_t joint = 0;
+
+        [[nodiscard]] bool ok() const noexcept { return failure == SequenceFailure::kNone; }
+    };
+
+    /// Checks shared by every accepted sampled sequence: finite states,
+    /// strictly forward times on the `dt` grid (interior samples exactly on
+    /// the grid, the last sample forward by at most one step, which is how
+    /// MIR's continuous sampling keeps the exact segment end), and positions
+    /// inside the joint box. `dt` must already be validated positive and
+    /// finite. Velocity / acceleration / jerk policy stays with the caller.
+    [[nodiscard]] SequenceCheck checkSampledSequence(const std::vector<NominalState>& samples, double dt,
+                                                     const robot_model::JointLimit& limit) noexcept;
+
     /// Why a Track reference was rejected. Kept as an enum, like the
     /// dynamic-frame reasons, so counters can separate bad data from stale
     /// timing.

@@ -62,8 +62,8 @@ def project_stats(P: np.ndarray, delta: np.ndarray) -> tuple[float, float, float
 
 
 def main() -> int:
-    start = demo._arr(demo.START)
-    goal = demo._arr(demo.GOAL)
+    start = demo.arr(demo.START)
+    goal = demo.arr(demo.GOAL)
     stream = demo.make_stream(start, goal)
 
     qcfg = mim.CollisionQueryConfig()
@@ -136,7 +136,9 @@ def main() -> int:
             print(f"settled at window {k}  err={rec['err']*1000:.2f} mrad")
             break
         if slack_mm > HOLD_MM:
-            print(f"safety-stop at window {k}  slack={slack_mm:.3f} mm > {HOLD_MM:.0f} mm")
+            print(
+                f"safety-stop at window {k}  slack={slack_mm:.3f} mm > {HOLD_MM:.0f} mm"
+            )
             break
 
     def summarize(name, key):

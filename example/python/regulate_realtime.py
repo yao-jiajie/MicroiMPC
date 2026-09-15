@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import fcntl
 import math
-import os
 import subprocess
 import sys
 import time
@@ -43,15 +42,23 @@ import numpy as np
 
 import microi_mpc as mim
 
+from mim_demo import (
+    arr,
+    downsample_for_viz,
+    find_scene_viz,
+    resolve_scene,
+    scale_limits,
+)
+
 # --- edit these ---
 CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 VIZ = True  # dump traces and open scene_viz before sending
 USE_RRT = False  # False keeps the original direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 1  # scale vel/acc/jerk, in (0, 1]
+SPEED = 0.99  # scale vel/acc/jerk, in (0, 1]
 CBF = True
-SGR = False  # False tracks the raw setGoal() (short-horizon overshoot form)
+SGR = True  # False tracks the raw setGoal() (short-horizon overshoot form)
 SAFE = 0.02  # RRT margin, CBF air gap, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 USE_FEEDBACK = False
@@ -68,9 +75,9 @@ START = [2.43518, 1.5961, -0.94365, 0.693947, -1.15733, -0.56964]
 
 GOAL = [
     1.63518,
-    0.929613,
+    0.9613,
     -1.59365,
-    2.84395,
+    -1.04395,
     1.64267,
     -1.56964,
 ]
@@ -89,30 +96,12 @@ DT = SAMPLE_DT  # recorded / viz command is the 1 ms cubic fill
 AXES = mim.constants.NUM_ARM_AXES
 
 
-def _arr(xs) -> np.ndarray:
-    return np.asarray(xs, dtype=float)[:AXES]
-
-
-def scale_limits(limit, speed: float):
-    limit.velocity_max = _arr(limit.velocity_max) * speed
-    limit.acceleration_max = _arr(limit.acceleration_max) * speed
-    limit.jerk_max = _arr(limit.jerk_max) * speed
-    return limit
-
-
 def _print_joints(label: str, q) -> None:
-    q = _arr(q)
+    q = arr(q)
     deg = [mim.rad2deg(v) for v in q]
     print(
         f"{label} rad {np.array2string(q, precision=5)}  deg {np.array2string(np.asarray(deg), precision=3)}"
     )
-
-
-def resolve_scene() -> str:
-    scene = mim.resolve_scene_dir()
-    if not scene:
-        raise SystemExit("edit config/scene.local.json")
-    return scene
 
 
 def plan_rrt(start, goal) -> np.ndarray:
@@ -201,8 +190,8 @@ def make_stepper(stream, vias):
         i = current[0]
         if i >= len(vias) or i <= 0:
             return
-        last = _arr(diag.last_rad)
-        first = _arr(diag.first_rad)
+        last = arr(diag.last_rad)
+        first = arr(diag.first_rad)
         if np.max(np.abs(last - vias[i])) > 0.05:
             return
         if np.max(np.abs(last - first)) > 0.03:
@@ -257,6 +246,7 @@ def loop_cfg(
     loop.sample_period_s = SAMPLE_DT
     loop.period_s = PLAN_DT
     loop.startup_hold_segments = STARTUP_HOLD_PACKETS
+    loop.verify_micro_trajectory = False
     # Collision is the QP CBF at the knots. Probing every 1 ms fill sample
     # is diagnostic only and blew the cabinet play window (gate 14–35 ms).
     loop.cbf_check_stride = 0
@@ -353,36 +343,6 @@ def preview(start, vias, max_s: float, check_settle: bool):
     return result, recorded_states(runner)
 
 
-def find_scene_viz(explicit: str) -> Path | None:
-    if explicit:
-        path = Path(explicit)
-        return path if path.is_file() else None
-    env = os.environ.get("MICROI_MPC_SCENE_VIZ")
-    if env and Path(env).is_file():
-        return Path(env)
-    here = Path(__file__).resolve()
-    for path in (
-        here.parents[2] / "build" / "example" / "microi_mpc_scene_viz",
-        Path.cwd() / "build" / "example" / "microi_mpc_scene_viz",
-    ):
-        if path.is_file():
-            return path
-    return None
-
-
-def downsample_for_viz(commands, period_s: float):
-    q = np.asarray(commands, dtype=float)
-    if q.ndim != 2 or len(q) == 0:
-        return q, np.asarray([], dtype=float)
-    if len(q) == 1 or period_s <= 0.0:
-        return q, np.arange(len(q), dtype=float) * DT
-    stride = max(1, int(round(period_s / DT)))
-    idx = list(range(0, len(q), stride))
-    if idx[-1] != len(q) - 1:
-        idx.append(len(q) - 1)
-    return q[idx], np.asarray(idx, dtype=float) * DT
-
-
 def dump_traces(prefix: str, line, vias, viz_commands) -> list[str]:
     Path(prefix).parent.mkdir(parents=True, exist_ok=True)
     written = []
@@ -418,8 +378,8 @@ def write_joint_plot(prefix: str, start, goal, commands) -> Path | None:
         f"viz knots every {VIZ_DT * 1000:.0f} ms",
         fontsize=12,
     )
-    start = _arr(start)
-    goal = _arr(goal)
+    start = arr(start)
+    goal = arr(goal)
     for ax, j, name in zip(axes, (0, 1, 2), ("j0", "j1", "j2")):
         ax.axhline(
             start[j],
@@ -434,7 +394,7 @@ def write_joint_plot(prefix: str, start, goal, commands) -> Path | None:
         ax.plot(
             t, q[:, j], lw=1.0, color="#b45309", label="1 ms cmd" if j == 0 else None
         )
-        viz, t_viz = downsample_for_viz(q, VIZ_DT)
+        viz, t_viz = downsample_for_viz(q, VIZ_DT, DT)
         ax.plot(
             t_viz,
             viz[:, j],
@@ -495,11 +455,11 @@ def launch_scene_viz(prefix: str) -> int:
 
 
 def resolve_motion(client):
-    start = _arr(mim.constants.DEFAULT_C12A_PARK)
+    start = arr(mim.constants.DEFAULT_C12A_PARK)
     if START is not None:
-        start = _arr(START)
+        start = arr(START)
         if client is not None and USE_RPC:
-            servo = _arr(client.get_joints_feedback_rad())
+            servo = arr(client.get_joints_feedback_rad())
             _print_joints("servo", servo)
             if np.max(np.abs(start - servo)) > 0.05:
                 raise SystemExit("refusing START: more than 50 mrad from servo")
@@ -508,13 +468,13 @@ def resolve_motion(client):
             raise SystemExit(
                 "online send needs START (or USE_RPC=True for getJointsFeedBack)"
             )
-        start = _arr(client.get_joints_feedback_rad())
+        start = arr(client.get_joints_feedback_rad())
         _print_joints("servo", start)
 
     if HOLD_S > 0.0:
         return start, start.copy(), False, HOLD_S
     if GOAL is not None:
-        return start, _arr(GOAL), True, MAX_S
+        return start, arr(GOAL), True, MAX_S
     goal = start.copy()
     goal[0] += mim.deg2rad(DELTA_DEG)
     return start, goal, True, MAX_S
@@ -707,8 +667,8 @@ def main() -> int:
                 ),
                 dtype=float,
             )
-            line_viz, _ = downsample_for_viz(line, VIZ_DT)
-            viz_commands, _ = downsample_for_viz(commands, VIZ_DT)
+            line_viz, _ = downsample_for_viz(line, VIZ_DT, DT)
+            viz_commands, _ = downsample_for_viz(commands, VIZ_DT, DT)
             err_mrad = float(np.max(np.abs(commands[-1] - goal))) * 1000.0
             print(
                 f"mir   {len(line_viz)} knots at {VIZ_DT * 1000:.0f} ms  "

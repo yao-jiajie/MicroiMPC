@@ -6,6 +6,7 @@
 #include "microi_mpc/constants.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "scene_dir.h"
+#include "test_support.h"
 
 using microi_mpc::ErrorCode;
 using microi_mpc::JointPosition;
@@ -13,16 +14,10 @@ using microi_mpc::planner::defaultC12aLoadGoal;
 using microi_mpc::planner::defaultC12aPark;
 using microi_mpc::planner::WorkspacePlan;
 using microi_mpc::planner::WorkspacePlanner;
+using microi_mpc::test::cellOptions;
 
 namespace
 {
-    microi_mpc::collision::SceneLoaderOptions cellOptions()
-    {
-        microi_mpc::collision::SceneLoaderOptions options;
-        options.excluded_static_pieces = {microi_mpc::constants::kC12aMachineTableDeviceId};
-        options.load_flange_tools = false;
-        return options;
-    }
 
     struct PathStats
     {

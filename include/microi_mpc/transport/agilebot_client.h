@@ -47,6 +47,10 @@ namespace microi_mpc::transport
         std::uint16_t udp_port = constants::kAgilebotFeedbackPort;
         double rpc_timeout_s = 3.0;
         double ack_timeout_s = 0.020;
+        /// Informational snapshot of the controller FIFO depth (RPC
+        /// kRpcSetFifo, range 1-10). The client does not send it on connect:
+        /// setting this field alone changes nothing, call setFifoSize() (which
+        /// needs use_rpc) to apply a new depth.
         int fifo_size = constants::kDefaultAgilebotFifoSize;
         /// Dial ws://IP:5600 for enter / FIFO / getJoints / subscribe RPC.
         /// Off by default: the cabinet example only uses :5604 / :5605.

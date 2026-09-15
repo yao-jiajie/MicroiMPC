@@ -8,6 +8,7 @@
 #include "microi_mpc/planner/rrt_walk.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "scene_dir.h"
+#include "test_support.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::MicroiMPC;
@@ -16,17 +17,10 @@ using microi_mpc::planner::defaultC12aLoadGoal;
 using microi_mpc::planner::defaultC12aPark;
 using microi_mpc::planner::RrtPlanner;
 using microi_mpc::planner::ViaWalkOptions;
+using microi_mpc::test::cellOptions;
 
 namespace
 {
-    microi_mpc::collision::SceneLoaderOptions cellOptions()
-    {
-        microi_mpc::collision::SceneLoaderOptions options;
-        options.excluded_static_pieces = {microi_mpc::constants::kC12aMachineTableDeviceId};
-        options.load_flange_tools = false;
-        return options;
-    }
-
     MicroiMPCConfig walkConfig()
     {
         // The cabinet recipe: 16 ms window x 16 = 256 ms lookahead, the
@@ -79,9 +73,8 @@ TEST(RrtRegulateWalk, WalksTheRrtChainFromParkToLoad)
     ASSERT_TRUE(planned.ok()) << planned.message;
     const auto &waypoints = planned.value.waypoints_rad;
     EXPECT_GE(waypoints.size(), 2u);
-    std::cout << "RRT: " << waypoints.size() << " waypoints, path " << planned.value.path_length_rad
-              << " rad, min_d " << planned.value.min_clearance_m * 1000.0 << " mm, solve "
-              << planned.value.solve_time_ms << " ms\n";
+    std::cout << "RRT: " << waypoints.size() << " waypoints, path " << planned.value.path_length_rad << " rad, min_d "
+              << planned.value.min_clearance_m * 1000.0 << " mm, solve " << planned.value.solve_time_ms << " ms\n";
 
     MicroiMPC mpc;
     const auto run_config = walkConfig();
@@ -97,10 +90,9 @@ TEST(RrtRegulateWalk, WalksTheRrtChainFromParkToLoad)
     ASSERT_TRUE(walked.ok()) << walked.message;
 
     const auto &result = walked.value;
-    std::cout << "walk: " << result.total_steps << " steps, goal error "
-              << result.final_goal_error_rad * 1000.0 << " mrad, min h " << result.min_barrier_h * 1000.0
-              << " mm, min clearance " << result.min_true_clearance_m * 1000.0 << " mm, slack "
-              << result.max_slack_m * 1000.0 << " mm\n";
+    std::cout << "walk: " << result.total_steps << " steps, goal error " << result.final_goal_error_rad * 1000.0
+              << " mrad, min h " << result.min_barrier_h * 1000.0 << " mm, min clearance "
+              << result.min_true_clearance_m * 1000.0 << " mm, slack " << result.max_slack_m * 1000.0 << " mm\n";
 
     // The whole point of the chain: the fast layer must actually arrive at the
     // load pose, not stall at the barrier in front of the frame.
