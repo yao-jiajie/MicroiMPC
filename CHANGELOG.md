@@ -4,6 +4,30 @@
 
 ---
 
+## V0.5.0（开发中）
+
+**版本定位：** 12 轴统一双臂。fast layer 从编译期 6 轴泛化为按模型 dof 运行：`JointLimit::dof` 驱动 MPC / SafetyLimiter / CBF 行的维度，`JointPosition` 容到 12 格；新增 `RobotModelAdapter::loadDualFromUrdf`（两个 `SpecialRobot`、命令向量左臂 0-5 / 右臂 6-11）；`SceneLoaderOptions::drive_all_arms` 让一个 `MicroiMPC` 同时驱动两台臂，`CollisionQuery` 的臂-臂 CBF 行给出一行含 +J_left / −J_right 两个 Jacobian 块（MORA 的 active×other 有符号距离通道）；MIR/SGR/nominal/backup/CSV 全部按 dof。
+
+- **核心泛化**：`kMaxAxes=12`、`JointLimit::dof`、`PositionMpc`/`SafetyLimiter`/`CbfConstraintBuilder`/`CbfRow` 按 dof；单臂 6 轴行为与全部既有测试不变。
+- **12D 参考**：`mirPlan`/`mirPlanStates`、`MirNominalSource`、`StoppableBackup`、`regulateSetpoint`、`ReferenceValidator` 按 dof；`writeTrajectoryCsv` 支持 12 列块。
+- **统一运行时/绑定**：`MicroiMPC.loadDualArmModel`、`load_scene(drive_all_arms=True)`、`JointLimit.dof`、`command_position()` 等返回 12 格（前 6 轴兼容，padding 为 0）。
+- **演示与测试**：`example/python/dual_arm.py` 整合三种执行方式：`direct`（12 维直连基线，中途穿深 −32 mm）/ `6d`（两实例 Track + 事件重规划，到达，+28.7 mm）/ `12d`（统一 12 轴单 QP，到达，+45.4 mm）；`--bench` 计时（本机 12D mean 3.98 ms vs 6D 两 QP 合计 4.41 ms，p99 12.9 vs 9.5 ms，均在 16 ms 内）；`tests/test_dual_arm_12d.cpp`（几何一致性、双臂 Jacobian 块、无 CBF 穿深/有 CBF 到达）。
+
+---
+
+## V0.4.0（开发中）
+
+**版本定位：** 双臂演示与多臂场景支持。场景装载可含多个 `robot_arm`，`SceneLoaderOptions::controlled_arm_index` 选择受控臂，其余臂保留在同一 `PlanEnvironment` 但停用（MORA `kOtherRobot`），因此 CBF 直接以真实几何看到另一台臂；调用方每窗用 `MicroiMPC::setExternalRobotJoints()` 把伙伴臂的 command 关节写进本实例的碰撞场景。示例 `dual_arm.py --mode 6d` 两臂都走 Track（`MirNominalSource` 名义窗 → latest-only 邮箱 → 每窗 `StoppableBackup` 验证），`--mode 12d` 用统一 12 轴单 QP；交叉 P2P 两目标本身无碰、直连中途相撞，CBF 让行后两种模式都到达（6d +28.7 mm，12d +45.4 mm），`--no-cbf` 对照会穿深 −46/−103 mm。
+
+- **多臂场景装载**：`Scene` 增加 `arm_device_ids` / `robots` / `controlled_arm_index`；`loadScene` 一次装载全部 `devices.robot_arm`，非受控臂 `DeactivateRobot`，工具按父臂挂载（其他臂的工具留在其机器人上作为环境几何）。机器人底座改用 `coord_design_transformation` + `Robot::SetBaseTransform`（MORA 不读 URDF world joint 的 origin）。
+- **每窗伙伴臂位形**：`CollisionQuery::setExternalRobotJoints()` / `MicroiMPC::setExternalRobotJoints()`，要求在同一线程、`computeStep()` 前调用。
+- **诊断**：`barrierAt` / `barrierClearanceAt` / `clearance_at` / `barrier_clearance_at` 报告最近对 `h`、真实距离与 pair；`SceneInfo` 暴露 `arm_device_ids` / `controlled_arm_index`。
+- **双臂 P2P 对比**：12 维 `q(s) = (1-s) q_start + s q_goal` 直连基线已并入 `example/python/dual_arm.py` 的 `--mode direct`。
+- **MORA 双臂回放**：`microi_mpc_scene_viz` 新增 `--track ID:file.csv`（可重复）：所有 `--track` 路径组成同一条 indexed track，`PathTrackingHandler` 每步同时驱动全部 robot id，双臂/多臂动画严格同步；HUD 余量先把伙伴臂按同一列写入 `setExternalRobotJoints` 再查询，显示的是真实场景 `h`。双臂演示加 `--viz` 开关，导出两臂命令 CSV 并调 `scene_viz --track 0:left --track 1:right --safe 0.03`；`--seek N` 可从第 N 个采样打开（离线截图/定位），Left/Right 仍同步步进全部机器人。
+- **演示与测试**：`example/python/dual_arm.py`（P2P 三模式）、`assets/dual_demo`（两台 C12A，间距 0.8 m）、`DualArmSceneTest`（场景装载、臂间 CBF、共享区 runtime 互斥）。
+
+---
+
 ## V0.3.0
 
 **版本定位：** 移动参考执行与安全回退——`Regulate`（SGR）行为不变，新增 `Track`：MIR 名义窗口经 latest-only 邮箱进入快层，每窗从实际提交末端验证 `StoppableBackup`，过期 / 耗尽 / 超预算进入 `Fallback`；`MirNominalSource` 在慢线程从最后已发 command 状态生成窗口，安全仍归 CBF 与备份验证。同时纠正「控制柜对速度 / 加速度做限幅校验」的误区：它们只作控制前馈，状态写回一律用常 jerk 三次式解析值。Track 默认关闭。

@@ -109,7 +109,8 @@ namespace
                                         std::to_string(microi_mpc::constants::kNumArmAxes) + " elements");
         }
         microi_mpc::JointPosition out{};
-        for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+        const size_t n = std::min(static_cast<size_t>(seq.size()), microi_mpc::constants::kMaxAxes);
+        for (size_t i = 0; i < n; ++i)
         {
             out[i] = py::cast<double>(seq[static_cast<py::ssize_t>(i)]);
         }
@@ -119,7 +120,9 @@ namespace
     py::list fromJointPosition(const microi_mpc::JointPosition& joints)
     {
         py::list out;
-        for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+        // The whole fixed-size vector: 6 axes for one arm, 12 for a unified
+        // dual-arm model. Unused padding is zero.
+        for (size_t i = 0; i < microi_mpc::constants::kMaxAxes; ++i)
         {
             out.append(joints[i]);
         }
@@ -161,12 +164,15 @@ namespace
 
     microi_mpc::collision::SceneLoaderOptions makeSceneLoaderOptions(
         const std::vector<std::string>& exclude, bool load_flange_tools,
-        const std::vector<std::string>& dynamic_device_ids = {})
+        const std::vector<std::string>& dynamic_device_ids = {}, std::size_t controlled_arm_index = 0,
+        bool drive_all_arms = false)
     {
         microi_mpc::collision::SceneLoaderOptions options;
         options.excluded_static_pieces = exclude;
         options.load_flange_tools = load_flange_tools;
         options.dynamic_device_ids = dynamic_device_ids;
+        options.controlled_arm_index = controlled_arm_index;
+        options.drive_all_arms = drive_all_arms;
         return options;
     }
 
@@ -276,11 +282,11 @@ PYBIND11_MODULE(microi_mpc, m)
     constants.attr("DEFAULT_C12A_CELL_ID") = microi_mpc::constants::kDefaultC12aCellId;
     constants.attr("C12A_MACHINE_TABLE_DEVICE_ID") = microi_mpc::constants::kC12aMachineTableDeviceId;
     constants.attr("DEFAULT_C12A_PARK") =
-        std::vector<double>(microi_mpc::constants::kDefaultC12aPark,
-                            microi_mpc::constants::kDefaultC12aPark + microi_mpc::constants::kNumArmAxes);
+        std::vector<double>(microi_mpc::robot_model::kDefaultC12aPark,
+                            microi_mpc::robot_model::kDefaultC12aPark + microi_mpc::constants::kNumArmAxes);
     constants.attr("DEFAULT_C12A_LOAD_GOAL") =
-        std::vector<double>(microi_mpc::constants::kDefaultC12aLoadGoal,
-                            microi_mpc::constants::kDefaultC12aLoadGoal + microi_mpc::constants::kNumArmAxes);
+        std::vector<double>(microi_mpc::robot_model::kDefaultC12aLoadGoal,
+                            microi_mpc::robot_model::kDefaultC12aLoadGoal + microi_mpc::constants::kNumArmAxes);
     constants.attr("GOAL_SETTLE_RAD") = microi_mpc::constants::kGoalSettleRad;
     constants.attr("BARRIER_HOLD_M") = microi_mpc::constants::kBarrierHoldM;
     constants.attr("SELF_COLLISION_SAFE_DISTANCE_M") = microi_mpc::constants::kSelfCollisionSafeDistanceM;
@@ -444,6 +450,8 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::robot_model::JointLimit>(m, "JointLimit")
         .def(py::init<>())
+        .def_readwrite("dof", &microi_mpc::robot_model::JointLimit::dof,
+                       "Active axes: 6 for one arm, 12 for a unified dual-arm model.")
         .def_property(
             "position_min",
             [](const microi_mpc::robot_model::JointLimit& self) { return fromJointPosition(self.position_min); },
@@ -573,6 +581,14 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("reference_sequence", &microi_mpc::ControlStepResult::reference_sequence)
         .def_readonly("reference_age_s", &microi_mpc::ControlStepResult::reference_age_s);
 
+    py::class_<microi_mpc::BarrierClearance>(m, "BarrierClearance",
+                                             "Barrier and true clearance from one geometry query.")
+        .def_readonly("h", &microi_mpc::BarrierClearance::h, "Signed distance minus the deducted air gap [m].")
+        .def_readonly("signed_distance_m", &microi_mpc::BarrierClearance::signed_distance_m,
+                      "True signed geometric distance [m]; negative means penetration.")
+        .def_readonly("closest_pair", &microi_mpc::BarrierClearance::closest_pair,
+                      "\"moving|other\" identity of the closest pair.");
+
     py::enum_<microi_mpc::reference::ReferenceRejectReason>(m, "ReferenceRejectReason")
         .value("NONE", microi_mpc::reference::ReferenceRejectReason::None)
         .value("EMPTY", microi_mpc::reference::ReferenceRejectReason::Empty)
@@ -675,6 +691,13 @@ PYBIND11_MODULE(microi_mpc, m)
             [](microi_mpc::MicroiMPC& self, const std::string& urdf) { checkResult(self.loadRobotModel(urdf)); },
             py::arg("urdf_file"))
         .def(
+            "load_dual_arm_model",
+            [](microi_mpc::MicroiMPC& self, const std::string& urdf_a, const std::string& urdf_b)
+            { checkResult(self.loadDualArmModel(urdf_a, urdf_b)); },
+            py::arg("urdf_file_a"), py::arg("urdf_file_b"),
+            "Load one unified 12-axis model: command axes 0-5 are arm A, 6-11 "
+            "arm B. Pair it with load_scene(..., drive_all_arms=True).")
+        .def(
             "configure",
             [](microi_mpc::MicroiMPC& self, const microi_mpc::MicroiMPCConfig& cfg)
             { checkResult(self.configure(cfg)); },
@@ -719,18 +742,25 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(
             "load_scene",
             [](microi_mpc::MicroiMPC& self, const std::string& scene_dir, const std::vector<std::string>& exclude,
-               bool load_flange_tools, const std::vector<std::string>& dynamic_device_ids)
+               bool load_flange_tools, const std::vector<std::string>& dynamic_device_ids,
+               std::size_t controlled_arm_index, bool drive_all_arms)
             {
-                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools, dynamic_device_ids);
+                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools, dynamic_device_ids,
+                                                            controlled_arm_index, drive_all_arms);
                 checkResult(self.loadScene(scene_dir, options));
                 return *self.scene();
             },
             py::arg("scene_dir"), py::arg("exclude") = std::vector<std::string>{}, py::arg("load_flange_tools") = true,
-            py::arg("dynamic_device_ids") = std::vector<std::string>{},
+            py::arg("dynamic_device_ids") = std::vector<std::string>{}, py::arg("controlled_arm_index") = 0,
+            py::arg("drive_all_arms") = false,
             "Load a CNC scene for tracking-layer CBF. Returns SceneInfo "
             "(paths, cell / arm / device ids). Required when CbfConfig.enabled "
             "is true. dynamic_device_ids marks devices whose world pose moves "
-            "at runtime (pose mailbox).")
+            "at runtime (pose mailbox). For a multi-arm scene, "
+            "controlled_arm_index selects the arm this instance drives; the "
+            "other arms stay in the environment as collision geometry (refresh "
+            "them with set_external_robot_joints()). drive_all_arms keeps every "
+            "arm active and drives them from one 12-axis command vector.")
         .def(
             "submit_dynamic_obstacle_frame",
             [](microi_mpc::MicroiMPC& self, const std::uint64_t sequence, const py::list& poses)
@@ -864,6 +894,36 @@ PYBIND11_MODULE(microi_mpc, m)
             "Smallest true signed geometric distance [m]. Negative means "
             "actual penetration; unlike barrier_at(), this does not deduct "
             "the configured environment/self safety gap.")
+        .def(
+            "barrier_clearance_at",
+            [](microi_mpc::MicroiMPC& self, const py::object& q)
+            {
+                const auto joints = toJointPosition(q);
+                microi_mpc::Result<microi_mpc::BarrierClearance> clearance;
+                {
+                    py::gil_scoped_release release;
+                    clearance = self.barrierClearanceAt(joints);
+                }
+                return unwrapResult(clearance);
+            },
+            py::arg("command_rad"),
+            "Barrier and true signed clearance plus the closest pair identity "
+            "from one geometry query.")
+        .def(
+            "set_external_robot_joints",
+            [](microi_mpc::MicroiMPC& self, std::size_t arm_index, const py::object& q)
+            {
+                const auto joints = toJointPosition(q);
+                {
+                    py::gil_scoped_release release;
+                    checkResult(self.setExternalRobotJoints(arm_index, joints));
+                }
+            },
+            py::arg("arm_index"), py::arg("command_rad"),
+            "Move a non-controlled arm of a multi-robot scene to a command "
+            "position [rad] (arm_index indexes load_scene()'s robot_arm "
+            "entries). Call once per window from the other arm's command state "
+            "before compute_step() so the CBF sees its real pose.")
         .def("is_configured", &microi_mpc::MicroiMPC::isConfigured)
         .def("cbf_enabled", &microi_mpc::MicroiMPC::cbfEnabled)
         .def(
@@ -1047,6 +1107,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("config_path", &microi_mpc::collision::SceneManifest::config_path)
         .def_readonly("cell_id", &microi_mpc::collision::SceneManifest::cell_id)
         .def_readonly("arm_device_id", &microi_mpc::collision::SceneManifest::arm_device_id)
+        .def_readonly("arm_device_ids", &microi_mpc::collision::SceneManifest::arm_device_ids)
         .def_readonly("arm_urdf", &microi_mpc::collision::SceneManifest::arm_urdf)
         .def_readonly("devices", &microi_mpc::collision::SceneManifest::devices);
 
@@ -1057,6 +1118,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("config_path", &microi_mpc::collision::Scene::config_path)
         .def_readonly("cell_id", &microi_mpc::collision::Scene::cell_id)
         .def_readonly("arm_device_id", &microi_mpc::collision::Scene::arm_device_id)
+        .def_readonly("arm_device_ids", &microi_mpc::collision::Scene::arm_device_ids)
+        .def_readonly("controlled_arm_index", &microi_mpc::collision::Scene::controlled_arm_index)
         .def_readonly("static_device_ids", &microi_mpc::collision::Scene::static_device_ids)
         .def_readonly("flange_tool_ids", &microi_mpc::collision::Scene::flange_tool_ids)
         .def_readonly("num_static_pieces", &microi_mpc::collision::Scene::num_static_pieces)
@@ -1114,6 +1177,8 @@ PYBIND11_MODULE(microi_mpc, m)
                 summary.config_path = scene.config_path;
                 summary.cell_id = scene.cell_id;
                 summary.arm_device_id = scene.arm_device_id;
+                summary.arm_device_ids = scene.arm_device_ids;
+                summary.controlled_arm_index = scene.controlled_arm_index;
                 summary.static_device_ids = scene.static_device_ids;
                 summary.flange_tool_ids = scene.flange_tool_ids;
                 summary.num_static_pieces = scene.num_static_pieces;

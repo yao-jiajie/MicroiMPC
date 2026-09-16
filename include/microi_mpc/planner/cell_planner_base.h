@@ -15,6 +15,7 @@
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
 #include "microi_mpc/error.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/robot_model/robot_model_adapter.h"
 #include "microi_mpc/types.h"
 
@@ -26,7 +27,7 @@ namespace microi_mpc::planner
         JointPosition q{};
         for (size_t j = 0; j < constants::kNumArmAxes; ++j)
         {
-            q[j] = constants::kDefaultC12aPark[j];
+            q[j] = robot_model::kDefaultC12aPark[j];
         }
         return q;
     }
@@ -36,7 +37,7 @@ namespace microi_mpc::planner
         JointPosition q{};
         for (size_t j = 0; j < constants::kNumArmAxes; ++j)
         {
-            q[j] = constants::kDefaultC12aLoadGoal[j];
+            q[j] = robot_model::kDefaultC12aLoadGoal[j];
         }
         return q;
     }

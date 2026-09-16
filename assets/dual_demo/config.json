@@ -1,0 +1,79 @@
+{
+    "machine_config_version": "v1.0.0",
+    "model_name": "双臂避障演示",
+    "type": "双臂",
+    "devices": {
+        "robot_arm": [
+            {
+                "id": "dual_c12a_left",
+                "name": "dual_c12a_left",
+                "main_type": "robot_arm",
+                "sub_type": "c_6j_robot_arm",
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/robot_link.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                }
+            },
+            {
+                "id": "dual_c12a_right",
+                "name": "dual_c12a_right",
+                "main_type": "robot_arm",
+                "sub_type": "c_6j_robot_arm",
+                "is_enabled": 2,
+                "file_property": {
+                    "format": "urdf",
+                    "path": "/robot_link.urdf"
+                },
+                "mount": {
+                    "current_device_link": "",
+                    "parent_assembly_device_id": "",
+                    "parent_assembly_device_link": "",
+                    "parent_assembly_device_type": ""
+                },
+                "parameters": {
+                    "coord_cali_transformation": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "coord_design_transformation": [
+                        0.0,
+                        0.8,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                }
+            }
+        ]
+    }
+}

@@ -192,7 +192,8 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   (offline CSV playback used by examples/tools)
 - `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
   `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
-  tracking)
+  tracking). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+  unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`)
 - `runtime/`: `MicroiMPC` (`configure` / `computeStep`) and `RealtimeLoop`
@@ -204,7 +205,14 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   packet.
 - `collision/` + `cbf/`: `SceneLoader`, `CollisionQuery`,
   `DynamicObstacleMailbox` (fixed-shape pose updates), `CbfConstraintBuilder`;
-  always built
+  always built. Unified mode: `SceneLoaderOptions::drive_all_arms` keeps one
+  `MicroiMPC` driving every arm, and an arm-arm CBF row carries both arms'
+  Jacobian blocks (columns 0-5 / 6-11). Multi-arm scenes: `SceneLoaderOptions::controlled_arm_index`
+  picks the arm an instance drives, the other `robot_arm` entries stay in the
+  same `PlanEnvironment` deactivated (MORA `kOtherRobot` = real environment
+  geometry for the CBF), and `CollisionQuery::setExternalRobotJoints()` (via
+  `MicroiMPC::setExternalRobotJoints()`) refreshes their pose once per
+  window. Demo: `assets/dual_demo` + `example/python/dual_arm.py` (P2P; `--mode 6d` per-arm, `--mode 12d` unified).
 - `planner/`: offline `WorkspacePlanner` (line or refuse); offline slow
   layer `RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
   chain) + `walkViaChain` (caller-side walk, one `setGoal` per via).

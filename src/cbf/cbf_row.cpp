@@ -24,7 +24,7 @@ namespace microi_mpc::cbf
             return false;
         }
         double dot = 0.0;
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < a.grad.size(); ++j)
         {
             dot += a.grad[j] * b.grad[j];
         }

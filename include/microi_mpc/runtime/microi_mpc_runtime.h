@@ -283,6 +283,13 @@ namespace microi_mpc
         /// Load robot model from URDF (requires MORA).
         [[nodiscard]] Result<void> loadRobotModel(const std::string& urdf_file);
 
+        /// Load one unified two-arm model: 12 command axes, arm A then arm B.
+        /// The joint limits become the 12-axis C12A concatenation; the
+        /// collision scene must be loaded with SceneLoaderOptions::drive_all_arms
+        /// so both robots stay active and CBF rows carry both Jacobian blocks.
+        [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a,
+                                                    const std::string& urdf_file_b);
+
         /// Configure period / MPC / CBF and (re)create solver + limiter.
         /// Resolves the reference strategy (legacy Track switches are folded
         /// into reference_policy, so the QP interpretation and the Track
@@ -383,6 +390,16 @@ namespace microi_mpc
         /// Barrier and true signed clearance from one geometry query. The CBF
         /// uses h; negative signed_distance_m means actual penetration.
         [[nodiscard]] Result<BarrierClearance> barrierClearanceAt(const JointPosition& command_rad);
+
+        /// Move a non-controlled arm of a multi-robot scene to a command
+        /// position [rad], so CBF queries see arm-arm clearance against its
+        /// real current pose. The scene must have been loaded with
+        /// SceneLoaderOptions::controlled_arm_index pointing at another arm.
+        /// The conversion goes through this arm's model, so the external arm
+        /// is assumed to share the command joint semantics (e.g. a mirrored
+        /// twin). Call once per control window, on the same thread as
+        /// computeStep().
+        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad);
 
         /// Access subsystems for advanced use.
         [[nodiscard]] const MicroiMPCConfig& config() const noexcept { return config_; }

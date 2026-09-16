@@ -12,8 +12,6 @@ namespace microi_mpc::reference
     namespace
     {
 
-        constexpr size_t kAxes = constants::kNumArmAxes;
-
         const char* const kReasonNames[] = {
             "none",
             "empty window",
@@ -71,7 +69,7 @@ namespace microi_mpc::reference
         for (size_t i = 0; i < samples.size(); ++i)
         {
             const auto& sample = samples[i];
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 if (!std::isfinite(sample.position[j]) || !std::isfinite(sample.velocity[j]) ||
                     !std::isfinite(sample.acceleration[j]) || !std::isfinite(sample.jerk[j]))
@@ -161,7 +159,7 @@ namespace microi_mpc::reference
         for (size_t i = 0; i < window.samples.size(); ++i)
         {
             const auto& sample = window.samples[i];
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 if (exceedsBox(sample.velocity[j], limit.velocity_max[j]))
                 {
@@ -205,7 +203,7 @@ namespace microi_mpc::reference
             }
             const double step2 = step * step;
             const double step3 = step2 * step;
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 const double jm = limit.jerk_max[j];
                 const double q_expected = a.position[j] + a.velocity[j] * step + 0.5 * a.acceleration[j] * step2;

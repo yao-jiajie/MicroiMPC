@@ -26,6 +26,16 @@ namespace microi_mpc::collision
             return q;
         }
 
+        mora::JointArray toJointArrayBlock(const JointPosition &q_rad, size_t offset, size_t dof)
+        {
+            mora::JointArray q(static_cast<Eigen::Index>(dof));
+            for (size_t i = 0; i < dof; ++i)
+            {
+                q[static_cast<Eigen::Index>(i)] = q_rad[offset + i];
+            }
+            return q;
+        }
+
         std::string makePairKey(const std::string &a, const std::string &b)
         {
             return a <= b ? a + "|" + b : b + "|" + a;
@@ -56,12 +66,28 @@ namespace microi_mpc::collision
                                              std::to_string(config.max_rows) + ") and max_rows_per_group > 0 (got " +
                                              std::to_string(config.max_rows_per_group) + ")");
         }
-        const size_t dof = scene.robot->GetDOF();
-        if (dof == 0 || dof > constants::kNumArmAxes)
+        const bool drives_all_arms = scene.drives_all_arms && scene.robots.size() > 1u;
+        std::vector<size_t> robot_offsets;
+        size_t total_dof = 0;
+        for (const auto &arm : scene.robots)
+        {
+            robot_offsets.push_back(total_dof);
+            const size_t arm_dof = arm ? arm->GetDOF() : 0;
+            if (arm_dof == 0 || arm_dof > constants::kMaxAxes)
+            {
+                return Result<void>::failure(ErrorCode::kModelError, "unsupported arm DOF: " + std::to_string(arm_dof) +
+                                                                         " (supported 1.." +
+                                                                         std::to_string(constants::kMaxAxes) + ")");
+            }
+            total_dof += arm_dof;
+        }
+        robot_offsets.push_back(total_dof);
+        const size_t dof = drives_all_arms ? total_dof : scene.robot->GetDOF();
+        if (dof == 0 || dof > constants::kMaxAxes)
         {
             return Result<void>::failure(ErrorCode::kModelError, "unsupported robot DOF: " + std::to_string(dof) +
                                                                      " (supported 1.." +
-                                                                     std::to_string(constants::kNumArmAxes) + ")");
+                                                                     std::to_string(constants::kMaxAxes) + ")");
         }
 
         tool_slot_by_name_.clear();
@@ -79,6 +105,8 @@ namespace microi_mpc::collision
         scene_ = std::move(scene);
         config_ = config;
         dof_ = dof;
+        drives_all_arms_ = drives_all_arms;
+        robot_offsets_ = std::move(robot_offsets);
         const size_t group_slots = dof + 1 + scene_.flange_tools.size();
         by_group_.assign(group_slots, {});
         sticky_by_group_.assign(group_slots, std::string{});
@@ -116,9 +144,8 @@ namespace microi_mpc::collision
         return Result<int>::success(applied);
     }
 
-    Result<void> CollisionQuery::addDynamicObject(const std::string& id,
-                                                 const std::shared_ptr<mora::ObjectsBase>& object,
-                                                 const mora::SE3& tf)
+    Result<void> CollisionQuery::addDynamicObject(const std::string &id,
+                                                  const std::shared_ptr<mora::ObjectsBase> &object, const mora::SE3 &tf)
     {
         if (scene_.dynamic_devices.count(id) != 0)
         {
@@ -142,7 +169,7 @@ namespace microi_mpc::collision
         return Result<void>::success();
     }
 
-    Result<void> CollisionQuery::addDynamicBox(const std::string& id, const Eigen::Vector3d& side, const mora::SE3& tf)
+    Result<void> CollisionQuery::addDynamicBox(const std::string &id, const Eigen::Vector3d &side, const mora::SE3 &tf)
     {
         if (auto ok = ensureInitialized(); !ok)
         {
@@ -160,7 +187,7 @@ namespace microi_mpc::collision
         return addDynamicObject(id, obj, tf);
     }
 
-    Result<void> CollisionQuery::addDynamicSphere(const std::string& id, double radius, const mora::SE3& tf)
+    Result<void> CollisionQuery::addDynamicSphere(const std::string &id, double radius, const mora::SE3 &tf)
     {
         if (auto ok = ensureInitialized(); !ok)
         {
@@ -184,6 +211,18 @@ namespace microi_mpc::collision
         {
             return ok;
         }
+        if (drives_all_arms_)
+        {
+            size_t offset = 0;
+            for (const auto &arm : scene_.robots)
+            {
+                auto &robot = *arm;
+                const size_t arm_dof = robot.GetDOF();
+                robot.SetJointPosition(toJointArrayBlock(q_model_rad, offset, arm_dof));
+                offset += arm_dof;
+            }
+            return Result<void>::success();
+        }
         auto &robot = *scene_.robot;
         const size_t dof = robot.GetDOF();
         const mora::JointArray q = toJointArray(q_model_rad, dof);
@@ -191,6 +230,42 @@ namespace microi_mpc::collision
         // robot also moves them; no manual tool transform update here.
         robot.SetJointPosition(q);
         return Result<void>::success();
+    }
+
+    Result<void> CollisionQuery::setExternalRobotJoints(std::size_t arm_index, const JointPosition &q_model_rad)
+    {
+        if (auto ok = ensureInitialized(); !ok)
+        {
+            return ok;
+        }
+        if (arm_index >= scene_.robots.size())
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "external arm index " + std::to_string(arm_index) + " out of range for " +
+                                             std::to_string(scene_.robots.size()) + " robots");
+        }
+        if (arm_index == scene_.controlled_arm_index)
+        {
+            return Result<void>::failure(
+                ErrorCode::kInvalidArgument,
+                "arm index " + std::to_string(arm_index) + " is the controlled arm; use setJointPosition()");
+        }
+        auto &robot = *scene_.robots[arm_index];
+        robot.SetJointPosition(toJointArray(q_model_rad, robot.GetDOF()));
+        return Result<void>::success();
+    }
+
+    int CollisionQuery::sideRank(const ContactSide &side) const noexcept
+    {
+        if (side.tool >= 0)
+        {
+            return kFlangeToolGroupBase + side.tool;
+        }
+        if (side.robot < 0 || side.link < 0 || static_cast<size_t>(side.robot) >= robot_offsets_.size() - 1)
+        {
+            return -1;
+        }
+        return static_cast<int>(robot_offsets_[static_cast<size_t>(side.robot)] + static_cast<size_t>(side.link));
     }
 
     size_t CollisionQuery::groupSlot(int group_id) const noexcept
@@ -210,9 +285,6 @@ namespace microi_mpc::collision
         {
             return Result<int>::failure(placed.code, placed.message);
         }
-        auto &robot = *scene_.robot;
-        const int dof = static_cast<int>(robot.GetDOF());
-
         mora::CollisionConfig cfg;
         cfg.calculate_collision = true;
         cfg.calculate_self_collision = config_.include_self_collision;
@@ -236,45 +308,60 @@ namespace microi_mpc::collision
                 contact.object_name_0.empty() ? contact.obj_0->GetName() : contact.object_name_0,
                 contact.object_name_1.empty() ? contact.obj_1->GetName() : contact.object_name_1};
 
-            // Side classification: a side is "moving" if it is a robot link or a
-            // flange tool. Everything else is static world geometry.
-            std::optional<unsigned> link[2] = {robot.GetLinkIndexFromObject(contact.obj_0),
-                                               robot.GetLinkIndexFromObject(contact.obj_1)};
-            int tool_slot[2] = {-1, -1};
+            // Side classification: a side is "moving" if it belongs to a robot
+            // (link or flange tool). In drive-all mode every arm is a moving
+            // block of the one system; otherwise only the controlled arm is,
+            // and the others are environment geometry.
+            ContactSide sides[2];
             for (int s = 0; s < 2; ++s)
             {
-                if (const auto it = tool_slot_by_name_.find(name[s]); it != tool_slot_by_name_.end())
+                const auto *obj = (s == 0) ? contact.obj_0 : contact.obj_1;
+                const size_t robot_count = drives_all_arms_ ? scene_.robots.size() : 1u;
+                for (size_t r = 0; r < robot_count; ++r)
                 {
-                    tool_slot[s] = it->second;
+                    const auto &candidate_robot = drives_all_arms_ ? scene_.robots[r] : scene_.robot;
+                    if (auto index = candidate_robot->GetLinkIndexFromObject(const_cast<mora::ObjectsBase *>(obj)))
+                    {
+                        sides[s].robot = static_cast<int>(r);
+                        sides[s].link = static_cast<int>(*index);
+                        break;
+                    }
+                }
+                if (sides[s].robot < 0)
+                {
+                    if (const auto it = tool_slot_by_name_.find(name[s]); it != tool_slot_by_name_.end())
+                    {
+                        sides[s].tool = it->second;
+                        sides[s].robot =
+                            static_cast<int>(scene_.flange_tools[static_cast<size_t>(it->second)].arm_index);
+                    }
                 }
             }
-            const bool moving[2] = {link[0].has_value() || tool_slot[0] >= 0, link[1].has_value() || tool_slot[1] >= 0};
-
-            // Tools are rigidly bolted to the flange: tool<->link and tool<->tool
-            // distances do not change with q, so they are not barriers.
-            if ((tool_slot[0] >= 0 && moving[1]) || (tool_slot[1] >= 0 && moving[0]))
+            if (!sides[0].isRobot() && !sides[1].isRobot())
             {
-                continue;
-            }
-            if (moving[0] && moving[1] && !config_.include_self_collision)
-            {
-                continue;
-            }
-            if (!moving[0] && !moving[1])
-            {
-                continue;
+                continue;  // environment<->environment
             }
 
-            // Pick the side whose motion the CBF row will constrain. For link<->link
-            // self collision that is the distal link, which has the richer Jacobian.
-            int side = moving[0] ? 0 : 1;
-            if (moving[0] && moving[1])
+            // Tools are rigidly bolted to their flange: same-arm tool<->link and
+            // tool<->tool distances do not change with q, so they are not
+            // barriers. Cross-arm tool contacts are real.
+            if (sides[0].robot == sides[1].robot && (sides[0].tool >= 0 || sides[1].tool >= 0))
             {
-                if (!link[0].has_value() || !link[1].has_value())
-                {
-                    continue;
-                }
-                side = (*link[0] >= *link[1]) ? 0 : 1;
+                continue;
+            }
+            const bool self_collision = sides[0].isRobot() && sides[1].isRobot() && sides[0].robot == sides[1].robot;
+            if (self_collision && !config_.include_self_collision)
+            {
+                continue;
+            }
+
+            // Primary side: the distal link for same-arm self pairs (richer
+            // Jacobian), otherwise the side with the larger axis rank (tools
+            // rank by their own slot).
+            int side = sides[0].isRobot() ? 0 : 1;
+            if (sides[0].isRobot() && sides[1].isRobot())
+            {
+                side = (sideRank(sides[0]) >= sideRank(sides[1])) ? 0 : 1;
             }
             const int other = 1 - side;
 
@@ -296,15 +383,19 @@ namespace microi_mpc::collision
             }
 
             ContactRow row;
-            row.is_self_collision = moving[other];
-            row.h = contact.min_distance - config_.deductedSafeDistanceM(row.is_self_collision);
+            row.is_self_collision = self_collision;
+            row.h = contact.min_distance - config_.deductedSafeDistanceM(self_collision);
             row.point_world = contact.nearest_point[static_cast<size_t>(side)];
+            row.point_world_other = contact.nearest_point[static_cast<size_t>(other)];
             row.normal_world = normal / nrm;
-            row.jacobian_link = tool_slot[side] >= 0
-                                    ? scene_.flange_tools[static_cast<size_t>(tool_slot[side])].mount_link_index
-                                    : static_cast<int>(*link[side]);
-            row.group_id = tool_slot[side] >= 0 ? kFlangeToolGroupBase + tool_slot[side] : row.jacobian_link;
-            if (row.jacobian_link < 0 || row.jacobian_link > dof)
+            row.side[0] = sides[side];
+            row.side[1] = sides[other];
+            row.jacobian_link = sides[side].tool >= 0
+                                    ? scene_.flange_tools[static_cast<size_t>(sides[side].tool)].mount_link_index
+                                    : sides[side].link;
+            row.group_id = sideRank(sides[side]);
+            if (row.jacobian_link < 0 || row.group_id < 0 ||
+                static_cast<size_t>(row.group_id) >= static_cast<size_t>(dof_) + 1 + scene_.flange_tools.size())
             {
                 continue;
             }
@@ -312,8 +403,8 @@ namespace microi_mpc::collision
             Candidate candidate;
             candidate.row = std::move(row);
             candidate.distance = contact.min_distance;
-            candidate.name_moving = std::move(name[side]);
-            candidate.name_other = std::move(name[other]);
+            candidate.name_moving = name[side];
+            candidate.name_other = name[other];
             candidates_.push_back(std::move(candidate));
         }
 
@@ -385,10 +476,6 @@ namespace microi_mpc::collision
         out.clear();
         out.reserve(rows.size());
 
-        auto &robot = *scene_.robot;
-        const size_t dof = robot.GetDOF();
-        const mora::JointArray q = toJointArray(q_model_rad, dof);
-
         for (const auto &row : rows)
         {
             cbf::CbfRow cbf;
@@ -397,14 +484,47 @@ namespace microi_mpc::collision
             cbf.is_self_collision = row.is_self_collision;
             cbf.linearization_step = 0;
 
-            // Point Jacobian at the witness, then grad_q h = n^T J_v.
-            const mora::Vector3 ref = row.point_world;
-            const mora::Jacobian jac = robot.ComputeJacobian(q, row.jacobian_link, &ref);
-            double grad_sq = 0.0;
-            for (size_t j = 0; j < dof; ++j)
+            // grad_q h = +n^T J(side 0) - n^T J(side 1), with the normal
+            // oriented for side 0 and each Jacobian taken at that side's
+            // witness. Environment sides contribute nothing; in the
+            // per-instance mode the non-controlled arm IS an environment side,
+            // so its window-stale motion is intentionally not modelled.
+            for (int s = 0; s < 2; ++s)
             {
-                // Bottom three rows are the linear velocity Jacobian.
-                cbf.grad[j] = row.normal_world.dot(jac.block<3, 1>(3, static_cast<Eigen::Index>(j)));
+                const ContactSide &contact_side = row.side[s];
+                if (!contact_side.isRobot() || static_cast<size_t>(contact_side.robot) >= scene_.robots.size())
+                {
+                    continue;
+                }
+                auto &robot = *scene_.robots[static_cast<size_t>(contact_side.robot)];
+                const size_t arm_dof = robot.GetDOF();
+                const size_t block = robot_offsets_[static_cast<size_t>(contact_side.robot)];
+                const mora::JointArray q = toJointArrayBlock(q_model_rad, block, arm_dof);
+                int link = contact_side.link;
+                if (contact_side.tool >= 0)
+                {
+                    link = scene_.flange_tools[static_cast<size_t>(contact_side.tool)].mount_link_index;
+                }
+                if (link < 0 || static_cast<size_t>(link) > arm_dof)
+                {
+                    continue;
+                }
+                const mora::Vector3 ref = (s == 0) ? row.point_world : row.point_world_other;
+                const mora::Jacobian jac = robot.ComputeJacobian(q, link, &ref);
+                // MORA returns the Jacobian in the robot base frame; the
+                // normal is world-frame, so rotate it into that base.
+                const mora::Vector3 n_base = robot.GetBaseTransform().linear().transpose() * row.normal_world;
+                const double sign = (s == 0) ? 1.0 : -1.0;
+                for (size_t j = 0; j < arm_dof; ++j)
+                {
+                    // Bottom three rows are the linear velocity Jacobian.
+                    cbf.grad[block + j] += sign * n_base.dot(jac.block<3, 1>(3, static_cast<Eigen::Index>(j)));
+                }
+            }
+
+            double grad_sq = 0.0;
+            for (size_t j = 0; j < dof_; ++j)
+            {
                 grad_sq += cbf.grad[j] * cbf.grad[j];
             }
             cbf.active = std::sqrt(grad_sq) >= config_.min_gradient_norm;

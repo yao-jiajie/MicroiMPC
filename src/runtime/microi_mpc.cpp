@@ -89,7 +89,7 @@ namespace microi_mpc
         Result<void> validatePreferredPosition(const JointPosition& preferred, const robot_model::JointLimit& limit,
                                                const char* knob)
         {
-            for (size_t joint = 0; joint < constants::kNumArmAxes; ++joint)
+            for (size_t joint = 0; joint < limit.dof; ++joint)
             {
                 const double value = preferred[joint];
                 if (!std::isfinite(value) || value < limit.position_min[joint] || value > limit.position_max[joint])
@@ -110,7 +110,9 @@ namespace microi_mpc
         void cubicEndState(const JointPosition& v0, const JointPosition& a0, const JointPosition& jerk, double dt,
                            JointPosition& v_end, JointPosition& a_end)
         {
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            // Full fixed-size loop: unused padding stays zero, a unified
+            // dual-arm model has all 12 entries active.
+            for (size_t j = 0; j < v0.size(); ++j)
             {
                 v_end[j] = v0[j] + a0[j] * dt + 0.5 * jerk[j] * dt * dt;
                 a_end[j] = a0[j] + jerk[j] * dt;
@@ -123,6 +125,11 @@ namespace microi_mpc
     MicroiMPC::~MicroiMPC() = default;
 
     Result<void> MicroiMPC::loadRobotModel(const std::string& urdf_file) { return model_.loadFromUrdf(urdf_file); }
+
+    Result<void> MicroiMPC::loadDualArmModel(const std::string& urdf_file_a, const std::string& urdf_file_b)
+    {
+        return model_.loadDualFromUrdf(urdf_file_a, urdf_file_b);
+    }
 
     Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
@@ -710,6 +717,15 @@ namespace microi_mpc
             out.signed_distance_m = std::min(out.signed_distance_m, signed_distance);
         }
         return Result<BarrierClearance>::success(out);
+    }
+
+    Result<void> MicroiMPC::setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad)
+    {
+        if (query_ == nullptr || !query_->initialized())
+        {
+            return Result<void>::failure(ErrorCode::kSessionNotReady, "setExternalRobotJoints() needs loadScene()");
+        }
+        return query_->setExternalRobotJoints(arm_index, model_.commandToModel(command_rad));
     }
 
     Result<ControlStepResult> MicroiMPC::computeStep()

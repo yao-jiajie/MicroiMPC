@@ -20,8 +20,10 @@ namespace microi_mpc::constants
     /// period below.
     constexpr double kDefaultControlPeriodSeconds = 0.004;
 
-    // Sizes
-    constexpr size_t kMaxAxes = 9;
+    // Sizes. kNumArmAxes is one arm (the transport and the default C12A
+    // limits are 6-axis); the fast layer runs with the model's dof, up to
+    // kMaxAxes (two 6-axis arms in one unified QP).
+    constexpr size_t kMaxAxes = 12;
     constexpr size_t kNumArmAxes = 6;
 
     /// Pi, so angle literals do not drift between files.
@@ -67,13 +69,6 @@ namespace microi_mpc::constants
     /// URDF-declared pieces, so no default exclusion is needed; the id stays
     /// as the documented hook for an explicit --exclude.
     constexpr const char* kC12aMachineTableDeviceId = "2042523149043503104";
-
-    /// Parked pose outside the machine (the easy `direct_p2p_cbf` start) [rad].
-    constexpr double kDefaultC12aPark[kNumArmAxes] = {2.28517646, 1.42961299,  -2.49365042,
-                                                      1.09394666, -0.15733236, -1.56964306};
-    /// Load pose inside the machine (the current planning goal) [rad].
-    constexpr double kDefaultC12aLoadGoal[kNumArmAxes] = {1.56411421,  0.93841741, -1.41958045,
-                                                          -0.04423401, 1.55078545, -0.02808721};
 
     /// Agilebot realtime ports. See docs/protocol_agilebot_realtime.md.
     constexpr std::uint16_t kAgilebotRpcPort = 5600;

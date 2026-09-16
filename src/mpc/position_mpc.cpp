@@ -15,7 +15,6 @@ namespace microi_mpc::mpc
     namespace
     {
 
-        constexpr size_t kNumAxes = constants::kNumArmAxes;
         constexpr double kInf = 1e30;  // OSQP's "no bound"
 
         /// What one unit of constant jerk held over window i contributes to the
@@ -57,15 +56,15 @@ namespace microi_mpc::mpc
             return second_derivative_max * T * T / 8.0;
         }
 
-        Eigen::VectorXd toEigen(const JointPosition& arr)
+        Eigen::VectorXd toEigen(const JointPosition& arr, size_t n_axes)
         {
-            return Eigen::Map<const Eigen::VectorXd>(arr.data(), static_cast<Eigen::Index>(kNumAxes));
+            return Eigen::Map<const Eigen::VectorXd>(arr.data(), static_cast<Eigen::Index>(n_axes));
         }
 
-        JointPosition toJointRad(const Eigen::VectorXd& vec)
+        JointPosition toJointRad(const Eigen::VectorXd& vec, size_t n_axes)
         {
             JointPosition out{};
-            const size_t n = std::min(kNumAxes, static_cast<size_t>(vec.size()));
+            const size_t n = std::min(n_axes, static_cast<size_t>(vec.size()));
             Eigen::Map<Eigen::VectorXd>(out.data(), static_cast<Eigen::Index>(n)) =
                 vec.head(static_cast<Eigen::Index>(n));
             return out;
@@ -118,7 +117,9 @@ namespace microi_mpc::mpc
         OsqpSolver solver;
         bool solver_ready = false;
 
-        // Problem dimensions
+        // Problem dimensions. n_axes is the model dof: 6 for one arm, 12
+        // for the unified dual-arm system.
+        Eigen::Index n_axes = static_cast<Eigen::Index>(constants::kNumArmAxes);
         Eigen::Index n_u = 0;      // horizon * n_axes
         Eigen::Index n_slack = 0;  // reserved CBF rows
         Eigen::Index n_vars = 0;
@@ -145,7 +146,7 @@ namespace microi_mpc::mpc
         /// the jerk block of P: it normalizes the slack penalty to unit
         /// curvature, and at the default w_xi = 1e6 it is 1 mm, which is also
         /// the right physical order for a slack in metres.
-        std::array<double, kNumAxes> jerk_scale{};
+        std::array<double, constants::kMaxAxes> jerk_scale{};
         double slack_scale = 1.0;
         /// Divides the CBF rows -- gradient coefficients, slack coefficient and
         /// bounds alike -- so their bounds are O(1) like every other row's and
@@ -167,7 +168,7 @@ namespace microi_mpc::mpc
             int index = 0;
             double coeff = 0.0;
         };
-        std::vector<std::array<std::vector<GradSlot>, kNumAxes>> grad_slots;
+        std::vector<std::vector<std::vector<GradSlot>>> grad_slots;
         /// Set if a reserved coefficient could not be located after assembly,
         /// which would mean the triplet layout and the lookup disagree. Reported
         /// from compute() because a constructor cannot return an error.
@@ -202,6 +203,9 @@ namespace microi_mpc::mpc
         impl_->limit = std::move(limit);
         impl_->cbf = cbf;
         impl_->ns_cost = nullspace_cost;
+
+        impl_->n_axes = static_cast<Eigen::Index>(impl_->limit.dof);
+        const size_t kNumAxes = static_cast<size_t>(impl_->n_axes);
 
         impl_->jerk_scale.fill(1.0);
         for (size_t j = 0; j < kNumAxes; ++j)
@@ -317,7 +321,8 @@ namespace microi_mpc::mpc
 
         // Cache where each gradient component lands, so a cycle is a sequence of
         // stores into the value array instead of sparse lookups.
-        impl_->grad_slots.resize(static_cast<size_t>(impl_->n_slack));
+        impl_->grad_slots.assign(static_cast<size_t>(impl_->n_slack),
+                                 std::vector<std::vector<Impl::GradSlot>>(kNumAxes));
         const auto record = [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff)
         {
             const int at = valueIndex(impl_->A, row, col);
@@ -523,10 +528,11 @@ namespace microi_mpc::mpc
         }
 
         const int N = impl_->config.horizon;
+        const size_t kNumAxes = static_cast<size_t>(impl_->n_axes);
 
-        const auto q0 = toEigen(estimator.commandPosition());
-        const auto v0 = toEigen(estimator.commandVelocity());
-        const auto a0 = toEigen(estimator.commandAcceleration());
+        const auto q0 = toEigen(estimator.commandPosition(), kNumAxes);
+        const auto v0 = toEigen(estimator.commandVelocity(), kNumAxes);
+        const auto a0 = toEigen(estimator.commandAcceleration(), kNumAxes);
 
         const auto n = impl_->n_u;
         const double dt = impl_->config.dt;
@@ -551,7 +557,7 @@ namespace microi_mpc::mpc
             {
                 ref_rad = estimator.commandPosition();  // hold current if no ref
             }
-            const auto ref = toEigen(ref_rad);
+            const auto ref = toEigen(ref_rad, kNumAxes);
             const double w_track = (k == N && !track)
                                        ? impl_->config.weight_tracking * impl_->config.terminal_weight_factor
                                        : impl_->config.weight_tracking;
@@ -636,7 +642,8 @@ namespace microi_mpc::mpc
             }();
 
             double beta_eff = 0.0;
-            Eigen::Matrix<double, kNumAxes, kNumAxes> projector = Eigen::Matrix<double, kNumAxes, kNumAxes>::Zero();
+            Eigen::MatrixXd projector = Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(kNumAxes),
+                                                              static_cast<Eigen::Index>(kNumAxes));
             if (enforced_count > 0 && impl_->ns_cost.gain > 0.0 && impl_->ns_cost.tangent_step_rad > 0.0)
             {
                 Eigen::MatrixXd G(static_cast<Eigen::Index>(enforced_count), kNumAxes);
@@ -658,9 +665,11 @@ namespace microi_mpc::mpc
                 }
                 Eigen::CompleteOrthogonalDecomposition<Eigen::MatrixXd> cod(G);
                 const Eigen::MatrixXd pinv = cod.pseudoInverse();
-                projector = Eigen::Matrix<double, kNumAxes, kNumAxes>::Identity() - pinv * G;
+                projector = Eigen::MatrixXd::Identity(static_cast<Eigen::Index>(kNumAxes),
+                                                      static_cast<Eigen::Index>(kNumAxes)) -
+                            pinv * G;
 
-                const auto pref = toEigen(impl_->ns_cost.preferred_position_rad);
+                const auto pref = toEigen(impl_->ns_cost.preferred_position_rad, kNumAxes);
                 Eigen::VectorXd tangent = projector * (pref - q0);
                 const double norm = tangent.norm();
                 if (norm > 0.0)
@@ -922,7 +931,7 @@ namespace microi_mpc::mpc
             w0[ax] = impl_->jerk_scale[j] * w_tilde[ax];
             out.next_jerk[j] = w0[ax];
         }
-        out.next_command = toJointRad(q0 + v0 * dt + (0.5 * a0 + w0 * (dt / 6.0)) * dt2);
+        out.next_command = toJointRad(q0 + v0 * dt + (0.5 * a0 + w0 * (dt / 6.0)) * dt2, kNumAxes);
 
         if (active_rows > 0)
         {

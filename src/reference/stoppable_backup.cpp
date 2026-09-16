@@ -13,8 +13,6 @@ namespace microi_mpc::reference
     namespace
     {
 
-        constexpr size_t kAxes = constants::kNumArmAxes;
-
         bool usable(const robot_model::JointLimit& limit, size_t j) noexcept
         {
             return limit.jerk_max[j] > 0.0 && std::isfinite(limit.jerk_max[j]) && limit.acceleration_max[j] > 0.0 &&
@@ -55,7 +53,7 @@ namespace microi_mpc::reference
         }
 
         JointPosition stop = position;
-        for (size_t j = 0; j < kAxes; ++j)
+        for (size_t j = 0; j < limit.dof; ++j)
         {
             if (!std::isfinite(position[j]) || !std::isfinite(velocity[j]) || !std::isfinite(acceleration[j]))
             {
@@ -169,7 +167,7 @@ namespace microi_mpc::reference
         for (size_t i = 0; i < samples.size(); ++i)
         {
             const auto& sample = samples[i];
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 if (limit.velocity_max[j] > 0.0)
                 {
@@ -189,7 +187,7 @@ namespace microi_mpc::reference
         }
 
         const double tolerance = config_.rest_tolerance * (1.0 + config_.max_duration_s);
-        for (size_t j = 0; j < kAxes; ++j)
+        for (size_t j = 0; j < limit.dof; ++j)
         {
             if (std::abs(samples.back().velocity[j]) > tolerance ||
                 std::abs(samples.back().acceleration[j]) > tolerance)

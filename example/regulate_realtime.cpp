@@ -509,7 +509,7 @@ int main(int argc, char** argv)
         {
             for (size_t i = 0; i < kNumArmAxes; ++i)
             {
-                start[i] = microi_mpc::constants::kDefaultC12aPark[i];
+                start[i] = microi_mpc::robot_model::kDefaultC12aPark[i];
             }
         }
         std::cout << "dry-run: no sockets\n";

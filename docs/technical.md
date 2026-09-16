@@ -131,9 +131,9 @@ config/                  scene.json + scene.local.json.example
 
 | 方法 | 说明 |
 | --- | --- |
-| `loadRobotModel(urdf)` | 加载 MORA URDF |
+| `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF；dual 版本组合成单个 12 轴模型（命令轴 0-5 左臂、6-11 右臂） |
 | `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定；由 `config.reference_policy` 统一推导 QP 参考解释与 Track 输入（旧 `track.enabled` / `mpc.reference_mode` 仍兼容解析） |
-| `loadScene(dir, options)` | 装载场景（开 CBF 时必做） |
+| `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 Track/Fallback 状态 |
 | `setGoal(q_rad)` | 关节目标；越界拒绝；选择 Regulate 参考策略 |
 | `submitTrackReference(window)` | 慢线程投一窗移动参考；返回拒绝原因（0 = 接受），latest-only |
@@ -141,6 +141,7 @@ config/                  scene.json + scene.local.json.example
 | `referencePolicy()` | 参考策略 `ReferencePolicy::{Regulate, Track}` |
 | `executionState()` | 安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` |
 | `runtimeStatus()` | 正交状态 + 上一提交窗诊断（`backup_valid` / age / deviation / slack / sequence） |
+| `barrierClearanceAt(q_rad)` / `setExternalRobotJoints(arm_index, q_rad)` | 最近对 `(h, 真实距离, pair)` / 每窗刷新多臂场景里其他臂的关节位形 |
 | `controlMode()` | 兼容压缩视图 `ControlMode::{Regulate, Track, Fallback}`；新代码用上面三个 |
 | `pushServoObservation(q_rad)` | 可选反馈 |
 | `computeStep()` | drain 邮箱 → 查询 → MPC → 限幅 → 回退验证 → pushCommand |
@@ -185,7 +186,7 @@ stream.submitTrackReference(std::move(window.value));
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -217,12 +218,15 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `NominalReferenceTest` / `StoppableBackupTest` | Track 参考校验与制动 rollout |
 | `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kTrack` 与运行时参考策略 × 执行状态组合（含兼容视图映射） |
 | `RrtPlannerTest` / `RrtRegulateWalkTest` | 离线 RRT 链与逐路点走行 |
+| `DualArmSceneTest` | 双臂场景装载（controlled arm、`SetBaseTransform`）、external joints 驱动臂间 CBF、共享区 runtime 互斥 |
+| `DualArm12DTest` | 12 轴统一系统：几何与两实例一致、臂-臂 CBF 行含双臂 Jacobian 块、交叉 P2P 无 CBF 穿深/有 CBF 到达 |
 | `DynamicObstaclesTest` | 固定形状障碍位姿邮箱 |
 | `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、drain |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
 | `example/python/track_realtime.py` | Track 名义窗口 → 邮箱 → SCM 跟走演示 |
+| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途穿深 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、`--viz`（`dual_arm_common.py` 为共享实现） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle 切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

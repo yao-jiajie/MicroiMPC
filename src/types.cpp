@@ -29,7 +29,9 @@ namespace microi_mpc
     double jointMaxAbsDiff(const JointPosition &a, const JointPosition &b) noexcept
     {
         double worst = 0.0;
-        for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+        // The whole fixed-size vector: unused padding slots are zero in every
+        // command vector, so a 12-axis model is covered without a dof argument.
+        for (size_t i = 0; i < a.size(); ++i)
         {
             worst = std::max(worst, std::abs(a[i] - b[i]));
         }
@@ -39,7 +41,7 @@ namespace microi_mpc
     double jointMaxAbsValue(const JointPosition &x) noexcept
     {
         double worst = 0.0;
-        for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+        for (size_t i = 0; i < x.size(); ++i)
         {
             worst = std::max(worst, std::abs(x[i]));
         }

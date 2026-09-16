@@ -47,11 +47,16 @@ add_executable(
     test_delay_estimate.cpp
     test_logger.cpp
     test_dynamic_obstacles.cpp
+    test_dual_arm_scene.cpp
+    test_dual_arm_12d.cpp
 )
 
 target_include_directories(
     microi_mpc_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
                              ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+target_compile_definitions(
+    microi_mpc_tests PRIVATE MICROI_MPC_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
 target_link_libraries(
     microi_mpc_tests PRIVATE microi_mpc_shared ${GTEST_TARGETS}

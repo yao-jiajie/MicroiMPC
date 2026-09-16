@@ -201,7 +201,7 @@ namespace microi_mpc::reference
                                    const robot_model::JointLimit& limit, double horizon_s)
     {
         JointPosition out = q;
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < limit.dof; ++j)
         {
             const auto reach = restReachableInterval(v[j], limit.velocity_max[j], limit.acceleration_max[j],
                                                      limit.jerk_max[j], horizon_s);

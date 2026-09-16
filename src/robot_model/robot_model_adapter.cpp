@@ -10,12 +10,22 @@ namespace microi_mpc::robot_model
 
     RobotModelAdapter::~RobotModelAdapter() = default;
 
+    namespace
+    {
+        std::shared_ptr<mora::SpecialRobot> makeSpecialRobot(const std::string &urdf_file)
+        {
+            return std::make_shared<mora::SpecialRobot>(urdf_file, mora::CollisionModelType::kConvexHull, 0u, false,
+                                                        false);
+        }
+    }  // namespace
+
     Result<void> RobotModelAdapter::loadFromUrdf(const std::string &urdf_file)
     {
         try
         {
-            mora_robot_ = std::make_shared<mora::SpecialRobot>(urdf_file, mora::CollisionModelType::kConvexHull, 0u,
-                                                               false, false);
+            mora_robots_.clear();
+            mora_robots_.push_back(makeSpecialRobot(urdf_file));
+            model_dof_ = mora_robots_.front()->GetDOF();
             return Result<void>::success();
         }
         catch (const std::exception &e)
@@ -24,48 +34,95 @@ namespace microi_mpc::robot_model
         }
     }
 
-    bool RobotModelAdapter::hasMoraModel() const noexcept { return mora_robot_ != nullptr; }
+    Result<void> RobotModelAdapter::loadDualFromUrdf(const std::string &urdf_file_a, const std::string &urdf_file_b)
+    {
+        try
+        {
+            auto robot_a = makeSpecialRobot(urdf_file_a);
+            auto robot_b = makeSpecialRobot(urdf_file_b);
+            const size_t dof_a = robot_a->GetDOF();
+            const size_t dof_b = robot_b->GetDOF();
+            if (dof_a + dof_b > constants::kMaxAxes)
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "dual-arm model needs " + std::to_string(dof_a + dof_b) +
+                                                 " axes, kMaxAxes is " + std::to_string(constants::kMaxAxes));
+            }
+            mora_robots_.clear();
+            mora_robots_.push_back(robot_a);
+            mora_robots_.push_back(robot_b);
+            model_dof_ = dof_a + dof_b;
+            // Keep a caller-provided limit (mixed pair); only upgrade the
+            // default 6-axis box, so setJointLimit() before or after the load
+            // is never overwritten.
+            if (joint_limit_.dof == constants::kNumArmAxes)
+            {
+                joint_limit_ = getJbtC12aDualDefaultLimits();
+                joint_limit_.dof = model_dof_;
+            }
+            return Result<void>::success();
+        }
+        catch (const std::exception &e)
+        {
+            return Result<void>::failure(ErrorCode::kModelError, e.what());
+        }
+    }
+
+    bool RobotModelAdapter::hasMoraModel() const noexcept { return !mora_robots_.empty() && mora_robots_.front(); }
 
     JointPosition RobotModelAdapter::commandToModel(const JointPosition &command_rad) const
     {
-        if (mora_robot_)
+        if (mora_robots_.empty())
         {
-            // SpecialRobot TP helpers historically take "TP" radians; for C12A
-            // command == model when the URDF defines no coupling.
-            mora::JointArray tp_rad(constants::kNumArmAxes);
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
-            {
-                tp_rad[static_cast<Eigen::Index>(i)] = command_rad[i];
-            }
-            const mora::JointArray real_rad = mora_robot_->ConvertTPToRealJoints(tp_rad);
-            JointPosition out{};
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
-            {
-                out[i] = real_rad[static_cast<Eigen::Index>(i)];
-            }
-            return out;
+            return command_rad;
         }
-        return command_rad;
+        // SpecialRobot TP helpers historically take "TP" radians; for C12A
+        // command == model when the URDF defines no coupling. A unified
+        // dual-arm vector converts each arm's block independently.
+        JointPosition out{};
+        size_t offset = 0;
+        for (const auto &robot : mora_robots_)
+        {
+            const size_t arm_dof = robot->GetDOF();
+            mora::JointArray tp_rad(static_cast<Eigen::Index>(arm_dof));
+            for (size_t i = 0; i < arm_dof; ++i)
+            {
+                tp_rad[static_cast<Eigen::Index>(i)] = command_rad[offset + i];
+            }
+            const mora::JointArray real_rad = robot->ConvertTPToRealJoints(tp_rad);
+            for (size_t i = 0; i < arm_dof && offset + i < out.size(); ++i)
+            {
+                out[offset + i] = real_rad[static_cast<Eigen::Index>(i)];
+            }
+            offset += arm_dof;
+        }
+        return out;
     }
 
     JointPosition RobotModelAdapter::modelToCommand(const JointPosition &model_rad) const
     {
-        if (mora_robot_)
+        if (mora_robots_.empty())
         {
-            mora::JointArray real(constants::kNumArmAxes);
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
-            {
-                real[static_cast<Eigen::Index>(i)] = model_rad[i];
-            }
-            const mora::JointArray tp_rad = mora_robot_->ConvertRealToTPJoints(real);
-            JointPosition out{};
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
-            {
-                out[i] = tp_rad[static_cast<Eigen::Index>(i)];
-            }
-            return out;
+            return model_rad;
         }
-        return model_rad;
+        JointPosition out{};
+        size_t offset = 0;
+        for (const auto &robot : mora_robots_)
+        {
+            const size_t arm_dof = robot->GetDOF();
+            mora::JointArray real(static_cast<Eigen::Index>(arm_dof));
+            for (size_t i = 0; i < arm_dof; ++i)
+            {
+                real[static_cast<Eigen::Index>(i)] = model_rad[offset + i];
+            }
+            const mora::JointArray tp_rad = robot->ConvertRealToTPJoints(real);
+            for (size_t i = 0; i < arm_dof && offset + i < out.size(); ++i)
+            {
+                out[offset + i] = tp_rad[static_cast<Eigen::Index>(i)];
+            }
+            offset += arm_dof;
+        }
+        return out;
     }
 
 }  // namespace microi_mpc::robot_model

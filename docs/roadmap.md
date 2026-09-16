@@ -29,9 +29,9 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | `StateEstimator` | `estimation/` | command 历史；`setCommandState` 写回段末 $(q,v,a)$ |
 | `regulateSetpoint` | `reference/` | jerk 可停区间；反向速度时锁在当前 $q$ |
 | `mirPlan` / `mirPlanStates` | `reference/` | MIR 1.3 `plan` + `insertStandingSegments` + `SamplingMode::Continuous`；着陆段用原生 v/a/jerk |
-| `PositionMpc` | `mpc/` | 决策量 = 每窗常 jerk $w_k$；出解钳回 jerk 盒；`ReferenceMode::{Regulate, Track}` |
+| `PositionMpc` | `mpc/` | 决策量 = 每窗常 jerk $w_k$；出解钳回 jerk 盒；`ReferenceMode::{Regulate, Track}`；维度按模型 dof（单臂 6 / 双臂统一 12） |
 | `SafetyLimiter` | `safety/` | 四盒求交一次夹（位置 > 速度 > 加速度 > jerk；一步常 jerk 精确区间） |
-| `CollisionQuery` | `collision/` | 穷举最近对 → $(h,\nabla_q h)$ |
+| `CollisionQuery` | `collision/` | 穷举最近对 → $(h,\nabla_q h)$；多臂场景：两实例模式用 `setExternalRobotJoints` 每窗刷新，统一模式（`drive_all_arms`）一个 12 维行含双臂 Jacobian 块 |
 | `NominalWindow` / `ReferenceValidator` | `reference/` | Track 参考准入：状态一致、盒内、sequence/source time 前进 |
 | `NominalSource` / `MirNominalSource` | `reference/` | 慢线程从已发 command 状态生成 MIR 名义窗口 |
 | `StoppableBackup` | `reference/` | 从任意 $(q,v,a)$ 生成并验证 jerk-limited 刹停 rollout |
@@ -79,6 +79,7 @@ ctest --test-dir build --output-on-failure
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
+| `python example/python/dual_arm.py` | 双臂 P2P 三模式对比：`direct` 12 维直连（中途穿深 −32 mm）/ `6d` 两实例 Track + 事件重规划（到达，+28.7 mm）/ `12d` 统一 12 轴单 QP（到达，+45.4 mm）；`--bench` 计时（12D mean≈6D 两 QP 之和），`--no-cbf`、`--viz` |
 
 ## 6. 路线
 

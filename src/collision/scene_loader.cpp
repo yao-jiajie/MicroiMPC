@@ -230,12 +230,53 @@ namespace microi_mpc::collision
         {
             return Result<Scene>::failure(ErrorCode::kInvalidArgument, "no robot_arm device in config.json");
         }
-        const json &arm_dev = devices["robot_arm"][0];
-        const std::string arm_id = jsonString(arm_dev, "id");
-        if (arm_id.empty())
+        const json &arm_devs = devices["robot_arm"];
+        if (options.controlled_arm_index >= arm_devs.size())
         {
-            return Result<Scene>::failure(ErrorCode::kInvalidArgument, "robot_arm device has no id");
+            return Result<Scene>::failure(ErrorCode::kInvalidArgument,
+                                          "controlled_arm_index " + std::to_string(options.controlled_arm_index) +
+                                              " out of range for " + std::to_string(arm_devs.size()) +
+                                              " robot_arm entries");
         }
+
+        struct ArmSpec
+        {
+            std::string id;
+            fs::path urdf_path;
+            /// World pose of the base. Applied with Robot::SetBaseTransform:
+            /// MORA parses the URDF world joint but does not use its origin as
+            /// the base pose, so the platform's coord_design_transformation is
+            /// the placement that actually takes effect.
+            mora::SE3 base_pose = mora::SE3::Identity();
+        };
+        std::vector<ArmSpec> arms;
+        for (const auto &arm_dev : arm_devs)
+        {
+            const std::string id = jsonString(arm_dev, "id");
+            if (id.empty())
+            {
+                return Result<Scene>::failure(ErrorCode::kInvalidArgument, "robot_arm device has no id");
+            }
+            if (std::any_of(arms.begin(), arms.end(), [&](const ArmSpec &arm) { return arm.id == id; }))
+            {
+                return Result<Scene>::failure(ErrorCode::kInvalidArgument, "duplicate robot_arm id: " + id);
+            }
+            const fs::path urdf = root / ("device_" + id) / "robot_link.urdf";
+            if (!fs::is_regular_file(urdf))
+            {
+                return Result<Scene>::failure(ErrorCode::kModelError, "arm URDF not found: " + urdf.string());
+            }
+            // Base placement comes from coord_design_transformation, matching
+            // the platform and MORA's own dual-arm example (the URDF world
+            // joint origin is parsed but not applied). Identity keeps every
+            // shipped scene exactly as before.
+            arms.push_back({id, urdf, deviceWorldPose(arm_dev)});
+            if (!arms.back().base_pose.isApprox(mora::SE3::Identity(), 1e-9))
+            {
+                MIM_LOG_INFO("robot_arm [%s] base placed by coord_design_transformation", id.c_str());
+            }
+        }
+        const std::string arm_id = arms[options.controlled_arm_index].id;
 
         struct StaticDevice
         {
@@ -249,6 +290,7 @@ namespace microi_mpc::collision
             mora::SE3 tf_mount_tool;
             std::string mount_link;
             fs::path urdf_path;
+            std::size_t arm_index = 0;
         };
 
         std::vector<StaticDevice> static_devices;
@@ -294,7 +336,9 @@ namespace microi_mpc::collision
                 const mora::SE3 tool_pose =
                     is_camera ? mora::SE3::Identity() : poseVectorToSe3(jsonPose6(params, "tool2flange"));
 
-                if (parent != arm_id)
+                const auto parent_arm =
+                    std::find_if(arms.begin(), arms.end(), [&](const ArmSpec &arm) { return arm.id == parent; });
+                if (parent_arm == arms.end())
                 {
                     // Unmounted devices are world obstacles. Obstacles carry
                     // coord_design_transformation; tools reuse tool2flange as
@@ -307,20 +351,15 @@ namespace microi_mpc::collision
 
                 // Mounted device: a flange tool. The URDF lives in the device
                 // directory under file_property.path (leading '/' stripped).
-                tool_devices.push_back(
-                    {id, tool_pose, jsonString(mount, "parent_assembly_device_link"), device_urdf_path(dev, id)});
+                tool_devices.push_back({id, tool_pose, jsonString(mount, "parent_assembly_device_link"),
+                                        device_urdf_path(dev, id),
+                                        static_cast<std::size_t>(parent_arm - arms.begin())});
             }
         }
 
         const auto by_id = [](const auto &a, const auto &b) { return a.id < b.id; };
         std::sort(static_devices.begin(), static_devices.end(), by_id);
         std::sort(tool_devices.begin(), tool_devices.end(), by_id);
-
-        const fs::path arm_urdf = root / ("device_" + arm_id) / "robot_link.urdf";
-        if (!fs::is_regular_file(arm_urdf))
-        {
-            return Result<Scene>::failure(ErrorCode::kModelError, "arm URDF not found: " + arm_urdf.string());
-        }
 
         Scene scene;
         scene.scene_dir = scene_dir;
@@ -332,30 +371,61 @@ namespace microi_mpc::collision
         }
         scene.cell_id = cell.filename().string();
         scene.arm_device_id = arm_id;
+        scene.controlled_arm_index = options.controlled_arm_index;
+        for (const auto &arm : arms)
+        {
+            scene.arm_device_ids.push_back(arm.id);
+        }
 
         try
         {
-            scene.robot = std::make_shared<mora::Robot>(arm_urdf.string(), mora::CollisionModelType::kConvexHull,
-                                                        robot_instance_id,
-                                                        /*dump_urdf_to_local=*/false,
-                                                        /*load_link_objects=*/true);
-            // The arm's own pose lives in its URDF world joint; the reference
-            // loader never applies coord_design_transformation to the robot. Both
-            // shipped scenes have it at identity, so honour it but do not let a
-            // surprise value pass silently.
-            const mora::SE3 arm_pose = deviceWorldPose(arm_dev);
-            if (!arm_pose.isApprox(mora::SE3::Identity(), 1e-9))
-            {
-                return Result<Scene>::failure(
-                    ErrorCode::kModelError,
-                    "robot_arm has a non-identity coord_design_transformation; the URDF world "
-                    "joint already places the base, so the intended convention is unclear");
-            }
-
             scene.env = std::make_shared<mora::PlanEnvironment>();
-            if (!scene.env->AddRobot(scene.robot))
+            std::vector<unsigned> robot_ids;
+            robot_ids.reserve(arms.size());
+            for (size_t i = 0; i < arms.size(); ++i)
             {
-                return Result<Scene>::failure(ErrorCode::kModelError, "PlanEnvironment::AddRobot failed");
+                // MORA ids must be unique within one environment: index them
+                // when the scene has several arms, keep robot_instance_id for
+                // the single-arm clone case.
+                const unsigned robot_id = (arms.size() == 1) ? robot_instance_id : static_cast<unsigned>(i);
+                auto robot = std::make_shared<mora::Robot>(arms[i].urdf_path.string(),
+                                                           mora::CollisionModelType::kConvexHull, robot_id,
+                                                           /*dump_urdf_to_local=*/false,
+                                                           /*load_link_objects=*/true);
+                robot->SetBaseTransform(arms[i].base_pose);
+                if (!scene.env->AddRobot(robot))
+                {
+                    return Result<Scene>::failure(ErrorCode::kModelError, "PlanEnvironment::AddRobot failed");
+                }
+                robot_ids.push_back(robot_id);
+                scene.robots.push_back(std::move(robot));
+            }
+            scene.robot = scene.robots[options.controlled_arm_index];
+            scene.drives_all_arms = options.drive_all_arms && scene.robots.size() > 1u;
+            // Keep every non-controlled arm in the environment but deactivated:
+            // its links become environment geometry (kOtherRobot), so the CBF
+            // pairs the controlled arm with the real other arm instead of a
+            // coarse box approximation, and arm-arm contact needs no Jacobian
+            // from the other side.
+            // Non-controlled arms are deactivated in every mode: MORA then
+            // treats their links as kOtherRobot, and the collision channel
+            // reports arm-arm contacts with signed distances. Drive-all mode
+            // differs only in that CollisionQuery drives them too and builds
+            // one gradient block per arm, so the one QP sees both Jacobians.
+            for (size_t i = 0; i < scene.robots.size(); ++i)
+            {
+                if (i == options.controlled_arm_index)
+                {
+                    continue;
+                }
+                if (!scene.env->DeactivateRobot(robot_ids[i]))
+                {
+                    return Result<Scene>::failure(ErrorCode::kModelError, "PlanEnvironment::DeactivateRobot failed");
+                }
+            }
+            if (!scene.env->SetMasterRobot(robot_ids[options.controlled_arm_index]))
+            {
+                return Result<Scene>::failure(ErrorCode::kModelError, "PlanEnvironment::SetMasterRobot failed");
             }
 
             std::vector<bool> exclusion_used(options.excluded_static_pieces.size(), false);
@@ -479,7 +549,6 @@ namespace microi_mpc::collision
                 }
             }
 
-            const size_t dof = scene.robot->GetDOF();
             if (!options.load_flange_tools)
             {
                 tool_devices.clear();
@@ -489,9 +558,9 @@ namespace microi_mpc::collision
                 // Same mechanism as universalplanningandcollision: load the
                 // tool URDF as an ObjectGroup, wrap it in a mora::Mountable
                 // with tool2flange as the mount-relative transform, and hand
-                // it to the robot. From then on MORA moves the tool with the
-                // arm (FK, collision and visualization), which is what a CBF
-                // query and the viewer both want.
+                // it to its arm's robot. From then on MORA moves the tool with
+                // that arm (FK, collision and visualization), which is what a
+                // CBF query and the viewer both want.
                 try
                 {
                     // kMixGroup: each <convex> piece becomes its own convex
@@ -511,17 +580,29 @@ namespace microi_mpc::collision
 
                     auto mountable = std::make_shared<mora::Mountable>(group, device.tf_mount_tool);
                     mountable->SetName(tool_name);
-                    if (!scene.robot->SetMountable(mountable, device.mount_link))
+                    auto &target_robot = *scene.robots[device.arm_index];
+                    if (!target_robot.SetMountable(mountable, device.mount_link))
                     {
                         MIM_LOG_WARN("[%s] could not be mounted on link [%s]; tool is not loaded.", tool_name.c_str(),
                                      device.mount_link.c_str());
                         continue;
                     }
 
+                    // In the default single-arm mode only the controlled arm's
+                    // tools are CBF row sources; the other arms' tools stay
+                    // environment geometry attached to their (deactivated)
+                    // robot. Drive-all mode tracks every arm's tools because both
+                    // arms' joints are decision variables.
+                    if (!scene.drives_all_arms && device.arm_index != scene.controlled_arm_index)
+                    {
+                        continue;
+                    }
+
                     FlangeTool tool;
                     tool.object = group;
                     tool.tf_mount_tool = device.tf_mount_tool;
-                    tool.mount_link_index = resolveMountLinkIndex(device.mount_link, dof);
+                    tool.mount_link_index = resolveMountLinkIndex(device.mount_link, target_robot.GetDOF());
+                    tool.arm_index = device.arm_index;
                     tool.device_id = device.id;
                     scene.flange_tool_ids.push_back(device.id);
                     scene.flange_tools.push_back(std::move(tool));
@@ -543,7 +624,12 @@ namespace microi_mpc::collision
 
         if (scene.num_static_pieces == 0)
         {
-            return Result<Scene>::failure(ErrorCode::kModelError, "no static convex pieces registered");
+            // A robot-only scene (e.g. the dual-arm demo without a table) has
+            // no environment geometry, but the arms themselves are collision
+            // geometry. The old hard failure was there to catch broken cells;
+            // keep a warning so a misconfigured cell is still visible.
+            MIM_LOG_WARN("scene [%s] has no static convex pieces; only the robot(s) are collision geometry",
+                         scene_dir.c_str());
         }
 
         return Result<Scene>::success(std::move(scene));
@@ -604,7 +690,16 @@ namespace microi_mpc::collision
         out.cell_id = cell.filename().string();
         out.arm_device_id = arm_id;
         out.arm_urdf = (root / ("device_" + arm_id) / "robot_link.urdf").lexically_normal().string();
-        out.devices.push_back({arm_id, "robot_arm", "arm"});
+        for (const auto &entry : devices["robot_arm"])
+        {
+            const std::string id = jsonString(entry, "id");
+            if (id.empty())
+            {
+                continue;
+            }
+            out.arm_device_ids.push_back(id);
+            out.devices.push_back({id, "robot_arm", "arm"});
+        }
 
         for (const auto &[category, entries] : devices.items())
         {

@@ -49,8 +49,11 @@ namespace microi_mpc::collision
         std::shared_ptr<mora::ObjectGroup> object;
         /// tool2flange from config.json, expressed in the mount link frame.
         mora::SE3 tf_mount_tool = mora::SE3::Identity();
-        /// MORA link index the tool rides (0 = base, DOF = flange).
+        /// MORA link index the tool rides (0 = base, DOF = flange), within
+        /// its own arm.
         int mount_link_index = -1;
+        /// Which arm of Scene::robots owns this tool.
+        std::size_t arm_index = 0;
         std::string device_id;
     };
 
@@ -71,7 +74,10 @@ namespace microi_mpc::collision
         std::string config_path;
         /// Directory basename, e.g. machine_2042522135246671872.
         std::string cell_id;
+        /// First robot_arm entry (compat); see arm_device_ids.
         std::string arm_device_id;
+        /// Every robot_arm entry, config order.
+        std::vector<std::string> arm_device_ids;
         std::string arm_urdf;
         std::vector<SceneDevice> devices;
     };
@@ -82,7 +88,20 @@ namespace microi_mpc::collision
         std::string scene_dir;
         std::string config_path;
         std::string cell_id;
+        /// Controlled arm's device id (compat; equals
+        /// arm_device_ids[controlled_arm_index]).
         std::string arm_device_id;
+        /// Every `devices.robot_arm` entry, config order.
+        std::vector<std::string> arm_device_ids;
+        /// Which arm this Scene controls. The other arms live in the same
+        /// environment but are deactivated, so MORA treats their links as
+        /// environment geometry and the collision query reports arm-arm
+        /// contacts against the controlled arm. In unified mode every arm
+        /// stays active and the query drives them as one system.
+        std::size_t controlled_arm_index = 0;
+        /// True when SceneLoaderOptions::drive_all_arms loaded every robot
+        /// active: CollisionQuery then builds one gradient block per arm.
+        bool drives_all_arms = false;
         std::vector<std::string> static_device_ids;
         /// Devices loaded as one movable ObjectGroup each (dynamic
         /// obstacles: fixed shapes, world pose updated per frame).
@@ -90,12 +109,17 @@ namespace microi_mpc::collision
         /// device id -> its group; SetTransform moves the whole device.
         std::map<std::string, std::shared_ptr<mora::ObjectGroup>> dynamic_devices;
         std::vector<std::string> flange_tool_ids;
+        /// The controlled/active robot (robots[controlled_arm_index]).
         std::shared_ptr<mora::Robot> robot;
+        /// All arm robots, index-aligned with arm_device_ids.
+        std::vector<std::shared_ptr<mora::Robot>> robots;
         /// shared_ptr because MORA's own APIs (visualization, planners) take
         /// PlanEnvironmentSharedPtr; ownership still stays with the Scene.
         std::shared_ptr<mora::PlanEnvironment> env;
-        /// Flange-mounted tooling: mora::Mountable objects on the robot, so
-        /// their transforms ride the arm inside MORA (FK / collision / viz).
+        /// Flange-mounted tooling of the controlled arm: mora::Mountable
+        /// objects on the robot, so their transforms ride the arm inside MORA
+        /// (FK / collision / viz). Tools on other arms are mounted on those
+        /// robots but stay environment geometry here.
         std::vector<FlangeTool> flange_tools;
         int num_static_pieces = 0;
         /// Static devices that contributed at least one piece; a device whose
@@ -146,6 +170,19 @@ namespace microi_mpc::collision
         /// "obs/<device_id>/<piece>" names. Shapes and piece counts stay
         /// fixed; adding/removing pieces is a later version.
         std::vector<std::string> dynamic_device_ids;
+
+        /// Drive every `robot_arm` from this one instance as a single system
+        /// (the 12-axis dual-arm demo). Default false: only controlled_arm_index
+        /// is driven, the others are environment geometry.
+        bool drive_all_arms = false;
+
+        /// Which `devices.robot_arm` entry this load controls. The other arms
+        /// load into the same environment but are deactivated: MORA then
+        /// treats their links as environment geometry, so the collision query
+        /// reports arm-arm contacts while the Jacobian still comes from the
+        /// controlled arm. Use one MicroiMPC per arm and refresh the other
+        /// arm's joints per window (CollisionQuery::setExternalRobotJoints).
+        std::size_t controlled_arm_index = 0;
     };
 
     /// Load / clone a scene directory into MORA.
