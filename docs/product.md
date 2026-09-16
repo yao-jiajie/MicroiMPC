@@ -97,7 +97,7 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | MPC | `mpc/` | 窗口常 jerk QP + OSQP；`ReferenceMode::{Regulate, Track}` |
 | Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
 | Safety | `safety/` | 位置 / vel / acc / jerk 投影（一步常 jerk 植物精确区间） |
-| Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop`；`ControlMode::{Regulate, Track, Fallback}` |
+| Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop`；参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`ControlMode` 仅为兼容压缩视图 |
 | Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
 
 语言：热路径 C++17。Python 只配置并调用 C++，不实现线协议。

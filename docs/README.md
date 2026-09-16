@@ -2,7 +2,7 @@
 
 产品定义在 [product.md](product.md)；给实现 Agent 的硬规则在 [AGENTS.md](../AGENTS.md)；构建与安装入口在根目录 [README.md](../README.md)。
 
-本库做手眼协同的**关节空间**运动：笛卡尔目标先经 MORA 逆解成关节目标，障碍以凸块表示；当前加载静态单元，并可更新预注册固定形状障碍的位姿，后续再接 MORA 的点云在线凸分解与动态快照。快层用窗口 jerk QP + CBF 下发 1 ms 关节位置流——静止目标模式称**可停目标镇定（SGR，代码 `Regulate`）**，CBF 打开时整个栈称 **SCM（SGR-CBF-MPC）**；0.3.0 增加移动参考跟踪（代码 `Track`）与已验证刹停回退（`Fallback`），参考只作性能输入，安全仍由 CBF 和 `StoppableBackup` 决定。
+本库做手眼协同的**关节空间**运动：笛卡尔目标先经 MORA 逆解成关节目标，障碍以凸块表示；当前加载静态单元，并可更新预注册固定形状障碍的位姿，后续再接 MORA 的点云在线凸分解与动态快照。快层用窗口 jerk QP + CBF 下发 1 ms 关节位置流——参考策略分两种：静止目标称**可停目标镇定（SGR，代码 `Regulate`）**，移动参考跟踪代码 `Track`；二者共用安全执行内核。CBF 打开且策略为 `Regulate` 时该组合称 **SCM（SGR-CBF-MPC）**。0.3.0 的安全执行状态为 `Following` / `Deviating` / `FallbackBraking` / `Held`，`Fallback` 是执行状态而非第三种参考；参考只作性能输入，安全仍由 CBF 和 `StoppableBackup` 决定。术语模型与迁移见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。
 
 ## 设计前提
 
@@ -18,7 +18,7 @@
 
 4. [regulate.md](regulate.md) — 可停目标镇定（SGR）算法正文：可停集合、QP、CBF 进代价、换边边界
 
-5. [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 Track / Fallback：移动参考、输入准入、每窗回退验证与状态机
+5. [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 Track / Fallback：移动参考、输入准入、每窗回退验证与状态机；[reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md) — 将 Regulate/Track 参考策略与 Fallback 安全执行状态解耦的重构方案
 
 6. [roadmap.md](roadmap.md) — 现在代码在跑什么、下一步做什么
 

@@ -132,13 +132,16 @@ config/                  scene.json + scene.local.json.example
 | 方法 | 说明 |
 | --- | --- |
 | `loadRobotModel(urdf)` | 加载 MORA URDF |
-| `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定；`track.enabled` 与 `mpc.reference_mode == kTrack` 必须同时设 |
+| `configure(config)` | 建 MPC / Safety / Estimator；CBF 行容量在此固定；由 `config.reference_policy` 统一推导 QP 参考解释与 Track 输入（旧 `track.enabled` / `mpc.reference_mode` 仍兼容解析） |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做） |
 | `reset(q0_rad)` | 重置 command 历史；清 Track/Fallback 状态 |
-| `setGoal(q_rad)` | 关节目标；越界拒绝；会从 Track 切回 Regulate |
+| `setGoal(q_rad)` | 关节目标；越界拒绝；选择 Regulate 参考策略 |
 | `submitTrackReference(window)` | 慢线程投一窗移动参考；返回拒绝原因（0 = 接受），latest-only |
 | `trackReferenceDiagnostics()` / `trackRejoinRejections()` | 名义邮箱计数 / 回退后无法重接续被丢弃的窗数 |
-| `controlMode()` | 当前 `ControlMode::{Regulate, Track, Fallback}` |
+| `referencePolicy()` | 参考策略 `ReferencePolicy::{Regulate, Track}` |
+| `executionState()` | 安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` |
+| `runtimeStatus()` | 正交状态 + 上一提交窗诊断（`backup_valid` / age / deviation / slack / sequence） |
+| `controlMode()` | 兼容压缩视图 `ControlMode::{Regulate, Track, Fallback}`；新代码用上面三个 |
 | `pushServoObservation(q_rad)` | 可选反馈 |
 | `computeStep()` | drain 邮箱 → 查询 → MPC → 限幅 → 回退验证 → pushCommand |
 
@@ -154,13 +157,14 @@ stream.loadScene(scene_dir, options);
 stream.reset(q_start);
 if (auto ok = stream.setGoal(q_goal); !ok) { /* 越界 */ }
 auto step = stream.computeStep();
-auto& r = step.value;  // r.mode / r.max_slack / r.backup_valid / r.reference_age_s
+auto& r = step.value;  // r.reference_policy / r.execution_state / r.mode (兼容)
+                       // r.max_slack / r.backup_valid / r.reference_age_s
 ```
 
-Track（默认关，需 `cfg.mpc.reference_mode = mpc::ReferenceMode::kTrack`）：
+Track（默认关，`cfg.reference_policy = ReferencePolicy::kTrack`）：
 
 ```cpp
-cfg.track.enabled = true;
+cfg.reference_policy = microi_mpc::ReferencePolicy::kTrack;
 cfg.track.verify_backup = true;       // 每窗从提交末端验证刹停 rollout
 cfg.track.deviation_budget_rad = 0.05;
 cfg.track.stale_after_s = 0.6;
@@ -181,7 +185,7 @@ stream.submitTrackReference(std::move(window.value));
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`。
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -211,7 +215,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `PositionMpcTest` / `CbfMpcTest` | QP 与屏障行 |
 | `RegulateSetpointTest` | 可停区间与目标投影 |
 | `NominalReferenceTest` / `StoppableBackupTest` | Track 参考校验与制动 rollout |
-| `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kTrack` 与运行时模式机 |
+| `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kTrack` 与运行时参考策略 × 执行状态组合（含兼容视图映射） |
 | `RrtPlannerTest` / `RrtRegulateWalkTest` | 离线 RRT 链与逐路点走行 |
 | `DynamicObstaclesTest` | 固定形状障碍位姿邮箱 |
 | `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、drain |
@@ -219,7 +223,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
 | `example/python/track_realtime.py` | Track 名义窗口 → 邮箱 → SCM 跟走演示 |
-| `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → 一次 MIR 整链定时窗（`OPTIMIZE_INTERMEDIATE` 选连续通过/逐点停顿）→ Track 执行；事件触发时从当前状态重定时剩余链 |
+| `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle 切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---
 

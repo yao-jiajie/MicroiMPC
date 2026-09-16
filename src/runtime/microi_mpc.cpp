@@ -3,11 +3,40 @@
 #include <utility>
 
 #include "microi_mpc/constants.h"
+#include "microi_mpc/logger.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
 
 namespace microi_mpc
 {
+
+    const char* referencePolicyToString(ReferencePolicy policy) noexcept
+    {
+        switch (policy)
+        {
+            case ReferencePolicy::kRegulate:
+                return "regulate";
+            case ReferencePolicy::kTrack:
+                return "track";
+        }
+        return "unknown";
+    }
+
+    const char* executionStateToString(ExecutionState state) noexcept
+    {
+        switch (state)
+        {
+            case ExecutionState::kFollowing:
+                return "following";
+            case ExecutionState::kDeviating:
+                return "deviating";
+            case ExecutionState::kFallbackBraking:
+                return "fallback_braking";
+            case ExecutionState::kHeld:
+                return "held";
+        }
+        return "unknown";
+    }
 
     const char* controlModeToString(ControlMode mode) noexcept
     {
@@ -21,6 +50,35 @@ namespace microi_mpc
                 return "fallback";
         }
         return "unknown";
+    }
+
+    ControlMode controlModeFromPolicy(ReferencePolicy policy, ExecutionState state) noexcept
+    {
+        if (policy == ReferencePolicy::kTrack)
+        {
+            return (state == ExecutionState::kFallbackBraking || state == ExecutionState::kHeld)
+                       ? ControlMode::kFallback
+                       : ControlMode::kTrack;
+        }
+        return ControlMode::kRegulate;
+    }
+
+    ControlMode MicroiMPC::controlMode() const noexcept
+    {
+        return controlModeFromPolicy(reference_policy_, execution_state_);
+    }
+
+    RuntimeStatus MicroiMPC::runtimeStatus() const noexcept
+    {
+        RuntimeStatus status;
+        status.reference_policy = reference_policy_;
+        status.execution_state = execution_state_;
+        status.backup_valid = last_backup_valid_;
+        status.reference_age_s = last_reference_age_s_;
+        status.reference_deviation_rad = last_reference_deviation_rad_;
+        status.max_slack = last_max_slack_;
+        status.reference_sequence = last_reference_sequence_;
+        return status;
     }
 
     namespace
@@ -66,8 +124,27 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::loadRobotModel(const std::string& urdf_file) { return model_.loadFromUrdf(urdf_file); }
 
-    Result<void> MicroiMPC::configure(const MicroiMPCConfig& config)
+    Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
+        // Reference-strategy resolution: MicroiMPCConfig::reference_policy is
+        // authoritative, but a legacy config that selects Track through
+        // track.enabled or mpc.reference_mode is still honored (either switch
+        // resolves to Track) so 0.3.0 callers keep working. The resolved
+        // policy is written back into both legacy fields, so a contradictory
+        // combination cannot reach the QP or the Track input.
+        MicroiMPCConfig config = requested;
+        const bool legacy_track = config.track.enabled || config.mpc.reference_mode == mpc::ReferenceMode::kTrack;
+        if (config.reference_policy != ReferencePolicy::kTrack && legacy_track)
+        {
+            MIM_LOG_WARN(
+                "MicroiMPC: TrackConfig::enabled / MpcConfig::reference_mode are deprecated; set "
+                "MicroiMPCConfig::reference_policy = ReferencePolicy::kTrack");
+            config.reference_policy = ReferencePolicy::kTrack;
+        }
+        const bool track_enabled = config.reference_policy == ReferencePolicy::kTrack;
+        config.track.enabled = track_enabled;
+        config.mpc.reference_mode = track_enabled ? mpc::ReferenceMode::kTrack : mpc::ReferenceMode::kRegulate;
+
         if (config.cbf.enabled && config.cbf.max_rows <= 0)
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
@@ -103,12 +180,6 @@ namespace microi_mpc
             {
                 return checked;
             }
-        }
-        if (config.track.enabled != (config.mpc.reference_mode == mpc::ReferenceMode::kTrack))
-        {
-            return Result<void>::failure(
-                ErrorCode::kInvalidArgument,
-                "TrackConfig::enabled and MpcConfig::reference_mode == kTrack must be set together");
         }
         if (config.track.enabled)
         {
@@ -184,7 +255,8 @@ namespace microi_mpc
         {
             track_mailbox_.reset();
         }
-        mode_ = ControlMode::kRegulate;
+        reference_policy_ = ReferencePolicy::kRegulate;
+        execution_state_ = ExecutionState::kHeld;
         has_track_reference_ = false;
         track_index_ = 0;
         fallback_index_ = 0;
@@ -193,10 +265,19 @@ namespace microi_mpc
         track_rejoin_rejections_ = 0;
         has_hold_anchor_ = false;
         track_landing_ = false;
+        last_backup_valid_ = true;
+        last_reference_age_s_ = 0.0;
+        last_reference_deviation_rad_ = 0.0;
+        last_max_slack_ = 0.0;
+        last_reference_sequence_ = 0;
 
         if (has_goal_)
         {
-            return installRegulateReference();
+            if (auto installed = installRegulateReference(); !installed)
+            {
+                return installed;
+            }
+            execution_state_ = atRestAtSetpoint() ? ExecutionState::kHeld : ExecutionState::kFollowing;
         }
         return Result<void>::success();
     }
@@ -292,7 +373,8 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         opposing_rows_ = false;
         goal_status_ = Result<void>::success();
-        mode_ = ControlMode::kRegulate;
+        reference_policy_ = ReferencePolicy::kRegulate;
+        execution_state_ = ExecutionState::kHeld;
         has_track_reference_ = false;
         track_index_ = 0;
         fallback_index_ = 0;
@@ -300,6 +382,11 @@ namespace microi_mpc
         track_source_time_s_ = 0.0;
         has_hold_anchor_ = false;
         track_landing_ = false;
+        last_backup_valid_ = true;
+        last_reference_age_s_ = 0.0;
+        last_reference_deviation_rad_ = 0.0;
+        last_max_slack_ = 0.0;
+        last_reference_sequence_ = 0;
         if (query_ != nullptr)
         {
             query_->resetHysteresis();
@@ -307,6 +394,10 @@ namespace microi_mpc
         if (has_goal_)
         {
             goal_status_ = installRegulateReference();
+            if (goal_status_)
+            {
+                execution_state_ = atRestAtSetpoint() ? ExecutionState::kHeld : ExecutionState::kFollowing;
+            }
         }
     }
 
@@ -331,10 +422,12 @@ namespace microi_mpc
             return installed;
         }
         // A named rest goal takes over from a moving reference; the next
-        // submitTrackReference() switches back to Track.
-        mode_ = ControlMode::kRegulate;
+        // accepted submitTrackReference() switches the policy back to Track.
+        reference_policy_ = ReferencePolicy::kRegulate;
+        execution_state_ = atRestAtSetpoint() ? ExecutionState::kHeld : ExecutionState::kFollowing;
         has_track_reference_ = false;
         track_index_ = 0;
+        fallback_index_ = 0;
         has_hold_anchor_ = false;
         track_landing_ = false;
         goal_status_ = Result<void>::success();
@@ -375,6 +468,7 @@ namespace microi_mpc
 
     void MicroiMPC::installRestSetpointReference(const JointPosition& q_s)
     {
+        regulate_setpoint_ = q_s;
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         if (config_.mpc.reference_mode == mpc::ReferenceMode::kTrack)
         {
@@ -442,12 +536,12 @@ namespace microi_mpc
         return plan;
     }
 
-    void MicroiMPC::enterFallback()
+    void MicroiMPC::enterFallbackBraking()
     {
-        mode_ = ControlMode::kFallback;
         track_landing_ = false;
         const auto plan =
             planBackup(estimator_.commandPosition(), estimator_.commandVelocity(), estimator_.commandAcceleration());
+        execution_state_ = plan.valid ? ExecutionState::kFallbackBraking : ExecutionState::kHeld;
         if (plan.valid)
         {
             // The QP reads a full horizon of knots, so a brake profile shorter
@@ -484,13 +578,35 @@ namespace microi_mpc
     {
         std::shared_ptr<const std::vector<reference::NominalState>> samples(window, &window->samples);
         reference_.setStateReference(std::move(samples));
-        mode_ = ControlMode::kTrack;
+        reference_policy_ = ReferencePolicy::kTrack;
+        // The window is installed, not yet accepted: this step's candidate and
+        // backup checks decide between Following / Deviating and a fallback.
+        execution_state_ = ExecutionState::kFollowing;
         has_track_reference_ = true;
         track_index_ = 0;
         track_sequence_ = window->sequence;
         track_source_time_s_ = window->source_time_s;
         has_hold_anchor_ = false;
         track_landing_ = false;
+    }
+
+    bool MicroiMPC::atRestAtSetpoint() const noexcept
+    {
+        // Diagnostics-only classification of a Regulate window; no control
+        // decision reads it. The bands leave room for solver noise while
+        // still separating "driving to the setpoint" from "sitting on it".
+        constexpr double kPositionEpsRad = 1e-4;
+        constexpr double kVelocityEpsRadPerSec = 1e-4;
+        constexpr double kAccelerationEpsRadPerSec2 = 1e-3;
+        if (jointMaxAbsDiff(estimator_.commandPosition(), regulate_setpoint_) > kPositionEpsRad)
+        {
+            return false;
+        }
+        if (jointMaxAbsValue(estimator_.commandVelocity()) > kVelocityEpsRadPerSec)
+        {
+            return false;
+        }
+        return jointMaxAbsValue(estimator_.commandAcceleration()) <= kAccelerationEpsRadPerSec2;
     }
 
     reference::ReferenceRejectReason MicroiMPC::submitTrackReference(reference::NominalWindow window)
@@ -630,8 +746,8 @@ namespace microi_mpc
         }
 
         // Moving reference: drain the newest window at the top of the window.
-        // While in Fallback it is accepted only if it rejoins from the actual
-        // command state, otherwise it is dropped and counted.
+        // After a Track fallback it is accepted only if it rejoins from the
+        // actual command state, otherwise it is dropped and counted.
         if (track_mailbox_ != nullptr)
         {
             std::shared_ptr<const reference::NominalWindow> window;
@@ -639,7 +755,10 @@ namespace microi_mpc
             {
                 const double rejoin_error =
                     jointMaxAbsDiff(window->samples.front().position, estimator_.commandPosition());
-                if (mode_ == ControlMode::kFallback && rejoin_error > config_.track.deviation_budget_rad)
+                const bool waiting_rejoin =
+                    execution_state_ == ExecutionState::kFallbackBraking ||
+                    (reference_policy_ == ReferencePolicy::kTrack && execution_state_ == ExecutionState::kHeld);
+                if (waiting_rejoin && rejoin_error > config_.track.deviation_budget_rad)
                 {
                     ++track_rejoin_rejections_;
                 }
@@ -650,7 +769,8 @@ namespace microi_mpc
             }
         }
         const int horizon = std::max(1, config_.mpc.horizon);
-        if (mode_ == ControlMode::kTrack && has_track_reference_)
+        if (reference_policy_ == ReferencePolicy::kTrack && has_track_reference_ &&
+            (execution_state_ == ExecutionState::kFollowing || execution_state_ == ExecutionState::kDeviating))
         {
             if (!track_landing_)
             {
@@ -658,8 +778,9 @@ namespace microi_mpc
                 if (config_.track.stale_after_s > 0.0 && age > config_.track.stale_after_s)
                 {
                     // The nominal went stale mid-motion: brake with the
-                    // verified backup and wait for a new window.
-                    enterFallback();
+                    // verified backup and wait for a new window. The policy
+                    // stays Track; only the execution state changes.
+                    enterFallbackBraking();
                 }
                 else if (track_index_ + static_cast<size_t>(horizon) > reference_.size())
                 {
@@ -683,12 +804,17 @@ namespace microi_mpc
                 installHoldReference();
             }
         }
-        if (mode_ == ControlMode::kFallback && fallback_index_ + static_cast<size_t>(horizon) > reference_.size())
+        const bool fallback_bookkeeping =
+            execution_state_ == ExecutionState::kFallbackBraking ||
+            (execution_state_ == ExecutionState::kHeld && reference_policy_ == ReferencePolicy::kTrack);
+        if (fallback_bookkeeping && fallback_index_ + static_cast<size_t>(horizon) > reference_.size())
         {
             // Brake profile played out (or never existed): hold the current
-            // command until a new reference rejoins.
+            // command until a new reference rejoins. The policy stays Track;
+            // Held is the execution state, not a third reference strategy.
             installHoldReference();
             fallback_index_ = 0;
+            execution_state_ = ExecutionState::kHeld;
         }
 
         if (auto rows = collectCbfRows(); !rows)
@@ -697,11 +823,11 @@ namespace microi_mpc
         }
 
         std::size_t reference_index = 0;
-        if (mode_ == ControlMode::kFallback)
+        if (fallback_bookkeeping)
         {
             reference_index = fallback_index_;
         }
-        else if (mode_ == ControlMode::kTrack)
+        else if (reference_policy_ == ReferencePolicy::kTrack)
         {
             reference_index = track_landing_ ? 0 : track_index_;
         }
@@ -711,12 +837,14 @@ namespace microi_mpc
             {
                 return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
             }
+            execution_state_ = atRestAtSetpoint() ? ExecutionState::kHeld : ExecutionState::kFollowing;
         }
         else
         {
             // Track configured, no reference received yet: hold the current
             // command instead of aiming at the default goal.
             installHoldReference();
+            execution_state_ = ExecutionState::kHeld;
         }
 
         auto mpc_out = mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
@@ -739,7 +867,8 @@ namespace microi_mpc
         double nominal_error = 0.0;
         bool backup_valid = true;
         std::string backup_message;
-        if (mode_ == ControlMode::kTrack)
+        if (reference_policy_ == ReferencePolicy::kTrack && has_track_reference_ &&
+            (execution_state_ == ExecutionState::kFollowing || execution_state_ == ExecutionState::kDeviating))
         {
             JointPosition v_plan_end{};
             JointPosition a_plan_end{};
@@ -767,7 +896,7 @@ namespace microi_mpc
                 if (!plan.valid)
                 {
                     backup_message = plan.message;
-                    enterFallback();
+                    enterFallbackBraking();
                     auto retry = mpc_->compute(estimator_, reference_, fallback_index_, cbf_rows_);
                     if (!retry)
                     {
@@ -801,19 +930,40 @@ namespace microi_mpc
         // budget means this nominal is not executable: brake next window.
         // While landing the reference is the fixed endpoint, so there is no
         // walk and no budget to exceed -- keep converging.
-        if (mode_ == ControlMode::kTrack)
+        if (reference_policy_ == ReferencePolicy::kTrack &&
+            (execution_state_ == ExecutionState::kFollowing || execution_state_ == ExecutionState::kDeviating))
         {
             if (!track_landing_)
             {
                 ++track_index_;
                 if (nominal_error > config_.track.deviation_budget_rad)
                 {
-                    enterFallback();
+                    // The nominal is not executable inside the budget. Leave
+                    // the Track policy in place; the execution state turns
+                    // into the verified brake.
+                    enterFallbackBraking();
+                }
+                else
+                {
+                    // A barrier that is active while the command is still off
+                    // the nominal is the filter doing its job.
+                    execution_state_ = (mpc_out.value.active_cbf_rows > 0 && nominal_error > 0.0)
+                                           ? ExecutionState::kDeviating
+                                           : ExecutionState::kFollowing;
                 }
             }
+            else
+            {
+                execution_state_ = (mpc_out.value.active_cbf_rows > 0 && nominal_error > 0.0)
+                                       ? ExecutionState::kDeviating
+                                       : ExecutionState::kFollowing;
+            }
         }
-        else if (mode_ == ControlMode::kFallback)
+        else if (execution_state_ == ExecutionState::kFallbackBraking ||
+                 (execution_state_ == ExecutionState::kHeld && reference_policy_ == ReferencePolicy::kTrack))
         {
+            // Includes the same-step hand-off of a rejected Track window: the
+            // fallback window just solved above is the first brake window.
             ++fallback_index_;
         }
 
@@ -835,12 +985,19 @@ namespace microi_mpc
         out.n_w_outside = mpc_out.value.n_w_outside;
         out.opposing_rows = opposing_rows_;
         out.tangent_cost_norm_rad = mpc_out.value.tangent_cost_norm_rad;
-        out.mode = mode_;
+        out.reference_policy = reference_policy_;
+        out.execution_state = execution_state_;
+        out.mode = controlModeFromPolicy(reference_policy_, execution_state_);
         out.nominal_error_rad = nominal_error;
         out.backup_valid = backup_valid;
         out.backup_message = std::move(backup_message);
         out.reference_sequence = has_track_reference_ ? track_sequence_ : 0;
         out.reference_age_s = has_track_reference_ ? (reference::steadyNowSeconds() - track_source_time_s_) : 0.0;
+        last_backup_valid_ = backup_valid;
+        last_reference_age_s_ = out.reference_age_s;
+        last_reference_deviation_rad_ = nominal_error;
+        last_max_slack_ = mpc_out.value.max_slack;
+        last_reference_sequence_ = out.reference_sequence;
         return Result<ControlStepResult>::success(out);
     }
 

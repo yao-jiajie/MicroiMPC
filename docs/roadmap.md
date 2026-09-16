@@ -4,7 +4,7 @@
 
 ## 1. 现在在跑什么
 
-运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经 latest-only 邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。三种模式共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，此时即 SCM。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
+运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经 latest-only 邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，Regulate + CBF 即 SCM（Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
 
 GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16×16 默认配方实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、门禁和 ACK 记账时间。
 
@@ -35,7 +35,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | `NominalWindow` / `ReferenceValidator` | `reference/` | Track 参考准入：状态一致、盒内、sequence/source time 前进 |
 | `NominalSource` / `MirNominalSource` | `reference/` | 慢线程从已发 command 状态生成 MIR 名义窗口 |
 | `StoppableBackup` | `reference/` | 从任意 $(q,v,a)$ 生成并验证 jerk-limited 刹停 rollout |
-| `MicroiMPC` | `runtime/` | `Regulate` / `Track` / `Fallback`；开 CBF（SCM）必须先 `loadScene` |
+| `MicroiMPC` | `runtime/` | `ReferencePolicy::{Regulate, Track}` × `ExecutionState::{Following, Deviating, FallbackBraking, Held}`；`ControlMode` 仅兼容视图；开 CBF（SCM）必须先 `loadScene` |
 | `RealtimeLoop` | `runtime/` | 16×1 ms、ACK、门禁、看门狗 |
 | `WorkspacePlanner` | `planner/` | 离线直线；穿障失败 |
 | `RrtPlanner` | `planner/` | MORA RRT-Connect（场景 clone）；路点链离线走行 `walkViaChain` |
@@ -75,14 +75,14 @@ ctest --test-dir build --output-on-failure
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选上柜）；`USE_RRT=False` 保留直达 Regulate |
-| `python example/python/track_realtime.py` | 0.3.0 Track：`MirNominalSource` 名义窗口 → 邮箱 → SCM 跟走，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
-| `python example/python/rrt_track_pipeline.py` | RRT 链 → 一次 MIR 整链定时窗（`OPTIMIZE_INTERMEDIATE`：连续通过 vs 逐点 rest）→ Track/SCM 执行；事件触发时从当前 command 状态重定时剩余链，游标只前进不回退，RRT 不再重算 |
+| `python example/python/track_realtime.py` | 0.3.0 Track：`MirNominalSource` 名义窗口 → 邮箱 → MPC-CBF 内核跟走，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
+| `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
 
 ## 6. 路线
 
-当前实现包括快层闭环（SCM：SGR + CBF + 发送环）和预注册固定形状障碍的位姿更新。完整产品仍缺三项能力：**动态拓扑或点云环境、笛卡尔目标入口、在线换边**。前两项依赖 MORA 接口，明细见 [mora_todo.md](mora_todo.md)，建议顺序如下：
+当前实现包括快层闭环（参考策略 + CBF + 发送环；Regulate 下即 SCM）和预注册固定形状障碍的位姿更新。完整产品仍缺三项能力：**动态拓扑或点云环境、笛卡尔目标入口、在线换边**。前两项依赖 MORA 接口，明细见 [mora_todo.md](mora_todo.md)，建议顺序如下：
 
 ```text
 ① 点云 → 多凸块（MORA，C++）     先离线 PLY 打通「分解 → 距离查询」
@@ -365,7 +365,7 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 ReferenceValidator → Governor / MIR → NominalSource
         │  q/v/a/j 参考窗口 + sequence / source time / age
         ▼
-SCM 窗口 QP：Track 代价；CBF 行仍只约束预测 command
+MPC-CBF 窗口 QP：Track 代价；CBF 行仍只约束预测 command
         │  候选前缀 + 已验证制动尾段（StoppableBackup）
         ▼
 提交：只有实际发送的前缀推进 command 状态、回退缓存和参考进度
@@ -375,18 +375,18 @@ RealtimeLoop 1 ms command 位置流（不变）
 ```
 
 - **三种状态**分开维护：`NominalState`（参考，只读）、`FilteredState`（候选，待发）、`CommandState`（已发，下一窗唯一真实起点）；MPC 与名义生成都从 `CommandState` 接续，不用 nominal 或 servo 当起点。
-- **模式机**：`Regulate` 与 `Track`（`Nominal` / `Deviating` / `Yielding`）；异常进 `Fallback`（`Braking` / `Held` / `Rejoin`），从最后实际发送的 command 边界接续已验证刹停。
+- **状态机**：参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`Fallback` 属于执行状态，不是第三种参考。异常制动从最后实际发送的 command 边界接续已验证刹停，policy 保持 Track，制动力走完后进 Held 等待重接续。`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作兼容压缩视图，见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。
 - **输入准入** `ReferenceValidator`：NaN/Inf、维度错误、时间倒退、非法版本、越界静止目标拒绝并保留上一合法参考；声称可直接执行但导数不一致或超限的轨迹不静默重定时。
 - **名义源** `NominalSource`：包装 MIR（`mirPlanStates` / `RealtimeSignalTracker`）；MIM 热路径不依赖 MIR 内部状态机，MIR 不读障碍、不决定 CBF 是否满足、不直接改 `CommandState`。
-- **诊断**：模式、偏离量、`max_slack`、真实净空、fallback 次数、回退有效性 / 拒绝原因（`backup_message`）、参考 sequence/age 进 TRACE。
+- **诊断**：参考策略 / 执行状态、偏离量、`max_slack`、真实净空、fallback 次数、回退有效性 / 拒绝原因（`backup_message`）、参考 sequence/age 进 TRACE。
 
 ### 9.2 安全语义：目标与回退分离
 
-| 模式 | 正常性能目标 | 必须维护的安全条件 |
+| 参考策略 / 执行状态 | 正常性能目标 | 必须维护的安全条件 |
 | --- | --- | --- |
-| `Regulate` | 朝可停静止设定点运动 | 候选命令及回退满足约束 |
-| `Track` | 跟踪移动名义状态，不在每窗主动停车 | 接受动作后仍保留有效回退 |
-| `Fallback` | 执行已验证的制动方案 | 制动全过程满足约束，持续监控环境有效性 |
+| `Regulate`（策略） | 朝可停静止设定点运动 | 候选命令及回退满足约束 |
+| `Track`（策略） | 跟踪移动名义状态，不在每窗主动停车 | 接受动作后仍保留有效回退 |
+| `FallbackBraking` / `Held`（执行状态） | 执行已验证的制动方案 | 制动全过程满足约束，持续监控环境有效性 |
 
 - Track 允许 $v_N\ne0$，但要求预测末端落在回退可行域 $\mathcal X_B(t_N)$ 内，且连接段与制动尾段都要验证；验证对象是**实际准备发送的运动**（含出解钳位、limiter、1 ms 填充），验证原始 QP 解后再改命令会破坏验证依据。
 - CBF 只约束预测 command 状态，nominal 只进代价；`max_slack > 1 mm` 仍是停止线，不因追参考放宽或购买屏障。
@@ -448,6 +448,8 @@ RealtimeLoop 1 ms command 位置流（不变）
 | 参考走完 | 在末端落地并继续跟踪到收敛（`Track`，不回退），不提前停车 |
 | 数值回归 | solve p99 与 SGR 模式同量级；fallback 次数、偏离量、模式进 TRACE |
 | 上柜回归 | SGR-only 配方四步验收不变；Track 由独立配置开关启用 |
+
+实测（[experiments.md](experiments.md) §18）：擦边、完全阻挡、动态障碍移开已闭环；**空旷到达为 MIR 基线的 1.45×，尚未达到 < 5% 的目标**，回归测试守 1.6×。
 
 ### 9.7 版本边界
 

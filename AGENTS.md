@@ -40,7 +40,10 @@ execution (`Track`): `reference::NominalState` / `NominalWindow` +
 `ReferenceValidator` + latest-only `NominalReferenceMailbox`,
 `NominalSource` / `MirNominalSource` (slow-thread MIR windows from the last
 command state), `StoppableBackup` (MIR-generated, box-validated brake
-rollout) and the runtime `ControlMode::{Regulate, Track, Fallback}` machine.
+rollout) and the runtime state pair `ReferencePolicy::{Regulate, Track}` ×
+`ExecutionState::{Following, Deviating, FallbackBraking, Held}`
+(`ControlMode` is only a lossy compat view). `Fallback` is an execution
+state, not a third reference policy.
 `Regulate` (SGR) behavior is unchanged; Track allows a nonzero terminal
 velocity but only accepts a window whose committed endpoint still has a
 verified brake. The runtime has no planner thread and no IK entry, and the

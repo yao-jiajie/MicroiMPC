@@ -22,7 +22,14 @@ import microi_mpc as mim
 from mim_demo import find_scene_viz
 
 # --- edit these ---
-START = list(mim.constants.DEFAULT_C12A_PARK)
+START = [
+    1.63518,
+    0.8613,
+    -1.89365,
+    -1.04395,
+    0.64267,
+    -1.56964,
+]
 DUMP = "/tmp/microi_mpc_taught.csv"
 SAFE = 0.005
 EXCLUDE = mim.default_excluded_devices()

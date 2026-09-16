@@ -1,6 +1,6 @@
 # 名义轨迹 + 窗口 QP 安全滤波（B 方案）
 
-本文展开「MIR / Ruckig 在线名义轨迹 + SCM 窗口 QP 安全滤波」的工程方案，即 [survey.md](survey.md) §8.2 中期方向的具体化。0.3.0 已按本文落地（`ReferenceMode::kTrack`、`NominalSource`、`ReferenceValidator`、`StoppableBackup`），设计变更已同步 `AGENTS.md` 与 `product.md`；本文保留接口合同与验收口径，实现状态以 [roadmap.md](roadmap.md) §9 为准。CBF 公式、几何合同、发送门禁均不变，变的只有 QP 的参考和失败回退。
+本文展开「MIR / Ruckig 在线名义轨迹 + MPC-CBF 窗口 QP 安全滤波」的工程方案，即 [survey.md](survey.md) §8.2 中期方向的具体化。0.3.0 已按本文落地（`ReferenceMode::kTrack`、`NominalSource`、`ReferenceValidator`、`StoppableBackup`），设计变更已同步 `AGENTS.md` 与 `product.md`；本文保留接口合同与验收口径，实现状态以 [roadmap.md](roadmap.md) §9 为准。CBF 公式、几何合同、发送门禁均不变，变的只有 QP 的参考和失败回退。
 
 相关：预测安全滤波（Wabersich & Zeilinger, Automatica 2021）、scheduled PSF（Saccani 等, 2026）、RMPCC（Yoon 等, IROS 2025）、离散时间 CBF-MPC（Zeng 等, 2021）。
 
@@ -17,7 +17,7 @@
 | 职责 | 承担者 |
 | --- | --- |
 | 顺滑与速度 | 名义层（MIR / Ruckig 在线，精确时间参数化） |
-| 安全与限幅 | 滤波层（SCM 窗口 QP + CBF 行，CBF 公式不动） |
+| 安全与限幅 | 滤波层（MPC-CBF 窗口 QP，CBF 公式不动；Regulate 下即 SCM） |
 | 失败回退 | SGR（可停设定点 / 刹停），并向规划层上报 |
 
 空旷时命令接近名义；障碍附近 QP 产生有界偏离；被挡时切回 SGR 停住，等慢层新名义。全局换边仍属规划层。
@@ -33,7 +33,7 @@
   输出：q_r(t), v_r(t), a_r(t), j_r(t)（按控制窗采样）
         │
         ▼
-滤波层：SCM 窗口 QP（16×16）
+滤波层：MPC-CBF 窗口 QP（16×16）
   参考 = 名义状态序列（带前馈 v/a）
   约束 = 四盒 + CBF 预测行 + 衰减行 + 松弛
   终端 = 回退可停集（工程 rollout 版）

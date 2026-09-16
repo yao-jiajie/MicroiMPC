@@ -55,16 +55,9 @@ from mim_demo import (
 
 # --- edit these ---
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
-GOAL = [
-    1.63518,
-    0.8613,
-    -1.89365,
-    -1.04395,
-    0.64267,
-    -1.56964,
-]
+GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 0.5  # scale URDF vel/acc/jerk limits, in (0, 1]
+SPEED = 1  # scale URDF vel/acc/jerk limits, in (0, 1]
 HOLD_S = 0.0  # MIR dwell at the goal, so the window carries a rest tail
 MAX_S = 30.0  # give up after this many seconds of playback
 DEVIATION_BUDGET = 0.01  # Track nominal-vs-command budget / replan trigger [rad]
@@ -160,7 +153,10 @@ def replan_reason(result, use_cbf: bool, deviation_rad: float, slack_m: float) -
     the deviation budget. Without CBF the nominal is assumed executable and is
     played out, so only Fallback (a rejected backup) can trigger a replan.
     """
-    if result.mode != mim.ControlMode.TRACK:
+    if result.execution_state in (
+        mim.ExecutionState.FALLBACK_BRAKING,
+        mim.ExecutionState.HELD,
+    ):
         return "fallback"
     if not use_cbf:
         return ""
@@ -231,7 +227,7 @@ def plot_trace(
         return
     t = np.arange(len(nominal_error), dtype=float) * PLAN_DT
     fig, axes = plt.subplots(3, 1, figsize=(10.5, 7.0), sharex=True)
-    fig.suptitle("Track  nominal error / CBF slack / guide mode")
+    fig.suptitle("Track  nominal error / CBF slack / execution state")
     axes[0].plot(t, np.asarray(nominal_error) * 1000.0, lw=1.0, color="#b45309")
     axes[0].axhline(DEVIATION_BUDGET * 1000.0, ls=":", lw=0.8, color="#dc2626")
     axes[0].set_ylabel("|cmd - nominal| [mrad]")
@@ -241,8 +237,8 @@ def plot_trace(
     )
     axes[1].set_ylabel("CBF slack [mm]")
     axes[2].plot(t, modes, lw=1.0, drawstyle="steps-post", color="#059669")
-    axes[2].set_yticks([0, 1, 2], labels=["Regulate", "Track", "Fallback"])
-    axes[2].set_ylabel("mode")
+    axes[2].set_yticks([0, 1, 2, 3], labels=["Following", "Deviating", "Braking", "Held"])
+    axes[2].set_ylabel("execution state")
     axes[2].set_xlabel("playback time [s]")
     for i, replan_pack in enumerate(replans):
         for ax in axes:
@@ -343,9 +339,10 @@ def main() -> int:
     replans: list[int] = []
     replan_counts = {"fallback": 0, "slack": 0, "deviation": 0}
     mode_names = {
-        mim.ControlMode.REGULATE: 0,
-        mim.ControlMode.TRACK: 1,
-        mim.ControlMode.FALLBACK: 2,
+        mim.ExecutionState.FOLLOWING: 0,
+        mim.ExecutionState.DEVIATING: 1,
+        mim.ExecutionState.FALLBACK_BRAKING: 2,
+        mim.ExecutionState.HELD: 3,
     }
     pack = 0
     last_replan_pack = -REPLAN_MIN_GAP
@@ -372,7 +369,7 @@ def main() -> int:
         command_velocity = arr(stream.command_velocity())
         nominal_errors.append(result.nominal_error_rad)
         slacks.append(result.max_slack)
-        modes.append(mode_names[result.mode])
+        modes.append(mode_names[result.execution_state])
         if not result.backup_valid:
             backup_failures += 1
             if not first_backup_message:
@@ -421,10 +418,13 @@ def main() -> int:
                 )
             sequence += 1
 
-        if pack % 25 == 0 or result.mode != mim.ControlMode.TRACK:
+        if pack % 25 == 0 or result.execution_state in (
+            mim.ExecutionState.FALLBACK_BRAKING,
+            mim.ExecutionState.HELD,
+        ):
             if pack % 25 == 0:
                 print(
-                    f"packet {pack:4d}  t={times[-1]:6.3f}s  mode={result.mode.name:<8s} "
+                    f"packet {pack:4d}  t={times[-1]:6.3f}s  state={result.execution_state.name:<16s} "
                     f"err={result.nominal_error_rad * 1000.0:7.3f} mrad  "
                     f"backup={int(result.backup_valid)}  slack={result.max_slack * 1000.0:.3f} mm  "
                     f"h={result.min_barrier_h:.4f} m"
@@ -446,7 +446,8 @@ def main() -> int:
         f"final |v|={np.max(np.abs(arr(stream.command_velocity()))):.4f} rad/s"
     )
     print(
-        f"mode   regulate={modes.count(0)} track={modes.count(1)} fallback={modes.count(2)}  "
+        f"state  following={modes.count(0)} deviating={modes.count(1)} "
+        f"braking={modes.count(2)} held={modes.count(3)}  "
         f"max nominal error={max(nominal_errors) * 1000.0:.1f} mrad  "
         f"max slack={max(slacks) * 1000.0:.3f} mm"
     )

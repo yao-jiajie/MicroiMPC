@@ -1,5 +1,5 @@
 /*
- * microi_mpc - send loop (Regulate / Track / Fallback)
+ * microi_mpc - send loop (reference policy x execution state)
  *
  * Default: one point per TrajectorySegment at period_s (tests / dry-run).
  * Cabinet path sets points_per_segment=16 at a 1 ms sample_period_s: the QP
@@ -87,6 +87,9 @@ namespace microi_mpc
         /// QP status was OSQP_SOLVED this window (false also for the
         /// deliberate iteration cap, see mpc::MpcOutput).
         bool solver_converged = false;
+        /// Reference strategy and safety execution state after this window.
+        ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
+        ExecutionState execution_state = ExecutionState::kHeld;
 
         JointPosition first_rad{};
         JointPosition last_rad{};

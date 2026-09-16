@@ -2,7 +2,7 @@
 
 ## 1. 文档定位
 
-本文是 **0.3.0 的设计正文**。`Track` / `Fallback`、`ReferenceValidator`、`StoppableBackup` 与 latest-only 参考邮箱已实现并通过测试（`include/microi_mpc/reference/nominal_*.h`、`stoppable_backup.h`；运行时见 `include/microi_mpc/runtime/microi_mpc_runtime.h` 的 `TrackConfig` 与 `ControlMode`）。0.2.0 的 `Regulate` 算法见 [regulate.md](regulate.md)，行为不变。§10 的 A/B/C 是已落地的分期验收口径；**路径进度管理、`Yielding` 进度调节与在线路径更新仍未实现**。
+本文是 **0.3.0 的设计正文**。`Track` / `Fallback`、`ReferenceValidator`、`StoppableBackup` 与 latest-only 参考邮箱已实现并通过测试（`include/microi_mpc/reference/nominal_*.h`、`stoppable_backup.h`；运行时见 `include/microi_mpc/runtime/microi_mpc_runtime.h` 的 `TrackConfig`、`ReferencePolicy`、`ExecutionState`）。参考策略（`Regulate` / `Track`）与安全执行状态（`Following` / `Deviating` / `FallbackBraking` / `Held`）的正交表达见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。0.2.0 的 `Regulate` 算法见 [regulate.md](regulate.md)，行为不变。§10 的 A/B/C 是已落地的分期验收口径；**路径进度管理、`Yielding` 进度调节与在线路径更新仍未实现**。
 
 0.2.0 的 MIM（MicroiMPC）主要以关节目标为输入，使用 SGR（Stoppable-Goal Regulation）和 SCM（SGR-CBF-MPC）完成关节空间的安全点到点运动。
 
@@ -19,7 +19,7 @@ MIM 的通用定位是：
               ↓
 参考管理与状态接续
               ↓
-SCM 约束执行与安全过滤
+MPC-CBF 安全执行内核（Regulate + CBF 时为 SCM）
               ↓
 1 ms command 位置流
 ```
@@ -54,14 +54,14 @@ SCM
 (q_ref(t), v_ref(t), a_ref(t), j_ref(t))
 ```
 
-它表示一段连续运动，不表示每个采样点都要停住。MIM 在每个控制窗口提取未来参考，并通过 SCM 生成尽量接近该参考的实际 command。
+它表示一段连续运动，不表示每个采样点都要停住。MIM 在每个控制窗口提取未来参考，并通过公共 MPC-CBF 安全执行内核生成尽量接近该参考的实际 command。
 
 ```text
 时间轨迹
     ↓
 Nominal reference
     ↓
-SCM filter
+MPC-CBF filter
     ↓
 连续 command
 ```
@@ -86,7 +86,7 @@ SCM filter
     ↓
 局部 q_ref/v_ref/a_ref/j_ref
     ↓
-SCM
+MPC-CBF 安全执行内核
 ```
 
 MIM 不直接把原始离散点当成独立静止目标。路径点是几何描述，轨迹采样点是时间描述，静止目标是控制语义，三者必须分开。
@@ -163,7 +163,9 @@ Track 的目标是允许 $v_N\ne0$，同时要求预测末端 $x_N\in\mathcal X_
 
 动态环境中的静止状态不一定永久安全。回退验证必须声明障碍速度/运动范围、快照 age、通信排队和已提交命令造成的不可撤销时间，以及实际跟随误差的覆盖假设。任意突然出现或持续逼近的障碍不能靠“机器人能停住”获得无条件安全保证。旧方案失效且新方案未通过时，报告失去回退依据，并按现有运行时失败合同处理二类停止；不能把这一动作称为已证明无碰撞的 backup。
 
-## 4. 统一运行模式
+## 4. 统一运行模型
+
+本节按“窗口的参考是什么”展开，是概念上的分区。实现上前两者是正交的 `ReferencePolicy`（参考策略），`Fallback` 则是 `ExecutionState` 中的保护状态：进入回退时 `Track` policy 不丢失，只有执行状态切换（见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)）。
 
 ### 4.1 Regulate
 
@@ -190,7 +192,7 @@ j_ref[k] = j_nom[k]
 
 QP 不再把每个窗口的末端强制拉向静止，而是跟踪 nominal 的状态和运动趋势。
 
-### 4.3 Fallback
+### 4.3 Fallback（执行状态）
 
 参考切换为受 jerk 限制的刹停或保持轨迹：
 
@@ -267,9 +269,9 @@ Governor 不应再叠一套与 MIR 重复的逐轴 q/v/a/j 裁剪器：独立裁
 
 在理想的硬约束且可行的优化问题中，过激但有限的参考只进入代价，并不会自动破坏约束。但当前实现存在软 CBF、局部线性化、数值容差和出解钳位，因此不能以此为由省略输入准入和最终命令验证。安全边界必须独立于参考是否平滑。
 
-## 6. SCM 的新职责
+## 6. 公共 MPC-CBF 内核在 Track 下的职责
 
-在 Track 模式下，SCM 变成一个移动参考安全滤波器。
+在 Track 模式下，公共 MPC-CBF 安全执行内核变成一个移动参考安全滤波器；`SCM` 这个名字只留给 `Regulate + CBF` 组合。
 
 它的决策变量仍然是未来窗口的常 jerk：
 
@@ -363,7 +365,7 @@ struct NominalState
 
 ### 7.2 FilteredState
 
-SCM 求出的、尚未发送的候选状态：
+安全执行内核求出的、尚未发送的候选状态：
 
 ```cpp
 struct FilteredState
@@ -438,7 +440,7 @@ $$
 
 ## 9. 运行状态机
 
-实现状态：运行时以 `ControlMode::{Regulate, Track, Fallback}` 三模式机表达，加上“参考走完后在端点落地并收敛”的 `track_landing_` 状态；`Fallback` 中经邮箱从 command 状态接续新名义即本节的 `Rejoin`。`Deviating` 是 Track 内偏离预算内的隐式行为，`Yielding`（降低参考进度）尚未实现。
+实现状态：运行时以正交的 `ReferencePolicy::{Regulate, Track}`（参考策略）与 `ExecutionState::{Following, Deviating, FallbackBraking, Held}`（安全执行状态）表达，加上“参考走完后在端点落地并收敛”的 `track_landing_` 子状态；`Fallback` 不再是第三种参考模式，而是保持 Track policy 的执行状态，经邮箱从 command 状态接续新名义即本节的 `Rejoin`。`Deviating` 已显式建模（屏障激活且偏离仍在预算内）；`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作为迁移期兼容压缩视图保留。
 
 ```text
 Idle
@@ -570,7 +572,7 @@ MIM 可以抽象成两层能力：
 
 1. 静止目标和移动参考是两种不同的控制语义；
 2. SGR 继续服务于静止目标和安全回退，不作为移动参考的默认目标；
-3. MIR 生成 nominal，SCM 生成最终 command；
+3. MIR 生成 nominal，MPC-CBF 安全执行内核生成最终 command；
 4. CBF 约束预测 command，不约束 nominal 本身；
 5. 任何下一窗口都从最后实际发送的 command 状态开始；
 6. 原始路径点不能直接等价于独立 `setGoal()`；

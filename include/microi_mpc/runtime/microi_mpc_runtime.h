@@ -32,22 +32,86 @@
 namespace microi_mpc
 {
 
-    /// Guide mode. Regulate and Track are selected by configuration and the
-    /// reference input; Fallback is entered automatically when the moving
-    /// reference is stale, exhausted, too far from the command or fails the
-    /// brake-rollout check, and returns to Track only when a new reference
-    /// re-joins from the actual command state.
+    /// Reference strategy: where the window's performance reference comes
+    /// from. This is the "what should the motion do" dimension; it is
+    /// orthogonal to ExecutionState, which says how the safety kernel is
+    /// executing it. Regulate is SGR (a static joint goal projected to a
+    /// rest-reachable setpoint with a rest terminal); Track executes a timed
+    /// nominal state sequence with a verified brake as the acceptance
+    /// condition.
+    enum class ReferencePolicy : std::uint8_t
+    {
+        /// Rest setpoint (SGR). The 0.2.0 behavior.
+        kRegulate = 0,
+        /// Moving nominal reference (0.3.0 Track).
+        kTrack
+    };
+
+    /// Safety execution state of the window the runtime last committed.
+    enum class ExecutionState : std::uint8_t
+    {
+        /// Executing the reference: Regulate drives its rest setpoint, Track
+        /// follows the nominal (or its landing endpoint) inside the deviation
+        /// budget.
+        kFollowing = 0,
+        /// Track only: a barrier is active and the command deviates from the
+        /// nominal, but the deviation is still inside the budget. The filter
+        /// is doing its job.
+        kDeviating,
+        /// Executing a verified brake continuation: the Track window was
+        /// rejected (stale, over budget, backup failed) or the reference was
+        /// lost, so the runtime brakes along the cached rollout.
+        kFallbackBraking,
+        /// No motion reference is being executed: holding the current
+        /// command. Reached after the fallback brake has run out (waiting for
+        /// a re-join) or before the first Track window.
+        kHeld
+    };
+
+    [[nodiscard]] const char* referencePolicyToString(ReferencePolicy policy) noexcept;
+    [[nodiscard]] const char* executionStateToString(ExecutionState state) noexcept;
+
+    /// Compressed compatibility view of (ReferencePolicy, ExecutionState).
+    /// Kept for 0.3.x callers; new code uses referencePolicy() /
+    /// executionState() / runtimeStatus(). It cannot express the two
+    /// orthogonal dimensions: with a Track policy, kFallback covers both the
+    /// brake and the held-waiting-for-rejoin state.
     enum class ControlMode : std::uint8_t
     {
         /// Rest setpoint (SGR). The 0.2.0 behavior.
         kRegulate = 0,
         /// Moving nominal reference (0.3.0 Track).
         kTrack,
-        /// Brake / hold after losing the Track reference.
+        /// Brake / hold after losing the Track reference (compat view).
         kFallback
     };
 
     [[nodiscard]] const char* controlModeToString(ControlMode mode) noexcept;
+    /// Lossy compression of the two orthogonal dimensions into the 0.3.0
+    /// ControlMode. With a Track policy, kFallback covers both the brake and
+    /// the held-waiting-for-rejoin state.
+    [[nodiscard]] ControlMode controlModeFromPolicy(ReferencePolicy policy, ExecutionState state) noexcept;
+
+    /// Combined runtime status. The per-step fields carry the last committed
+    /// window's diagnostics and stay at their defaults before the first
+    /// computeStep().
+    struct RuntimeStatus
+    {
+        ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
+        ExecutionState execution_state = ExecutionState::kHeld;
+        /// False when the last Track window failed its brake-rollout check
+        /// and a fallback window was sent instead.
+        bool backup_valid = true;
+        /// Age of the applied moving reference [s]; 0 in Regulate.
+        double reference_age_s = 0.0;
+        /// |command - reference| at the committed endpoint [rad]; 0 in
+        /// Regulate.
+        double reference_deviation_rad = 0.0;
+        /// Largest CBF slack of the last committed window [m].
+        double max_slack = 0.0;
+        /// Sequence of the applied moving reference; 0 in Regulate.
+        std::uint64_t reference_sequence = 0;
+    };
 
     /// Stoppable-goal regulation. Default on: each window tracks a rest point
     /// the horizon can reach and stop at. Off aims the QP at the raw setGoal()
@@ -57,15 +121,18 @@ namespace microi_mpc
         bool enabled = true;
     };
 
-    /// Moving-reference tracking (0.3.0 Track). Requires
-    /// `mpc.reference_mode == mpc::ReferenceMode::kTrack`; a moving window is
-    /// offered through submitTrackReference() and drained at the top of
-    /// computeStep().
+    /// Moving-reference tracking (0.3.0 Track). Selected by
+    /// `MicroiMPCConfig::reference_policy == ReferencePolicy::kTrack` (or the
+    /// legacy `track.enabled` / `mpc.reference_mode` switches); a moving
+    /// window is offered through submitTrackReference() and drained at the
+    /// top of computeStep().
     struct TrackConfig
     {
-        /// Enable the Track input and QP semantics. When false,
-        /// submitTrackReference() is rejected and the runtime stays in
-        /// Regulate.
+        /// Enable the Track input and QP semantics. configure() derives this
+        /// from reference_policy, so it never disagrees with the QP
+        /// interpretation; a legacy config that sets it to true selects
+        /// Track. When resolved false, submitTrackReference() is rejected and
+        /// the runtime stays in Regulate.
         bool enabled = false;
 
         /// Command-vs-reference deviation budget [rad]. Above it the nominal
@@ -108,6 +175,16 @@ namespace microi_mpc
         /// value actually used, so the three consumers cannot drift apart.
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         SgrConfig sgr;
+        /// Reference strategy. Authoritative; configure() derives the QP
+        /// interpretation (mpc.reference_mode) and the Track input
+        /// (track.enabled) from it, so the two legacy switches cannot
+        /// contradict the policy.
+        ///
+        /// Migration: legacy configs that select Track through
+        /// `track.enabled` or `mpc.reference_mode == kTrack` are still
+        /// honored (either switch resolves to Track) and logged once during
+        /// configure(); set this field instead in new code.
+        ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
         TrackConfig track;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
@@ -159,7 +236,12 @@ namespace microi_mpc
         /// nullspace cost [rad]; 0 when off or without an active barrier row.
         double tangent_cost_norm_rad = 0.0;
 
-        /// Guide mode that produced this step.
+        /// Reference strategy after this step.
+        ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
+        /// Execution state after this step.
+        ExecutionState execution_state = ExecutionState::kHeld;
+        /// Compatibility view of (reference_policy, execution_state); see
+        /// ControlMode. Prefer the two fields above.
         ControlMode mode = ControlMode::kRegulate;
         /// |command - reference| at the committed endpoint [rad]; 0 in
         /// Regulate. A value above TrackConfig::deviation_budget_rad moves the
@@ -202,9 +284,11 @@ namespace microi_mpc
         [[nodiscard]] Result<void> loadRobotModel(const std::string& urdf_file);
 
         /// Configure period / MPC / CBF and (re)create solver + limiter.
-        /// CBF row capacity is fixed here; changing CbfConfig::max_rows later
-        /// needs another configure().
-        [[nodiscard]] Result<void> configure(const MicroiMPCConfig& config);
+        /// Resolves the reference strategy (legacy Track switches are folded
+        /// into reference_policy, so the QP interpretation and the Track
+        /// input cannot contradict). CBF row capacity is fixed here; changing
+        /// CbfConfig::max_rows later needs another configure().
+        [[nodiscard]] Result<void> configure(const MicroiMPCConfig& requested);
 
         /// Load a CNC scene and attach CollisionQuery. Required before
         /// computeStep() when CbfConfig::enabled is true.
@@ -264,8 +348,20 @@ namespace microi_mpc
         /// budget).
         [[nodiscard]] std::uint64_t trackRejoinRejections() const noexcept { return track_rejoin_rejections_; }
 
-        /// Current guide mode; see ControlMode.
-        [[nodiscard]] ControlMode controlMode() const noexcept { return mode_; }
+        /// Reference strategy currently being executed.
+        [[nodiscard]] ReferencePolicy referencePolicy() const noexcept { return reference_policy_; }
+
+        /// Safety execution state of the last committed window.
+        [[nodiscard]] ExecutionState executionState() const noexcept { return execution_state_; }
+
+        /// Combined status: the two orthogonal dimensions plus the last
+        /// committed window's diagnostics.
+        [[nodiscard]] RuntimeStatus runtimeStatus() const noexcept;
+
+        /// Compatibility view of (referencePolicy(), executionState()); see
+        /// ControlMode. Prefer runtimeStatus().
+        [[deprecated("Use referencePolicy() / executionState() / runtimeStatus()")]] [[nodiscard]] ControlMode
+        controlMode() const noexcept;
 
         /// Optional servo observation [rad] for logging / future closed-loop terms.
         void pushServoObservation(const JointPosition& servo_rad, uint32_t time_stamp_ms = 0);
@@ -309,14 +405,21 @@ namespace microi_mpc
         /// Static hold at the current command; the Fallback reference when no
         /// brake rollout can be verified.
         void installHoldReference();
-        /// Switch to Fallback and install the verified brake rollout from the
-        /// command state, or the static hold when planning fails.
-        void enterFallback();
+        /// Switch to fallback and install the verified brake rollout from the
+        /// command state, or the static hold when planning fails. The
+        /// reference policy is preserved: this is a safety execution state,
+        /// not a third reference strategy.
+        void enterFallbackBraking();
         /// Plan and (optionally) collision-check a brake rollout.
         [[nodiscard]] reference::BackupPlan planBackup(const JointPosition& position, const JointPosition& velocity,
                                                        const JointPosition& acceleration);
-        /// Apply a drained mailbox window to the reference buffer and mode.
+        /// Apply a drained mailbox window to the reference buffer and select
+        /// the Track policy. The execution state becomes Following only after
+        /// this window's candidate and backup checks pass.
         void installTrackReference(const std::shared_ptr<const reference::NominalWindow>& window);
+        /// Diagnostics-only classification of a Regulate window: the command
+        /// is at rest on the installed setpoint. No control decision reads it.
+        [[nodiscard]] bool atRestAtSetpoint() const noexcept;
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
         /// Lazily create the dynamic-obstacle mailbox from the scene's device
@@ -353,7 +456,14 @@ namespace microi_mpc
         /// of computeStep().
         std::unique_ptr<reference::NominalReferenceMailbox> track_mailbox_;
         reference::StoppableBackup backup_;
-        ControlMode mode_ = ControlMode::kRegulate;
+        /// Where the window's performance reference comes from (set by
+        /// setGoal() / an accepted Track window) and how the safety kernel is
+        /// executing it. Fallback changes only the execution state.
+        ReferencePolicy reference_policy_ = ReferencePolicy::kRegulate;
+        ExecutionState execution_state_ = ExecutionState::kHeld;
+        /// Setpoint installed by the last Regulate window; used only to
+        /// classify Following vs Held.
+        JointPosition regulate_setpoint_{};
         bool has_track_reference_ = false;
         /// Walk position inside the installed moving reference, in samples
         /// committed (one per control window).
@@ -375,6 +485,13 @@ namespace microi_mpc
         /// never kill velocity.
         JointPosition hold_anchor_{};
         bool has_hold_anchor_ = false;
+
+        /// Last committed window's diagnostics for runtimeStatus().
+        bool last_backup_valid_ = true;
+        double last_reference_age_s_ = 0.0;
+        double last_reference_deviation_rad_ = 0.0;
+        double last_max_slack_ = 0.0;
+        std::uint64_t last_reference_sequence_ = 0;
 
         std::string scene_dir_;
     };
