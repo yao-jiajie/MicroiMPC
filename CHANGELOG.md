@@ -11,6 +11,7 @@
 - **核心泛化**：`kMaxAxes=12`、`JointLimit::dof`、`PositionMpc`/`SafetyLimiter`/`CbfConstraintBuilder`/`CbfRow` 按 dof；单臂 6 轴行为与全部既有测试不变。
 - **12D 参考**：`mirPlan`/`mirPlanStates`、`MirNominalSource`、`StoppableBackup`、`regulateSetpoint`、`ReferenceValidator` 按 dof；`writeTrajectoryCsv` 支持 12 列块。
 - **统一运行时/绑定**：`MicroiMPC.loadDualArmModel`、`load_scene(drive_all_arms=True)`、`JointLimit.dof`、`command_position()` 等返回 12 格（前 6 轴兼容，padding 为 0）。
+- **CBF 默认 stride 4**：`CbfConfig::constrained_step_stride` 默认由 2 调为 4（16×16 扫描下 1/2/4 无平滑差异，4 省求解时间）；示例路径本来就显式用 4。
 - **演示与测试**：`example/python/dual_arm.py` 整合三种执行方式：`direct`（12 维直连基线，中途穿深 −32 mm）/ `6d`（两实例 Track + 事件重规划，到达，+28.7 mm）/ `12d`（统一 12 轴单 QP，到达，+45.4 mm）；`--bench` 计时（本机 12D mean 3.98 ms vs 6D 两 QP 合计 4.41 ms，p99 12.9 vs 9.5 ms，均在 16 ms 内）；`tests/test_dual_arm_12d.cpp`（几何一致性、双臂 Jacobian 块、无 CBF 穿深/有 CBF 到达）。
 
 ---

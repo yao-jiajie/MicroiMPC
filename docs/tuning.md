@@ -31,7 +31,7 @@
 | --- | --- | --- | --- |
 | `enabled` | false | 开关 | 关闭 CBF 的运行用于分离求解器问题和几何问题（`probe_tune cbf-off`） |
 | `max_rows` | **12** | QP 保留行数（sparsity 固定） | 行数直接乘求解时间 |
-| `constrained_step_stride` | **2** | 约束密度 | 16×16 下 stride 1/4 无平滑收益；1 更慢，4 只省时间。>4 有穿透案例 |
+| `constrained_step_stride` | **4** | 约束密度 | 16×16 下 stride 1/2/4 无平滑差异；1 更慢，4 省求解时间。>4 有穿透案例 |
 | `decay_gamma` | 0.05 | 第一窗口最多可消耗约 5% 的当前余量；值越大，允许接近得越快 | 历史 probe 扫过 0 / 0.2；当前值与制动裕度配合使用 |
 | `margin_epsilon_m` / `margin_growth_per_step_m` | 0 / **0.5 mm/step** | 每结点余量 | 保持现有默认 |
 | `enable_brake_margin` / `brake_delay_s` | true / **0** | 扣刹停距离与延迟行程 | 未标定默认 0，不扣延迟项；16×16 扫 0–200 ms 差异小。有反馈后写入实测 `servo_delay_s` |

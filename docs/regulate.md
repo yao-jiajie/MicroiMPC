@@ -221,7 +221,7 @@ $$
 
 | 类型     | 形式                                                    | 实现                                                                             |
 | -------- | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 预测安全 | $\tilde h_0+g^\top s_k+\xi_b\ge\varepsilon_k$         | 默认 stride 2，末步必含；$\varepsilon_k=\varepsilon_0+k\cdot 0.5\,\mathrm{mm}$ |
+| 预测安全 | $\tilde h_0+g^\top s_k+\xi_b\ge\varepsilon_k$         | 默认 stride 4，末步必含；$\varepsilon_k=\varepsilon_0+k\cdot 0.5\,\mathrm{mm}$ |
 | 衰减     | $g^\top s_1+\xi_b\ge-\gamma_{\mathrm{cbf}}\tilde h_0$ | 只加第一窗，$\gamma_{\mathrm{cbf}}=0.05$                                       |
 
 衰减是离散 $\dot h\ge-\beta h$；柜上 $T=16\,\mathrm{ms}$ 相当于 $\beta\approx 3.1\,\mathrm{s^{-1}}$。旧稿写成 $g^\top u_0\ge-\gamma h$，是增量植物上的同一行。

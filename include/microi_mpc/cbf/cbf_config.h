@@ -53,13 +53,12 @@ namespace microi_mpc::cbf
         /// 6k coefficients, so the nonzero count grows quadratically in the
         /// horizon and this is the main cost lever.
         ///
-        /// Stride 2 remains the default. The 16 ms x 16 sweep found no
-        /// smoothness gain at stride 1 or 4; 1 increased solve time and 4 only
-        /// saved time. Do not go coarser than 4 without re-checking: on
-        /// the synthetic wall in tools/probe_cbf_wall.cpp, a stride that
-        /// left only the first and last step let the command through by
-        /// 24 mm.
-        int constrained_step_stride = 2;
+        /// Stride 4 is the default: the 16 ms x 16 sweep found no smoothness
+        /// gain at stride 1 or 2, and 4 cuts solve time. Do not go coarser
+        /// without re-checking: on the synthetic wall in
+        /// tools/probe_cbf_wall.cpp, a stride that left only the first and
+        /// last step let the command through by 24 mm.
+        int constrained_step_stride = 4;
 
         /// Soft-min row aggregation [m]. >0 replaces the per-link rows
         /// with one log-sum-exp row per link:
