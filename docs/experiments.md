@@ -51,6 +51,196 @@ CBF 原理不可行，也不能仅放宽松弛代价就认为问题已解决。
 `dual_arm_common.py` 当前按实验需求设为 N=1；这不是通过验证的推荐
 配方。原先通过的对照为 N=16；16×1 ms 发送采样和 16 ms 控制窗不变。
 
+## QP 后端：OSQP vs Clarabel（2026-09-17）
+
+### 接入方式
+
+`MICROI_MPC_BUILD_CLARABEL=ON` 加
+`MICROI_MPC_CLARABEL_DIR=<Clarabel.cpp 源码树>` 时，CMake 调
+`cargo build` 构建 `rust_wrapper` 的静态库并把 `ClarabelSolver` 编进
+`microi_mpc`；不需要 `cbindgen`（仓库自带生成好的头文件）。OSQP 仍是
+默认后端，两者按 `MpcConfig::qp_backend`（Python `QpBackend`）逐实例选择，
+`microi_mpc.has_clarabel()` 报告当前构建是否可用。
+
+Clarabel 后端是**一次一解**：`l ≤ Ax ≤ u` 每次按有限上下界展开成非负锥行
+（`PositionMpc` 的保留行与激活模式逐窗变化，锥的行集不能固定），
+重新构造问题再求解，不使用 Clarabel 的 `update_*`，也没有热启动。
+因此下面的计时对 Clarabel 偏保守，对 OSQP 偏有利。
+
+实验口径与
+[N=1 记录](n1_dual_arm_experiments.md)一致：交叉点对、16 ms 窗、Track、
+安全间距 30 mm、激活 0.25 m；`tools/probe_dual_arm_horizon.py --backend`
+逐窗记录解析样本、限幅、求解时间与收敛状态。同一 `build-clarabel`
+里两个后端跑同一份场景代码；`ctest` 100% 通过。
+
+### 闭环对照
+
+`solve` 为 `ControlStepResult::solve_time_ms`；`iters` 为求解器迭代数；
+`nonconv` 为未报告完全收敛的窗口数（OSQP 触到 200 次上限）。
+
+| 场景 | 后端 | 到达 | 窗数 | 1 ms 最小 h | solve mean / p99 / max | iters mean | nonconv |
+| --- | --- | --- | ---: | ---: | --- | ---: | ---: |
+| N=1 默认（失败对照） | OSQP | 否 | 186 | +57.8 mm | 0.17 / 2.35 / 2.64 ms | 40.6 | 9 |
+| N=1 默认（失败对照） | Clarabel | 否 | 186 | +57.9 mm | 0.36 / 0.82 / 1.00 ms | 13.7 | 0 |
+| N=1 候选（gap 1 / dev 0.01） | OSQP | 是 | 907 | +24.2 mm | 0.16 / 1.27 / 1.94 ms | 28.6 | 10 |
+| N=1 候选 | Clarabel | 是 | 877 | +29.0 mm | 0.36 / 0.78 / 1.14 ms | 14.9 | 0 |
+| N=16 | OSQP | 是 | 266 | +15.3 mm | 2.18 / 7.03 / 7.11 ms | 52.3 | 30 |
+| N=16 | Clarabel | 是 | 266 | +15.2 mm | 8.14 / 12.23 / 14.85 ms | 14.1 | 0 |
+| 反向返回 | OSQP | 是 | 451 | +0.7 mm | 0.21 / 0.89 / 3.66 ms | 29.0 | 2 |
+| 反向返回 | Clarabel | 是 | 456 | +0.7 mm | 0.43 / 1.19 / 1.80 ms | 13.8 | 0 |
+| 小 P2P | OSQP | 是 | 76 | +287.1 mm | 0.07 / 0.12 / 0.13 ms | 25.0 | 0 |
+| 小 P2P | Clarabel | 是 | 76 | +287.1 mm | 0.32 / 0.48 / 0.50 ms | 11.0 | 0 |
+| 两实例 6D（失败对照） | OSQP | 否 | 62×2 | −79.2 mm | 0.11 / 0.42 / 0.46 ms | 64.3 | 10 |
+| 两实例 6D（失败对照） | Clarabel | 否 | 63×2 | −78.3 mm | 0.28 / 0.55 / 0.62 ms | 13.7 | 0 |
+| SGR（停稳对照） | OSQP | 否 | 1250 | +388.3 mm | 0.05 / 0.08 / 0.13 ms | 25.0 | 0 |
+| SGR（停稳对照） | Clarabel | 否 | 1250 | +388.3 mm | 0.21 / 0.25 / 0.32 ms | 11.0 | 0 |
+
+对 N=1 候选与 N=16 还跑了逐 1 ms 采样的 MORA 复核（`--dense`），
+Clarabel 的最小 h 分别为 +29.0 mm / +15.2 mm，无未知查询，和 OSQP
+同量级；6D 穿透与关 CBF 穿透两个失败对照在两个后端上都一样，
+说明那两处不是求解器造成的。
+
+### 同一位形的单窗对照
+
+在交叉中途位形（两臂间距近、9 条 CBF 行激活、零初速、直接给交叉目标）
+只解第一窗，这是屏障最紧的极端 QP，不是正常飞行窗口；两个后端都从
+同一初始状态出发：
+
+| 后端 | 迭代 | solve | slack | 与对方的 |Δjerk|∞ |
+| --- | ---: | ---: | ---: | --- |
+| OSQP，200 次上限（产品默认） | 200（截断） | 7.81 ms | 38.54 mm | 32.9 rad/s³（\|jerk\|∞ = 74.2） |
+| OSQP，2000 次上限 | 1075 | 31.90 ms | 45.894 mm | 0.53 rad/s³（\|jerk\|∞ = 80） |
+| Clarabel | 14 | 9.60 ms | 45.899 mm | 同上 |
+
+OSQP 在默认上限下停在一个远离最优的点（slack 差 7.4 mm），Clarabel
+14 次迭代到最优；把 OSQP 上限放到 1075 次后两者终点一致到 0.53 rad/s³
+（约 0.7%）。闭环里 OSQP 未收敛窗口占 1–12%，没有出现失稳，但说明
+「上限截断的随机性」真实存在，Clarabel 把它消掉了。
+
+### 容差扫描
+
+`--solver-eps` 同时写两个后端的 `solver_eps_abs/rel`（Clarabel 映射到
+`tol_gap_abs/rel` 与 `tol_feas`）。N=1 候选上：Clarabel 1e-4 / 1e-6 / 1e-8
+的 iters mean 14.9 / 15.9 / 17.0，solve 0.36 / 0.35 / 0.40 ms，轨迹与
+最小 h 基本不变；OSQP 在 N=16 上从 1e-4 提到 1e-6 时 iters 52.3 → 100.8、
+未收敛 30 → 39 窗、solve 2.18 → 3.94 ms。收敛精度对 IPM 是廉价旋钮，
+对 200 次上限的 ADMM 则会直接改变截断点的质量。
+
+### 结论
+
+1. **两个后端在闭环里的决策基本一致**：N=16 最小 h 差 0.1 mm，
+   反向/小 P2P 完全一致；差异来自 OSQP 截断窗口进入闭环后的分叉。
+2. **Clarabel 消掉了迭代截断**：所有对照里每个窗口都报告收敛，hard
+   窗口 14–17 次迭代；OSQP 默认配方有 2–39 个截断窗口。
+3. **速度是 OSQP 的优势**：大 QP（12D、N=16）mean 2.18 vs 8.14 ms，
+   小 N=1 QP mean 0.16 vs 0.36 ms，靠热启动和稀疏复用；Clarabel 每次
+   冷启动，但小 QP 的 p99 更低（0.78 vs 1.27 ms），尾部更稳。
+4. **当前不换**：OSQP 在 16 ms 预算内的常规窗口更快，且安全逻辑
+   （限幅、CBF、备刹）与后端无关；Clarabel 值得留作「截断窗口、
+   hard 窗口、离线核算」的对照与备用后端。要换，前提是先把
+   one-shot 改成分块 `update_*`（固定锥结构）或接受 N=16 的 ~8 ms mean。
+
+复现：
+
+```bash
+cmake -S . -B build-clarabel -DCMAKE_BUILD_TYPE=Release \
+  -DMICROI_MPC_BUILD_PYTHON_MODULE=ON \
+  -DMICROI_MPC_BUILD_CLARABEL=ON \
+  -DMICROI_MPC_CLARABEL_DIR=/path/to/Clarabel.cpp
+cmake --build build-clarabel -j$(nproc)
+PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
+  --horizon 16 --backend clarabel --output /tmp/clarabel_n16.json
+PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
+  --gap 1 --deviation .01 --backend clarabel --dense --output /tmp/clarabel_n1.json
+```
+
+对照 OSQP 把 `--backend clarabel` 换成 `--backend osqp`（同一构建即可，
+两个后端都在 `build-clarabel` 里）。本轮原始 JSON 在
+`/tmp/opencode/backend_study/`，不作为永久资产。
+
+## Clarabel 热启动与变慢的结构原因（2026-09-17）
+
+**本库用的是 Clarabel 的 QP 特例（锥形式）**：二次目标 + `NonnegativeConeT`
+把 `l ≤ Ax ≤ u` 写成 `Ax + s = b, s ≥ 0`；没有使用 SOC/指数/PSD 等一般锥。
+等价于一个 QP，只是走了它的锥规划接口。
+
+**结论：Clarabel 不支持热启动。** 源码依据（本地 `Clarabel.rs` v0.11.1）：
+
+- `src/solver/core/solver.rs` 的 `solve()` 每次开头都走 `default_start()`，
+  初始点由一次 KKT 求解（对称锥）或单位初始化给出，没有任何接收外部
+  原对偶迭代的入口；
+- C++ 包装的 `DefaultSettings` 里没有 `warm_start` 之类的设置项；
+- `update_P/A/q/b` 只替换问题数据（`data_updating.rs`），下次求解仍是
+  `default_start`，不复用上一次的迭代点。
+
+这解释了与 OSQP 的计时差异，而且三项是叠加的：
+
+1. **没有迭代复用。** 滚动的窗口 QP 数据逐窗只变一点，OSQP 从上一窗的
+   解出发（热启动 + 稀疏因子复用），Clarabel 每窗从零开始。
+2. **本库接入是一次一解。** `l ≤ Ax ≤ u` 每次按有限上下界展开成非负锥行：
+   两侧盒子约束各拆成两行，`A` 的行数约翻倍；每窗还要重做 Eigen→CSC
+   拷贝、KKT 符号/数值分解与初始点求解。N=16 的 12D QP 上，由容差扫描
+   估计固定开销约 3 ms、每次 IPM 迭代约 0.37 ms。
+3. **迭代本身的成本不同。** 实测 N=16：OSQP 52.3 次迭代 / 2.18 ms（每次
+   ~0.04 ms，ADMM 迭代便宜且摊销了热启动）；Clarabel 14.1 次 / 8.14 ms
+   （每次 ~0.58 ms，含摊销的固定开销，每次迭代要解一个 KKT 系统）。
+   容差 1e-4 → 1e-8 只让 Clarabel 多约 2 次迭代，所以“精度高”不是变慢
+   的主因。
+
+要让 Clarabel 有竞争力，需要固定锥结构（未用行用零系数加正 `b` 挂起）、
+用 `update_*` 只更新数据、避免每窗重建；即便如此也不会有 ADMM 那样的
+迭代热启动。因此产品默认仍是 OSQP。
+
+## SCP：每个碰撞结点都要重新线性化吗（2026-09-17）
+
+当前实现每窗只在 q0 查一次几何，得到一对 `(h, g)`，所有受约束结点共用
+`h_k ≈ h0 + g'(q_k − q0)`（`position_mpc.cpp` 8.x 节）。SCP 实验在第一次
+求解后按解预测受约束结点 `q_s`，逐点查询 MORA、为该步重锚
+`(h_s, g_s, q_s)` 后再解一次，最多 `CbfConfig::scp_iterations` 次；重锚
+**不必每个结点都做**：`CbfConfig::scp_stride` 控制每隔几个受约束步重锚
+一次，末结点始终包含（与 `constrained_step_stride` 的“末步必含”一致）。
+两者默认都是 1 / 关闭。跨位形按 `link_index` + 自碰标志 + h 最接近原行
+匹配同一接触；匹配不上或 stride 跳过的步保留 q0 锚；刹车裕度仍按当前
+command 速度，只改变线性化点。
+
+本轮只在 N=16（受约束结点 {1,5,9,13,16}，最长 256 ms）评估；N=1 单结点
+不属于这套 stride 的适用场景，早前的探针也显示“预测结点 + 只重解一次”
+在该任务上不安全（放宽停止线后曾穿透 24.7 mm），因此不做为配方。
+
+### 结果（同一场景、dense 采样检查真实余量）
+
+| 配置 | 重锚结点 | 真实最小 h | 预测 slack | 窗数 | compute_step 墙钟 mean / p99 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 单锚（默认） | 0 | +15.2 mm | 2.99 mm | 266 | 2.70 / 7.77 ms |
+| SCP×2，stride 1 | 5 | +7.3 mm | 0.00 mm | 301 | 7.10 / 18.18 ms |
+| SCP×2，stride 2 | 3 | +12.4 mm | 0.00 mm | 273 | 6.42 / 17.07 ms |
+| SCP×2，stride 3 | 3 | +11.5 mm | 0.00 mm | 285 | 6.12 / 18.90 ms |
+| **SCP×2，stride 5** | **2（首、末）** | **+12.3 mm** | **0.00 mm** | **273** | **5.82 / 16.02 ms** |
+
+- 只要重锚（哪怕只重锚首末两点），预测 slack 就从 3.0 mm 归零，说明
+  单锚在长结点上确实偏保守；真实最小余量从 15.2 mm 收紧到 11.5–12.4 mm
+  （stride ≥ 2）或 7.3 mm（全结点），全程为正、无穿透。
+- **成本与结点数不成正比**：stride 5（2 个结点）和 stride 1（5 个结点）的
+  墙钟都在 6–7 ms 量级，因为多出来的开销主要是“两趟求解 + 重锚后闭环
+  更长时间处于屏障激活区”，不是单纯查询次数。末结点是漂移最大、最值
+  得重锚的一个。
+- **结论**：不要每步都重锚。stride 取 5（只重锚首末）就能拿到主要收益；
+  若愿意付全结点的查询，再考虑 stride 1。当前 SCP 仍是默认关闭的实验
+  开关，上产品前还需要：迭代到锚点自洽或加信赖域、重锚后逐点复核真实
+  余量、并重新标定 slack 停止线。
+
+复现：
+
+```bash
+# 单锚基线 / 逐结点 / 隔几步（N=16，末步必含）
+PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
+  --horizon 16 --scp 1 --dense --output /tmp/scp_base.json
+PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
+  --horizon 16 --scp 2 --scp-stride 5 --dense --output /tmp/scp_s5.json
+```
+
+本轮原始 JSON 在 `/tmp/opencode/scp_stride/`，不作为永久资产。
+
 ## 当前零空间实验
 
 以下两组是 0.2.0 的零空间机制结论。其他章节按设计问题编号，其中包含旧配方数据；每组数据都必须连同窗长、权重和求解器配置一起阅读。当前默认配方见第 16 节。

@@ -131,6 +131,10 @@ class Recorder:
                 state=step.execution_state.name,
                 converged=step.solver_converged,
                 solve_ms=step.solve_time_ms,
+                iters=step.solver_iterations,
+                status=int(step.solver_status),
+                pred_h=step.min_predicted_h,
+                pred_knot=cubic(before, j, common.DT)[0],
             )
         )
         return step
@@ -159,6 +163,12 @@ def main():
     p.add_argument("--velocity-weight", type=float, default=1.0)
     p.add_argument("--acceleration-weight", type=float, default=0.0)
     p.add_argument("--iterations", type=int, default=200)
+    p.add_argument(
+        "--solver-eps",
+        type=float,
+        default=None,
+        help="Set solver_eps_abs/rel for both backends (OSQP ADMM / Clarabel IPM tolerance)",
+    )
     p.add_argument("--packets", type=int, default=1250, help="20 seconds at 16 ms")
     p.add_argument(
         "--scenario",
@@ -180,6 +190,30 @@ def main():
         help="Wall-clock reference expiry; offline loop is not real-time paced",
     )
     p.add_argument("--no-cbf", action="store_true")
+    p.add_argument(
+        "--slack-stop",
+        type=float,
+        default=None,
+        help="Override the demo 12D slack stop line [m] (None keeps the demo value)",
+    )
+    p.add_argument(
+        "--scp",
+        type=int,
+        default=1,
+        help="CBF re-linearization passes per window (1 = one q0 anchor)",
+    )
+    p.add_argument(
+        "--scp-stride",
+        type=int,
+        default=1,
+        help="Re-anchor every N-th constrained step (last step always included)",
+    )
+    p.add_argument(
+        "--backend",
+        choices=("osqp", "clarabel"),
+        default="osqp",
+        help="QP solver backend; clarabel needs a build with MICROI_MPC_BUILD_CLARABEL",
+    )
     p.add_argument(
         "--dense", action="store_true", help="MORA replay at every analytic 1 ms sample"
     )
@@ -213,6 +247,8 @@ def main():
         args.speed if args.speed is not None else (0.25 if args.mode == "12d" else 0.6)
     )
     demo.SPEED_SCALE = speed
+    if args.slack_stop is not None:
+        demo.SLACK_STOP_M = args.slack_stop
     original_config = common.base_config
 
     def config(*a, **kw):
@@ -220,7 +256,15 @@ def main():
         cfg.mpc.weight_track_velocity = args.velocity_weight
         cfg.mpc.weight_track_acceleration = args.acceleration_weight
         cfg.mpc.max_solver_iterations = args.iterations
+        if args.solver_eps is not None:
+            cfg.mpc.solver_eps_abs = args.solver_eps
+            cfg.mpc.solver_eps_rel = args.solver_eps
         cfg.track.stale_after_s = args.stale_after
+        cfg.cbf.scp_iterations = args.scp
+        cfg.cbf.scp_stride = args.scp_stride
+        cfg.mpc.qp_backend = (
+            mim.QpBackend.CLARABEL if args.backend == "clarabel" else mim.QpBackend.OSQP
+        )
         return cfg
 
     common.base_config = config
@@ -328,6 +372,15 @@ def main():
         if active and all(r.rows for r in active)
         else None
     )
+    summary["solver_iterations"] = (
+        dict(
+            mean=float(np.mean([x["iters"] for x in rows])),
+            p99=float(np.percentile([x["iters"] for x in rows], 99)),
+            max=int(max(x["iters"] for x in rows)),
+        )
+        if rows
+        else {}
+    )
     summary["timing_ms"] = (
         {
             k: dict(
@@ -427,6 +480,27 @@ def main():
             else 0
         ),
     )
+    # N=1: the whole plan is the first cubic, so the predicted knot the QP
+    # linearized against can be replayed against true geometry. gap < 0 means
+    # the row was optimistic about the clearance at that knot.
+    if args.horizon == 1 and args.mode == "12d" and active and active[0].rows:
+        gaps = []
+        optimistic = 0
+        for x in active[0].rows:
+            result = measurer.barrier_clearance_at(np.asarray(x["pred_knot"]).tolist())
+            if np.isfinite(result.h) and np.isfinite(x["pred_h"]):
+                gap = float(result.h - x["pred_h"])
+                gaps.append(gap)
+                if gap < 0.0:
+                    optimistic += 1
+        summary["linearization_gap_m"] = dict(
+            mean=float(np.mean(gaps)) if gaps else None,
+            min=float(min(gaps)) if gaps else None,
+            max=float(max(gaps)) if gaps else None,
+            optimistic_windows=optimistic,
+            samples=len(gaps),
+            scp=args.scp,
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print("RESULT " + json.dumps(summary, allow_nan=False), flush=True)

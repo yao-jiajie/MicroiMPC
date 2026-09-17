@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cmath>
 
+#include "microi_mpc/mpc/clarabel_solver.h"
 #include "microi_mpc/mpc/osqp_solver.h"
 
 namespace microi_mpc::mpc
@@ -116,6 +117,9 @@ namespace microi_mpc::mpc
         cbf::CbfConfig cbf;
         OsqpSolver solver;
         bool solver_ready = false;
+#ifdef MICROI_MPC_HAS_CLARABEL
+        ClarabelSolver clarabel;
+#endif
 
         // Problem dimensions. n_axes is the model dof: 6 for one arm, 12
         // for the unified dual-arm system.
@@ -167,6 +171,10 @@ namespace microi_mpc::mpc
         {
             int index = 0;
             double coeff = 0.0;
+            /// Constrained-step ordinal this coefficient belongs to, so an SCP
+            /// re-anchor can select that step's own gradient. The decay row
+            /// uses 0 (it constrains knot 1, always the first step).
+            int step = 0;
         };
         std::vector<std::vector<std::vector<GradSlot>>> grad_slots;
         /// Set if a reserved coefficient could not be located after assembly,
@@ -323,7 +331,8 @@ namespace microi_mpc::mpc
         // stores into the value array instead of sparse lookups.
         impl_->grad_slots.assign(static_cast<size_t>(impl_->n_slack),
                                  std::vector<std::vector<Impl::GradSlot>>(kNumAxes));
-        const auto record = [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff)
+        const auto record = [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff,
+                                   int step)
         {
             const int at = valueIndex(impl_->A, row, col);
             if (at < 0)
@@ -331,7 +340,7 @@ namespace microi_mpc::mpc
                 impl_->layout_broken = true;
                 return;
             }
-            slots.push_back({at, coeff});
+            slots.push_back({at, coeff, step});
         };
         const double dt3 = dt2 * dt;
         for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
@@ -345,14 +354,15 @@ namespace microi_mpc::mpc
                 {
                     for (size_t j = 0; j < kNumAxes; ++j)
                     {
-                        record(slots[j], row, static_cast<Eigen::Index>(t * kNumAxes + j), basisAt(k, t).pos * dt3);
+                        record(slots[j], row, static_cast<Eigen::Index>(t * kNumAxes + j), basisAt(k, t).pos * dt3,
+                               static_cast<int>(s));
                     }
                 }
             }
             const Eigen::Index decay_row = impl_->row_cbf_decay + b;
             for (size_t j = 0; j < kNumAxes; ++j)
             {
-                record(slots[j], decay_row, static_cast<Eigen::Index>(j), basisAt(1, 0).pos * dt3);
+                record(slots[j], decay_row, static_cast<Eigen::Index>(j), basisAt(1, 0).pos * dt3, 0);
             }
         }
 
@@ -793,29 +803,64 @@ namespace microi_mpc::mpc
                 // where jerk_scale survives as a coefficient rather than
                 // cancelling into the bounds. Each slot also carries how long
                 // its window has been integrated by the knot it constrains.
+                const bool per_step = enforced && row->hasStepAnchors();
                 for (size_t j = 0; j < kNumAxes; ++j)
                 {
-                    const double g = enforced ? row->grad[j] * impl_->jerk_scale[j] / impl_->barrier_scale : 0.0;
+                    const double base_g = enforced ? row->grad[j] * impl_->jerk_scale[j] / impl_->barrier_scale : 0.0;
                     for (const auto& slot_at : impl_->grad_slots[slot][j])
                     {
+                        double g = base_g;
+                        if (per_step && slot_at.step >= 0 && static_cast<size_t>(slot_at.step) < row->step_grad.size())
+                        {
+                            g = row->step_grad[static_cast<size_t>(slot_at.step)][j] * impl_->jerk_scale[j] /
+                                impl_->barrier_scale;
+                        }
                         values[slot_at.index] = g * slot_at.coeff;
                     }
                 }
 
-                // g' (q_k - q_0) splits into the free response, which is known
-                // and belongs in the bound, and the jerk terms in the row.
-                const auto freeResponse = [&](int k)
+                // Each safety row constrains g_s'(q_k - q_a) + h_a >= eps,
+                // where (h_a, g_s, q_a) is that step's anchor when SCP supplied
+                // one and (row->h, row->grad, q0) otherwise. Splitting q_k into
+                // the known free response and the jerk terms leaves the free
+                // response plus the anchor displacement in the bound.
+                const auto stepData = [&](Eigen::Index s, const double** grad, double* h, const double** anchor)
                 {
-                    if (!enforced)
+                    *grad = row->grad.data();
+                    *h = row->h;
+                    *anchor = nullptr;
+                    if (enforced && row->hasStepAnchors() && static_cast<size_t>(s) < row->step_h.size())
                     {
-                        return 0.0;
+                        *grad = row->step_grad[static_cast<size_t>(s)].data();
+                        *h = row->step_h[static_cast<size_t>(s)];
+                        if (static_cast<size_t>(s) < row->step_anchored.size() &&
+                            row->step_anchored[static_cast<size_t>(s)] != 0)
+                        {
+                            *anchor = row->step_anchor[static_cast<size_t>(s)].data();
+                        }
                     }
+                };
+                const auto freeResponse = [&](const double* grad, int k)
+                {
                     const double t_k = static_cast<double>(k) * dt;
                     double sum = 0.0;
                     for (size_t j = 0; j < kNumAxes; ++j)
                     {
                         const auto ax = static_cast<Eigen::Index>(j);
-                        sum += row->grad[j] * (v0[ax] * t_k + 0.5 * a0[ax] * t_k * t_k);
+                        sum += grad[j] * (v0[ax] * t_k + 0.5 * a0[ax] * t_k * t_k);
+                    }
+                    return sum;
+                };
+                const auto anchorTerm = [&](const double* grad, const double* anchor)
+                {
+                    if (anchor == nullptr)
+                    {
+                        return 0.0;
+                    }
+                    double sum = 0.0;
+                    for (size_t j = 0; j < kNumAxes; ++j)
+                    {
+                        sum += grad[j] * (anchor[j] - q0[static_cast<Eigen::Index>(j)]);
                     }
                     return sum;
                 };
@@ -832,13 +877,29 @@ namespace microi_mpc::mpc
                     const int k = impl_->constrained_steps[static_cast<size_t>(s)];
                     const double eps =
                         impl_->cbf.margin_epsilon_m + impl_->cbf.margin_growth_per_step_m * static_cast<double>(k);
-                    impl_->l[qp_row] = (eps - row->h - freeResponse(k)) / impl_->barrier_scale;
+                    const double* grad = nullptr;
+                    const double* anchor = nullptr;
+                    double h = 0.0;
+                    stepData(s, &grad, &h, &anchor);
+                    impl_->l[qp_row] = (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k)) / impl_->barrier_scale;
                     impl_->u[qp_row] = kInf;
                 }
 
                 const Eigen::Index decay_row = impl_->row_cbf_decay + b;
-                impl_->l[decay_row] =
-                    enforced ? (-impl_->cbf.decay_gamma * row->h - freeResponse(1)) / impl_->barrier_scale : -kInf;
+                if (!enforced)
+                {
+                    impl_->l[decay_row] = -kInf;
+                }
+                else
+                {
+                    const double* grad = nullptr;
+                    const double* anchor = nullptr;
+                    double h = 0.0;
+                    stepData(0, &grad, &h, &anchor);
+                    impl_->l[decay_row] =
+                        (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, 1)) /
+                        impl_->barrier_scale;
+                }
                 impl_->u[decay_row] = kInf;
 
                 // Slack is non-negative when the row is live and pinned to zero
@@ -855,54 +916,83 @@ namespace microi_mpc::mpc
             }
         }
 
-        if (!impl_->solver_ready)
+        Eigen::VectorXd solution;
+        SolveInfo info;
+        if (impl_->config.qp_backend == QpBackend::kClarabel)
         {
-            SolverOptions solver_options;
-            solver_options.max_iterations = impl_->config.max_solver_iterations;
-            solver_options.polish = impl_->config.polish;
-            solver_options.eps_abs = impl_->config.solver_eps_abs;
-            solver_options.eps_rel = impl_->config.solver_eps_rel;
-            solver_options.warm_start = impl_->config.solver_warm_start;
-            solver_options.scaling = impl_->config.solver_scaling;
-            solver_options.rho = impl_->config.solver_rho;
-            solver_options.adaptive_rho = impl_->config.solver_adaptive_rho;
-            impl_->solver.setOptions(solver_options);
-            auto setup = impl_->solver.setup(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
-            if (!setup)
+#ifdef MICROI_MPC_HAS_CLARABEL
+            // One-shot IPM: the stacked nonnegative-cone form is rebuilt every
+            // cycle because the finite/infinite bound pattern follows the CBF
+            // rows. No warm start (Clarabel has none) and no OSQP state is
+            // touched, so a backend switch mid-run is clean.
+            ClarabelSolver::Options clarabel_options;
+            clarabel_options.max_iterations = impl_->config.max_solver_iterations;
+            clarabel_options.tolerance = impl_->config.solver_eps_abs;
+            impl_->clarabel.setOptions(clarabel_options);
+            auto solved = impl_->clarabel.solve(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
+            if (!solved)
             {
-                return Result<MpcOutput>::failure(setup.code, std::move(setup.message));
+                return Result<MpcOutput>::failure(solved.code, std::move(solved.message));
             }
-            impl_->solver_ready = true;
+            solution = std::move(solved.value);
+            info = impl_->clarabel.lastSolveInfo();
+#else
+            return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument,
+                                              "MpcConfig::qp_backend is Clarabel but this build has no Clarabel backend");
+#endif
         }
         else
         {
-            if (impl_->cbfEnabled())
+            if (!impl_->solver_ready)
             {
-                // P changes whenever the nullspace cost rewrote it this cycle,
-                // which also forces the solver to refactorize.
-                auto mat = impl_->solver.updateMatrixValues(impl_->ns_cost.enabled ? &impl_->P : nullptr, &impl_->A);
-                if (!mat)
+                SolverOptions solver_options;
+                solver_options.max_iterations = impl_->config.max_solver_iterations;
+                solver_options.polish = impl_->config.polish;
+                solver_options.eps_abs = impl_->config.solver_eps_abs;
+                solver_options.eps_rel = impl_->config.solver_eps_rel;
+                solver_options.warm_start = impl_->config.solver_warm_start;
+                solver_options.scaling = impl_->config.solver_scaling;
+                solver_options.rho = impl_->config.solver_rho;
+                solver_options.adaptive_rho = impl_->config.solver_adaptive_rho;
+                impl_->solver.setOptions(solver_options);
+                auto setup = impl_->solver.setup(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
+                if (!setup)
                 {
-                    return Result<MpcOutput>::failure(mat.code, std::move(mat.message));
+                    return Result<MpcOutput>::failure(setup.code, std::move(setup.message));
+                }
+                impl_->solver_ready = true;
+            }
+            else
+            {
+                if (impl_->cbfEnabled())
+                {
+                    // P changes whenever the nullspace cost rewrote it this cycle,
+                    // which also forces the solver to refactorize.
+                    auto mat = impl_->solver.updateMatrixValues(impl_->ns_cost.enabled ? &impl_->P : nullptr, &impl_->A);
+                    if (!mat)
+                    {
+                        return Result<MpcOutput>::failure(mat.code, std::move(mat.message));
+                    }
+                }
+                auto update = impl_->solver.update(impl_->q, impl_->l, impl_->u);
+                if (!update)
+                {
+                    return Result<MpcOutput>::failure(update.code, std::move(update.message));
                 }
             }
-            auto update = impl_->solver.update(impl_->q, impl_->l, impl_->u);
-            if (!update)
-            {
-                return Result<MpcOutput>::failure(update.code, std::move(update.message));
-            }
-        }
 
-        auto solution = impl_->solver.solve();
-        if (!solution)
-        {
-            return Result<MpcOutput>::failure(solution.code, std::move(solution.message));
+            auto solved = impl_->solver.solve();
+            if (!solved)
+            {
+                return Result<MpcOutput>::failure(solved.code, std::move(solved.message));
+            }
+            solution = std::move(solved.value);
+            info = impl_->solver.lastSolveInfo();
         }
 
         MpcOutput out;
         out.solver_success = true;
         out.active_cbf_rows = active_rows;
-        const auto& info = impl_->solver.lastSolveInfo();
         out.solver_iterations = info.iterations;
         out.solver_converged = info.converged;
         out.solver_status = info.status;
@@ -914,12 +1004,12 @@ namespace microi_mpc::mpc
         // back before anything consumes it. Slack stays as returned.
         out.tangent_cost_norm_rad = tangent_norm;
 
-        const auto w_block = solution.value.head(impl_->n_u);
+        const auto w_block = solution.head(impl_->n_u);
         out.max_w_tilde = w_block.cwiseAbs().maxCoeff();
         out.max_w0_tilde = w_block.head(static_cast<Eigen::Index>(kNumAxes)).cwiseAbs().maxCoeff();
         out.n_w_outside = static_cast<int>((w_block.cwiseAbs().array() > 1.0).count());
 
-        Eigen::VectorXd w_tilde = solution.value;
+        Eigen::VectorXd w_tilde = solution;
         w_tilde.head(impl_->n_u) = w_tilde.head(impl_->n_u).cwiseMax(-1.0).cwiseMin(1.0);
 
         // The first window's jerk is the whole plan for that window -- the
@@ -933,10 +1023,39 @@ namespace microi_mpc::mpc
         }
         out.next_command = toJointRad(q0 + v0 * dt + (0.5 * a0 + w0 * (dt / 6.0)) * dt2, kNumAxes);
 
+        // Full predicted plan at every knot, in command units. The runtime's
+        // SCP pass queries geometry at these positions; without SCP they are
+        // diagnostics-only and cost one N x dof loop.
+        out.predicted_knots.assign(static_cast<size_t>(N), JointPosition{});
+        out.predicted_velocities.assign(static_cast<size_t>(N), JointPosition{});
+        for (int k = 1; k <= N; ++k)
+        {
+            const double t_k = static_cast<double>(k) * dt;
+            JointPosition q_k{};
+            JointPosition v_k{};
+            for (size_t j = 0; j < kNumAxes; ++j)
+            {
+                double pos = q0[static_cast<Eigen::Index>(j)] + v0[static_cast<Eigen::Index>(j)] * t_k +
+                             0.5 * a0[static_cast<Eigen::Index>(j)] * t_k * t_k;
+                double vel = v0[static_cast<Eigen::Index>(j)] + a0[static_cast<Eigen::Index>(j)] * t_k;
+                for (int i = 0; i < k; ++i)
+                {
+                    const Basis b = basisAt(k, i);
+                    const double w_phys = impl_->jerk_scale[j] * w_tilde[static_cast<Eigen::Index>(i * kNumAxes + j)];
+                    pos += b.pos * dt3 * w_phys;
+                    vel += b.vel * dt2 * w_phys;
+                }
+                q_k[j] = pos;
+                v_k[j] = vel;
+            }
+            out.predicted_knots[static_cast<size_t>(k - 1)] = q_k;
+            out.predicted_velocities[static_cast<size_t>(k - 1)] = v_k;
+        }
+
         if (active_rows > 0)
         {
             out.max_slack = std::max(
-                out.max_slack, (solution.value.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
+                out.max_slack, (solution.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained: h_k = h_0 + g' s_k.

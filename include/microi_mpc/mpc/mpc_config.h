@@ -27,6 +27,15 @@ namespace microi_mpc::mpc
         kTrack
     };
 
+    /// Which solver solves the window QP. OSQP is the product default; the
+    /// Clarabel backend is compiled in only with MICROI_MPC_BUILD_CLARABEL and
+    /// is one-shot (no warm start) -- see docs/clarabel.md.
+    enum class QpBackend
+    {
+        kOsqp = 0,
+        kClarabel
+    };
+
     /// Configuration for position-level MPC.
     struct MpcConfig
     {
@@ -35,6 +44,9 @@ namespace microi_mpc::mpc
 
         /// Control period in seconds.
         double dt = constants::kAgilebotSegmentPeriodSeconds;
+
+        /// QP solver backend. kClarabel requires a build with Clarabel enabled.
+        QpBackend qp_backend = QpBackend::kOsqp;
 
         /// Weight on joint position tracking error.
         double weight_tracking = 100.0;
