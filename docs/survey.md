@@ -191,7 +191,7 @@
 | 方向 | 代表 | 对应 |
 | --- | --- | --- |
 | 名义轨迹 + 安全滤波 | Saccani 2026 PSF（2603.19361）、AEGIS 盾 | 名义轨迹（MIR/TOPP）承担顺滑与速度，QP 只做有界偏离；本库现由 QP 承担全部运动生成 |
-| 精确小 QP 求解 | ProxQP、QPALM、Clarabel | 96+slack 变量小 QP 精确解 <1 ms，直接消截断随机性 |
+| 精确小 QP 求解 | ProxQP、QPALM、Clarabel | 96+slack 变量小 QP 精确解 <1 ms，直接消截断随机性。Clarabel 全量能力与「哪些落在本库 QP 上」见 [clarabel.md](clarabel.md) |
 | 时域参数化 | TOPP-RA/TOPP3、TOTG | 换向时刻的精确解是快速不抖的关键 |
 | 光滑安全滤波 | Poisson Safety Function、soft-min | soft-min 已实现、默认关闭；全局光滑距离场不采用 |
 | 输入整形 | Singer & Seering | 参考侧前置整形压结构共振，放 CBF 之前不影响保证 |

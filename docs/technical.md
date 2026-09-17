@@ -22,7 +22,7 @@
 | --- | --- |
 | CMake ≥ 3.18、C++17 | 必需 |
 | Eigen3 ≥ 3.4 | 必需（`EIGEN_MPL2_ONLY`） |
-| OSQP | 必需 |
+| OSQP | 必需（窗 QP；与 Clarabel 的对照见 [clarabel.md](clarabel.md)，未切换） |
 | MORA（[cpp_mora](https://gitlab.svfactory.com/isc/se/cpp_mora)） | 必需（FK / IK、碰撞）；构建 viewer 还需 OSG 版及 `VisualObjectPose` / `PathVisualizationTrack` / `SetTracks` API |
 | microi_ruckig ≥ 1.3（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
 | OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
