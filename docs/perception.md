@@ -11,7 +11,7 @@
 $$
 h(q)=d(q)-d_{\mathrm{safe}},\qquad \nabla_q h=J_v^\top\hat n
 $$
-这要求 MORA 查询能给出**最近对、见证点、分离法向**。现有 `CollisionQuery` 已经按这个合同调 `PlanEnvironment::DetectCollision`（`compute_distance_early_exit = false`）。输入必须是**凸块**（机器人 link 凸包 + 环境凸体 + 法兰工具）。
+这要求 MORA 查询能给出**最近对、最近点、分离法向**。现有 `CollisionQuery` 已经按这个合同调 `PlanEnvironment::DetectCollision`（`compute_distance_early_exit = false`）。输入必须是**凸块**（机器人 link 凸包 + 环境凸体 + 法兰工具）。
 
 点云能做占用，给不出稳定的「哪一对、朝哪边」。OcTree 距离的法向是体素伪影，不能当 CBF 主几何。所以点云必须在 MORA 里先变成凸块，再进同一条查询。
 

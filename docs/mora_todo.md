@@ -31,7 +31,7 @@ $\nabla_q h$ 由本库用 MORA 的点 Jacobian 拼。MORA **不必**交 $\partia
 | --- | --- | --- |
 | 静态单元 CAD / URDF 凸包 | `PlanEnvironment::LoadFromFile` | `SceneLoader` 只读进来 |
 | 笛卡尔 → 关节 | `ComputeClosestIK` 等（C12A 已有单测） | runtime 待接 `setCartesianGoal` |
-| $d$、见证点、法向 | `DetectCollision`（必须 `early_exit=false`） | 拼 $h$ 与 $\nabla_q h$ |
+| $d$、最近点、法向 | `DetectCollision`（必须 `early_exit=false`） | 拼 $h$ 与 $\nabla_q h$ |
 | $\partial d/\partial q$ | 不做 | 本库用点 Jacobian |
 | 点云占用 | PLY / `Matrix3Xd` → **OcTree** | **不能**当 CBF 几何 |
 | 在线凸分解 | **没有**（VHACD 已从 C++ 拿掉） | 不做 |

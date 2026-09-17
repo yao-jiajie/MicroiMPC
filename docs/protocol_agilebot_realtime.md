@@ -50,7 +50,7 @@ ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，�
 5. 周期（ACK 驱动，不睡 1/16 ms）:
    快照段末 (q,v,a) → 16 ms computeStep 得本窗常 jerk
    → 从段末状态求值 t=1…16 ms 的 16 帧（带解析 v,a）
-   → 发前门禁：逐帧检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点 CBF；1 ms 点默认不查
+   → 发前校验：逐帧检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点 CBF；1 ms 点默认不查
      （`cbf_check_stride=0`；`>0` 才做离线诊断）
    → 一包 TCP → 等 ACK{seq} → 把第 16 帧完整状态写回估计器
    点上的 time_from_start = (seq·16 + i) · 1 ms（名义采样，不是墙钟）
@@ -62,7 +62,7 @@ ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，�
 
 队列满时，控制柜可能等到出现空槽后才返回 ACK，因此过短的 `ack_timeout_s` 会误判正常会话；上柜示例使用 0.15 s。启动时先连续发送 `startup_hold_segments` 个静止包，再依次接收 ACK，避免首次在线计算期间队列耗尽。`before_send` 将进入轨迹控制推迟到场景加载和求解器预热之后。
 
-实时性由 `RealtimeLoopConfig::segment_wall_budget_s` 判断。它只统计 `computeStep`、三次式填充和发送前门禁，不包含 ACK 等待；默认预算为一个 16 ms 播放窗口。连续超过预算时停止发送并报告计算速度不足。
+实时性由 `RealtimeLoopConfig::segment_wall_budget_s` 判断。它只统计 `computeStep`、三次式填充和发送前校验，不包含 ACK 等待；默认预算为一个 16 ms 播放窗口。连续超过预算时停止发送并报告计算速度不足。
 
 `enter` / `exit` / FIFO / `getJointsFeedBack` 都不走。`use_rpc=true` 才是 §5 的 NNG 会话，只作兼容模式保留。
 
@@ -91,7 +91,7 @@ ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，�
 
 - `position_list` — 必需（关节位置；MicroiMPC 库内为 **rad**，与 URDF / Agilebot 约定对齐核对）
 
-- `velocity_list` / `acceleration_list` — 控制器前馈，填 MIR **自己规划的**瞬时状态（或常 jerk 三次式的解析值），不是位置的后向差分。控制器只拿它们做控制，不做限幅校验；本库直接检查每个待发帧的解析 q/v/a/j，并把末帧同一份 $(q,v,a)$ 写回下一窗。对位置做后向差分会丢弃决策 jerk 所定义的状态，因此不参与发送门禁或状态接续。
+- `velocity_list` / `acceleration_list` — 控制器前馈，填 MIR **自己规划的**瞬时状态（或常 jerk 三次式的解析值），不是位置的后向差分。控制器只拿它们做控制，不做限幅校验；本库直接检查每个待发帧的解析 q/v/a/j，并把末帧同一份 $(q,v,a)$ 写回下一窗。对位置做后向差分会丢弃决策 jerk 所定义的状态，因此不参与发送校验或状态接续。
 
 - `effort_list` / `signal_list` — 可按控制器要求填 0 或省略语义需实测
 

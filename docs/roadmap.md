@@ -4,9 +4,9 @@
 
 ## 1. 现在在跑什么
 
-运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经 latest-only 邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，Regulate + CBF 即 SCM（Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
+运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经只保留最新一窗的邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，Regulate + CBF 即 SCM（Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
 
-GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16×16 默认配方实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、门禁和 ACK 记账时间。
+GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16×16 默认配方实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、校验和 ACK 记账时间。
 
 ## 2. 已落地 / 未落地
 
@@ -34,12 +34,12 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | `CollisionQuery` | `collision/` | 穷举最近对 → $(h,\nabla_q h)$；多臂场景：两实例模式用 `setExternalRobotJoints` 每窗刷新，统一模式（`drive_all_arms`）一个 12 维行含双臂 Jacobian 块 |
 | `NominalWindow` / `ReferenceValidator` | `reference/` | Track 参考准入：状态一致、盒内、sequence/source time 前进 |
 | `NominalSource` / `MirNominalSource` | `reference/` | 慢线程从已发 command 状态生成 MIR 名义窗口 |
-| `StoppableBackup` | `reference/` | 从任意 $(q,v,a)$ 生成并验证 jerk-limited 刹停 rollout |
+| `StoppableBackup` | `reference/` | 从任意 $(q,v,a)$ 生成并验证 jerk 受限的刹停推演 |
 | `MicroiMPC` | `runtime/` | `ReferencePolicy::{Regulate, Track}` × `ExecutionState::{Following, Deviating, FallbackBraking, Held}`；`ControlMode` 仅兼容视图；开 CBF（SCM）必须先 `loadScene` |
-| `RealtimeLoop` | `runtime/` | 16×1 ms、ACK、门禁、看门狗 |
+| `RealtimeLoop` | `runtime/` | 16×1 ms、ACK、校验、看门狗 |
 | `WorkspacePlanner` | `planner/` | 离线直线；穿障失败 |
 | `RrtPlanner` | `planner/` | MORA RRT-Connect（场景 clone）；路点链离线走行 `walkViaChain` |
-| 动态障碍 | `collision/` + `runtime/` | 最多 4 个预注册刚体；latest-only 位姿全量帧 |
+| 动态障碍 | `collision/` + `runtime/` | 最多 4 个预注册刚体；只保留最新的位姿全量帧 |
 | IK / 动态拓扑 / 点云 | — | 无 |
 
 MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（着陆、离线时间参数化、对照基准），不进每窗 QP，见 [product.md](product.md) §7。运行期是否用 CBF 由 `CbfConfig::enabled` 决定。
@@ -52,11 +52,11 @@ MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（着陆、离线时间参
 
 - 上柜必须带 `--start` / `START`（没有默认 `getJointsFeedBack`）。
 
-- 发前门禁：逐个 1 ms frame 检查解析 q/v/a/j 关节盒。
+- 发前校验：逐个 1 ms frame 检查解析 q/v/a/j 关节盒。
 
 - `segment_wall_budget_s` 只算除 ACK 以外的活；`ack_timeout_s` 不要短于一窗。
 
-- 收尾 drain：ACK = 入队不是播完；开反馈按 `FeedbackJointState.time_stamp` 等播完（提前结束），无反馈等 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）。不要关反馈又只等一窗就拆 TCP。
+- 收尾等待：ACK = 入队不是播完；开反馈按 `FeedbackJointState.time_stamp` 等播完（提前结束），无反馈等 `drain_after_last_s`（默认 60 ms ≈ 上一段 + 本段 + 余量）。不要关反馈又只等一窗就拆 TCP。
 
 - 上机顺序：`--hold` → `--replay-deg`（无 QP）→ 空旷 `--delta-deg` → 再 `--cbf`。四步验收的完整说明在 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。
 
@@ -113,7 +113,7 @@ ctest --test-dir build --output-on-failure
 
 0.1.0 已交付以下能力：
 
-- `dynamic_obstacles.h` 定义数据合同、单生产者/单消费者 latest-only 邮箱、全量校验和诊断。
+- `dynamic_obstacles.h` 定义数据合同、单生产者/单消费者、只保留最新的邮箱、全量校验和诊断。
 
 - `SceneLoaderOptions::dynamic_device_ids` 将动态设备注册为 `ObjectGroup`。
 
@@ -132,7 +132,7 @@ ctest --test-dir build --output-on-failure
     │
     ▼
 调用方慢线程：生成 DynamicObstacleFrame
-    │  SPSC latest-only mailbox；不调用 MORA
+    │  单生产者单消费者、只保留最新的邮箱；不调用 MORA
     ▼
 16 ms 快线程：窗首取最新帧 → SetTransform → reset hysteresis
     │
@@ -172,7 +172,7 @@ struct DynamicObstacleFrame {
 - 障碍在启动冷路径注册，ID 稳定且映射到 MORA 已有对象；运行中不增删、不改形状。
 - 每帧必须包含全部已注册动态障碍且每个 ID 恰好一次。未知、重复、缺失 ID，非有限位姿，倒退的 sequence/time 都拒绝。
 - 第一版 `kMaxDynamicObstacles >= 4`，禁止快层动态分配。
-- 邮箱为单生产者/单消费者有界队列；快线程一次 drain，应用 sequence 最大的一帧。生产过快时丢旧帧并计数，不积压历史环境。
+- 邮箱为单生产者/单消费者有界队列；快线程一次取走，应用 sequence 最大的一帧。生产过快时丢旧帧并计数，不积压历史环境。
 - `source_time` 使用单调时钟；诊断分别记录 frame age、sequence、应用时间、丢帧数和拒绝原因。
 
 建议的公开边界是 `submitDynamicObstacleFrame(frame)`；它只复制和校验普通数据，不直接改环境。内部环境应用接口保持私有，为未来 snapshot handle 留出替换点。
@@ -182,8 +182,8 @@ struct DynamicObstacleFrame {
 | 项 | 0.1.0 约定 |
 | --- | --- |
 | 慢层周期 | 默认 200 ms，可配置；测试 50/100/200/500 ms |
-| stale 阈值 | 默认 600 ms，即连续约 3 个默认更新周期没有新帧 |
-| stale 动作 | 不再朝目标前进，进入可停/保持并上报；新鲜帧恢复后可继续原目标 |
+| 过期阈值 | 默认 600 ms，即连续约 3 个默认更新周期没有新帧 |
+| 过期动作 | 不再朝目标前进，进入可停/保持并上报；新鲜帧恢复后可继续原目标 |
 | 障碍速度 | 每个障碍配置 `max_speed_m_s`，超出相邻帧位移上限则拒绝该帧并停 |
 | 帧间余量 | 动态 pair 使用 $d_{dynamic}=v_{obs,max}(t_{age}+T_{window}+t_{brake})$ 追加到安全距离 |
 | 同窗一致性 | 每窗最多应用一帧；该窗全部 CBF 行使用同一 sequence |
@@ -196,14 +196,14 @@ struct DynamicObstacleFrame {
 
 #### M0：验证 MORA 基础能力
 
-- 在独立测试中注册一个 box，循环 `SetTransform` 后调用 `DetectCollision`，验证距离、见证点和法向随位姿变化。
+- 在独立测试中注册一个 box，循环 `SetTransform` 后调用 `DetectCollision`，验证距离、最近点和法向随位姿变化。
 - 验证 1 个与 4 个障碍的 `SetTransform + DetectCollision` p50/p95/p99；目标是加上现有 QP/fill/gate 后仍小于 16 ms。
 - 验证对象 ID 到 MORA 对象的稳定映射，以及 unknown/missing object 的失败行为。
 
 #### M1：固定障碍注册与位姿邮箱
 
 - 冷路径注册 `DynamicObstacleSpec{id, mora_object_name, max_speed_m_s}`；只引用 MORA 环境已有对象，不维护第二份几何。
-- 实现固定容量 SPSC mailbox、sequence/time 校验、latest-only drain 和 dropped/rejected 计数。
+- 实现固定容量 单生产者单消费者邮箱、sequence/time 校验、只保留最新的取走语义和 dropped/rejected 计数。
 - 先用程序生成的单移动箱体：远离 → 靠近 → 完全阻挡 → 静止 → 移开。
 
 #### M2：SCM 窗首应用
@@ -211,14 +211,14 @@ struct DynamicObstacleFrame {
 - 在 `computeStep()` 的碰撞查询前调用一次 `applyLatestDynamicFrame()`。
 - 只由快线程执行 MORA `SetTransform`；应用完整帧成功后才更新 active sequence。
 - 一帧部分失败时不保留半更新环境：应用前保存旧 pose，失败则全部回滚并进入保持。
-- 对动态 pair 加帧间运动余量；增加 stale/速度上限/版本诊断。
+- 对动态 pair 加帧间运动余量；增加 过期/速度上限/版本诊断。
 
 #### M3：状态机与恢复
 
 - 状态为 `Fresh`、`StaleStopping`、`StaleHeld`、`FrameRejected`。
 - `Fresh → StaleStopping` 后只允许 jerk/acc/vel 连续地刹停；不能直接重复当前位置造成命令导数跳变。
 - 新鲜合法帧到达后重新评估 CBF；安全且 slack 未越线时恢复原目标，否则继续保持。
-- 障碍完全挡路与 stale 必须区分诊断，方便未来点云链定位是“真的挡住”还是“环境没更新”。
+- 障碍完全挡路与过期必须区分诊断，方便未来点云链定位是“真的挡住”还是“环境没更新”。
 
 #### M4：MORA `traj show` 动态障碍（indexed track 已落地）
 
@@ -228,7 +228,7 @@ struct DynamicObstacleFrame {
 
 - `PathTrackingHandler::Seek` 先应用 indexed object snapshot，再提交机器人索引；任一对象更新失败时整次切换拒绝。
 
-- MORA 只支持 Left/Right 点动当前 track、Up/Down 切换 track；不提供 Live buffer、后台 producer、stale HUD、播放时钟或自动播放。
+- MORA 只支持 Left/Right 点动当前 track、Up/Down 切换 track；不提供 Live buffer、后台 producer、过期 HUD、播放时钟或自动播放。
 
 - `traj show` 不读取 SCM 快线程正在修改的 `PlanEnvironment`。MIM 先完成控制并记录同源命令/障碍帧，再构造完整 indexed track；可视化不反向参与安全决策。
 
@@ -239,7 +239,7 @@ struct DynamicObstacleFrame {
 #### M5：1/4 障碍集成与压力测试
 
 - 单障碍做功能验收；4 障碍做 CBF 行切换、soft-min、opposing 和实时预算压力验收。
-- 慢层周期扫 50/100/200/500 ms，障碍速度扫到声明上限；记录最小真实间隙、slack、未收敛、stale 次数与 work p50/p95/p99。
+- 慢层周期扫 50/100/200/500 ms，障碍速度扫到声明上限；记录最小真实间隙、slack、未收敛、过期次数与 work p50/p95/p99。
 - 失败注入：丢帧、重复 sequence、时间倒退、NaN pose、未知/缺失 ID、超速和生产线程退出。
 
 ### 7.6 MORA `traj show` 现状与改造方案
@@ -260,11 +260,11 @@ MORA 的碰撞环境和 `traj show` 可视化能力要分开看：
 
 | 场景 | 通过条件 |
 | --- | --- |
-| 静止动态障碍 | 与同位姿静态障碍的 $h$、见证点、法向和 SCM 命令在容差内一致 |
+| 静止动态障碍 | 与同位姿静态障碍的 $h$、最近点、法向和 SCM 命令在容差内一致 |
 | 单障碍靠近 | sequence 单调，动态余量随 frame age 增长，SCM 连续减速且不穿障 |
 | 完全阻挡 | 可停并保持，上报 blocked；不生成切向偏置或隐式 via |
 | 障碍移开 | 保留原目标，合法新帧到达后自动恢复 |
-| 600 ms stale | 连续刹停到保持，上报 stale；不拿过期位姿继续前进 |
+| 600 ms 过期 | 连续刹停到保持，上报过期；不拿过期位姿继续前进 |
 | 坏帧/超速帧 | 整帧拒绝、环境不半更新、进入安全状态并报告原因 |
 | 4 障碍压力 | 无数据竞争、无堆增长；`computeStep + fill + gate` p99 小于 16 ms |
 | MORA `traj show` | 机器人轨迹和 1/4 个动态障碍同屏；HUD sequence/age 与控制日志一致，旧静态调用不回归 |
@@ -277,7 +277,7 @@ MORA 的碰撞环境和 `traj show` 可视化能力要分开看：
 - `traj show` 运行中新增/删除对象或替换 mesh；0.1.0 只更新启动时已有对象的位姿。
 - RRT、路图、homotopy、自动换边和笛卡尔目标入口。
 
-后续点云版本复用 `DynamicObstacleFrame` 的 sequence/time/stale/诊断语义，但把“固定对象位姿数组”替换为 MORA 发布的不可变环境 snapshot handle。届时慢线程构建完整环境，快线程只原子切换句柄，不再逐对象 `SetTransform`。
+后续点云版本复用 `DynamicObstacleFrame` 的 序号 / 时间 / 过期 / 诊断语义，但把“固定对象位姿数组”替换为 MORA 发布的不可变环境的快照句柄。届时慢线程构建完整环境，快线程只原子切换句柄，不再逐对象 `SetTransform`。
 
 ## 8. 已完成记录：0.2.0 离线 RRT 路点链
 
@@ -351,9 +351,9 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 
 ## 9. 0.3.0 轨迹能力与安全执行（已落地）
 
-本节是 0.3.0 的**实施计划与状态记录**；架构与论证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)，QP 与接口的工程展开见 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)。它把 [survey.md](survey.md) §8.3 的中期方向（名义轨迹生成运动、QP 退回安全滤波）落地：`Regulate`（静止目标）保留，新增 `Track`（移动名义跟踪），持续可回退能力抽为独立安全合同 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、门禁和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
+本节是 0.3.0 的**实施计划与状态记录**；架构与论证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)，QP 与接口的工程展开见 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)。它把 [survey.md](survey.md) §8.3 的中期方向（名义轨迹生成运动、QP 退回安全滤波）落地：`Regulate`（静止目标）保留，新增 `Track`（移动名义跟踪），持续可回退能力抽为独立安全合同 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
 
-**实施状态**：前置（`ReferenceValidator` / `StoppableBackup`）、A（`PositionMpc::ReferenceMode::kTrack`）、B（`NominalSource` / `MirNominalSource`）以及 C 的 sequence / source time / age、latest-only 名义邮箱、从 command 状态重接续已落地，C++ 测试覆盖前置契约、制动验证、Track 跟踪与运行时模式机，Python 绑定覆盖端到端。**参考走完是正常结束**：在窗口末端落地并继续跟踪该端点直到 command 收敛；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效），`backup_message` 报告回退拒绝原因。`TrackConfig` 默认关闭，`Regulate`（SGR）行为不变；本节的“后续阶段”（几何路径、进度管理、在线路径更新）未做，逐轴可停投影仍不等于碰撞环境下的递归安全证明。
+**实施状态**：前置（`ReferenceValidator` / `StoppableBackup`）、A（`PositionMpc::ReferenceMode::kTrack`）、B（`NominalSource` / `MirNominalSource`）以及 C 的 sequence / source time / age、只保留最新的名义邮箱、从 command 状态重接续已落地，C++ 测试覆盖前置契约、制动验证、Track 跟踪与运行时模式机，Python 绑定覆盖端到端。**参考走完是正常结束**：在窗口末端落地并继续跟踪该端点直到 command 收敛；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效），`backup_message` 报告回退拒绝原因。`TrackConfig` 默认关闭，`Regulate`（SGR）行为不变；本节的“后续阶段”（几何路径、进度管理、在线路径更新）未做，逐轴可停投影仍不等于碰撞环境下的递归安全证明。
 
 路径点、轨迹采样点和静止目标是三种不同语义：几何路径点是描述，轨迹采样点是时间描述，静止目标是控制语义。原始路径点不直接等价于独立 `setGoal()`。
 
@@ -421,18 +421,18 @@ RealtimeLoop 1 ms command 位置流（不变）
 #### A：移动状态参考
 
 - `PositionMpc` 的静止参考 $q^\star$ 扩为逐窗状态序列 $\{(q_{r,k},v_{r,k},a_{r,k},j_{r,k})\}$；jerk 项写成相对 nominal 的偏差，终端跟踪 nominal 而不是默认 $(v_N,a_N)\to0$。
-- 四盒、CBF 行、松弛、限幅、填充、门禁全部复用，CBF 公式不动。
+- 四盒、CBF 行、松弛、限幅、填充、校验全部复用，CBF 公式不动。
 - 验收：Track 不每窗主动停车；空旷环境 command 接近 nominal；CBF 激活后偏离受控；接受的 Track 窗口保留有效安全续接，`Fallback` 能从其 command 边界连续执行；`Regulate` 行为不变。
 
 #### B：MIR nominal adapter
 
 - `NominalSource` 接口 + MIR 包装；从已发 command 状态接续；按控制窗取原生 $v/a/j$；在线更新目标不引入 q/v/a 跳变；提供刹停原语作为 backup 生成基础。
 - MIR 不修改 `CommandState`，不直接向 `RealtimeLoop` 发送轨迹。
-- 验收：名义生成失败、过期或无法接续时当窗进 `Fallback`，无未过滤命令下发；生成耗时满足 16 ms 窗预算，或走慢线程 latest-only 邮箱并带 age/stale 语义。
+- 验收：名义生成失败、过期或无法接续时当窗进 `Fallback`，无未过滤命令下发；生成耗时满足 16 ms 窗预算，或走慢线程只保留最新的邮箱并带参考年龄 / 过期语义。
 
 #### C：参考版本与连续切换
 
-- trajectory sequence、source time 与 age、latest-only 参考邮箱、从 command 状态重新接续、过期/切换失败进 `Fallback`（`stale_after_s = 0` 关闭过期停机）；参考走完在末端落地并继续跟踪到收敛，不回退。
+- trajectory sequence、source time 与 age、只保留最新的参考邮箱、从 command 状态重新接续、过期/切换失败进 `Fallback`（`stale_after_s = 0` 关闭过期停机）；参考走完在末端落地并继续跟踪到收敛，不回退。
 - 接受窗口后才推进 nominal 时间（允许重定时的参考）；绑定外部时钟的参考不能冻结，失跟按有效性与回退合同处理。
 - 诊断：nominal deviation、progress、rejoin、fallback 计数、`backup_message`。
 - 验收：切换与恢复过程无命令跳变；参考过期不产生未经验证的发送；偏离超预算判定该名义不可执行，上报并停车，不继续拉大偏离；参考耗尽后 command 收敛到其末端位置。
@@ -443,9 +443,9 @@ RealtimeLoop 1 ms command 位置流（不变）
 | --- | --- |
 | 空旷直达 | 到达时间接近 MIR 基线（差 < 5%）；最小净空不受影响；无新抖动 |
 | 擦边通过 | 屏障激活后命令有界偏离名义，无穿透，偏离在预算内 |
-| 完全阻挡 | `Fallback` 刹停并保持，上报 `blocked` / `stalled`；不生成隐式 via |
+| 完全阻挡 | `Fallback` 刹停并保持，上报 `blocked` / `stalled`；不生成隐式路点 |
 | 动态障碍移开 | 新名义通过回退验证后恢复；恢复过程无命令跳变 |
-| 名义失效注入 | 名义失败 / stale 当窗进 `Fallback`，无未过滤命令下发 |
+| 名义失效注入 | 名义失败 / 过期 当窗进 `Fallback`，无未过滤命令下发 |
 | 参考走完 | 在末端落地并继续跟踪到收敛（`Track`，不回退），不提前停车 |
 | 数值回归 | solve p99 与 SGR 模式同量级；fallback 次数、偏离量、模式进 TRACE |
 | 上柜回归 | SGR-only 配方四步验收不变；Track 由独立配置开关启用 |
@@ -456,6 +456,6 @@ RealtimeLoop 1 ms command 位置流（不变）
 
 - 几何路径 $q_{path}(s)$、路径投影与进度估计、速度 / 进度调节、在线路径更新与慢层规划衔接（后续阶段）。
 - 规划线程 / via 邮箱 / 停滞触发仍按 §8.4 留待后续；Track 不附赠在线重规划。
-- 形式化的回退集不变性证明与 PSF 同级递归安全声明；0.3.0 只做有界时间 rollout 的工程验证。
+- 形式化的回退集不变性证明与 PSF 同级递归安全声明；0.3.0 只做有界时间推演的工程验证。
 - 动态拓扑 / 点云快照、MORA `ReplaceSource`（0.1.0 边界延续）；笛卡尔目标入口（§6 的 ⑤）照旧独立推进。
 - 不做：把 nominal 写进安全论证、在 CBF 行里隐式调速或调路径进度、把原始路径点当独立 `setGoal()`、在快层做同伦选择。

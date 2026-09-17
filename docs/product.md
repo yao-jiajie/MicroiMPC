@@ -4,7 +4,7 @@
 
 ## 1. 要接上的两件事
 
-C12A 的轨迹通道以关节 destination position 为准，随点的 velocity / acceleration 只作控制器前馈，控制柜不对它们做限幅校验。限幅、连续性和 1 ms 门禁都是本库自己加的执行约束。手眼协同要把两件事接到这条通道上：
+C12A 的轨迹通道以关节 destination position 为准，随点的 velocity / acceleration 只作控制器前馈，控制柜不对它们做限幅校验。限幅、连续性和 1 ms 校验都是本库自己加的执行约束。手眼协同要把两件事接到这条通道上：
 
 | 输入 | 来源 | 库里怎么处理 |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ $$
 │  CollisionQuery → (h, ∇q h) → CBF 行                 │
 │  SGR（可停目标镇定）→ 可停设定点                     │
 │  PositionMpc（窗口常 jerk）→ SafetyLimiter           │
-│  RealtimeLoop：1 ms 三次式填充 + 门禁 + ACK          │
+│  RealtimeLoop：1 ms 三次式填充 + 校验 + ACK          │
 │  AgilebotRealtimeClient  TCP:5604 / UDP:5605         │
 └──────────────────────────────────────────────────────┘
                         │
@@ -96,7 +96,7 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
 | MPC | `mpc/` | 窗口常 jerk QP + OSQP；`ReferenceMode::{Regulate, Track}` |
 | Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
-| Safety | `safety/` | 位置 / vel / acc / jerk 投影（一步常 jerk 植物精确区间） |
+| Safety | `safety/` | 位置 / vel / acc / jerk 投影（一步内常加加速度（jerk）下可达到的精确区间） |
 | Runtime | `runtime/` | `MicroiMPC` + `RealtimeLoop`；参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`ControlMode` 仅为兼容压缩视图 |
 | Transport | `transport/` | TrajectorySegment / ACK / 反馈 |
 

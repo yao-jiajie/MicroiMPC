@@ -11,7 +11,7 @@ CBF 只负责局部安全，不负责规划绕行，见 [设计前提](README.md
 $$
 h(q)=d(q)-d_{\mathrm{safe}},\qquad \nabla_q h=J_v^\top\hat n
 $$
-$d$ 是有符号最近距离，$\hat n$ 使两体分开，$J_v$ 是运动侧见证点的线速度 Jacobian。单位：$h$ 为米，$\nabla_q h$ 为 m/rad。
+$d$ 是有符号最近距离，$\hat n$ 使两体分开，$J_v$ 是运动侧最近点的线速度 Jacobian。单位：$h$ 为米，$\nabla_q h$ 为 m/rad。
 
 静态凸块和动态凸块走同一个 `CollisionQuery`。点云必须先变成凸块，见 [perception.md](perception.md)。
 
@@ -20,7 +20,7 @@ $d$ 是有符号最近距离，$\hat n$ 使两体分开，$J_v$ 是运动侧见�
 `SceneLoader` 读单元 `config.json` → MORA `PlanEnvironment`。`CollisionQuery` 在模型空间位形上：
 
 1. 完整搜索最近距离（`compute_distance_early_exit = false`，即关闭“找到一个结果就提前返回”）。提前返回只能保证找到一对接触，不能保证它是最近接触对，因此不能用来构造 CBF。
-2. 见证点 + 法向 → 点 Jacobian → $\nabla_q h$。
+2. 最近点 + 法向 → 点 Jacobian → $\nabla_q h$。
 3. 每 link / 工具组 top-K；新对必须更近才替换（迟滞）。
 4. $|\nabla h|$ 过小的行 `active=false`（转轴附近，关节推不动）。
 

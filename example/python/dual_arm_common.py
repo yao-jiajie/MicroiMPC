@@ -30,7 +30,7 @@ SCENE = REPO / "assets" / "dual_demo"
 ARM_URDF = SCENE / "device_dual_c12a_left" / "robot_link.urdf"
 
 DT = 0.016
-HORIZON = 16
+HORIZON = 16  # Experimental single-window prediction; see docs/experiments.md.
 SAFE_DISTANCE_M = 0.03
 ACTIVATION_M = 0.25
 DEVIATION_BUDGET_RAD = 0.05
@@ -58,8 +58,13 @@ DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 # --------------------------------------------------------------------------- #
 
 
-def base_config(cbf: bool, track: bool = False, *, max_rows: int = 16,
-                deviation_budget_rad: float = DEVIATION_BUDGET_RAD) -> mim.MicroiMPCConfig:
+def base_config(
+    cbf: bool,
+    track: bool = False,
+    *,
+    max_rows: int = 16,
+    deviation_budget_rad: float = DEVIATION_BUDGET_RAD,
+) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = DT
     cfg.mpc.dt = DT
@@ -83,8 +88,15 @@ def base_config(cbf: bool, track: bool = False, *, max_rows: int = 16,
     return cfg
 
 
-def make_arm(index: int, cbf: bool, track: bool = True, *, scene: Path = SCENE,
-              urdf: Path = ARM_URDF, home: list[float] = DEFAULT_HOME) -> mim.MicroiMPC:
+def make_arm(
+    index: int,
+    cbf: bool,
+    track: bool = True,
+    *,
+    scene: Path = SCENE,
+    urdf: Path = ARM_URDF,
+    home: list[float] = DEFAULT_HOME,
+) -> mim.MicroiMPC:
     """One 6-axis instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(urdf))
@@ -94,8 +106,9 @@ def make_arm(index: int, cbf: bool, track: bool = True, *, scene: Path = SCENE,
     return mpc
 
 
-def make_dual_arm12(cbf: bool, track: bool = False, *, scene: Path = SCENE,
-                    urdf: Path = ARM_URDF) -> mim.MicroiMPC:
+def make_dual_arm12(
+    cbf: bool, track: bool = False, *, scene: Path = SCENE, urdf: Path = ARM_URDF
+) -> mim.MicroiMPC:
     """One unified 12-axis instance driving both arms in a single QP."""
     mpc = mim.MicroiMPC()
     mpc.load_dual_arm_model(str(urdf), str(urdf))
@@ -105,7 +118,9 @@ def make_dual_arm12(cbf: bool, track: bool = False, *, scene: Path = SCENE,
     return mpc
 
 
-def make_source(mpc: mim.MicroiMPC, speed_scale: float = SPEED_SCALE) -> mim.MirNominalSource:
+def make_source(
+    mpc: mim.MicroiMPC, speed_scale: float = SPEED_SCALE
+) -> mim.MirNominalSource:
     cfg = mim.MirNominalSourceConfig()
     cfg.dt = DT
     cfg.speed_scale = speed_scale
@@ -123,7 +138,10 @@ def measure_clearance(measurer: mim.MicroiMPC, q_left, q_right):
 def settled(mpc: mim.MicroiMPC, goal) -> bool:
     q = np.asarray(mpc.command_position())[: len(goal)]
     v = np.asarray(mpc.command_velocity())[: len(goal)]
-    return bool(np.max(np.abs(q - np.asarray(goal))) < SETTLE_RAD and np.max(np.abs(v)) < SETTLE_VEL)
+    return bool(
+        np.max(np.abs(q - np.asarray(goal))) < SETTLE_RAD
+        and np.max(np.abs(v)) < SETTLE_VEL
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -134,8 +152,13 @@ def settled(mpc: mim.MicroiMPC, goal) -> bool:
 class Arm:
     """One Track instance plus its slow-side MIR window source."""
 
-    def __init__(self, index: int, cbf: bool, speed_scale: float = SPEED_SCALE,
-                 home: list[float] = DEFAULT_HOME) -> None:
+    def __init__(
+        self,
+        index: int,
+        cbf: bool,
+        speed_scale: float = SPEED_SCALE,
+        home: list[float] = DEFAULT_HOME,
+    ) -> None:
         self.index = index
         self.home = list(home)
         self.mpc = make_arm(index, cbf)
@@ -161,10 +184,15 @@ class Arm:
         )
         submitted = self.mpc.submit_track_reference(window)
         if submitted != int(mim.ReferenceRejectReason.NONE):
-            print("arm %d window rejected: %s" % (self.index, mim.ReferenceRejectReason(submitted)),
-                  file=sys.stderr)
+            print(
+                "arm %d window rejected: %s"
+                % (self.index, mim.ReferenceRejectReason(submitted)),
+                file=sys.stderr,
+            )
             return False
-        self.ref_positions = np.asarray([np.asarray(state.position) for state in window.samples])
+        self.ref_positions = np.asarray(
+            [np.asarray(state.position) for state in window.samples]
+        )
         self.ref_epoch = pack
         self.replans.append((pack, reason))
         self.last_replan_pack = pack
@@ -197,8 +225,13 @@ class Runner:
     treating a slack raise as a re-plan trigger.
     """
 
-    def __init__(self, cbf: bool, speed_scale: float = SPEED_SCALE,
-                 home: list[float] = DEFAULT_HOME, slack_stop_m: float | None = None) -> None:
+    def __init__(
+        self,
+        cbf: bool,
+        speed_scale: float = SPEED_SCALE,
+        home: list[float] = DEFAULT_HOME,
+        slack_stop_m: float | None = None,
+    ) -> None:
         self.home = list(home)
         self.arms = [Arm(0, cbf, speed_scale, home), Arm(1, cbf, speed_scale, home)]
         # A second instance used only to measure arm-arm clearance, so the
@@ -245,23 +278,35 @@ class Runner:
                 reason = arm.want_replan()
                 if not reason:
                     continue
-                if (reason == "slack" and self.slack_stop_m is not None and
-                        arm.last_result.max_slack >= self.slack_stop_m):
+                if (
+                    reason == "slack"
+                    and self.slack_stop_m is not None
+                    and arm.last_result.max_slack >= self.slack_stop_m
+                ):
                     self.blocked = True
                     continue
-                if reason != "goal" and self.pack - arm.last_replan_pack < REPLAN_MIN_GAP:
+                if (
+                    reason != "goal"
+                    and self.pack - arm.last_replan_pack < REPLAN_MIN_GAP
+                ):
                     continue
                 if arm.plan_and_submit(self.goals[i], self.pack, reason):
                     arm.want_new_window = False
 
             # Push the partner's current command into each collision query
             # before solving, then step both instances on the same window.
-            q_before = [np.asarray(self.arms[i].mpc.command_position()) for i in range(2)]
+            q_before = [
+                np.asarray(self.arms[i].mpc.command_position()) for i in range(2)
+            ]
             for i in range(2):
-                self.arms[i].mpc.set_external_robot_joints(1 - i, q_before[1 - i].tolist())
+                self.arms[i].mpc.set_external_robot_joints(
+                    1 - i, q_before[1 - i].tolist()
+                )
             results = [self.arms[i].mpc.compute_step() for i in range(2)]
 
-            self.log["solve_ms"].append(results[0].solve_time_ms + results[1].solve_time_ms)
+            self.log["solve_ms"].append(
+                results[0].solve_time_ms + results[1].solve_time_ms
+            )
             for i in range(2):
                 arm = self.arms[i]
                 arm.last_result = results[i]
@@ -301,7 +346,12 @@ def write_two_track_csv(q12, prefix: str) -> tuple[str, str]:
     paths = []
     for arm, name in enumerate(("left", "right")):
         path = "%s_%s.csv" % (prefix, name)
-        np.savetxt(path, np.asarray(q12)[:, arm * AXES : (arm + 1) * AXES], delimiter=",", fmt="%.6f")
+        np.savetxt(
+            path,
+            np.asarray(q12)[:, arm * AXES : (arm + 1) * AXES],
+            delimiter=",",
+            fmt="%.6f",
+        )
         paths.append(path)
     return paths[0], paths[1]
 
@@ -309,13 +359,21 @@ def write_two_track_csv(q12, prefix: str) -> tuple[str, str]:
 def launch_track_replay(csv_left: str, csv_right: str, scene: Path = SCENE) -> int:
     binary = find_scene_viz()
     if binary is None:
-        print("microi_mpc_scene_viz not found; build with -DMICROI_MPC_BUILD_VIZ=ON", file=sys.stderr)
+        print(
+            "microi_mpc_scene_viz not found; build with -DMICROI_MPC_BUILD_VIZ=ON",
+            file=sys.stderr,
+        )
         return 1
     command = [
-        str(binary), str(scene),
-        "--track", "0:%s" % csv_left,
-        "--track", "1:%s" % csv_right,
-        "--no-decimate", "--safe", str(SAFE_DISTANCE_M),
+        str(binary),
+        str(scene),
+        "--track",
+        "0:%s" % csv_left,
+        "--track",
+        "1:%s" % csv_right,
+        "--no-decimate",
+        "--safe",
+        str(SAFE_DISTANCE_M),
     ]
     print("opening MORA replay (Left/Right step both arms)")
     print("  " + " ".join(command))
@@ -323,11 +381,19 @@ def launch_track_replay(csv_left: str, csv_right: str, scene: Path = SCENE) -> i
 
 
 def replay_runner(r: Runner, dump: str) -> int:
-    q, _ = downsample_for_viz(np.asarray(
-        [np.concatenate([r.log["q"][0][k][:AXES], r.log["q"][1][k][:AXES]]) for k in range(len(r.log["t"]))]
-    ), 0.1, DT)
+    q, _ = downsample_for_viz(
+        np.asarray(
+            [
+                np.concatenate([r.log["q"][0][k][:AXES], r.log["q"][1][k][:AXES]])
+                for k in range(len(r.log["t"]))
+            ]
+        ),
+        0.1,
+        DT,
+    )
     left, right = write_two_track_csv(q, dump)
     return launch_track_replay(left, right)
+
 
 # The demo script flips this to False for --no-plot.
 PLOT = True

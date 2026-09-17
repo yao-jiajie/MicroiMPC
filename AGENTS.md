@@ -62,6 +62,7 @@ Reading map: `docs/README.md`.
 | Reading map | `docs/README.md` |
 | Product (hand-eye, joint goals, dynamic obstacles) | `docs/product.md` |
 | Method survey (why window MPC + CBF; §7 frontier map) | `docs/survey.md` |
+| Clarabel vs OSQP (capability map, not a swap) | `docs/clarabel.md` |
 | SGR / SCM algorithm (stoppable-goal regulation) | `docs/regulate.md` |
 | Track / Fallback architecture (moving reference) | `docs/trajectory_tracking_visual_guidance.md` |
 | Window QP as a safety filter (B-plan detail) | `docs/nominal_trajectory_filter.md` |

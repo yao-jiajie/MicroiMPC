@@ -68,10 +68,10 @@ Track 默认关闭；`mpc.reference_mode = kTrack` 选择移动参考语义，`t
 | `track.enabled` | false | 打开 Track 输入、邮箱与回退模式机 | 关闭时 `submitTrackReference()` 被拒，运行时停在 Regulate |
 | `track.deviation_budget_rad` | 0.05 | command 与名义的最大允许偏差 [rad] | 超限判定该名义不可执行：上报、执行已验证刹停、等新名义，不继续拉大偏差 |
 | `track.stale_after_s` | 0.6 | 名义 age 超时 [s] | 0 关闭过期停机：预计算窗口在被走完前一直有效；动态场景建议 >0 |
-| `track.verify_backup` | true | 每窗从提交端点 rollout 一次刹停并验证 | 拒绝的窗口不发送，改用 fallback 制动并报 `backup_message` |
-| `track.backup_max_duration_s` | 3.0 | 制动 rollout 时长上限 [s] | 超时即“无有效回退” |
-| `track.backup_collision_stride` | 0 | 制动 rollout 每 N 个采样做一次碰撞检查 | 0 = 只查运动学；MORA 逐次分配，开它会吃 16 ms 预算 |
-| `track.backup_dt` | 0 | 制动 rollout 采样周期 [s] | 0 取 `control_period` |
+| `track.verify_backup` | true | 每窗从提交端点推演一次刹停并验证 | 拒绝的窗口不发送，改用回退制动并报 `backup_message` |
+| `track.backup_max_duration_s` | 3.0 | 制动推演时长上限 [s] | 超时即“无有效回退” |
+| `track.backup_collision_stride` | 0 | 制动推演每 N 个采样做一次碰撞检查 | 0 = 只查运动学；MORA 逐次分配，开它会吃 16 ms 预算 |
+| `track.backup_dt` | 0 | 制动推演采样周期 [s] | 0 取 `control_period` |
 
 `example/python/track_realtime.py` 的 `REPLAN_*` 旋钮演示慢线程名义生成策略：`fallback`、`max_slack ≥ kBarrierHoldM`、偏差接近预算（仅 CBF 开启时）触发从当前 command 状态重生成，`REPLAN_MIN_GAP` 只做防抖；无 CBF 或 CBF 未介入时零重规划。
 

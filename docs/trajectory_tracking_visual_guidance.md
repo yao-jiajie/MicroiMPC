@@ -2,7 +2,7 @@
 
 ## 1. 文档定位
 
-本文是 **0.3.0 的设计正文**。`Track` / `Fallback`、`ReferenceValidator`、`StoppableBackup` 与 latest-only 参考邮箱已实现并通过测试（`include/microi_mpc/reference/nominal_*.h`、`stoppable_backup.h`；运行时见 `include/microi_mpc/runtime/microi_mpc_runtime.h` 的 `TrackConfig`、`ReferencePolicy`、`ExecutionState`）。参考策略（`Regulate` / `Track`）与安全执行状态（`Following` / `Deviating` / `FallbackBraking` / `Held`）的正交表达见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。0.2.0 的 `Regulate` 算法见 [regulate.md](regulate.md)，行为不变。§10 的 A/B/C 是已落地的分期验收口径；**路径进度管理、`Yielding` 进度调节与在线路径更新仍未实现**。
+本文是 **0.3.0 的设计正文**。`Track` / `Fallback`、`ReferenceValidator`、`StoppableBackup` 与只保留最新的参考邮箱已实现并通过测试（`include/microi_mpc/reference/nominal_*.h`、`stoppable_backup.h`；运行时见 `include/microi_mpc/runtime/microi_mpc_runtime.h` 的 `TrackConfig`、`ReferencePolicy`、`ExecutionState`）。参考策略（`Regulate` / `Track`）与安全执行状态（`Following` / `Deviating` / `FallbackBraking` / `Held`）的正交表达见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。0.2.0 的 `Regulate` 算法见 [regulate.md](regulate.md)，行为不变。§10 的 A/B/C 是已落地的分期验收口径；**路径进度管理、`Yielding` 进度调节与在线路径更新仍未实现**。
 
 0.2.0 的 MIM（MicroiMPC）主要以关节目标为输入，使用 SGR（Stoppable-Goal Regulation）和 SCM（SGR-CBF-MPC）完成关节空间的安全点到点运动。
 
@@ -159,7 +159,7 @@ Track 的目标是允许 $v_N\ne0$，同时要求预测末端 $x_N\in\mathcal X_
 4. 新候选失败时，在旧方案仍然有效的前提下执行其剩余部分，而不是等待一个新的 QP 临时找到停车动作。
 5. 只有实际提交的命令才能推进 command 状态、缓存续接索引和参考进度。缓存绑定场景版本、状态边界和时间有效范围。
 
-末端 brake rollout 单独通过，不足以证明当前到末端的连接安全；只有同时验证连接段与制动尾段，才能形成完整的工程回退依据。缓存的安全续接可能先执行先前验证的运动再制动；若要求“下一窗立即制动”，则还须在该执行边界验证立即制动方案。
+末端刹停推演单独通过，不足以证明当前到末端的连接安全；只有同时验证连接段与制动尾段，才能形成完整的工程回退依据。缓存的安全续接可能先执行先前验证的运动再制动；若要求“下一窗立即制动”，则还须在该执行边界验证立即制动方案。
 
 动态环境中的静止状态不一定永久安全。回退验证必须声明障碍速度/运动范围、快照 age、通信排队和已提交命令造成的不可撤销时间，以及实际跟随误差的覆盖假设。任意突然出现或持续逼近的障碍不能靠“机器人能停住”获得无条件安全保证。旧方案失效且新方案未通过时，报告失去回退依据，并按现有运行时失败合同处理二类停止；不能把这一动作称为已证明无碰撞的 backup。
 
@@ -199,7 +199,7 @@ QP 不再把每个窗口的末端强制拉向静止，而是跟踪 nominal 的�
 ```text
 当前 command 状态
     ↓
-jerk-limited brake
+jerk 受限的刹停
     ↓
 安全保持
 ```
@@ -241,7 +241,7 @@ update(current, target)
 4. 参考版本具有 sequence、source time 和 age；
 5. MIR 不读取障碍，也不决定 CBF 是否满足；
 6. 生成失败、过期或无法接续时可以进入 Fallback；
-7. 生成耗时满足 16 ms 窗口预算，或通过慢线程和 latest-only mailbox 提供。
+7. 生成耗时满足 16 ms 窗口预算，或通过慢线程和只保留最新的邮箱提供。
 
 MIR 不应直接修改 MIM 的 `CommandState`，也不应直接向 RealtimeLoop 发送轨迹。
 
@@ -254,7 +254,7 @@ MIR 不应直接修改 MIM 的 `CommandState`，也不应直接向 RealtimeLoop 
   → Validator：格式、边界、时间与版本校验
   → Governor / MIR：状态一致的参考整形、接续或进度调节
   → QP：运动学与 CBF 约束下的候选命令
-  → 候选及 backup 验证 / 发送门禁
+  → 候选及备刹验证 / 发送校验
   → 提交 command
 ```
 
@@ -341,7 +341,7 @@ slack 是违反所建屏障行的量，不是几何碰撞距离，也不必然�
 | 局部碰撞约束 | 正确接触梯度、接触覆盖、线性化误差界、数值误差和采样间验证或保守裕度 |
 | 持续可回退 | 候选连接段 + 制动尾段、缓存移位与有效性、场景运动假设 |
 
-当前 CBF 主要约束预测结点的局部线性模型，默认不逐个验证 1 ms 点的碰撞净空；不能直接将其写成连续时间无碰撞保证。有限采样 brake rollout 也只是工程验证，只有覆盖采样间运动、模型/感知误差并证明终端不变性等条件后，才可声称相应的递归安全性。
+当前 CBF 主要约束预测结点的局部线性模型，默认不逐个验证 1 ms 点的碰撞净空；不能直接将其写成连续时间无碰撞保证。有限采样的刹停推演也只是工程验证，只有覆盖采样间运动、模型/感知误差并证明终端不变性等条件后，才可声称相应的递归安全性。
 
 ## 7. Command、Nominal 和 Filtered 状态
 
@@ -525,7 +525,7 @@ MIM 不在 MPC 热路径中直接依赖 MIR 内部状态机。
 
 - trajectory sequence；
 - source time 和 age；
-- latest-only 参考邮箱；
+- 只保留最新的参考邮箱；
 - 从 command 状态重新接续；
 - 参考过期和切换失败的 Fallback；
 - nominal deviation、progress 和 rejoin 诊断。
