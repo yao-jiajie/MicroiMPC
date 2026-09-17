@@ -9,7 +9,7 @@
 `RealtimeLoop::run` 占整条热路径，都在**调用方那一条线程**上：
 
 ```text
-DetectCollision → OSQP → 三次式填充 → 解析状态门禁 → send / waitAck
+DetectCollision → OSQP → 三次式填充 → 解析状态校验 → send / waitAck
 ```
 
 没有在线规划线程、核绑定或角色守卫。Regulate 在同一条快线程中逐窗生成设定点；外部动态障碍生产者只通过邮箱提交位姿帧。
@@ -36,14 +36,14 @@ MORA 环境不是线程安全的。`SetJointPosition` 会修改共享状态；�
 
 | 角色 | 节拍 | 谁创建 | 职责 | 现状 |
 | --- | --- | --- | --- | --- |
-| **快层** | 16 ms 窗 + 1 ms 填充 | 调用 `RealtimeLoop::run` 的那条 | 读冻结快照；drain 动态位姿 / 名义参考邮箱；`DetectCollision`；OSQP；Track 回退验证；填充；门禁；ACK | 已接，独占整条路径 |
-| **规划** | 50–200 ms | 本库 `std::thread` 或调用方 | 自己的 Scene clone；RRT / 路图；邮箱投下一个 via | 0.2.0 离线：`RrtPlanner`（Scene clone 上的 RRT-Connect）+ `walkViaChain` 逐 via `setGoal`；无线程、无邮箱 |
+| **快层** | 16 ms 窗 + 1 ms 填充 | 调用 `RealtimeLoop::run` 的那条 | 读冻结快照；取走动态位姿 / 名义参考邮箱的最新帧；`DetectCollision`；OSQP；Track 回退验证；填充；校验；ACK | 已接，独占整条路径 |
+| **规划** | 50–200 ms | 本库 `std::thread` 或调用方 | 自己的 Scene clone；RRT / 路图；邮箱投下一个路点 | 0.2.0 离线：`RrtPlanner`（Scene clone 上的 RRT-Connect）+ `walkViaChain` 逐个路点 `setGoal`；无线程、无邮箱 |
 | **动态障碍生产者** | 200 ms（0.1.0） | 调用方慢线程 | 生成 `DynamicObstacleFrame`；只写邮箱，不碰 MORA | 0.1.0 已接：`submitDynamicObstacleFrame` |
 | **监督** | 任意 | 调用方 | 日志、参数、停 | 部分在示例 |
 
 快层是唯一 RT。绑核、`SCHED_FIFO`、`isolcpus` 只施加在这条线上。规划和感知用普通优先级，可以分配。
 
-0.1.0 动态障碍走**位姿邮箱**：慢线程 `submitDynamicObstacleFrame` 只做校验和拷贝（不持有 MORA 环境）；快层在窗首 drain 最新帧 → `SetTransform` → `resetHysteresis` → 照常查询。邮箱单槽 latest-only，生产过快丢旧帧并计数（`dynamicObstacleDiagnostics`）。
+0.1.0 动态障碍走**位姿邮箱**：慢线程 `submitDynamicObstacleFrame` 只做校验和拷贝（不持有 MORA 环境）；快层在窗首取走最新帧 → `SetTransform` → `resetHysteresis` → 照常查询。邮箱单槽只保留最新，生产过快丢旧帧并计数（`dynamicObstacleDiagnostics`）。
 
 ```text
 感知 ──快照指针──► 快层 ──停滞标志──► 规划
@@ -78,19 +78,19 @@ MORA 环境不是线程安全的。`SetJointPosition` 会修改共享状态；�
 | --- | --- | --- | --- |
 | 场景快照 | 感知 | 快层（规划读自己的 clone，或只读同一冻结指针） | 冻结 `PlanEnvironment*`，双缓冲换指针，不要每窗深拷贝 |
 | 下一个 via | 规划 | 快层 | 一个关节目标；到了再投下一个。不是时间轴参考 |
-| 名义参考 | 慢线程 `NominalSource` | 快层 | 一个 `NominalWindow`（q/v/a/j + sequence / source time）；latest-only，`Track` 每窗 drain 一次，过期或无法重接续即 `Fallback` |
+| 名义参考 | 慢线程 `NominalSource` | 快层 | 一个 `NominalWindow`（q/v/a/j + sequence / source time）；只保留最新，`Track` 每窗取一次，过期或无法重接续即 `Fallback` |
 | 停滞 | 快层 | 规划 | 残差不降 + 屏障激活 / slack 抬头 + 速度已在可停盒，连续 $K$ 窗 |
 
 ### 4.1 0.1.0 的 200 ms 位姿邮箱
 
-0.1.0 暂不引入场景快照邮箱。调用方慢线程默认每 200 ms 发布一份固定障碍集合的世界位姿，快线程在窗首 drain 到最新 sequence，并在自己的 `PlanEnvironment` 上应用 `SetTransform()`。MORA 环境仍只有快线程一个主人。
+0.1.0 暂不引入场景快照邮箱。调用方慢线程默认每 200 ms 发布一份固定障碍集合的世界位姿，快线程在窗首取到最新 sequence，并在自己的 `PlanEnvironment` 上应用 `SetTransform()`。MORA 环境仍只有快线程一个主人。
 
 ```text
 调用方慢线程                   16 ms 快线程
-生成 pose frame ──控制 mailbox──► drain latest → SetTransform → SCM
+生成 pose frame ──控制邮箱──► 取最新 → SetTransform → SCM
 ```
 
-控制邮箱固定容量、单生产者/单消费者、快层不分配。新帧必须全量覆盖已注册动态障碍；整帧应用失败则回滚全部 pose，不能让查询看到半帧。MORA OSG 不接在线邮箱：离线运行结束后，MIM 将记录的命令和障碍快照组装为 `PathVisualizationTrack`，再由 Left/Right 手动点动。未来点云版本会把控制 payload 换成不可变 snapshot handle，但保留 sequence/time/stale 语义。
+控制邮箱固定容量、单生产者/单消费者、快层不分配。新帧必须全量覆盖已注册动态障碍；整帧应用失败则回滚全部 pose，不能让查询看到半帧。MORA OSG 不接在线邮箱：离线运行结束后，MIM 将记录的命令和障碍快照组装为 `PathVisualizationTrack`，再由 Left/Right 手动点动。未来点云版本会把控制 payload 换成不可变 snapshot handle，但保留序号 / 时间 / 过期语义。
 
 失败降级（保持 → 减速 → 告警）由规划或调用方做。快层不自己换同伦。见 [regulate.md](regulate.md) §11.1。
 
@@ -133,7 +133,7 @@ polish 是同线程一次额外分解，不是工人池。柜上关它是因为 
 
 5. ~~`CollisionQuery` 热路径预分配行缓冲~~ 已做：候选、分组、选择与 sticky 都是按组预分配的 scratch，每窗不再分配。剩 MORA 侧 `DetectCollision` 的预分配工作区（[mora_todo.md](mora_todo.md) §4.5）。
 
-`WorkspacePlanner` 仍是离线直线评测，不是这张表里的规划线程。`RrtPlanner` 是同一契约的离线先行：同求解器、同 Scene clone 隔离、路点链逐 via 投给 `setGoal`，只是循环还在调用方（`walkViaChain`），邮箱和线程留给下一版。
+`WorkspacePlanner` 仍是离线直线评测，不是这张表里的规划线程。`RrtPlanner` 是同一契约的离线先行：同求解器、同 Scene clone 隔离、路点链逐个投给 `setGoal`，只是循环还在调用方（`walkViaChain`），邮箱和线程留给下一版。
 
 ## 8. 不要做
 

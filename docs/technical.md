@@ -73,7 +73,7 @@ python3 example/python/dynamic_obstacle_cbf.py --shape sphere
 
 ### CI（GitLab）
 
-当前门禁只做两类 x86_64 Linux 产物：一个 Ubuntu 24.04 `.deb`，以及 CPython 3.10–3.14 的 `manylinux_2_34` wheels。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。不发布产物，也不构建 Windows 包。
+当前 CI 只产出两类 x86_64 Linux 产物：一个 Ubuntu 24.04 `.deb`，以及 CPython 3.10–3.14 的 `manylinux_2_34` wheels。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。不发布产物，也不构建 Windows 包。
 
 - Job 带 `docker` + `linux` tag，跑在 algo-smoke Linux Docker runner 上（组共享 runner 几乎全是 Windows 或专用机，不写 tag 会一直 pending）。
 
@@ -136,7 +136,7 @@ config/                  scene.json + scene.local.json.example
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 Track/Fallback 状态 |
 | `setGoal(q_rad)` | 关节目标；越界拒绝；选择 Regulate 参考策略 |
-| `submitTrackReference(window)` | 慢线程投一窗移动参考；返回拒绝原因（0 = 接受），latest-only |
+| `submitTrackReference(window)` | 慢线程投一窗移动参考；返回拒绝原因（0 = 接受），只保留最新 |
 | `trackReferenceDiagnostics()` / `trackRejoinRejections()` | 名义邮箱计数 / 回退后无法重接续被丢弃的窗数 |
 | `referencePolicy()` | 参考策略 `ReferencePolicy::{Regulate, Track}` |
 | `executionState()` | 安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` |
@@ -144,7 +144,7 @@ config/                  scene.json + scene.local.json.example
 | `barrierClearanceAt(q_rad)` / `setExternalRobotJoints(arm_index, q_rad)` | 最近对 `(h, 真实距离, pair)` / 每窗刷新多臂场景里其他臂的关节位形 |
 | `controlMode()` | 兼容压缩视图 `ControlMode::{Regulate, Track, Fallback}`；新代码用上面三个 |
 | `pushServoObservation(q_rad)` | 可选反馈 |
-| `computeStep()` | drain 邮箱 → 查询 → MPC → 限幅 → 回退验证 → pushCommand |
+| `computeStep()` | 取走邮箱最新帧 → 查询 → MPC → 限幅 → 回退验证 → pushCommand |
 
 没有 `setCartesianGoal`。笛卡尔先 MORA 逆解再 `setGoal`。没有 `setGoal` 且没有 Track 参考时 `computeStep()` 返回 `kSessionNotReady`；Track 配置下未收到参考时按当前 command 保持。`max_slack` 抬起由调用方换目标或停。
 
@@ -166,7 +166,7 @@ Track（默认关，`cfg.reference_policy = ReferencePolicy::kTrack`）：
 
 ```cpp
 cfg.reference_policy = microi_mpc::ReferencePolicy::kTrack;
-cfg.track.verify_backup = true;       // 每窗从提交末端验证刹停 rollout
+cfg.track.verify_backup = true;       // 每窗从提交末端验证刹停推演
 cfg.track.deviation_budget_rad = 0.05;
 cfg.track.stale_after_s = 0.6;
 stream.configure(cfg);
@@ -215,13 +215,13 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `SafetyLimiterTest` | 四盒求交 |
 | `PositionMpcTest` / `CbfMpcTest` | QP 与屏障行 |
 | `RegulateSetpointTest` | 可停区间与目标投影 |
-| `NominalReferenceTest` / `StoppableBackupTest` | Track 参考校验与制动 rollout |
+| `NominalReferenceTest` / `StoppableBackupTest` | Track 参考校验与制动推演 |
 | `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kTrack` 与运行时参考策略 × 执行状态组合（含兼容视图映射） |
 | `RrtPlannerTest` / `RrtRegulateWalkTest` | 离线 RRT 链与逐路点走行 |
 | `DualArmSceneTest` | 双臂场景装载（controlled arm、`SetBaseTransform`）、external joints 驱动臂间 CBF、共享区 runtime 互斥 |
 | `DualArm12DTest` | 12 轴统一系统：几何与两实例一致、臂-臂 CBF 行含双臂 Jacobian 块、交叉 P2P 无 CBF 穿深/有 CBF 到达 |
 | `DynamicObstaclesTest` | 固定形状障碍位姿邮箱 |
-| `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、drain |
+| `RealtimeLoopTest` | 假总线：1 点与 16 点、回滚、取帧 |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
@@ -241,6 +241,6 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 
 4. 下一窗初态 = 实际发出的最后一帧。失败回滚、二类停止。
 
-5. 门禁：逐个 1 ms frame 检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
+5. 校验：逐个 1 ms frame 检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点。看 `SegmentDiagnostics::work_ms`。
 
 6. 四步验收（`--hold` → `--replay-deg` → `--delta-deg` → `--cbf`）的完整说明见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。

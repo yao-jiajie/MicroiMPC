@@ -33,7 +33,7 @@
 | $\tilde h$                   | 扣除制动裕度后的余量，QP 看到的是它                                                                       |
 | $\xi_b$                      | 第$b$ 对接触的屏障松弛                                                                                  |
 
-立项稿把决策量写成每拍位置增量 $u_k$、把控制周期写成 $4\,\mathrm{ms}$、时域 $64\,\mathrm{ms}$。柜上改成窗常 jerk 之后，植物是三次式，时域是 $256\,\mathrm{ms}$。下面按代码写。
+立项稿把决策量写成每拍位置增量 $u_k$、把控制周期写成 $4\,\mathrm{ms}$、时域 $64\,\mathrm{ms}$。柜上改成窗内常加加速度之后，模型是三次式，时域是 $256\,\mathrm{ms}$。下面按代码写。
 
 ### 1.2 术语
 
@@ -45,7 +45,7 @@
 
 **控制屏障约束。** 要求间隙下降速率有界的不等式。局部条件，只涉及当前接触对及其梯度。
 
-**见证点。** 最近对里位于运动体一侧的点。$\nabla_q h$ 在该点算。
+**最近点。** 最近对里位于运动体一侧的点。$\nabla_q h$ 在该点算。
 
 **制动裕度。** 从 $h$ 里预先扣除的一段距离，按接近速度、可用减速度与端到端延迟估计。避免「约束要的减速度超过 $a_{\max}$」。
 
@@ -53,7 +53,7 @@
 
 **人工平衡。** 真实目标在当前时域内不可镇定时，先取一个时域内可镇定的中间平衡点当设定点，随滚动逼近真实目标。参见 Limón 等（Automatica, 2008）。
 
-**bang-bang。** 最优控制量贴约束边界并在边界间切换。加加速度受限的时间最优 rest-to-rest 即为此形态。
+**bang-bang。** 最优控制量贴约束边界并在边界间切换。加加速度受限的时间最优 静止到静止 即为此形态。
 
 **同伦类。** 无碰位形空间里可连续形变、不穿越障碍的路径等价类。「从左侧绕还是右侧绕」是离散决策，局部梯度跨不过去。
 
@@ -161,7 +161,7 @@ $$
 
 OSQP 内部求解 $\tilde w=w/j_{\max}$，约束为 $|\tilde w|\le 1$。ADMM 返回值可能因终止误差略微超过该范围，因此求解后先将 jerk 分量限制到 $[-1,1]$，再恢复物理单位。启用屏障时，最多为 $B$ 对接触各保留一个 $\xi_b\ge 0$。
 
-旧稿的 $u_k=\Delta q$、$v=u/\Delta t$、$a=\Delta u/\Delta t$ 是同一套差分植物的增量形式。窗常 jerk 与 1 ms 三次式填充是同一条曲线，结点上的 $q,v,a$ 与填充解析值一致。
+旧稿的 $u_k=\Delta q$、$v=u/\Delta t$、$a=\Delta u/\Delta t$ 是同一套差分模型的增量形式。窗常 jerk 与 1 ms 三次式填充是同一条曲线，结点上的 $q,v,a$ 与填充解析值一致。
 
 求解器装配：`PositionMpc` 构造时 `setup(P, q, A, l, u)` 一次成型，之后每窗 `update → solve`，只取 $w_0^\star$（钳盒）出窗末 $q$；1 ms 填充用同一条三次式。运行中不用 $q^{\mathrm{servo}}$ 当下一窗起点。未收敛、残差大、或 `max_slack` 抬起当安全事件；加大迭代上限不是修复。
 
@@ -193,7 +193,7 @@ $$
 | $w_{tv},w_{ta}$   | 10, 1              | 终端$(v,a)\to 0$                       |
 | $w_\xi,w_{\xi,1}$ | $10^6$, $10^3$ | 屏障松弛。比跟踪高数个数量级             |
 
-rest-to-rest 在 jerk 盒下本就是 bang-bang，过冲来自时域不足而不是缺正则；但 $w_j=0$ 时 jerk 解存在明显非唯一性，容易在相邻窗口满幅换向。当前默认 $w_j=1$ 用于选出更平滑的解，不改变可停形式。测量依据见 [experiments.md](experiments.md) §15–16。
+静止到静止 在 jerk 盒下本就是 bang-bang，过冲来自时域不足而不是缺正则；但 $w_j=0$ 时 jerk 解存在明显非唯一性，容易在相邻窗口满幅换向。当前默认 $w_j=1$ 用于选出更平滑的解，不改变可停形式。测量依据见 [experiments.md](experiments.md) §15–16。
 
 没有笛卡尔跟踪项。$P$ 在构造时一次成型；逐窗变的是 $q^\star$ 和线性项（含 $q_0,v_0,a_0$ 与当前屏障行）。
 
@@ -224,7 +224,7 @@ $$
 | 预测安全 | $\tilde h_0+g^\top s_k+\xi_b\ge\varepsilon_k$         | 默认 stride 4，末步必含；$\varepsilon_k=\varepsilon_0+k\cdot 0.5\,\mathrm{mm}$ |
 | 衰减     | $g^\top s_1+\xi_b\ge-\gamma_{\mathrm{cbf}}\tilde h_0$ | 只加第一窗，$\gamma_{\mathrm{cbf}}=0.05$                                       |
 
-衰减是离散 $\dot h\ge-\beta h$；柜上 $T=16\,\mathrm{ms}$ 相当于 $\beta\approx 3.1\,\mathrm{s^{-1}}$。旧稿写成 $g^\top u_0\ge-\gamma h$，是增量植物上的同一行。
+衰减是离散 $\dot h\ge-\beta h$；柜上 $T=16\,\mathrm{ms}$ 相当于 $\beta\approx 3.1\,\mathrm{s^{-1}}$。旧稿写成 $g^\top u_0\ge-\gamma h$，是增量模型上的同一行。
 
 写成硬约束时，接近障碍会不可行（减速能力有限、线性化有误差），位置流上没有可下发的命令。必须软化。
 
@@ -269,7 +269,7 @@ $$
 
 出 QP 后再经 `SafetyLimiter`：四盒求交一次夹，优先级位置 > 速度 > 加速度 > jerk。
 
-$\lvert\nabla h\rvert$ 过小的行不激活（见证点靠近转轴）。屏障只约束沿 $\nabla_q h$ 的接近，不含「空隙在哪一侧」。
+$\lvert\nabla h\rvert$ 过小的行不激活（最近点靠近转轴）。屏障只约束沿 $\nabla_q h$ 的接近，不含「空隙在哪一侧」。
 
 CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则 `eps_abs` 写在米上可以停出毫米级违约。`solver_scaling=0`：带预留零行时 Ruiz 会病态。未收敛当安全事件。容差必须落在 jerk 盒 $jT^3$ 以内——旧默认 `1e-3` 在 4 ms 量级比盒还粗，闭环会随迭代上限在穿透与守住之间跳，分析见 [experiments.md](experiments.md) §6。看 `solver_primal_residual`，不要跨容差比较 `solver_converged` 计数。
 
@@ -292,13 +292,13 @@ CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则 `eps_abs` 写�
    a(t)=a_0+w_0 t
    $$
 
-5. 解析 frame 门禁：逐个检查待发的 q/v/a/j 关节盒（本库自检，不是柜端要求）；
+5. 解析 frame 校验：逐个检查待发的 q/v/a/j 关节盒（本库自检，不是柜端要求）；
 
 6. 末帧解析 $(q,v,a)$ 写回估计器。不要后向差分，也不要用位置命中式末速 $3\Delta q/T$。
 
 **着陆。** 剩余行程最长的那一轴（lead）进入 `restReachableInterval` 且 `can_stop` 后，一次 `mirPlanStates` 排出着陆轨迹并播完，不再重新瞄准。等所有轴都锁再切，会被短轴拖住，长轴已经在跟终端代价刹车，比 MIR 慢。规划失败则继续三次式，下一窗再试。
 
-滚动的整体效果是一串短程 rest-to-rest 的拼接：目标在集合外时设定点前移；进入后锁定，终端项把 $(v,a)$ 收到零。
+滚动的整体效果是一串短程 静止到静止 的拼接：目标在集合外时设定点前移；进入后锁定，终端项把 $(v,a)$ 收到零。
 
 ## 11. 性质与能力边界
 
@@ -335,7 +335,7 @@ MORA 已有 RRT-Connect、lazy 校验、shortcut、经验库。粗校验只挡�
 
 - 设定点对应 Limón 等（Automatica, 2008）的人工平衡。这里的平衡点限定为静止点，投影在优化之外闭式完成。
 
-- 时间最优 rest-to-rest 可达集是经典结果。旧稿用双积分器外近似；现在把 jerk 盒写进同一区间。
+- 时间最优 静止到静止 可达集是经典结果。旧稿用双积分器外近似；现在把 jerk 盒写进同一区间。
 
 - 实现上确是「MPC 加 CBF」，但不宜用这个名字指代本模式：文献里的标准写法正是第 3 节论证会过冲的那种。区分性落在设定点上，故称可停目标镇定（SGR），CBF 打开时称 SCM。
 
@@ -377,7 +377,7 @@ configure(cfg)
 | `src/mpc/osqp_solver.cpp` | setup / update / solve |
 | `src/cbf/cbf_constraint_builder.cpp` | 制动裕度、截行 |
 | `src/runtime/microi_mpc.cpp` | `setGoal` / `computeStep` |
-| `src/runtime/realtime_loop.cpp` | 1 ms 填充、lead 轴着陆、门禁 |
+| `src/runtime/realtime_loop.cpp` | 1 ms 填充、lead 轴着陆、校验 |
 | `tests/test_regulate_setpoint.cpp` | 可停区间单测 |
 
 示例入口：
@@ -391,6 +391,6 @@ configure(cfg)
 
 ## 14. 0.3.0 Track 与 SGR 的关系
 
-0.2.0 的 Regulate 是 0.3.0 Track 的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。Track 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪 nominal 而不是强制 $(v_N,a_N)\to0$；CBF 行、四盒、松弛、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, Track}`）。`Fallback` 回到 SGR 的静止语义，并优先执行已验证的 `StoppableBackup` 制动 rollout，没有可用 rollout 时才用可停保持。
+0.2.0 的 Regulate 是 0.3.0 Track 的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。Track 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪 nominal 而不是强制 $(v_N,a_N)\to0$；CBF 行、四盒、松弛、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, Track}`）。`Fallback` 回到 SGR 的静止语义，并优先执行已验证的 `StoppableBackup` 制动推演，没有可用推演时才用可停保持。
 
-安全边界不因 Track 变化：CBF 只约束预测 command，nominal 只进代价；`max_slack` 门限、发送门禁和二类停止不变。参考准入、名义邮箱、最迟窗口进度与每窗回退验证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。
+安全边界不因 Track 变化：CBF 只约束预测 command，nominal 只进代价；`max_slack` 门限、发送校验和二类停止不变。参考准入、名义邮箱、最迟窗口进度与每窗回退验证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。

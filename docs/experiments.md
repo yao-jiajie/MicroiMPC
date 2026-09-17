@@ -70,7 +70,7 @@ $$
 
 ### 2. 可停集必须含 jerk
 
-把每轴当成带速度、加速度盒的双积分器，得到的是真实可停集的**外近似**。短时域上 jerk 往往更紧。C12A 轴 0、旧窗 $H=64\,\mathrm{ms}$：双积分器说 rest-to-rest 约 $6.1\,\mathrm{mrad}$，jerk 盒只允许约 $0.49\,\mathrm{mrad}$。设定点若放在乐观端，QP 停不住，只能拿位置项换终端代价，过冲回来。
+把每轴当成带速度、加速度盒的双积分器，得到的是真实可停集的**外近似**。短时域上 jerk 往往更紧。C12A 轴 0、旧窗 $H=64\,\mathrm{ms}$：双积分器说 静止到静止 约 $6.1\,\mathrm{mrad}$，jerk 盒只允许约 $0.49\,\mathrm{mrad}$。设定点若放在乐观端，QP 停不住，只能拿位置项换终端代价，过冲回来。
 
 现在 `restReachableInterval` 按 $v,a,j$ 三盒一起算。刹不住时两端收到时域内全力制动位移，不瞄准全程刹停点——瞄准刹停点会让 QP 为了够着它而滑行，速度掉不下来。
 
@@ -110,7 +110,7 @@ CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则容差写在米
 
 ### 7. 解完必须把 $\tilde w$ 钳回 $[-1,1]$
 
-OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒，曾观察到 $|w/j_{max}|=1.07$。因此 decode 必须先把 jerk 块钳回 $[-1,1]$，再用该决策量解析填充 1 ms frame；发送门禁直接检查 frame 携带的 q/v/a/j。钳的是 jerk 块，松弛变量不动。
+OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒，曾观察到 $|w/j_{max}|=1.07$。因此 decode 必须先把 jerk 块钳回 $[-1,1]$，再用该决策量解析填充 1 ms frame；发送校验直接检查 frame 携带的 q/v/a/j。钳的是 jerk 块，松弛变量不动。
 
 ---
 
@@ -140,7 +140,7 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 ### 11. 线上 1 ms 不再查净空
 
-安全承诺在 QP 结点。曾对 32 点逐点 `barrierAt`，把 `gate` 打到 14–35 ms，抽空点缓存后 ACK 超时。`cbf_check_stride` 默认 0。两清结点之间的间隙下探记入 `min_barrier_h`，默认不是故障（`stop_on_sample_penetration` 关）。差分限幅门禁仍在。
+安全承诺在 QP 结点。曾对 32 点逐点 `barrierAt`，把 `gate` 打到 14–35 ms，抽空点缓存后 ACK 超时。`cbf_check_stride` 默认 0。两清结点之间的间隙下探记入 `min_barrier_h`，默认不是故障（`stop_on_sample_penetration` 关）。差分限幅校验仍在。
 
 当前单元（56 个静态凸块 + 4 个法兰工具）完整 `queryCbfRows`（距离 + 12 行点 Jacobian）约 0.7 ms / 位形。`DetectCollision` 会分配，热路径抖的是 malloc，不是算术。
 
@@ -156,7 +156,7 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 柜上 $H=256\,\mathrm{ms}$、C12A 典型 $a/j=0.1\,\mathrm{s}$：可停上界把轴 0 收到约 $0.94\,\mathrm{rad/s}$（$v_{\max}=2$ 的 47%），轴 4 约 $1.56\,\mathrm{rad/s}$（$v_{\max}=3.14$ 的 50%）。再叠终端静止项和屏障，SPEED=1.0 的实测巡航常落在速度盒的 30–40%。
 
-`regulate_realtime.py` 的 `SPEED` 同时缩 $v,a,j$。SPEED=0.1 与 1.0 相对**各自缩放盒**的占用几乎一样：速度约 38%、加速度约 80%、jerk 贴盒。这是 rest-to-rest 在 jerk 盒下的 bang-bang，预期如此。该组历史测量使用 $w_j=0$，柜上示例当时抬到 0.05；当前库默认已是 $w_j=1$，用于抑制非唯一解和窗间换向，见 §15–16。
+`regulate_realtime.py` 的 `SPEED` 同时缩 $v,a,j$。SPEED=0.1 与 1.0 相对**各自缩放盒**的占用几乎一样：速度约 38%、加速度约 80%、jerk 贴盒。这是 静止到静止 在 jerk 盒下的 bang-bang，预期如此。该组历史测量使用 $w_j=0$，柜上示例当时抬到 0.05；当前库默认已是 $w_j=1$，用于抑制非唯一解和窗间换向，见 §15–16。
 
 如果 CSV 只保留 9 位小数，三阶差分会显著放大量化误差，得到虚假的大 jerk。这是日志精度问题，不表示实际命令超过约束。应直接检查解析 jerk $w$，或提高位置的输出精度。
 
