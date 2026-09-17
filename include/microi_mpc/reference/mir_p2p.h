@@ -9,13 +9,12 @@
  * the sampled result is feasible by construction at any dt.
  *
  * All synthesized references go through mirPlan(), which builds a WaypointPath
- * and calls MicroiRuckig::plan(path). Every waypoint keeps the q / v / a it
- * was given (optimize_position / velocity / acceleration stay false, against
- * MIR's own defaults, so MIR is a pure interpolator here and never retunes a
- * boundary state behind the caller's back). This is time-param only:
- * Spatiotemporal is not used, and MIR does not move or retune the geometry.
- * Intermediate waypoints are at rest; the two endpoints take the states in
- * MirPlanOptions.
+ * and calls MicroiRuckig::plan(path). Positions always stay fixed. By default
+ * every waypoint also keeps its q / v / a and intermediate waypoints are at
+ * rest. MirPlanOptions::optimize_intermediate_states lets multi-point callers
+ * ask MIR to optimize the interior velocity / acceleration for continuous,
+ * time-optimal pass-through. The two endpoints always keep the states supplied
+ * in MirPlanOptions.
  *
  * Not RT-safe: MIR allocates and solves. The batch sender and demos call it
  * off the control path.
@@ -67,9 +66,9 @@ namespace microi_mpc::reference
         /// into, so MIR answers with the head of a braking profile and the
         /// window crawls. A batch send must pass the state the coarse layer
         /// intends to be in at the guide target -- for the QP, its own step-1
-        /// finite differences, which its acceleration and jerk rows already
-        /// proved reachable from (start_velocity, start_acceleration) in one
-        /// period.
+        /// analytically integrated velocity and acceleration, which its state
+        /// and jerk rows already proved reachable from
+        /// (start_velocity, start_acceleration) in one period.
         JointPosition goal_velocity{};
         JointPosition goal_acceleration{};
 
@@ -84,6 +83,11 @@ namespace microi_mpc::reference
         /// Ruckig rejects this together with intermediate positions, so use
         /// it only on two-waypoint plans.
         double minimum_duration_s = 0.0;
+
+        /// Let MIR optimize velocity and acceleration at interior waypoints.
+        /// Positions and both endpoint states remain fixed. False preserves
+        /// rest-at-via behavior; useful multi-point paths normally enable it.
+        bool optimize_intermediate_states = false;
     };
 
     /// One sampled frame with the state MIR itself planned.
@@ -95,10 +99,10 @@ namespace microi_mpc::reference
     struct MirFrame
     {
         double time_s = 0.0;
-        JointPosition position{};        // [rad]
-        JointPosition velocity{};        // [rad/s]
-        JointPosition acceleration{};    // [rad/s^2]
-        JointPosition jerk{};            // [rad/s^3]
+        JointPosition position{};      // [rad]
+        JointPosition velocity{};      // [rad/s]
+        JointPosition acceleration{};  // [rad/s^2]
+        JointPosition jerk{};          // [rad/s^3]
     };
 
     /// Plan a jerk-limited trajectory through waypoints_rad via MIR::plan,

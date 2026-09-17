@@ -13,37 +13,28 @@ This is not a controller: it only records joints, nothing reaches the cabinet.
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 import microi_mpc as mim
 
+from mim_demo import find_scene_viz
+
 # --- edit these ---
-START = list(mim.constants.DEFAULT_C12A_PARK)
+START = [
+    1.63518,
+    0.8613,
+    -1.89365,
+    -1.04395,
+    0.64267,
+    -1.56964,
+]
 DUMP = "/tmp/microi_mpc_taught.csv"
 SAFE = 0.005
 EXCLUDE = mim.default_excluded_devices()
 VIZ_BIN = ""  # empty => look next to the build tree
 # --- end knobs ---
-
-
-def find_scene_viz(explicit: str) -> Path | None:
-    if explicit:
-        path = Path(explicit)
-        return path if path.is_file() else None
-    env = os.environ.get("MICROI_MPC_SCENE_VIZ")
-    if env and Path(env).is_file():
-        return Path(env)
-    here = Path(__file__).resolve()
-    for path in (
-        here.parents[2] / "build" / "example" / "microi_mpc_scene_viz",
-        Path.cwd() / "build" / "example" / "microi_mpc_scene_viz",
-    ):
-        if path.is_file():
-            return path
-    return None
 
 
 def main() -> int:

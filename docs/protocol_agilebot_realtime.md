@@ -50,7 +50,7 @@ ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，�
 5. 周期（ACK 驱动，不睡 1/16 ms）:
    快照段末 (q,v,a) → 16 ms computeStep 得本窗常 jerk
    → 从段末状态求值 t=1…16 ms 的 16 帧（带解析 v,a）
-   → 发前门禁：1 ms 有限差分限幅。碰撞只在 QP 结点 CBF；1 ms 点默认不查
+   → 发前门禁：逐帧检查解析 q/v/a/j 关节盒。碰撞只在 QP 结点 CBF；1 ms 点默认不查
      （`cbf_check_stride=0`；`>0` 才做离线诊断）
    → 一包 TCP → 等 ACK{seq} → 把第 16 帧完整状态写回估计器
    点上的 time_from_start = (seq·16 + i) · 1 ms（名义采样，不是墙钟）
@@ -91,9 +91,7 @@ ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，�
 
 - `position_list` — 必需（关节位置；MicroiMPC 库内为 **rad**，与 URDF / Agilebot 约定对齐核对）
 
-- `velocity_list` / `acceleration_list` — 填 MIR **自己规划的**瞬时状态，不是位置的后向差分。
-  后向差分比真实导数滞后约半个采样，把它写上线就等于在段接缝处丢掉下一窗必须接续的边界状态。
-   安全判定以 command 位置的 1 ms 差分为准（见 §2）。
+- `velocity_list` / `acceleration_list` — 控制器前馈，填 MIR **自己规划的**瞬时状态（或常 jerk 三次式的解析值），不是位置的后向差分。控制器只拿它们做控制，不做限幅校验；本库直接检查每个待发帧的解析 q/v/a/j，并把末帧同一份 $(q,v,a)$ 写回下一窗。对位置做后向差分会丢弃决策 jerk 所定义的状态，因此不参与发送门禁或状态接续。
 
 - `effort_list` / `signal_list` — 可按控制器要求填 0 或省略语义需实测
 

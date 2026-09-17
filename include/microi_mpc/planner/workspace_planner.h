@@ -9,38 +9,14 @@
 
 #include <cstddef>
 #include <limits>
-#include <string>
 #include <vector>
 
-#include "microi_mpc/collision/collision_query.h"
-#include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
-#include "microi_mpc/error.h"
-#include "microi_mpc/robot_model/robot_model_adapter.h"
+#include "microi_mpc/planner/cell_planner_base.h"
 #include "microi_mpc/types.h"
 
 namespace microi_mpc::planner
 {
-
-    inline JointPosition defaultC12aPark() noexcept
-    {
-        JointPosition q{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-        {
-            q[j] = constants::kDefaultC12aPark[j];
-        }
-        return q;
-    }
-
-    inline JointPosition defaultC12aLoadGoal() noexcept
-    {
-        JointPosition q{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-        {
-            q[j] = constants::kDefaultC12aLoadGoal[j];
-        }
-        return q;
-    }
 
     struct WorkspacePlannerConfig
     {
@@ -81,45 +57,25 @@ namespace microi_mpc::planner
     /// be collision-free. The only seed is the joint-space line start→goal.
     /// The line is time-parameterized by MIR; speed_scale follows the path's
     /// minimum clearance. A penetrating line is a failure.
-    class WorkspacePlanner
+    class WorkspacePlanner : public CellPlannerBase
     {
        public:
-        WorkspacePlanner();
-
         [[nodiscard]] Result<void> configure(const WorkspacePlannerConfig& config);
-
-        [[nodiscard]] Result<void> loadScene(const std::string& scene_dir,
-                                             const collision::SceneLoaderOptions& options = {});
-
-        [[nodiscard]] bool hasScene() const noexcept { return query_.initialized(); }
-
-        /// Name the joint goal [rad]. Defaults to the C12A load pose.
-        [[nodiscard]] Result<void> setGoal(const JointPosition& goal_rad);
-
-        [[nodiscard]] bool hasGoal() const noexcept { return has_goal_; }
-        [[nodiscard]] const JointPosition& goal() const noexcept { return goal_; }
 
         /// Plan from a collision-free start [rad] to the named goal.
         [[nodiscard]] Result<WorkspacePlan> plan(const JointPosition& start_rad);
 
-        /// Signed distance at q [m]. No contact inside the activation band
-        /// reports the band itself (a lower bound).
-        [[nodiscard]] Result<double> clearance(const JointPosition& q_rad);
-
-        [[nodiscard]] robot_model::RobotModelAdapter& model() noexcept { return model_; }
-        [[nodiscard]] collision::CollisionQuery& query() noexcept { return query_; }
+       protected:
+        [[nodiscard]] double poseClearanceM() const noexcept override { return config_.pose_clearance_m; }
+        [[nodiscard]] double activationDistanceM() const noexcept override { return config_.activation_distance_m; }
+        [[nodiscard]] int queryMaxRows() const noexcept override { return config_.query_max_rows; }
+        [[nodiscard]] double clearanceSafeDistanceM() const noexcept override { return config_.min_clearance_m; }
 
        private:
-        [[nodiscard]] std::string clearanceMessage(const char* what, double clearance_m) const;
-        [[nodiscard]] Result<double> clearanceModel(const JointPosition& q_model);
         [[nodiscard]] Result<double> minClearanceAlong(const std::vector<JointPosition>& path);
         [[nodiscard]] Result<WorkspacePlan> evaluateLine(const JointPosition& start_rad);
 
         WorkspacePlannerConfig config_{};
-        robot_model::RobotModelAdapter model_;
-        collision::CollisionQuery query_;
-        JointPosition goal_{};
-        bool has_goal_ = false;
     };
 
 }  // namespace microi_mpc::planner

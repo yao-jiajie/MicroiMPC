@@ -35,12 +35,23 @@ tracking-layer CBF, offline `WorkspacePlanner` (line or refuse),
 cubic fill, gates, watchdog). 0.2.0 added the offline slow layer:
 `planner::RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
 chain) and `planner::walkViaChain` (feeds the chain to the fast layer one
-via at a time via `setGoal` + `computeStep`). The runtime has no planner
-thread and no IK entry, and the walk is caller-side orchestration, not
-part of the fast layer. Scene geometry is loaded once; up to four
-pre-registered, fixed-shape dynamic obstacles may update world pose
-through the latest-only mailbox. Dynamic topology replacement, point-cloud
-ingest, and online convex decomposition are not built.
+via at a time via `setGoal` + `computeStep`). 0.3.0 adds moving-reference
+execution (`Track`): `reference::NominalState` / `NominalWindow` +
+`ReferenceValidator` + latest-only `NominalReferenceMailbox`,
+`NominalSource` / `MirNominalSource` (slow-thread MIR windows from the last
+command state), `StoppableBackup` (MIR-generated, box-validated brake
+rollout) and the runtime state pair `ReferencePolicy::{Regulate, Track}` ×
+`ExecutionState::{Following, Deviating, FallbackBraking, Held}`
+(`ControlMode` is only a lossy compat view). `Fallback` is an execution
+state, not a third reference policy.
+`Regulate` (SGR) behavior is unchanged; Track allows a nonzero terminal
+velocity but only accepts a window whose committed endpoint still has a
+verified brake. The runtime has no planner thread and no IK entry, and the
+walk is caller-side orchestration, not part of the fast layer. Scene
+geometry is loaded once; up to four pre-registered, fixed-shape dynamic
+obstacles may update world pose through the latest-only mailbox. Dynamic
+topology replacement, point-cloud ingest, online convex decomposition and
+nominal path-progress management are not built.
 
 Reading map: `docs/README.md`.
 
@@ -52,6 +63,8 @@ Reading map: `docs/README.md`.
 | Product (hand-eye, joint goals, dynamic obstacles) | `docs/product.md` |
 | Method survey (why window MPC + CBF; §7 frontier map) | `docs/survey.md` |
 | SGR / SCM algorithm (stoppable-goal regulation) | `docs/regulate.md` |
+| Track / Fallback architecture (moving reference) | `docs/trajectory_tracking_visual_guidance.md` |
+| Window QP as a safety filter (B-plan detail) | `docs/nominal_trajectory_filter.md` |
 | What runs now / what is next | `docs/roadmap.md` |
 | Measured numbers behind the choices | `docs/experiments.md` |
 | Perception contract (this lib reads snapshots) | `docs/perception.md` |
@@ -86,7 +99,11 @@ Reading map: `docs/README.md`.
    use `machine_2054447109330964480` (JAKA Zu 12) as a stand-in.
 3. **Protocol**
    Target transport is Agilebot realtime trajectory. Implement the client in-tree
-   (C++); do not depend on the Python SDK on the RT path.
+   (C++); do not depend on the Python SDK on the RT path. The controller consumes
+   the stream's velocity / acceleration for control only and does **not** validate
+  limits: the 1 ms analytic-state gate and `SafetyLimiter` are this library's
+   own self-imposed checks, and the committed next window starts from the analytic
+   cubic end state, never from a backward difference of sent positions.
 4. **Core is C++ only**
    Transport, MPC, safety, and the RT loop are C++17. Python bindings are
    optional and must not run the RT loop.
@@ -101,28 +118,40 @@ Reading map: `docs/README.md`.
    Point clouds become hulls **inside MORA**, then this library reads a
    snapshot. Do not implement decomp, point-cloud ingest, or a second
    scene graph here. Do not feed OcTree / ESDF into the fast-layer QP.
-8. **Reference feasibility is measured on finite differences**
-   The QP and the limiter both see differences of the sampled command, so
-   smooth in closed form does not mean feasible. A synthesized approach goes
-   through `reference::mirPlan` (MIR::plan), never a hand-rolled curve.
-   SGR (the `Regulate` mode) has no timed reference: each window is a
-   rest-reachable setpoint. A raised `max_slack` means the QP is buying the
-   barrier — report it and stop or retarget.
+8. **Reference feasibility preserves analytic state**
+  The QP decision is jerk, and the limiter and 1 ms send gate check the
+  resulting analytic q / v / a / j state. A synthesized approach goes
+   through `reference::mirPlan` (`MIR::plan`) or `reference::MirNominalSource`,
+  never a hand-rolled curve or derivatives reconstructed from position. An
+  external sampled `NominalWindow` still has its state sequence consistency
+  validated before acceptance. SGR (the `Regulate` mode) has no timed
+   reference: each window is a rest-reachable setpoint. Track accepts a timed
+   state reference (`NominalState` / `NominalWindow`, validated by
+   `ReferenceValidator`) but only commits a window when the actual motion to
+   send still has a verified brake (`StoppableBackup`); the nominal is a
+   performance input, never a safety argument. A raised `max_slack` means the
+   QP is buying the barrier — report it and stop or retarget.
 9. **The QP output is a guide target, not an endpoint**
    On the cabinet batch path `computeStep()` re-aims once per playback window
    (points × 1 ms). The window is filled by a constant-jerk cubic whose end
    velocity is the window average dq/T, clamped to the jerk box, the
    end-acceleration box and the stoppable invariant. After OSQP, clip
-   `w / j_max` back to [-1, 1] before fill. Only when the goal enters
-   `restReachableInterval` on every axis is a single MIR landing planned
-   and played out. The next window starts from the last sample actually
-   sent (`StateEstimator::setCommandState`). Wire velocity / acceleration
-   are the cubic's analytic values (or MIR's on the landing), never a
-   backward difference of positions. GBT supports only fixed 1 ms
-   trajectory samples. The CBF guarantee lives on the QP knots; a
-   clearance dip between two clear knots is diagnostics
-   (`min_barrier_h`), not a fault (`stop_on_sample_penetration`, default
-   off). On any failure roll the state back and send a 二类停止.
+   `w / j_max` back to [-1, 1] before fill. Regulate: only when the goal
+   enters `restReachableInterval` on every axis is a single MIR landing
+   planned and played out. Track: the applied `NominalWindow` advances one
+   sample per committed window; a stale (only when `stale_after_s > 0`) or
+   over-budget reference switches to `Fallback`, while running out of
+   reference is a normal ending: the runtime lands on the window's endpoint
+   and keeps tracking it until the command converges. `Fallback` executes the
+   verified brake rollout (or a rest-reachable hold when none exists) from the
+   last sent command. The next window starts from the last sample actually
+   sent (`StateEstimator::setCommandState`). Wire velocity / acceleration are
+   the cubic's analytic values (or MIR's on the landing), never a backward
+   difference of positions. GBT supports only fixed 1 ms trajectory samples.
+   The CBF guarantee lives on the QP knots; a clearance dip between two clear
+   knots is diagnostics (`min_barrier_h`), not a fault
+   (`stop_on_sample_penetration`, default off). On any failure roll the state
+   back and send a 二类停止.
 10. **Naming**
 
 - Files: `snake_case`
@@ -131,7 +160,7 @@ Reading map: `docs/README.md`.
 - Options: `MICROI_MPC_BUILD_*`
 - Includes: `include/microi_mpc/...`
 
-11. **Local gradients have no global vision (known premise, not a hypothesis)**
+ 1. **Local gradients have no global vision (known premise, not a hypothesis)**
     The fast layer (SGR / CBF / any nullspace mechanism) is local by
     construction: it cannot see around obstacles or plan a detour. This is
     a design premise, not something experiments need to (re)verify — do not
@@ -153,29 +182,51 @@ Implemented modules under `include/microi_mpc/` and `src/`:
 
 - `robot_model/`: `RobotModelAdapter` (MORA `SpecialRobot`), `jbt_c12a_limits`
 - `estimation/`: `StateEstimator` (`q_command` history + `q_servo`;
-  `setCommandState` writes back a batch segment's real end state)
+  `setCommandState` writes back a batch segment's real end state),
+  `DelayEstimate` (send-path delay tracking used by `RealtimeLoop`)
 - `reference/`: `ReferenceBuffer`, `mirPlan` / `mirPlanStates`,
-  `regulateSetpoint` / `restReachableInterval` (jerk-aware)
-- `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk)
-- `safety/`: `SafetyLimiter`
-- `runtime/`: `MicroiMPC` (`configure` / `computeStep`); only SGR
-  (`Regulate`). No planner thread. CBF query is inside
-  `computeStep()` when `CbfConfig::enabled` (SGR + CBF = SCM). Cabinet path:
-   16 points × 1 ms, one seq, ACK-driven; QP window = that packet.
+  `regulateSetpoint` / `restReachableInterval` (jerk-aware); 0.3.0 moving
+  reference: `NominalState` / `NominalWindow`, `ReferenceValidator`,
+  `NominalReferenceMailbox`, `NominalSource` / `MirNominalSource`,
+  `StoppableBackup` (verified jerk-limited brake rollout), `trajectory_csv`
+  (offline CSV playback used by examples/tools)
+- `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
+  `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
+  tracking). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+  unified dual-arm model (`loadDualArmModel`)
+- `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
+  plant interval `v T + a T²/2 ± j T³/6`)
+- `runtime/`: `MicroiMPC` (`configure` / `computeStep`) and `RealtimeLoop`
+  (send path: fill / gates / ACK); `Regulate` (SGR) + 0.3.0 `Track` /
+  `Fallback` with the `NominalReferenceMailbox` and the per-window
+  `StoppableBackup` acceptance check. No planner thread. CBF query is
+  inside `computeStep()` when `CbfConfig::enabled` (SGR + CBF = SCM).
+  Cabinet path: 16 points × 1 ms, one seq, ACK-driven; QP window = that
+  packet.
 - `collision/` + `cbf/`: `SceneLoader`, `CollisionQuery`,
-  `CbfConstraintBuilder`; always built
+  `DynamicObstacleMailbox` (fixed-shape pose updates), `CbfConstraintBuilder`;
+  always built. Unified mode: `SceneLoaderOptions::drive_all_arms` keeps one
+  `MicroiMPC` driving every arm, and an arm-arm CBF row carries both arms'
+  Jacobian blocks (columns 0-5 / 6-11). Multi-arm scenes: `SceneLoaderOptions::controlled_arm_index`
+  picks the arm an instance drives, the other `robot_arm` entries stay in the
+  same `PlanEnvironment` deactivated (MORA `kOtherRobot` = real environment
+  geometry for the CBF), and `CollisionQuery::setExternalRobotJoints()` (via
+  `MicroiMPC::setExternalRobotJoints()`) refreshes their pose once per
+  window. Demo: `assets/dual_demo` + `example/python/dual_arm.py` (P2P; `--mode 6d` per-arm, `--mode 12d` unified).
 - `planner/`: offline `WorkspacePlanner` (line or refuse); offline slow
   layer `RrtPlanner` (MORA RRT-Connect on a Scene clone → joint waypoint
   chain) + `walkViaChain` (caller-side walk, one `setGoal` per via).
   Not the product planner thread yet.
 - `transport/`: `AgilebotRealtimeClient` (TCP :5604 / UDP :5605; NNG :5600
-  only if `use_rpc`); proto2 codec (no libprotobuf)
+  only if `use_rpc`), `RecordingTransport` (offline capture); proto2 codec
+  (no libprotobuf)
 - `src/bindings.cpp`: pybind11 module `microi_mpc`
 
 Not yet implemented: MORA IK entry on `MicroiMPC`, dynamic scene
 replace, point-cloud convex ingest, the planner thread / via mailbox
 (the offline RRT chain exists; the runtime walk is caller-side),
-homotopy / replan, delay compensation.
+nominal path-progress management / online path updates, homotopy /
+replan, delay compensation.
 Python must not run the 1 ms wire loop.
 
 ## External References
@@ -183,7 +234,7 @@ Python must not run the 1 ms wire loop.
 | Project | Role |
 | --- | --- |
 | cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
-| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines. Pure time-parameterization (waypoints frozen). Never on the per-window QP path. |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource`, generated on the slow thread from the last command state). Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
 | Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
 
 ## Editing Guidance
@@ -192,16 +243,20 @@ Python must not run the 1 ms wire loop.
   for numbers) and the algorithm doc that owns the topic. Keep
   `docs/product.md` as the product north star and `docs/README.md` as the
   reading map.
-- Do not add Cartesian QP costs, a timed reference, a second-rate planner
-  thread, or homotopy tricks (raised shoulder, hand vias, multi-seed ∇h)
-  as the live design.
+- Do not add Cartesian QP costs, a second-rate planner thread, or homotopy
+  tricks (raised shoulder, hand vias, multi-seed ∇h) as the live design.
+  Track's timed nominal is part of the 0.3.0 design and is not one of these:
+  it enters through `NominalSource`, never as a raw curve.
 - When touching Python bindings, keep stub generation working
   (`scripts/generate_stubs_with_docs.py`) and refresh Python tests.
 - Keep public naming aligned with MIR conventions.
 - Define `EIGEN_MPL2_ONLY` when Eigen is introduced.
 - QP path: no MIR replan on the hot path, minimal logging, preallocated
   solver workspace. The cabinet window is budgeted by
-  `RealtimeLoopConfig::segment_wall_budget_s`.
+  `RealtimeLoopConfig::segment_wall_budget_s`. The Track `StoppableBackup`
+  rollout does call MIR per accepted window; it runs on the window path and
+  must stay inside that budget (a `MirNominalSource` window is produced on
+  the slow thread).
 
 ## Build
 

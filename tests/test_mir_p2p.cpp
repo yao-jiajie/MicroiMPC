@@ -33,8 +33,8 @@ namespace
     /// ratio against the box. This is what the tracking layer actually sees:
     /// the QP and the limiter both work on differences of the samples, so a
     /// curve that is smooth in closed form can still be infeasible here.
-    Realized worstRatio(const std::vector<JointPosition> &traj, double dt,
-                        const microi_mpc::robot_model::JointLimit &limit)
+    Realized worstRatio(const std::vector<JointPosition>& traj, double dt,
+                        const microi_mpc::robot_model::JointLimit& limit)
     {
         Realized worst;
         for (size_t j = 0; j < kAxes; ++j)
@@ -202,6 +202,30 @@ TEST(MirP2p, IntermediateWaypointComesToRest)
     EXPECT_TRUE(rested) << "expected a rest near the intermediate waypoint";
 }
 
+TEST(MirP2p, OptimizedIntermediateWaypointPassesThroughWithoutStopping)
+{
+    const auto limit = getJbtC12aDefaultLimits();
+    const std::vector<JointPosition> waypoints = {joint0(0.0), joint0(0.4), joint0(0.8)};
+
+    MirPlanOptions stopped;
+    stopped.dt = kDt;
+    stopped.hold_seconds = 0.0;
+    const auto stopped_frames = mirPlanStates(waypoints, limit, stopped);
+    ASSERT_TRUE(stopped_frames.ok()) << stopped_frames.message;
+
+    MirPlanOptions continuous = stopped;
+    continuous.optimize_intermediate_states = true;
+    const auto continuous_frames = mirPlanStates(waypoints, limit, continuous);
+    ASSERT_TRUE(continuous_frames.ok()) << continuous_frames.message;
+
+    const auto closest = std::min_element(
+        continuous_frames.value.begin(), continuous_frames.value.end(), [](const auto& lhs, const auto& rhs)
+        { return std::abs(lhs.position[0] - 0.4) < std::abs(rhs.position[0] - 0.4); });
+    ASSERT_NE(closest, continuous_frames.value.end());
+    EXPECT_GT(std::abs(closest->velocity[0]), 0.1);
+    EXPECT_LT(continuous_frames.value.back().time_s, stopped_frames.value.back().time_s);
+}
+
 TEST(MirP2p, SamePositionWithStartVelocityBrakesTowardRest)
 {
     const auto limit = getJbtC12aDefaultLimits();
@@ -222,7 +246,7 @@ TEST(MirP2p, SamePositionWithStartVelocityBrakesTowardRest)
     EXPECT_GT(first, 0.0);
     EXPECT_LT(first, 0.8 + 1e-6);
     double farthest = 0.0;
-    for (const auto &q : planned.value)
+    for (const auto& q : planned.value)
     {
         farthest = std::max(farthest, std::abs(q[0]));
     }
@@ -349,7 +373,7 @@ TEST(MirP2p, MinimumDurationStretchesAShortHopToFillTheWindow)
 
     // Stretching must not widen the boxes: the whole point is that a hop
     // spread over the window is slower, not that it is allowed more.
-    for (const auto &frame : filled.value)
+    for (const auto& frame : filled.value)
     {
         EXPECT_LE(std::abs(frame.velocity[0]), limit.velocity_max[0]);
         EXPECT_LE(std::abs(frame.acceleration[0]), limit.acceleration_max[0]);

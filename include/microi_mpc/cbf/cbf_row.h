@@ -20,7 +20,7 @@ namespace microi_mpc::cbf
     struct CbfRow
     {
         double h = 0.0;
-        std::array<double, constants::kNumArmAxes> grad{};
+        std::array<double, constants::kMaxAxes> grad{};
         int link_index = -1;
         bool is_self_collision = false;
         /// Prediction step this row was linearized on (0 = current). Filled by

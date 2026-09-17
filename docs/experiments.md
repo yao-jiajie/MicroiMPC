@@ -110,7 +110,7 @@ CBF 行除掉 `barrier_length_scale_m`（默认 10 mm），否则容差写在米
 
 ### 7. 解完必须把 $\tilde w$ 钳回 $[-1,1]$
 
-OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒。1 ms 填充照播后，门禁对常 jerk 三次式的后向差分就等于这个 $w$，曾到过 ratio 1.07，超过 `limit_margin` 1.05。钳的是 jerk 块，松弛变量不动。
+OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微出 jerk 盒，曾观察到 $|w/j_{max}|=1.07$。因此 decode 必须先把 jerk 块钳回 $[-1,1]$，再用该决策量解析填充 1 ms frame；发送门禁直接检查 frame 携带的 q/v/a/j。钳的是 jerk 块，松弛变量不动。
 
 ---
 
@@ -202,3 +202,18 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 以下数字是当时冻结的单球配方，不是当前脚本默认值。`dynamic_obstacle_cbf.py` 当时使用 32 ms 控制窗、16 步预测、SPEED=0.05、15 mm 环境气隙。目标为 $q_2=0$、$q_3=0.79$ rad；动态球半径 70 mm，球心沿 $(1.31,y,0.503)$ m 往返。16 s 确定性运行应用 80 个动态帧，球成为最近对 13/500 窗，最小 $h=+6.88$ mm，最大 slack 0.74 mm；其他 pair 最小 $h=+16.17$ mm。当前脚本默认 4 球、20 Hz、150 mm 半径，其安全数字必须单独重测，不能沿用本节。
 
 脚本记录 1 ms 实际命令并按 32 ms 抽样为 viewer 点，同时保存障碍帧。scene_viz 将障碍帧按机器人点的时间索引重采样为 MORA `PathVisualizationTrack`；用户通过 Left/Right 点动，MORA 在同一次索引切换中原子应用机器人关节和完整障碍快照。该 viewer 不提供自动播放或 Live 流；安全数值来自 MIM 闭环，不来自 OSG collision highlight。
+
+---
+
+### 18. 0.3.0 Track 验收测量（2026-09，离线合成墙与动态障碍）
+
+跑法：`ctest --test-dir build -R microi_mpc_tests`（用例 `TrackMode*` / `TrackModeCbf*` / `MicroiMpcTrack*`）。MPC 级场景为 16 ms × 16、`weight_tracking=100`、`weight_track_jerk=1`、slack 1e6/1e3、合成屏障行；runtime 级用仓库 C12A 场景加 `addDynamicBox`。
+
+| 场景 | 测量 | 结论 |
+| --- | --- | --- |
+| 空旷直达 | MIR 参考进入 10 mrad 带宽 464 ms；Track 收敛（$\|q-g\|<10$ mrad 且 $\|v\|<20$ mrad/s）672 ms，比值 **1.45×** | §9.6 的“到达时间差 < 5%”**未达到**：Track 有 QP 稳态滞后，回归测试守 1.6×，不把 1.45× 当通过 |
+| 擦边（对角墙 $q_0+q_1\le0.5$，目标恰在墙上） | 终点 $[0.287,0.197]$（目标 $[0.3,0.2]$），最小 $h=+18.3$ mm，命令-名义最大偏离 46.8 mrad（预算 50 mrad），预测行最大松弛 14.7 mm | 无穿透、偏离在预算内；slack 是 QP 对预测行的松弛，不等于几何穿透（实测 $h$ 始终为正） |
+| 完全阻挡（墙 $h_0=10$ mm，参考仍去 0.4 rad） | 终点 10.2 mm，最小 $h=-0.35$ mm，max slack 0.66 mm < 1 mm 停止线，驻留偏离 0.39 rad | 屏障与 1 mm 工程线成立；0.39 rad 驻留偏离就是 runtime 触发 `Fallback` 的信号 |
+| 动态障碍移开（runtime + 位姿邮箱） | 门挡在腕部路径上 → `Fallback`；门移开 10 m 后从 command 状态提交新窗 → 重入 `Track`，10 mrad 内收敛，`rejoin_rejections=0`，应用 2 帧 | §9.6「动态障碍移开」链路闭环 |
+
+局限：擦边与完全阻挡是单墙合成场景；真实单元里的多接触、擦边换边仍按 roadmap §9.7 留给后续规划层。到达时间若要压到 5%，需要调 Track 权重或名义速度，不在本轮改动范围。

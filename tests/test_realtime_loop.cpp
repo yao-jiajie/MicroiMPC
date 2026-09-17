@@ -470,9 +470,9 @@ TEST(RealtimeLoop, BatchSamplesStayContinuousAcrossTheSplice)
     ASSERT_TRUE(result) << result.message;
     ASSERT_GT(run.bus.sent.size(), static_cast<size_t>(2 * kBatchPoints));
 
-    // The gate is what actually holds the splice to the boxes, so its own
+    // The gate checks the analytic states that are sent and committed, so its
     // verdict has to come back clean and be visible per segment.
-    EXPECT_LE(result.value.max_limit_ratio, loop.limit_margin);
+    EXPECT_LE(result.value.max_limit_ratio, 1.0 + 1e-9);
     EXPECT_NEAR(worst_ratio, result.value.max_limit_ratio, 1e-12);
     EXPECT_NEAR(worst_slack, result.value.max_slack, 1e-12);
 
@@ -482,8 +482,7 @@ TEST(RealtimeLoop, BatchSamplesStayContinuousAcrossTheSplice)
         for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
         {
             const double dv = std::abs(run.bus.sent[i].velocity[j] - run.bus.sent[i - 1].velocity[j]);
-            const double da =
-                std::abs(run.bus.sent[i].acceleration[j] - run.bus.sent[i - 1].acceleration[j]);
+            const double da = std::abs(run.bus.sent[i].acceleration[j] - run.bus.sent[i - 1].acceleration[j]);
             EXPECT_LE(dv, limit.acceleration_max[j] * kBatchSample * 1.5 + 1e-9) << "sample " << i << " axis " << j;
             EXPECT_LE(da, limit.jerk_max[j] * kBatchSample * 1.5 + 1e-9) << "sample " << i << " axis " << j;
         }

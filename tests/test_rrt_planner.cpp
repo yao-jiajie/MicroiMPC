@@ -6,6 +6,7 @@
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "scene_dir.h"
+#include "test_support.h"
 
 using microi_mpc::ErrorCode;
 using microi_mpc::JointPosition;
@@ -13,17 +14,7 @@ using microi_mpc::planner::defaultC12aLoadGoal;
 using microi_mpc::planner::defaultC12aPark;
 using microi_mpc::planner::RrtPlan;
 using microi_mpc::planner::RrtPlanner;
-
-namespace
-{
-    microi_mpc::collision::SceneLoaderOptions cellOptions()
-    {
-        microi_mpc::collision::SceneLoaderOptions options;
-        options.excluded_static_pieces = {microi_mpc::constants::kC12aMachineTableDeviceId};
-        options.load_flange_tools = false;
-        return options;
-    }
-}  // namespace
+using microi_mpc::test::cellOptions;
 
 TEST(RrtPlanner, DefaultGoalIsTheLoadPose)
 {
@@ -67,7 +58,7 @@ TEST(RrtPlanner, PlansParkToLoadAroundTheFrame)
         return;
     }
 
-    const RrtPlan &plan = planned.value;
+    const RrtPlan& plan = planned.value;
     EXPECT_GE(plan.waypoints_rad.size(), 2u);
     EXPECT_GE(plan.min_clearance_m, 0.0);
     EXPECT_GT(plan.path_length_rad, 0.0);
@@ -75,11 +66,10 @@ TEST(RrtPlanner, PlansParkToLoadAroundTheFrame)
     double goal_error = 0.0;
     for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
     {
-        goal_error =
-            std::max(goal_error, std::abs(plan.waypoints_rad.back()[j] - defaultC12aLoadGoal()[j]));
+        goal_error = std::max(goal_error, std::abs(plan.waypoints_rad.back()[j] - defaultC12aLoadGoal()[j]));
     }
-    std::cout << "park: " << plan.waypoints_rad.size() << " waypoints, path " << plan.path_length_rad
-              << " rad, min_d " << plan.min_clearance_m * 1000.0 << " mm, solve " << plan.solve_time_ms << " ms, direct "
+    std::cout << "park: " << plan.waypoints_rad.size() << " waypoints, path " << plan.path_length_rad << " rad, min_d "
+              << plan.min_clearance_m * 1000.0 << " mm, solve " << plan.solve_time_ms << " ms, direct "
               << plan.direct_connect << ", goal error " << goal_error * 1000.0 << " mrad\n";
     EXPECT_LT(goal_error, 0.05);
 }

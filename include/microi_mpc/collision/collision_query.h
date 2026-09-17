@@ -15,13 +15,13 @@
 
 #pragma once
 
+#include <mora/env_objects/box_object.h>
+#include <mora/env_objects/sphere_object.h>
+
 #include <Eigen/Core>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include <mora/env_objects/box_object.h>
-#include <mora/env_objects/sphere_object.h>
 
 #include "microi_mpc/cbf/cbf_row.h"
 #include "microi_mpc/collision/dynamic_obstacles.h"
@@ -38,23 +38,44 @@ namespace microi_mpc::collision
     /// tools on the same flange do not compete for one quota.
     constexpr int kFlangeToolGroupBase = 1000;
 
+    /// One side of a contact: which arm of the scene and which geometry on it.
+    struct ContactSide
+    {
+        /// Index into Scene::robots; -1 = environment.
+        int robot = -1;
+        /// MORA link index inside that robot (0 = base .. DOF = flange).
+        int link = -1;
+        /// Flange-tool slot in Scene::flange_tools; -1 = none.
+        int tool = -1;
+
+        [[nodiscard]] bool isRobot() const noexcept { return robot >= 0; }
+    };
+
     /// One witness-based contact before projecting into joint space.
     struct ContactRow
     {
-        /// MORA link index for ComputeJacobian (0 = base .. DOF = flange).
+        /// Primary (moving) side's link within its own robot, for diagnostics;
+        /// -1 when the primary side is a tool with no resolved link.
         int jacobian_link = -1;
-        /// Bucketing key: link index, or kFlangeToolGroupBase + tool slot.
+        /// Bucketing key: global link index (robot offset + link), or
+        /// kFlangeToolGroupBase + tool slot for a tool-led pair.
         int group_id = -1;
         double h = 0.0;  // signed_distance minus env or self air gap [m]
-        /// Witness point on the moving body, world frame.
+        /// Witness point on the primary side, world frame.
         Eigen::Vector3d point_world = Eigen::Vector3d::Zero();
-        /// Unit direction that increases separation when the witness moves along
-        /// it. Valid while penetrating too, where h < 0.
+        /// Witness point on the other side, world frame (multi-arm rows need
+        /// both moment arms to build the 12-axis gradient).
+        Eigen::Vector3d point_world_other = Eigen::Vector3d::Zero();
+        /// Unit direction that increases separation when the primary witness
+        /// moves along it. Valid while penetrating too, where h < 0.
         Eigen::Vector3d normal_world = Eigen::Vector3d::Zero();
         /// Canonical "nameA|nameB" of the pair. Filled only for emitted rows
         /// (the query uses an interned per-group key while selecting).
         std::string pair_key;
         bool is_self_collision = false;
+        /// Both sides of the contact. Side 0 is the primary side;
+        /// dh/dq = +n^T J(side 0) - n^T J(side 1).
+        ContactSide side[2]{};
     };
 
     class CollisionQuery
@@ -98,6 +119,15 @@ namespace microi_mpc::collision
         /// Move the robot and its flange tools to q without querying distances.
         /// Exposed so callers can inspect / visualize the same pose the query uses.
         [[nodiscard]] Result<void> setJointPosition(const JointPosition& q_model_rad);
+
+        /// Move a non-controlled arm of a multi-robot scene to q (model-space
+        /// radians), so the next query sees arm-arm clearance against its real
+        /// current pose instead of the pose it was loaded with. The controlled
+        /// arm is moved through setJointPosition()/query(); `arm_index` is an
+        /// index into Scene::robots. Callers refresh it once per control window
+        /// (from the other MicroiMPC's command state) on the same thread that
+        /// calls query()/queryCbfRows().
+        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& q_model_rad);
 
         /// Exhaustive distance query at q (model-space radians).
         /// Returns number of ContactRows written to out (<= max_rows).
@@ -167,11 +197,24 @@ namespace microi_mpc::collision
         /// Index into the per-group arrays for a ContactRow::group_id.
         [[nodiscard]] size_t groupSlot(int group_id) const noexcept;
 
+        /// Global rank of a contact side: the axis index (robot block + link)
+        /// for a link, or kFlangeToolGroupBase + slot for a tool. Primary-side
+        /// selection and the hysteresis group id are the same value, so the
+        /// implicit indexing lives here only.
+        [[nodiscard]] int sideRank(const ContactSide& side) const noexcept;
+
         Scene scene_{};
         /// Object name -> flange tool slot, built once at initialize().
         std::unordered_map<std::string, int> tool_slot_by_name_;
         Config config_{};
+        /// Total command axes this query projects onto: the controlled arm's
+        /// DOF in single-arm mode, the sum of every arm's DOF in unified mode.
         size_t dof_ = 0;
+        /// True when the scene drives all arms as one system
+        /// (Scene::drives_all_arms).
+        bool drives_all_arms_ = false;
+        /// dof block start of each Scene::robots entry (size robots+1).
+        std::vector<size_t> robot_offsets_;
         bool initialized_ = false;
     };
 

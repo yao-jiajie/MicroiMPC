@@ -12,6 +12,21 @@
 namespace microi_mpc::mpc
 {
 
+    /// What the reference window means to the QP.
+    enum class ReferenceMode
+    {
+        /// Rest setpoint (SGR, 0.2.0): the window is a static target and the
+        /// terminal cost drives (v_N, a_N) to zero.
+        kRegulate = 0,
+        /// Moving reference (Track, 0.3.0): the window is a timed state
+        /// sequence with q / v / a / j feedforward. The terminal cost tracks
+        /// the nominal state instead of forcing rest. When the reference
+        /// buffer holds no state sequence the QP falls back to the Regulate
+        /// interpretation; the runtime guarantees this does not happen while
+        /// Track is the configured mode.
+        kTrack
+    };
+
     /// Configuration for position-level MPC.
     struct MpcConfig
     {
@@ -64,6 +79,22 @@ namespace microi_mpc::mpc
 
         /// Terminal tracking weight multiplier.
         double terminal_weight_factor = 5.0;
+
+        /// Reference semantics. Defaults to Regulate so existing callers keep
+        /// the rest-setpoint behavior unchanged.
+        ReferenceMode reference_mode = ReferenceMode::kRegulate;
+
+        /// Track-mode deviation weights, scaled like their Regulate
+        /// counterparts so they live in the same units as weight_tracking:
+        ///   (v_k - v_ref,k) * T, (a_k - a_ref,k) * T^2, (j_k - j_ref,k) * T^3.
+        /// Position deviation always uses weight_tracking (with the terminal
+        /// factor at k = N). The Regulate weight_velocity /
+        /// weight_acceleration / weight_jerk fields are ignored in Track, and
+        /// the terminal (v_N, a_N) -> 0 penalties are not applied: the
+        /// nominal carries its own terminal state.
+        double weight_track_velocity = 1.0;
+        double weight_track_acceleration = 0.0;
+        double weight_track_jerk = 1.0;
 
         /// ADMM iteration cap, reported through MpcOutput::solver_converged when
         /// hit. The selected 16 ms recipe measured ~3.3 ms mean and ~6.5 ms peak.

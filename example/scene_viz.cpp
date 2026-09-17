@@ -37,15 +37,19 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "microi_mpc/collision/collision_query.h"
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::collision::CollisionQuery;
@@ -100,13 +104,13 @@ namespace
     {
         std::fprintf(stderr,
                      "usage: %s <scene_dir> [--pose j1,..,j6] [--path file.csv]\n"
-                     "                      [--teach] [--dump FILE.csv]\n"
+                     "                      [--track ID:file.csv]... [--teach] [--dump FILE.csv]\n"
                      "                      [--activation METERS] [--safe METERS]\n"
                      "                      [--exclude piece[,piece...]] [--no-tools]\n"
                      "                      [--no-info] [--no-collision] [--no-decimate]\n"
                      "                      [--dynamic FILE.csv]\n"
                      "                      [--dynamic-shape box|sphere]\n"
-                     "                      [--window W,H]\n"
+                     "                      [--window W,H] [--seek N]\n"
                      "  --pose     show one configuration plus its CBF witness points\n"
                      "  --dynamic  replay a dynamic-obstacle frame stream (seq,time_s,\n"
                      "             object_name,16 matrix values per line; needs a MORA build\n"
@@ -120,9 +124,17 @@ namespace
                      "  --path     animate a joint path; one comma-separated waypoint per line.\n"
                      "             Repeat to load several runs as switchable path segments;\n"
                      "             the HUD shows each waypoint's CBF margin h = d − d_safe.\n"
+                     "  --track    ID:file.csv, repeatable. All --track paths form ONE indexed\n"
+                     "             track and every robot moves to the same column together\n"
+                     "             (multi-arm scenes; MORA robot ids are the robot_arm order).\n"
+                     "             Paths must have the same length. HUD margins come from the\n"
+                     "             controlled arm. Cannot be combined with --dynamic yet.\n"
                      "  --safe     env air gap [m]. Collision highlight and HUD use the same\n"
                      "             CBF margin h = d − d_safe (self is always 1 mm). h < 0 is a hit.\n"
                      "  --no-decimate  keep every --path sample (caller already chose the rate).\n"
+                     "  --window   viewer window size in pixels, W,H.\n"
+                     "  --seek     open an indexed track at sample N instead of 0\n"
+                     "             (offline frame capture; Left/Right still step).\n"
                      "  --teach    MORA RobotTeachingPendant on this cell. Jog, Space/P records\n"
                      "             the current joints, Backspace undoes, close the window to finish.\n"
                      "  --dump     write taught waypoints (one q per line, rad). Default\n"
@@ -323,7 +335,7 @@ namespace
     {
         for (size_t i = 0; i < kAxes; ++i)
         {
-            pose[i] = microi_mpc::constants::kDefaultC12aPark[i];
+            pose[i] = microi_mpc::robot_model::kDefaultC12aPark[i];
         }
     }
 
@@ -371,6 +383,71 @@ namespace
             h = std::min(h, c.h);
         }
         return h;
+    }
+
+    /// One parsed waypoint path as a dof x N MORA matrix (one point per
+    /// column, which is what both --path and --track feed the viewer).
+    mora::Matrix makeTrace(const std::vector<JointPosition>& path, size_t dof)
+    {
+        mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(path.size()));
+        for (size_t k = 0; k < path.size(); ++k)
+        {
+            for (size_t j = 0; j < dof; ++j)
+            {
+                trace(static_cast<Eigen::Index>(j), static_cast<Eigen::Index>(k)) = path[k][j];
+            }
+        }
+        return trace;
+    }
+
+    std::string marginLabel(const std::string& file, size_t step, double h, double safe_distance_m)
+    {
+        char buf[192];
+        std::snprintf(buf, sizeof(buf), "%s  step %zu  h %+.1f mm  (safe %.1f mm)", file.c_str(), step, h * 1000.0,
+                      safe_distance_m * 1000.0);
+        return buf;
+    }
+
+    /// Fill per-sample HUD labels with the CBF margin; `query` must already
+    /// hold the partner poses for the columns it is called with. Returns the
+    /// worst margin over the path (1e30 when nothing was measurable).
+    double buildMarginLabels(CollisionQuery& query, const std::vector<JointPosition>& path, const std::string& file,
+                             double safe_distance_m, bool per_point_info, std::vector<std::string>& labels)
+    {
+        labels.assign(path.size(), file);
+        double worst = 1e30;
+        for (size_t k = 0; k < path.size(); ++k)
+        {
+            std::vector<ContactRow> contacts;
+            if (!per_point_info || !query.query(path[k], contacts).ok())
+            {
+                continue;
+            }
+            const double h = cbfMarginM(contacts);
+            if (h < 1e29)
+            {
+                worst = std::min(worst, h);
+                labels[k] = marginLabel(file, k, h, safe_distance_m);
+            }
+        }
+        return worst;
+    }
+
+    /// Open an indexed track at sample N instead of 0 (offline capture).
+    void applySeek(mora::PathVisualizationBuilder& builder, long seek_index)
+    {
+        if (seek_index <= 0 || builder.GetHandler() == nullptr)
+        {
+            return;
+        }
+        if (builder.GetHandler()->Seek(static_cast<std::size_t>(seek_index)))
+        {
+            std::printf("seeking to sample %ld\n", seek_index);
+        }
+        else
+        {
+            std::fprintf(stderr, "sample %ld is out of range; starting at 0\n", seek_index);
+        }
     }
 
     double cbfMarginMm(CollisionQuery& query, const JointPosition& q)
@@ -622,6 +699,7 @@ int main(int argc, char** argv)
     const std::string scene_dir = argv[1];
     JointPosition pose{};
     std::vector<std::string> path_files;
+    std::vector<std::pair<unsigned, std::string>> track_files;
     bool have_pose = false;
     bool teach = false;
     std::string dump_path;
@@ -636,6 +714,7 @@ int main(int argc, char** argv)
     std::string dynamic_size_csv;
     int window_w = 1600;
     int window_h = 1000;
+    long seek_index = 0;
 
     for (int i = 2; i < argc; ++i)
     {
@@ -648,6 +727,18 @@ int main(int argc, char** argv)
         else if (arg == "--path" && has_value)
         {
             path_files.push_back(argv[++i]);
+        }
+        else if (arg == "--track" && has_value)
+        {
+            const std::string value = argv[++i];
+            const auto colon = value.find(':');
+            if (colon == std::string::npos || colon == 0 || colon + 1 >= value.size())
+            {
+                std::fprintf(stderr, "--track takes ID:file.csv\n");
+                return 2;
+            }
+            track_files.emplace_back(static_cast<unsigned>(std::stoul(value.substr(0, colon))),
+                                     value.substr(colon + 1));
         }
         else if (arg == "--teach")
         {
@@ -702,6 +793,15 @@ int main(int argc, char** argv)
         {
             dynamic_size_csv = argv[++i];
         }
+        else if (arg == "--seek" && has_value)
+        {
+            seek_index = std::atol(argv[++i]);
+            if (seek_index < 0)
+            {
+                std::fprintf(stderr, "--seek must be non-negative\n");
+                return 2;
+            }
+        }
         else if (arg == "--window" && has_value)
         {
             const auto wh = splitCsv(argv[++i]);
@@ -718,6 +818,22 @@ int main(int argc, char** argv)
             usage(argv[0]);
             return 2;
         }
+    }
+
+    if (!track_files.empty() && (!dynamic_file.empty() || !dynamic_shape.empty()))
+    {
+        std::fprintf(stderr, "--track cannot be combined with --dynamic/--dynamic-shape yet\n");
+        return 2;
+    }
+    if (!track_files.empty() && !path_files.empty())
+    {
+        std::fprintf(stderr, "--track and --path are different modes; use one of them\n");
+        return 2;
+    }
+    if (!track_files.empty() && teach)
+    {
+        std::fprintf(stderr, "--track cannot be combined with --teach\n");
+        return 2;
     }
 
     mora::Vector3 dynamic_box_side = kDynamicBoxSide;
@@ -818,15 +934,7 @@ int main(int argc, char** argv)
                 std::fprintf(stderr, "dynamic path needs at least two waypoints: %s\n", file.c_str());
                 return 1;
             }
-            mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(path.size()));
-            for (size_t k = 0; k < path.size(); ++k)
-            {
-                for (size_t j = 0; j < dof; ++j)
-                {
-                    trace(static_cast<Eigen::Index>(j), static_cast<Eigen::Index>(k)) = path[k][j];
-                }
-            }
-            traces.push_back(std::move(trace));
+            traces.push_back(makeTrace(path, dof));
         }
         if (traces.empty())
         {
@@ -875,12 +983,13 @@ int main(int argc, char** argv)
         {
             std::printf("replaying dynamic frames at the stream's own pace; close the window to exit\n");
         }
+        applySeek(builder, seek_index);
         builder.RunViewer();
         return 0;
     }
-    if (!teach && path_files.empty() && !have_pose)
+    if (!teach && path_files.empty() && track_files.empty() && !have_pose)
     {
-        std::printf("no --pose / --path / --teach given; showing the empty scene\n");
+        std::printf("no --pose / --path / --track / --teach given; showing the empty scene\n");
         mora::ShowEnv(env);
         return 0;
     }
@@ -913,6 +1022,151 @@ int main(int argc, char** argv)
                                window_w, window_h);
     }
 
+    if (!track_files.empty())
+    {
+        // Multi-arm scenes: all --track paths form ONE indexed track and every
+        // robot advances to the same column, so the arms that ran together in
+        // the demo stay synchronized in the viewer (MORA drives every robot id
+        // listed in robot_paths). MORA robot ids are the robot_arm order.
+        std::map<unsigned, std::vector<JointPosition>> paths_by_robot;
+        size_t point_count = 0;
+        for (const auto& entry : track_files)
+        {
+            const unsigned track_id = entry.first;
+            const std::string& file = entry.second;
+            const auto robot = std::find_if(query.scene().robots.begin(), query.scene().robots.end(),
+                                            [&](const std::shared_ptr<mora::Robot>& candidate)
+                                            { return candidate->GetID() == track_id; });
+            if (robot == query.scene().robots.end())
+            {
+                std::fprintf(stderr, "scene has no robot id %u for %s (ids:", track_id, file.c_str());
+                for (const auto& candidate : query.scene().robots)
+                {
+                    std::fprintf(stderr, " %u", candidate->GetID());
+                }
+                std::fprintf(stderr, ")\n");
+                return 1;
+            }
+            const auto path = readPath(file, decimate_paths);
+            if (path.size() < 2)
+            {
+                std::fprintf(stderr, "track path needs at least two waypoints: %s\n", file.c_str());
+                return 1;
+            }
+            if (point_count == 0)
+            {
+                point_count = path.size();
+            }
+            else if (path.size() != point_count)
+            {
+                std::fprintf(stderr, "all --track paths must have equal length (%zu vs %zu)\n", point_count,
+                             path.size());
+                return 1;
+            }
+            if ((*robot)->GetDOF() != dof)
+            {
+                std::fprintf(stderr, "robot id %u has DOF %zu, viewer built for %zu\n", track_id, (*robot)->GetDOF(),
+                             dof);
+                return 1;
+            }
+            paths_by_robot.emplace(track_id, path);
+        }
+
+        // HUD margins for the controlled arm, with every partner arm moved to
+        // the same column first so h is the margin of the real scene, not of
+        // the partners' loaded pose.
+        std::vector<std::string> hud;
+        if (per_point_info && paths_by_robot.count(robot_id) > 0)
+        {
+            const auto& controlled_path = paths_by_robot.at(robot_id);
+            std::string controlled_file;
+            for (const auto& entry : track_files)
+            {
+                if (entry.first == robot_id)
+                {
+                    controlled_file = entry.second;
+                }
+            }
+            hud.resize(point_count);
+            double worst = 1e30;
+            for (size_t k = 0; k < point_count; ++k)
+            {
+                for (const auto& [partner_id, partner_path] : paths_by_robot)
+                {
+                    if (partner_id == robot_id)
+                    {
+                        continue;
+                    }
+                    const auto partner = std::find_if(query.scene().robots.begin(), query.scene().robots.end(),
+                                                      [&](const std::shared_ptr<mora::Robot>& candidate)
+                                                      { return candidate->GetID() == partner_id; });
+                    const size_t partner_index =
+                        static_cast<size_t>(std::distance(query.scene().robots.begin(), partner));
+                    if (auto placed = query.setExternalRobotJoints(partner_index, partner_path[k]); !placed.ok())
+                    {
+                        std::fprintf(stderr, "setting partner robot %u failed: %s\n", partner_id,
+                                     placed.message.c_str());
+                        return 1;
+                    }
+                }
+                std::vector<ContactRow> contacts;
+                if (query.query(controlled_path[k], contacts).ok())
+                {
+                    const double h = cbfMarginM(contacts);
+                    if (h < 1e29)
+                    {
+                        worst = std::min(worst, h);
+                        hud[k] = marginLabel(controlled_file, k, h, cfg.safe_distance_m);
+                    }
+                }
+                if (hud[k].empty())
+                {
+                    hud[k] = controlled_file + "  step " + std::to_string(k);
+                }
+            }
+            std::printf("controlled arm: %zu waypoints, worst h %+.1f mm (safe %.1f mm)\n", point_count,
+                        worst < 1e29 ? worst * 1000.0 : 0.0, cfg.safe_distance_m * 1000.0);
+        }
+
+        mora::PathVisualizationTrack track;
+        for (const auto& [track_id, path] : paths_by_robot)
+        {
+            track.robot_paths.emplace(track_id, makeTrace(path, dof));
+        }
+
+        std::vector<mora::PathVisualizationTrack> tracks;
+        tracks.push_back(std::move(track));
+        mora::PathVisualizationConfig viz(env);
+        viz.SetTracks(std::move(tracks)).SetWindow(100, 100, window_w, window_h);
+        if (highlight_collisions)
+        {
+            const double highlight_m = cfg.safe_distance_m > 0.0 ? cfg.safe_distance_m : 0.001;
+            viz.EnableCollision(highlight_m);
+            std::printf("collision highlight when env gap < %.1f mm (same --safe as CBF)\n", highlight_m * 1000.0);
+        }
+        if (per_point_info && !hud.empty())
+        {
+            std::vector<std::vector<std::string>> hud_by_track;
+            hud_by_track.push_back(std::move(hud));
+            viz.SetUserData({{robot_id, std::move(hud_by_track)}});
+        }
+        std::printf("animating %zu robot(s) as one synchronized track; Left / Right step, close the window to exit\n",
+                    track_files.size());
+        mora::PathVisualizationBuilder builder(viz);
+        try
+        {
+            builder.BuildScene();
+        }
+        catch (const std::exception& error)
+        {
+            std::fprintf(stderr, "MORA rejected visualization track: %s\n", error.what());
+            return 1;
+        }
+        applySeek(builder, seek_index);
+        builder.RunViewer();
+        return 0;
+    }
+
     if (!path_files.empty())
     {
         // MORA takes one waypoint per column, and one matrix per path; the viewer
@@ -927,35 +1181,13 @@ int main(int argc, char** argv)
                 std::fprintf(stderr, "no waypoints parsed from %s\n", file.c_str());
                 return 1;
             }
-            mora::Matrix trace(static_cast<Eigen::Index>(dof), static_cast<Eigen::Index>(path.size()));
-            std::vector<std::string> labels(path.size());
-            double worst = 1e30;
-            for (size_t k = 0; k < path.size(); ++k)
-            {
-                for (size_t j = 0; j < dof; ++j)
-                {
-                    trace(static_cast<Eigen::Index>(j), static_cast<Eigen::Index>(k)) = path[k][j];
-                }
-                // Recomputing the clearance here keeps the number on screen tied to
-                // the same geometry the CBF rows came from.
-                labels[k] = file;
-                std::vector<ContactRow> contacts;
-                if (per_point_info && query.query(path[k], contacts).ok())
-                {
-                    const double h = cbfMarginM(contacts);
-                    if (h < 1e29)
-                    {
-                        worst = std::min(worst, h);
-                        char buf[160];
-                        std::snprintf(buf, sizeof(buf), "%s  step %zu  h %+.1f mm  (safe %.1f mm)", file.c_str(), k,
-                                      h * 1000.0, cfg.safe_distance_m * 1000.0);
-                        labels[k] = buf;
-                    }
-                }
-            }
+            // Recomputing the clearance here keeps the number on screen tied to
+            // the same geometry the CBF rows came from.
+            std::vector<std::string> labels;
+            const double worst = buildMarginLabels(query, path, file, cfg.safe_distance_m, per_point_info, labels);
             std::printf("%s: %zu waypoints, worst h %+.1f mm (safe %.1f mm)\n", file.c_str(), path.size(),
                         worst < 1e29 ? worst * 1000.0 : 0.0, cfg.safe_distance_m * 1000.0);
-            traces.push_back(trace);
+            traces.push_back(makeTrace(path, dof));
             hud.push_back(std::move(labels));
         }
 

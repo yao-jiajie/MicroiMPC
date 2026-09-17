@@ -16,9 +16,6 @@ namespace microi_mpc::reference
 
     namespace
     {
-        constexpr size_t kAxes = constants::kNumArmAxes;
-        constexpr auto kAxesIndex = static_cast<Eigen::Index>(kAxes);
-
         /// MIR's logger defaults to INFO and prints an init banner for every
         /// planner it constructs. This is the only place that constructs one,
         /// and the cabinet path constructs one per TrajectorySegment, so at the
@@ -45,21 +42,21 @@ namespace microi_mpc::reference
                            });
         }
 
-        /// First kAxes entries of a JointPosition, optionally scaled.
-        Eigen::VectorXd toVec(const JointPosition& values, double scale)
+        /// First n axes of a JointPosition, optionally scaled.
+        Eigen::VectorXd toVec(const JointPosition& values, double scale, size_t n)
         {
-            Eigen::VectorXd v(kAxesIndex);
-            for (size_t j = 0; j < kAxes; ++j)
+            Eigen::VectorXd v(static_cast<Eigen::Index>(n));
+            for (size_t j = 0; j < n; ++j)
             {
                 v[static_cast<Eigen::Index>(j)] = values[j] * scale;
             }
             return v;
         }
 
-        JointPosition toJoint(const Eigen::MatrixXd& positions, Eigen::Index column)
+        JointPosition toJoint(const Eigen::MatrixXd& positions, Eigen::Index column, size_t n)
         {
             JointPosition q{};
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < n; ++j)
             {
                 q[j] = positions(static_cast<Eigen::Index>(j), column);
             }
@@ -69,13 +66,13 @@ namespace microi_mpc::reference
         /// Some MIR builds leave the jerk matrix empty when nothing asks for
         /// it; a missing derivative is reported as zero rather than read out
         /// of bounds.
-        JointPosition toJointOrZero(const Eigen::MatrixXd& values, Eigen::Index column)
+        JointPosition toJointOrZero(const Eigen::MatrixXd& values, Eigen::Index column, size_t n)
         {
-            if (values.rows() < kAxesIndex || column >= values.cols())
+            if (values.rows() < static_cast<Eigen::Index>(n) || column >= values.cols())
             {
                 return JointPosition{};
             }
-            return toJoint(values, column);
+            return toJoint(values, column, n);
         }
 
         /// The limits MIR is handed must define a usable box on every axis, or
@@ -83,7 +80,7 @@ namespace microi_mpc::reference
         /// profile that the tracking layer cannot follow.
         Result<void> validateLimit(const robot_model::JointLimit& limit)
         {
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 const double v = limit.velocity_max[j];
                 const double a = limit.acceleration_max[j];
@@ -104,7 +101,8 @@ namespace microi_mpc::reference
             return Result<void>::success();
         }
 
-        Result<void> validateOptions(const std::vector<JointPosition>& waypoints, const MirPlanOptions& options)
+        Result<void> validateOptions(const std::vector<JointPosition>& waypoints, const MirPlanOptions& options,
+                                     size_t n)
         {
             if (waypoints.size() < 2)
             {
@@ -128,7 +126,7 @@ namespace microi_mpc::reference
                     ErrorCode::kInvalidArgument,
                     "hold_seconds must be non-negative (got " + std::to_string(options.hold_seconds) + ")");
             }
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < n; ++j)
             {
                 if (!std::isfinite(options.start_velocity[j]) || !std::isfinite(options.start_acceleration[j]))
                 {
@@ -147,7 +145,7 @@ namespace microi_mpc::reference
             // moving goal would put a velocity step at the splice.
             if (options.hold_seconds > 0.0)
             {
-                for (size_t j = 0; j < kAxes; ++j)
+                for (size_t j = 0; j < n; ++j)
                 {
                     if (options.goal_velocity[j] != 0.0 || options.goal_acceleration[j] != 0.0)
                     {
@@ -165,7 +163,7 @@ namespace microi_mpc::reference
         void clampStateToBox(Eigen::VectorXd& velocity, Eigen::VectorXd& acceleration,
                              const robot_model::JointLimit& limit, double speed_scale)
         {
-            for (size_t j = 0; j < kAxes; ++j)
+            for (size_t j = 0; j < limit.dof; ++j)
             {
                 const auto ax = static_cast<Eigen::Index>(j);
                 const double vmax = limit.velocity_max[j] * speed_scale;
@@ -183,9 +181,10 @@ namespace microi_mpc::reference
                                              const Eigen::VectorXd& start_velocity,
                                              const Eigen::VectorXd& start_acceleration,
                                              const Eigen::VectorXd& goal_velocity,
-                                             const Eigen::VectorXd& goal_acceleration)
+                                             const Eigen::VectorXd& goal_acceleration,
+                                             bool optimize_intermediate_states, size_t n)
         {
-            const Eigen::VectorXd rest = Eigen::VectorXd::Zero(kAxesIndex);
+            const Eigen::VectorXd rest = Eigen::VectorXd::Zero(static_cast<Eigen::Index>(n));
             const size_t last = waypoints_rad.size() - 1;
             microi_ruckig::WaypointPath path;
             path.waypoints.reserve(waypoints_rad.size());
@@ -203,10 +202,11 @@ namespace microi_mpc::reference
                     velocity = &goal_velocity;
                     acceleration = &goal_acceleration;
                 }
-                microi_ruckig::WaypointState waypoint(toVec(waypoints_rad[i], 1.0), *velocity, *acceleration);
+                microi_ruckig::WaypointState waypoint(toVec(waypoints_rad[i], 1.0, n), *velocity, *acceleration);
                 waypoint.optimize_position = false;
-                waypoint.optimize_velocity = false;
-                waypoint.optimize_acceleration = false;
+                const bool optimize_state = optimize_intermediate_states && i != 0 && i != last;
+                waypoint.optimize_velocity = optimize_state;
+                waypoint.optimize_acceleration = optimize_state;
                 path.waypoints.push_back(std::move(waypoint));
             }
             return path;
@@ -220,7 +220,8 @@ namespace microi_mpc::reference
         {
             using Out = Result<std::vector<MirFrame>>;
 
-            if (auto valid = validateOptions(waypoints_rad, options); !valid)
+            const size_t n = limit.dof;
+            if (auto valid = validateOptions(waypoints_rad, options, n); !valid)
             {
                 return Out::failure(valid.code, std::move(valid.message));
             }
@@ -253,20 +254,21 @@ namespace microi_mpc::reference
                 {
                     config.minimum_duration = options.minimum_duration_s;
                 }
-                microi_ruckig::MicroiRuckig planner(toVec(limit.position_min, 1.0), toVec(limit.position_max, 1.0),
-                                                    toVec(limit.velocity_max, s), toVec(limit.acceleration_max, s * s),
-                                                    toVec(limit.jerk_max, s * s * s), config);
+                microi_ruckig::MicroiRuckig planner(toVec(limit.position_min, 1.0, n),
+                                                    toVec(limit.position_max, 1.0, n), toVec(limit.velocity_max, s, n),
+                                                    toVec(limit.acceleration_max, s * s, n),
+                                                    toVec(limit.jerk_max, s * s * s, n), config);
 
-                Eigen::VectorXd start_velocity = toVec(options.start_velocity, 1.0);
-                Eigen::VectorXd start_acceleration = toVec(options.start_acceleration, 1.0);
+                Eigen::VectorXd start_velocity = toVec(options.start_velocity, 1.0, n);
+                Eigen::VectorXd start_acceleration = toVec(options.start_acceleration, 1.0, n);
                 clampStateToBox(start_velocity, start_acceleration, limit, s);
 
-                Eigen::VectorXd goal_velocity = toVec(options.goal_velocity, 1.0);
-                Eigen::VectorXd goal_acceleration = toVec(options.goal_acceleration, 1.0);
+                Eigen::VectorXd goal_velocity = toVec(options.goal_velocity, 1.0, n);
+                Eigen::VectorXd goal_acceleration = toVec(options.goal_acceleration, 1.0, n);
                 clampStateToBox(goal_velocity, goal_acceleration, limit, s);
 
-                const auto path =
-                    makePath(waypoints_rad, start_velocity, start_acceleration, goal_velocity, goal_acceleration);
+                const auto path = makePath(waypoints_rad, start_velocity, start_acceleration, goal_velocity,
+                                           goal_acceleration, options.optimize_intermediate_states, n);
                 auto segments = planner.plan(path);
                 if (options.hold_seconds > 0.0 && !segments.empty())
                 {
@@ -278,8 +280,8 @@ namespace microi_mpc::reference
                 // Rest vias no longer restart the grid (that was Normal), so
                 // finite differences stay on a uniform period — the quantity
                 // the QP and the wire gate actually see.
-                const auto sampled = planner.sampleTrajectorySegments(options.dt, segments,
-                                                                      microi_ruckig::SamplingMode::Continuous);
+                const auto sampled =
+                    planner.sampleTrajectorySegments(options.dt, segments, microi_ruckig::SamplingMode::Continuous);
 
                 const auto sampled_cols = static_cast<size_t>(sampled.positions.cols());
                 const size_t keep =
@@ -290,10 +292,10 @@ namespace microi_mpc::reference
                     const auto col = static_cast<Eigen::Index>(k);
                     MirFrame frame;
                     frame.time_s = (k < sampled.times.size()) ? sampled.times[k] : static_cast<double>(k) * options.dt;
-                    frame.position = toJoint(sampled.positions, col);
-                    frame.velocity = toJointOrZero(sampled.velocities, col);
-                    frame.acceleration = toJointOrZero(sampled.accelerations, col);
-                    frame.jerk = toJointOrZero(sampled.jerks, col);
+                    frame.position = toJoint(sampled.positions, col, n);
+                    frame.velocity = toJointOrZero(sampled.velocities, col, n);
+                    frame.acceleration = toJointOrZero(sampled.accelerations, col, n);
+                    frame.jerk = toJointOrZero(sampled.jerks, col, n);
                     frames.push_back(frame);
                 }
             }

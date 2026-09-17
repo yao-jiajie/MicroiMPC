@@ -20,13 +20,10 @@
 
 #include <cstddef>
 #include <limits>
-#include <string>
 #include <vector>
 
-#include "microi_mpc/collision/collision_query.h"
-#include "microi_mpc/collision/scene_loader.h"
-#include "microi_mpc/error.h"
-#include "microi_mpc/robot_model/robot_model_adapter.h"
+#include "microi_mpc/constants.h"
+#include "microi_mpc/planner/cell_planner_base.h"
 #include "microi_mpc/types.h"
 
 namespace microi_mpc::planner
@@ -196,46 +193,26 @@ namespace microi_mpc::planner
     /// environment, so the planner's own collision query never shares mutable
     /// state with it. This is the offline precursor of the planning thread:
     /// same solver, same scene-clone contract, no mailbox yet.
-    class RrtPlanner
+    class RrtPlanner : public CellPlannerBase
     {
        public:
-        RrtPlanner();
-
         [[nodiscard]] Result<void> configure(const RrtPlannerConfig& config);
-
-        [[nodiscard]] Result<void> loadScene(const std::string& scene_dir,
-                                             const collision::SceneLoaderOptions& options = {});
-
-        [[nodiscard]] bool hasScene() const noexcept { return query_.initialized(); }
-
-        /// Name the joint goal [rad]. Defaults to the C12A load pose.
-        [[nodiscard]] Result<void> setGoal(const JointPosition& goal_rad);
-
-        [[nodiscard]] bool hasGoal() const noexcept { return has_goal_; }
-        [[nodiscard]] const JointPosition& goal() const noexcept { return goal_; }
 
         /// Plan a collision-free waypoint chain from a collision-free start
         /// [rad] to the named goal. Fails when RRT cannot connect the pair,
         /// or when a returned waypoint violates limits or penetrates.
         [[nodiscard]] Result<RrtPlan> plan(const JointPosition& start_rad);
 
-        /// Signed clearance at q [m]. No contact inside the activation band
-        /// reports the band itself (a lower bound).
-        [[nodiscard]] Result<double> clearance(const JointPosition& q_rad);
-
-        [[nodiscard]] robot_model::RobotModelAdapter& model() noexcept { return model_; }
-        [[nodiscard]] collision::CollisionQuery& query() noexcept { return query_; }
+       protected:
+        [[nodiscard]] double poseClearanceM() const noexcept override { return config_.pose_clearance_m; }
+        [[nodiscard]] double activationDistanceM() const noexcept override { return config_.activation_distance_m; }
+        [[nodiscard]] int queryMaxRows() const noexcept override { return config_.query_max_rows; }
+        [[nodiscard]] double clearanceSafeDistanceM() const noexcept override { return config_.safe_distance_m; }
 
        private:
-        [[nodiscard]] std::string clearanceMessage(const char* what, double clearance_m) const;
-        [[nodiscard]] Result<double> clearanceModel(const JointPosition& q_model);
         [[nodiscard]] Result<RrtPlan> solveRrt(const JointPosition& start_rad);
 
         RrtPlannerConfig config_{};
-        robot_model::RobotModelAdapter model_;
-        collision::CollisionQuery query_;
-        JointPosition goal_{};
-        bool has_goal_ = false;
     };
 
 }  // namespace microi_mpc::planner

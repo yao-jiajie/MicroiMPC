@@ -30,11 +30,12 @@ from __future__ import annotations
 import argparse
 import csv
 import math
-import os
 import subprocess
 from pathlib import Path
 
 import microi_mpc as mim
+
+from mim_demo import find_scene_viz, resolve_scene, scale_limits
 
 # --- edit these ---
 SHAPE = "sphere"  # "box" or "sphere"
@@ -63,15 +64,6 @@ PLAN_DT = 0.001 * POINTS
 VIZ_DT = PLAN_DT
 
 
-def scale_limits(limit, speed: float):
-    import numpy as np
-
-    limit.velocity_max = np.asarray(limit.velocity_max) * speed
-    limit.acceleration_max = np.asarray(limit.acceleration_max) * speed
-    limit.jerk_max = np.asarray(limit.jerk_max) * speed
-    return limit
-
-
 def pose_4x4(position):
     return [
         [1.0, 0.0, 0.0, position[0]],
@@ -87,20 +79,6 @@ def line_point(t_s, obstacle_start, obstacle_goal):
     return [
         obstacle_start[i] + (obstacle_goal[i] - obstacle_start[i]) * k for i in range(3)
     ]
-
-
-def find_scene_viz():
-    explicit = os.environ.get("MICROI_MPC_SCENE_VIZ")
-    candidates = [
-        Path(explicit) if explicit else None,
-        Path(__file__).resolve().parents[2] / "build/example/microi_mpc_scene_viz",
-        Path.cwd() / "build/example/microi_mpc_scene_viz",
-        Path(__file__).resolve().parents[2] / "build-viz/example/microi_mpc_scene_viz",
-        Path.cwd() / "build-viz/example/microi_mpc_scene_viz",
-    ]
-    return next(
-        (path for path in candidates if path is not None and path.is_file()), None
-    )
 
 
 def write_mora_replay(bus, recorded_frames):
@@ -189,9 +167,7 @@ def main() -> int:
     shape = args.shape
     obstacle_specs = OBSTACLE_TRAJECTORIES[: args.obstacles]
 
-    scene = mim.resolve_scene_dir()
-    if not scene:
-        raise SystemExit("edit config/scene.local.json")
+    scene = resolve_scene()
 
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
@@ -275,7 +251,6 @@ def main() -> int:
     loop.period_s = PLAN_DT
     loop.max_duration_s = args.duration
     loop.sleep = False
-    loop.limit_margin = 2.0  # 必须 >= 1
 
     loop.use_feedback = False
     loop.check_settle = False  # the obstacle keeps the arm busy

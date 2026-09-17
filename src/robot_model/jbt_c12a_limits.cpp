@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iterator>
 
+#include "microi_mpc/constants.h"
+
 namespace microi_mpc::robot_model
 {
 
@@ -24,6 +26,22 @@ namespace microi_mpc::robot_model
         std::copy(std::begin(jerk), std::end(jerk), limit.jerk_max.begin());
 
         return limit;
+    }
+
+    JointLimit getJbtC12aDualDefaultLimits() noexcept
+    {
+        const JointLimit arm = getJbtC12aDefaultLimits();
+        JointLimit dual{};
+        dual.dof = 2 * constants::kNumArmAxes;
+        for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+        {
+            dual.position_min[i] = dual.position_min[constants::kNumArmAxes + i] = arm.position_min[i];
+            dual.position_max[i] = dual.position_max[constants::kNumArmAxes + i] = arm.position_max[i];
+            dual.velocity_max[i] = dual.velocity_max[constants::kNumArmAxes + i] = arm.velocity_max[i];
+            dual.acceleration_max[i] = dual.acceleration_max[constants::kNumArmAxes + i] = arm.acceleration_max[i];
+            dual.jerk_max[i] = dual.jerk_max[constants::kNumArmAxes + i] = arm.jerk_max[i];
+        }
+        return dual;
     }
 
 }  // namespace microi_mpc::robot_model

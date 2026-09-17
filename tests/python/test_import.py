@@ -9,7 +9,7 @@ import microi_mpc
 
 
 def test_version():
-    assert microi_mpc.__version__ == "0.2.0"
+    assert microi_mpc.__version__ == "0.3.0"
 
 
 def test_constants():
@@ -130,7 +130,9 @@ def test_state_estimator():
 
 def test_jbt_c12a_limits():
     limits = microi_mpc.get_jbt_c12a_default_limits()
-    assert len(limits.position_max) == 6
+    # Six active axes; the fixed-size vector carries zero padding to MAX_AXES.
+    assert limits.dof == 6
+    assert len(limits.position_max) == microi_mpc.constants.MAX_AXES
     assert limits.velocity_max[0] > 0.0
 
 

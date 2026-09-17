@@ -4,9 +4,37 @@
 
 ---
 
-## Unreleased
+## V0.5.0（开发中）
+
+**版本定位：** 12 轴统一双臂。fast layer 从编译期 6 轴泛化为按模型 dof 运行：`JointLimit::dof` 驱动 MPC / SafetyLimiter / CBF 行的维度，`JointPosition` 容到 12 格；新增 `RobotModelAdapter::loadDualFromUrdf`（两个 `SpecialRobot`、命令向量左臂 0-5 / 右臂 6-11）；`SceneLoaderOptions::drive_all_arms` 让一个 `MicroiMPC` 同时驱动两台臂，`CollisionQuery` 的臂-臂 CBF 行给出一行含 +J_left / −J_right 两个 Jacobian 块（MORA 的 active×other 有符号距离通道）；MIR/SGR/nominal/backup/CSV 全部按 dof。
+
+- **核心泛化**：`kMaxAxes=12`、`JointLimit::dof`、`PositionMpc`/`SafetyLimiter`/`CbfConstraintBuilder`/`CbfRow` 按 dof；单臂 6 轴行为与全部既有测试不变。
+- **12D 参考**：`mirPlan`/`mirPlanStates`、`MirNominalSource`、`StoppableBackup`、`regulateSetpoint`、`ReferenceValidator` 按 dof；`writeTrajectoryCsv` 支持 12 列块。
+- **统一运行时/绑定**：`MicroiMPC.loadDualArmModel`、`load_scene(drive_all_arms=True)`、`JointLimit.dof`、`command_position()` 等返回 12 格（前 6 轴兼容，padding 为 0）。
+- **CBF 默认 stride 4**：`CbfConfig::constrained_step_stride` 默认由 2 调为 4（16×16 扫描下 1/2/4 无平滑差异，4 省求解时间）；示例路径本来就显式用 4。
+- **演示与测试**：`example/python/dual_arm.py` 整合三种执行方式：`direct`（12 维直连基线，中途穿深 −32 mm）/ `6d`（两实例 Track + 事件重规划，到达，+28.7 mm）/ `12d`（统一 12 轴单 QP，到达，+45.4 mm）；`--bench` 计时（本机 12D mean 3.98 ms vs 6D 两 QP 合计 4.41 ms，p99 12.9 vs 9.5 ms，均在 16 ms 内）；`tests/test_dual_arm_12d.cpp`（几何一致性、双臂 Jacobian 块、无 CBF 穿深/有 CBF 到达）。
+
+---
+
+## V0.4.0（开发中）
+
+**版本定位：** 双臂演示与多臂场景支持。场景装载可含多个 `robot_arm`，`SceneLoaderOptions::controlled_arm_index` 选择受控臂，其余臂保留在同一 `PlanEnvironment` 但停用（MORA `kOtherRobot`），因此 CBF 直接以真实几何看到另一台臂；调用方每窗用 `MicroiMPC::setExternalRobotJoints()` 把伙伴臂的 command 关节写进本实例的碰撞场景。示例 `dual_arm.py --mode 6d` 两臂都走 Track（`MirNominalSource` 名义窗 → latest-only 邮箱 → 每窗 `StoppableBackup` 验证），`--mode 12d` 用统一 12 轴单 QP；交叉 P2P 两目标本身无碰、直连中途相撞，CBF 让行后两种模式都到达（6d +28.7 mm，12d +45.4 mm），`--no-cbf` 对照会穿深 −46/−103 mm。
+
+- **多臂场景装载**：`Scene` 增加 `arm_device_ids` / `robots` / `controlled_arm_index`；`loadScene` 一次装载全部 `devices.robot_arm`，非受控臂 `DeactivateRobot`，工具按父臂挂载（其他臂的工具留在其机器人上作为环境几何）。机器人底座改用 `coord_design_transformation` + `Robot::SetBaseTransform`（MORA 不读 URDF world joint 的 origin）。
+- **每窗伙伴臂位形**：`CollisionQuery::setExternalRobotJoints()` / `MicroiMPC::setExternalRobotJoints()`，要求在同一线程、`computeStep()` 前调用。
+- **诊断**：`barrierAt` / `barrierClearanceAt` / `clearance_at` / `barrier_clearance_at` 报告最近对 `h`、真实距离与 pair；`SceneInfo` 暴露 `arm_device_ids` / `controlled_arm_index`。
+- **双臂 P2P 对比**：12 维 `q(s) = (1-s) q_start + s q_goal` 直连基线已并入 `example/python/dual_arm.py` 的 `--mode direct`。
+- **MORA 双臂回放**：`microi_mpc_scene_viz` 新增 `--track ID:file.csv`（可重复）：所有 `--track` 路径组成同一条 indexed track，`PathTrackingHandler` 每步同时驱动全部 robot id，双臂/多臂动画严格同步；HUD 余量先把伙伴臂按同一列写入 `setExternalRobotJoints` 再查询，显示的是真实场景 `h`。双臂演示加 `--viz` 开关，导出两臂命令 CSV 并调 `scene_viz --track 0:left --track 1:right --safe 0.03`；`--seek N` 可从第 N 个采样打开（离线截图/定位），Left/Right 仍同步步进全部机器人。
+- **演示与测试**：`example/python/dual_arm.py`（P2P 三模式）、`assets/dual_demo`（两台 C12A，间距 0.8 m）、`DualArmSceneTest`（场景装载、臂间 CBF、共享区 runtime 互斥）。
+
+---
+
+## V0.3.0
+
+**版本定位：** 移动参考执行与安全回退——`Regulate`（SGR）行为不变，新增 `Track`：MIR 名义窗口经 latest-only 邮箱进入快层，每窗从实际提交末端验证 `StoppableBackup`，过期 / 耗尽 / 超预算进入 `Fallback`；`MirNominalSource` 在慢线程从最后已发 command 状态生成窗口，安全仍归 CBF 与备份验证。同时纠正「控制柜对速度 / 加速度做限幅校验」的误区：它们只作控制前馈，状态写回一律用常 jerk 三次式解析值。Track 默认关闭。
 
 - **MIR 1.3 采样**：`mirPlan` / `mirPlanStates` 的停留改走 `insertStandingSegments`（不再在采样后补静止点），采样显式用 `SamplingMode::Continuous`（全程均匀 dt 网格，末点必采）。硬依赖升到 `microi_ruckig` ≥ 1.3。
+- **RRT 多点连续通过**：`MirPlanOptions::optimize_intermediate_states`（Python 同名参数）允许 MIR 固定 RRT 路点位置并时间优化中间点速度/加速度；默认关闭以保留既有 rest-at-via 行为。示例 `rrt_track_pipeline.py` 走逐点参考 + settle 切换：`SETTLE_RAD` / `SETTLE_VEL`（速度带）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配，终点另有更严的 `SETTLE_GOAL_RAD` / `SETTLE_GOAL_VEL`；`mir_plan*` 绑定补上 `goal_velocity` / `goal_acceleration`（带速度参考用）。
 - **CBF 制动延迟默认 0**：`CbfConfig::brake_delay_s` 未标定不再占 50 ms；有反馈后写入实测 `servo_delay_s`。刹停距离项仍按当前接近速度扣除。
 - **运动学字段去掉 SI 后缀**：`position` / `velocity` / `acceleration` / `jerk`（及 `next_command` / `next_jerk`）不再带 `_rad` / `_rad_s`；单位仍是库 SI，度相关名字（`wire_degrees`、`JointWireUnit::Degrees`）保留。
 
@@ -16,6 +44,20 @@
 - **删死代码**：`MicroiMPC` 只写不读的 `last_active_cbf_rows_`、`StateEstimator` 的 `has_servo_` / `servo_time_stamp_ms_`、`AgilebotRealtimeClient::session_stamp_`、`RealtimeLoop` 收尾不可达块、`estimateDelaySamples` 不可达分支。
 - **合并重复**：关节向量 `jointMaxAbsDiff` / `jointMaxAbsValue`（4 份局部实现→1 份）、`regulateHorizonSeconds`、动态障碍 mailbox 尾部、CollisionQuery 初始化守卫、后向差分公式、`rowsOppose` / `gradientNormSq`（stall 信号与 soft-min 共用）、soft-min 单趟权重、RRT via 走行累计、MIR 空计划兜底、OSQP q/l/u 拷贝、bindings 的 `MirPlanOptions` / `SceneLoaderOptions` 构造、NNG RPC 往返。
 - **可读性**：`position_mpc` 诊断/钳位改 Eigen 表达式、零空间 P 恢复路径合一；`jbt_c12a_limits` 改 `std::copy`；硬编码 6 / 端口 / `0.064` 改常量；新增 `constants::kPi` 统一 pi 字面量。
+
+### Track 移动参考与安全执行（默认关）
+
+- **移动状态参考 QP**：`MpcConfig::reference_mode = ReferenceMode::kTrack` 把参考从静止 $q^\star$ 扩为逐窗 $\{q_{r,k},v_{r,k},a_{r,k},j_{r,k}\}$：位置/速度/加速度偏差进代价（`weight_track_velocity` / `weight_track_acceleration`），jerk 项改写成相对 $j_{r,k}$ 的偏差，终端跟踪 nominal 而非强制 $(v_N,a_N)\to0$。`kRegulate` 默认不变。
+- **参考准入**：`reference::NominalState` / `NominalWindow` + `ReferenceValidator`——有限、四盒、采样时间与状态一致（按 jerk 界推 Taylor 残差）、sequence / source time 严格前进；`NominalReferenceMailbox` 为 SPSC latest-only，旧窗丢弃计数、零 source time 由邮箱打单调时钟。
+- **慢线程名义源**：`NominalSource` 接口 + `MirNominalSource`（内部 `mirPlanStates`，从最后已发 command 状态接续；MIR 不读障碍、不改 `CommandState`）。
+- **`StoppableBackup`**：从任意 $(q,v,a)$ 解析给出刹停点（先把当前加速度以 $j_{\max}$ 收到 0，再 jerk-limited 停），rollout 由 MIR 生成并验证（四盒、终止静止、时长上限）；候选 rollout 是回退集的内近似，不声称任意盒内状态可停。
+- **运行时模式机**：`ControlMode::{Regulate, Track, Fallback}` + `TrackConfig`（deviation budget / stale / `verify_backup` / 可选碰撞步长）。Track 每窗从已发 command 状态推进一个样本；每窗用实际将发送的 cubic 末端生成并验证 backup，失败则拒绝该窗、改用回退；参考过期、偏离超预算进 `Fallback`，执行已验证制动（无可用 rollout 时按 SGR 可停保持），只有从 command 状态重接续的新窗才回到 Track。**参考走完是正常结束**：在窗口末端落地并继续跟踪该端点直到 command 收敛，不是故障回退；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效）。`ControlStepResult` 增加 `backup_message` 诊断。
+- **参考策略与执行状态拆分**：运行时状态从单一 `ControlMode` 改为正交两维——`ReferencePolicy::{Regulate, Track}`（参考策略）与 `ExecutionState::{Following, Deviating, FallbackBraking, Held}`（安全执行状态）。`Fallback` 是执行状态而非第三种参考：制动期间保持 Track policy，制动走完进 Held 等待重接续；`Deviating` 显式表示屏障激活但偏离仍在预算内。新增 `MicroiMPCConfig::reference_policy`（权威配置项，configure 统一推导 `mpc.reference_mode` 与 `track.enabled`，旧双开关仍兼容解析并提示弃用）、`RuntimeStatus` 与 `reference_policy()` / `execution_state()` / `runtime_status()`，`SegmentDiagnostics` 增加 `reference_policy` / `execution_state`；`ControlMode` / `control_mode()` 保留为有损兼容视图。控制算法与数值行为不变。
+- **`StoppableBackup` 容忍求解器容差**：QP 在求解容差内停下时，提交末端可能微微出 v/a 盒（`start_box_tolerance`，默认 1e-3 相对量），此时把初始状态夹回盒内继续验证，而不是把数值毛刺当成域外状态拒绝。
+- **`SafetyLimiter` 修正**：一步盒改用常 jerk 植物的精确区间（$vT+\tfrac12 aT^2\pm jT^3/6$）。旧式 $aT^2\pm jT^3$ 的下沿在 $a>0$ 时会截掉 QP 刚证明可行的 cubic，导致每次被夹的窗都退化成位置后向差分状态提交；Track 短周期下这会显著拖慢跟踪。
+- **Python 绑定**：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`，以及 `ControlStepResult` 的 `mode` / `nominal_error_rad` / `backup_valid` / `reference_sequence` / `reference_age_s`；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`，以及 `ControlStepResult.reference_policy` / `execution_state`。
+- **测试**：C++ 新增 `test_nominal_reference` / `test_stoppable_backup` / `test_track_mode` / `test_microi_mpc_track`；Python 新增 `test_track_bindings` 与 `example/python/track_realtime.py`。`Regulate` 配方与既有断言保持原行为（Python 墙测试对齐 `test_cbf_mpc.cpp` 的容差与 slack 权重，消除 200 迭代截断造成的假穿墙）。
+- **状态写回与发送门禁统一使用解析状态**：控制柜对速度 / 加速度只作控制前馈、不做限幅校验，`computeStep()` 在限幅修正后不再退化到位置后向差分（会滞后半个窗并丢掉加速度），一律写回常 jerk 三次式的解析末端状态；发送门禁直接检查待发 frame 的 q/v/a/j，删除位置三级差分链与 `limit_margin`。
 
 ---
 
@@ -33,7 +75,7 @@
 ### 路点链走行
 
 - **`planner::walkViaChain`**：逐 via `setGoal` → `computeStep` 到每轴进入 `kGoalSettleRad` 再投下一个；`max_slack > kBarrierHoldM` 或超步数中止并报 via 号；可选逐步 `barrierClearanceAt` 记录真实净空。调用方编排，快层仍是纯 SGR。
-- **示例**：`example/rrt_regulate.cpp` 与 `example/python/rrt_regulate.py`（RRT → preview → `scene_viz` 三轨：MIR 直线 / RRT 链 / 实际命令 → 可选上柜）。Python 上柜走**单条线上会话**：`on_segment` 在 0.05 rad + 慢窗条件（0.03 rad/窗）下交接 via，先于 loop 自身 0.01 rad settle 至少一窗，避免会话在 via 上被 settle 截断。
+- **示例**：`example/rrt_regulate.cpp` 与 `example/python/regulate_realtime.py`（`USE_RRT=True`；RRT → preview → `scene_viz` 三轨：MIR 直线 / RRT 链 / 实际命令 → 可选上柜）。Python 上柜走**单条线上会话**：`on_segment` 在 0.05 rad + 慢窗条件（0.03 rad/窗）下交接 via，先于 loop 自身 0.01 rad settle 至少一窗，避免会话在 via 上被 settle 截断。
 - **三个必须同步的旋钮**（roadmap §8.2，踩坑实录）：规划余量 = 快层气隙（装载点距壁 5.6 mm，两端配 5 mm）；离线走行也用柜上配方（16 ms × 16，4 ms × 16 下整臂爬行 ~1 mrad/s）；两端装同一份场景（快层 `load_flange_tools=True` 会把臂挡在目标前 ~0.5 rad）。
 
 ### 上柜收尾 drain
@@ -118,7 +160,7 @@
 
 ### 传输
 
-- `AgilebotRealtimeClient`（默认 TCP :5604 / UDP :5605；`use_rpc` 才拨 NNG :5600）+ `RealtimeLoop`：一包 16×1 ms、ACK 驱动、seq 0 握手、启动保持包、有限差分门禁（`limit_margin`）、失败回滚 + 二类停止、`segment_wall_budget_s` 看门狗、末段 drain。
+- `AgilebotRealtimeClient`（默认 TCP :5604 / UDP :5605；`use_rpc` 才拨 NNG :5600）+ `RealtimeLoop`：一包 16×1 ms、ACK 驱动、seq 0 握手、启动保持包、解析 q/v/a/j 门禁、失败回滚 + 二类停止、`segment_wall_budget_s` 看门狗、末段 drain。
 - 1 ms 填充是 QP 常 jerk 的解析三次式，线上 vel/acc 用解析值（或 MIR 原生值），不用位置后向差分；下一窗初态 = 实际发出的最后一帧（`StateEstimator::setCommandState`）。
 - 线编解码为自研 proto2 编解码器，不依赖 libprotobuf 与 Python SDK（`docs/protocol_agilebot_realtime.md`）。
 
@@ -126,7 +168,7 @@
 
 - `WorkspacePlanner`：起点→终点关节直线，穿障拒绝，速度按最小间隙收缩。
 - `mirPlan` / `mirPlanStates`：MIR `plan(path)` 时间参数化，路点 q/v/a 冻结；用于着陆与离线对照、柜上 1 ms CSV 重放。
-- `example/python/mock_cabinet.py`（假柜子）、`teach_pendant.py`（MORA 示教器记点）、`scene_viz`（OSG 检视）；`dynamic_obstacle_cbf.py` 运行真实 `RealtimeLoop + RecordingTransport` 动态避障，记录实际机械臂命令和障碍位姿，再交给 MORA 离线同步回放（Left/Right 原子切换机器人与完整障碍快照，不提供 Live 流或自动播放）。
+- `tests/python/test_regulate_realtime_mock.py`（假柜子）、`example/python/teach_pendant.py`（MORA 示教器记点）、`scene_viz`（OSG 检视）；`dynamic_obstacle_cbf.py` 运行真实 `RealtimeLoop + RecordingTransport` 动态避障，记录实际机械臂命令和障碍位姿，再交给 MORA 离线同步回放（Left/Right 原子切换机器人与完整障碍快照，不提供 Live 流或自动播放）。
 - 调参探针 `tools/probe_tune` / `probe_tune_16x16` / `probe_jerk_clip` / `probe_hysteresis` / `probe_softmin_case` / `probe_dynamic_frames`（不进 CMake）。`probe_tune_16x16` 走完整 `RealtimeLoop`、16 个 1 ms cubic fill 与段末状态写回。
 - 调参指南 [tuning.md](docs/tuning.md)：每个旋钮的作用、实测数据、症状对照。
 

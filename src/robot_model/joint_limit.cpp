@@ -10,7 +10,7 @@ namespace microi_mpc::robot_model
 
     int firstOutsideAxis(const JointLimit& limit, const JointPosition& q) noexcept
     {
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < limit.dof; ++j)
         {
             if (!std::isfinite(q[j]) || q[j] < limit.position_min[j] || q[j] > limit.position_max[j])
             {

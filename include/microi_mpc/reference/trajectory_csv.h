@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -27,8 +28,10 @@ namespace microi_mpc::reference
         "joint1_jerk,joint2_jerk,joint3_jerk,joint4_jerk,joint5_jerk,joint6_jerk";
 
     /// Write frames as a USA_L5-style CSV. Parent directories are created.
-    /// Empty path or an empty frame list is kInvalidArgument.
-    [[nodiscard]] Result<void> writeTrajectoryCsv(const std::string &path, const std::vector<MirFrame> &frames);
+    /// Empty path or an empty frame list is kInvalidArgument. `dof` selects how
+    /// many axes of each block are written (6 single arm, 12 unified dual arm).
+    [[nodiscard]] Result<void> writeTrajectoryCsv(const std::string &path, const std::vector<MirFrame> &frames,
+                                                  std::size_t dof = constants::kNumArmAxes);
 
     /// mirPlanStates() then writeTrajectoryCsv(). Set options.dt to
     /// kAgilebotSamplePeriodSeconds (1 ms) to match USA_L5_1_1ms.csv.

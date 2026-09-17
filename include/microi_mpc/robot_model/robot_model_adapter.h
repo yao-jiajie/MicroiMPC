@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "microi_mpc/error.h"
 #include "microi_mpc/robot_model/joint_limit.h"
@@ -31,8 +32,20 @@ namespace microi_mpc::robot_model
         RobotModelAdapter(const RobotModelAdapter &) = delete;
         RobotModelAdapter &operator=(const RobotModelAdapter &) = delete;
 
-        /// Initialize from URDF file.
+        /// Initialize from URDF file (one arm, 6 axes).
         [[nodiscard]] Result<void> loadFromUrdf(const std::string &urdf_file);
+
+        /// Initialize a unified two-arm system: both URDFs are loaded and the
+        /// command/model vectors concatenate arm A then arm B (12 axes). A
+        /// caller-provided joint limit is kept (e.g. a mixed pair); the default
+        /// 6-axis C12A box is upgraded to the 12-axis concatenation.
+        [[nodiscard]] Result<void> loadDualFromUrdf(const std::string &urdf_file_a, const std::string &urdf_file_b);
+
+        /// Model command axes: 6 for one arm, 12 for the unified pair.
+        [[nodiscard]] std::size_t dof() const noexcept { return model_dof_; }
+
+        /// Whether the model is the unified two-arm system.
+        [[nodiscard]] bool isDualArm() const noexcept { return mora_robots_.size() > 1; }
 
         /// Whether a MORA-backed model has been loaded.
         [[nodiscard]] bool hasMoraModel() const noexcept;
@@ -49,12 +62,27 @@ namespace microi_mpc::robot_model
         /// Override joint limits.
         void setJointLimit(const JointLimit &limit) noexcept { joint_limit_ = limit; }
 
-        /// Access underlying MORA robot if loaded.
-        [[nodiscard]] std::shared_ptr<mora::SpecialRobot> moraRobot() const noexcept { return mora_robot_; }
+        /// Access underlying MORA robot if loaded (the first arm in dual mode).
+        [[nodiscard]] std::shared_ptr<mora::SpecialRobot> moraRobot() const noexcept
+        {
+            return mora_robots_.empty() ? nullptr : mora_robots_.front();
+        }
+
+        /// Access arm `index` of the loaded model (0 in single-arm mode).
+        [[nodiscard]] std::shared_ptr<mora::SpecialRobot> moraRobot(std::size_t index) const noexcept
+        {
+            return index < mora_robots_.size() ? mora_robots_[index] : nullptr;
+        }
+
+        /// Number of loaded arms (1 single, 2 dual).
+        [[nodiscard]] std::size_t armCount() const noexcept { return mora_robots_.size(); }
 
        private:
         JointLimit joint_limit_{};
-        std::shared_ptr<mora::SpecialRobot> mora_robot_;
+        /// All loaded arms in command-block order; dual mode has two 6-axis
+        /// entries and model_dof_ 12.
+        std::vector<std::shared_ptr<mora::SpecialRobot>> mora_robots_;
+        std::size_t model_dof_ = constants::kNumArmAxes;
     };
 
 }  // namespace microi_mpc::robot_model

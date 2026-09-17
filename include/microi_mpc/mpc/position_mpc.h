@@ -72,8 +72,8 @@ namespace microi_mpc::mpc
     ///
     /// The decision variable is the sequence of per-window constant jerks,
     /// optionally followed by one slack per reserved CBF row. Velocity,
-    /// acceleration and jerk limits are imposed as finite difference
-    /// constraints on the resulting cubic command sequence.
+    /// acceleration and jerk limits are imposed on the analytically integrated
+    /// state of the resulting cubic command sequence.
     ///
     /// CBF rows are reserved at construction (CbfConfig::max_rows) because the
     /// QP sparsity structure cannot change afterwards. With max_rows == 0 no

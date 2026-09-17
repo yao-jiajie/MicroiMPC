@@ -8,8 +8,8 @@ if(NOT GTest_FOUND)
         "https://github.com/google/googletest.git"
         CACHE STRING "googletest Git repository"
     )
-    set(MICROI_MPC_GOOGLETEST_GIT_TAG "release-1.12.1"
-        CACHE STRING "googletest tag"
+    set(MICROI_MPC_GOOGLETEST_GIT_TAG "release-1.12.1" CACHE STRING
+                                                             "googletest tag"
     )
     fetchcontent_declare(
         googletest GIT_REPOSITORY ${MICROI_MPC_GOOGLETEST_GIT_REPOSITORY}
@@ -33,6 +33,10 @@ add_executable(
     test_microi_mpc.cpp
     test_mir_p2p.cpp
     test_regulate_setpoint.cpp
+    test_nominal_reference.cpp
+    test_stoppable_backup.cpp
+    test_track_mode.cpp
+    test_microi_mpc_track.cpp
     test_nullspace_cost.cpp
     test_workspace_planner.cpp
     test_rrt_planner.cpp
@@ -43,11 +47,16 @@ add_executable(
     test_delay_estimate.cpp
     test_logger.cpp
     test_dynamic_obstacles.cpp
+    test_dual_arm_scene.cpp
+    test_dual_arm_12d.cpp
 )
 
 target_include_directories(
     microi_mpc_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-                                ${CMAKE_CURRENT_SOURCE_DIR}/..
+                             ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+target_compile_definitions(
+    microi_mpc_tests PRIVATE MICROI_MPC_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
 target_link_libraries(
     microi_mpc_tests PRIVATE microi_mpc_shared ${GTEST_TARGETS}

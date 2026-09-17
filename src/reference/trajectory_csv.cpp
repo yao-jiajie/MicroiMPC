@@ -25,14 +25,14 @@ namespace microi_mpc::reference
             out << std::setprecision(9) << value;
         }
 
-        void writeRow(std::ostream &out, const MirFrame &frame)
+        void writeRow(std::ostream &out, const MirFrame &frame, size_t dof)
         {
             writeNumber(out, frame.time_s);
             const JointPosition *blocks[] = {&frame.position, &frame.velocity, &frame.acceleration,
                                              &frame.jerk};
             for (const auto *block : blocks)
             {
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                for (size_t j = 0; j < dof; ++j)
                 {
                     out << ',';
                     writeNumber(out, (*block)[j]);
@@ -40,10 +40,31 @@ namespace microi_mpc::reference
             }
             out << '\n';
         }
+
+        std::string headerForDof(size_t dof)
+        {
+            if (dof == constants::kNumArmAxes)
+            {
+                return kTrajectoryCsvHeader;
+            }
+            std::string header = "time_s";
+            for (const char *quantity : {"pos", "vel", "acc", "jerk"})
+            {
+                for (size_t j = 0; j < dof; ++j)
+                {
+                    header += ",joint" + std::to_string(j + 1) + "_" + quantity;
+                }
+            }
+            return header;
+        }
     }  // namespace
 
-    Result<void> writeTrajectoryCsv(const std::string &path, const std::vector<MirFrame> &frames)
+    Result<void> writeTrajectoryCsv(const std::string &path, const std::vector<MirFrame> &frames, std::size_t dof)
     {
+        if (dof == 0 || dof > constants::kMaxAxes)
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "writeTrajectoryCsv: dof out of range");
+        }
         using Out = Result<void>;
         if (path.empty())
         {
@@ -70,11 +91,11 @@ namespace microi_mpc::reference
         {
             return Out::failure(ErrorCode::kUnknownError, "writeTrajectoryCsv: cannot open " + path);
         }
-        out << kTrajectoryCsvHeader << '\n';
+        out << headerForDof(dof) << '\n';
         out << std::defaultfloat;
         for (const auto &frame : frames)
         {
-            writeRow(out, frame);
+            writeRow(out, frame, dof);
         }
         if (!out)
         {

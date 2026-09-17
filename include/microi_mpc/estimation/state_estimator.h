@@ -24,10 +24,10 @@ namespace microi_mpc::estimation
         explicit StateEstimator(double control_period_seconds = constants::kDefaultControlPeriodSeconds);
 
         /// Reset with an initial command position [rad].
-        void reset(const JointPosition &initial_command_rad);
+        void reset(const JointPosition& initial_command_rad);
 
         /// Push the command actually sent to the robot [rad].
-        void pushCommand(const JointPosition &command_rad);
+        void pushCommand(const JointPosition& command_rad);
 
         /// Overwrite the command history so the derivative getters return
         /// exactly (q, v, a).
@@ -38,11 +38,11 @@ namespace microi_mpc::estimation
         /// Rebuilding it with reset() + pushCommand() would drop the
         /// acceleration and turn v into a control-period average, so the
         /// full state is written back here instead. Servo history is kept.
-        void setCommandState(const JointPosition &position, const JointPosition &velocity,
-                             const JointPosition &acceleration);
+        void setCommandState(const JointPosition& position, const JointPosition& velocity,
+                             const JointPosition& acceleration);
 
         /// Push observed servo position [rad].
-        void pushServoObservation(const JointPosition &servo_rad, uint32_t time_stamp_ms);
+        void pushServoObservation(const JointPosition& servo_rad, uint32_t time_stamp_ms);
 
         /// Bounded servo history (newest last) for delay calibration. The
         /// controller time base and the command time base are the same wire
@@ -52,7 +52,7 @@ namespace microi_mpc::estimation
             std::uint32_t time_stamp_ms = 0;
             JointPosition position{};  // [rad]
         };
-        [[nodiscard]] const std::deque<ServoObservation> &servoHistory() const noexcept { return servo_history_; }
+        [[nodiscard]] const std::deque<ServoObservation>& servoHistory() const noexcept { return servo_history_; }
 
         /// Latest command position [rad].
         [[nodiscard]] JointPosition commandPosition() const;
@@ -60,10 +60,12 @@ namespace microi_mpc::estimation
         /// Latest servo position [rad] (if any).
         [[nodiscard]] JointPosition servoPosition() const;
 
-        /// Command velocity from finite difference [rad/s].
+        /// Latest command velocity [rad/s]. Backward difference of the position
+        /// history, i.e. the fallback for callers that only push positions;
+        /// the runtime writes the analytic cubic state with setCommandState().
         [[nodiscard]] JointPosition commandVelocity() const;
 
-        /// Command acceleration from finite difference [rad/s^2].
+        /// Latest command acceleration [rad/s^2]; see commandVelocity().
         [[nodiscard]] JointPosition commandAcceleration() const;
 
         /// Whether we have enough history for derivatives.

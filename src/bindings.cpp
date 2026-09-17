@@ -29,8 +29,11 @@
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "microi_mpc/reference/mir_p2p.h"
+#include "microi_mpc/reference/nominal_reference.h"
+#include "microi_mpc/reference/nominal_source.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
+#include "microi_mpc/reference/stoppable_backup.h"
 #include "microi_mpc/reference/trajectory_csv.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/robot_model/joint_limit.h"
@@ -106,7 +109,8 @@ namespace
                                         std::to_string(microi_mpc::constants::kNumArmAxes) + " elements");
         }
         microi_mpc::JointPosition out{};
-        for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+        const size_t n = std::min(static_cast<size_t>(seq.size()), microi_mpc::constants::kMaxAxes);
+        for (size_t i = 0; i < n; ++i)
         {
             out[i] = py::cast<double>(seq[static_cast<py::ssize_t>(i)]);
         }
@@ -116,7 +120,9 @@ namespace
     py::list fromJointPosition(const microi_mpc::JointPosition& joints)
     {
         py::list out;
-        for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+        // The whole fixed-size vector: 6 axes for one arm, 12 for a unified
+        // dual-arm model. Unused padding is zero.
+        for (size_t i = 0; i < microi_mpc::constants::kMaxAxes; ++i)
         {
             out.append(joints[i]);
         }
@@ -125,10 +131,10 @@ namespace
 
     /// Shared MirPlanOptions assembly for mir_plan / mir_plan_states /
     /// mir_plan_csv, so their keyword defaults cannot drift apart.
-    microi_mpc::reference::MirPlanOptions makeMirPlanOptions(double dt, double speed_scale, double hold_seconds,
-                                                             const py::object& start_velocity,
-                                                             const py::object& start_acceleration,
-                                                             std::size_t max_frames, double minimum_duration_s)
+    microi_mpc::reference::MirPlanOptions makeMirPlanOptions(
+        double dt, double speed_scale, double hold_seconds, const py::object& start_velocity,
+        const py::object& start_acceleration, const py::object& goal_velocity, const py::object& goal_acceleration,
+        std::size_t max_frames, double minimum_duration_s, bool optimize_intermediate_states)
     {
         microi_mpc::reference::MirPlanOptions options;
         options.dt = dt;
@@ -136,6 +142,7 @@ namespace
         options.hold_seconds = hold_seconds;
         options.max_frames = max_frames;
         options.minimum_duration_s = minimum_duration_s;
+        options.optimize_intermediate_states = optimize_intermediate_states;
         if (!start_velocity.is_none())
         {
             options.start_velocity = toJointPosition(start_velocity);
@@ -144,17 +151,28 @@ namespace
         {
             options.start_acceleration = toJointPosition(start_acceleration);
         }
+        if (!goal_velocity.is_none())
+        {
+            options.goal_velocity = toJointPosition(goal_velocity);
+        }
+        if (!goal_acceleration.is_none())
+        {
+            options.goal_acceleration = toJointPosition(goal_acceleration);
+        }
         return options;
     }
 
     microi_mpc::collision::SceneLoaderOptions makeSceneLoaderOptions(
         const std::vector<std::string>& exclude, bool load_flange_tools,
-        const std::vector<std::string>& dynamic_device_ids = {})
+        const std::vector<std::string>& dynamic_device_ids = {}, std::size_t controlled_arm_index = 0,
+        bool drive_all_arms = false)
     {
         microi_mpc::collision::SceneLoaderOptions options;
         options.excluded_static_pieces = exclude;
         options.load_flange_tools = load_flange_tools;
         options.dynamic_device_ids = dynamic_device_ids;
+        options.controlled_arm_index = controlled_arm_index;
+        options.drive_all_arms = drive_all_arms;
         return options;
     }
 
@@ -264,11 +282,11 @@ PYBIND11_MODULE(microi_mpc, m)
     constants.attr("DEFAULT_C12A_CELL_ID") = microi_mpc::constants::kDefaultC12aCellId;
     constants.attr("C12A_MACHINE_TABLE_DEVICE_ID") = microi_mpc::constants::kC12aMachineTableDeviceId;
     constants.attr("DEFAULT_C12A_PARK") =
-        std::vector<double>(microi_mpc::constants::kDefaultC12aPark,
-                            microi_mpc::constants::kDefaultC12aPark + microi_mpc::constants::kNumArmAxes);
+        std::vector<double>(microi_mpc::robot_model::kDefaultC12aPark,
+                            microi_mpc::robot_model::kDefaultC12aPark + microi_mpc::constants::kNumArmAxes);
     constants.attr("DEFAULT_C12A_LOAD_GOAL") =
-        std::vector<double>(microi_mpc::constants::kDefaultC12aLoadGoal,
-                            microi_mpc::constants::kDefaultC12aLoadGoal + microi_mpc::constants::kNumArmAxes);
+        std::vector<double>(microi_mpc::robot_model::kDefaultC12aLoadGoal,
+                            microi_mpc::robot_model::kDefaultC12aLoadGoal + microi_mpc::constants::kNumArmAxes);
     constants.attr("GOAL_SETTLE_RAD") = microi_mpc::constants::kGoalSettleRad;
     constants.attr("BARRIER_HOLD_M") = microi_mpc::constants::kBarrierHoldM;
     constants.attr("SELF_COLLISION_SAFE_DISTANCE_M") = microi_mpc::constants::kSelfCollisionSafeDistanceM;
@@ -294,6 +312,16 @@ PYBIND11_MODULE(microi_mpc, m)
         .value("MODEL_ERROR", microi_mpc::ErrorCode::kModelError)
         .value("UNKNOWN_ERROR", microi_mpc::ErrorCode::kUnknownError);
 
+    py::enum_<microi_mpc::mpc::ReferenceMode>(m, "ReferenceMode")
+        .value("REGULATE", microi_mpc::mpc::ReferenceMode::kRegulate,
+               "Rest setpoint (SGR): static target, terminal (v, a) -> 0.")
+        .value("TRACK", microi_mpc::mpc::ReferenceMode::kTrack,
+               "Moving reference: timed q/v/a/j state sequence, terminal tracks "
+               "the nominal.");
+    py::enum_<microi_mpc::ReferencePolicy>(m, "ReferencePolicy")
+        .value("REGULATE", microi_mpc::ReferencePolicy::kRegulate, "Rest setpoint (SGR): static goal, rest terminal.")
+        .value("TRACK", microi_mpc::ReferencePolicy::kTrack, "Moving nominal reference: timed q/v/a/j state sequence.");
+
     m.def(
         "error_code_to_string",
         [](std::int32_t code) { return microi_mpc::errorCodeToString(static_cast<microi_mpc::ErrorCode>(code)); },
@@ -312,6 +340,16 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("weight_terminal_velocity", &microi_mpc::mpc::MpcConfig::weight_terminal_velocity)
         .def_readwrite("weight_terminal_acceleration", &microi_mpc::mpc::MpcConfig::weight_terminal_acceleration)
         .def_readwrite("terminal_weight_factor", &microi_mpc::mpc::MpcConfig::terminal_weight_factor)
+        .def_readwrite("reference_mode", &microi_mpc::mpc::MpcConfig::reference_mode,
+                       "REGULATE (default) or TRACK. Derived by configure() "
+                       "from MicroiMPCConfig.reference_policy; kept for "
+                       "direct PositionMpc use.")
+        .def_readwrite("weight_track_velocity", &microi_mpc::mpc::MpcConfig::weight_track_velocity,
+                       "Track-mode deviation weight on (v - v_ref) * T.")
+        .def_readwrite("weight_track_acceleration", &microi_mpc::mpc::MpcConfig::weight_track_acceleration,
+                       "Track-mode deviation weight on (a - a_ref) * T^2.")
+        .def_readwrite("weight_track_jerk", &microi_mpc::mpc::MpcConfig::weight_track_jerk,
+                       "Track-mode deviation weight on (j - j_ref) * T^3.")
         .def_readwrite("max_solver_iterations", &microi_mpc::mpc::MpcConfig::max_solver_iterations)
         .def_readwrite("polish", &microi_mpc::mpc::MpcConfig::polish)
         .def_readwrite("solver_eps_abs", &microi_mpc::mpc::MpcConfig::solver_eps_abs)
@@ -371,10 +409,40 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("enabled", &microi_mpc::SgrConfig::enabled,
                        "Rest-reachable setpoint. Default on. Off tracks the raw setGoal().");
 
+    py::class_<microi_mpc::TrackConfig>(m, "TrackConfig")
+        .def(py::init<>())
+        .def_readwrite("enabled", &microi_mpc::TrackConfig::enabled,
+                       "Enable the moving-reference input (0.3.0 Track). "
+                       "Derived by configure() from "
+                       "MicroiMPCConfig.reference_policy; a legacy config that "
+                       "sets it to true selects Track.")
+        .def_readwrite("deviation_budget_rad", &microi_mpc::TrackConfig::deviation_budget_rad,
+                       "Command-vs-reference deviation budget [rad]. Above it the "
+                       "nominal is treated as infeasible and the runtime brakes.")
+        .def_readwrite("stale_after_s", &microi_mpc::TrackConfig::stale_after_s,
+                       "Reference age [s] above which Track stops and brakes. "
+                       "0 disables the stale stop: a precomputed window stays "
+                       "valid until walked out.")
+        .def_readwrite("verify_backup", &microi_mpc::TrackConfig::verify_backup,
+                       "Plan a brake rollout from every committed window and "
+                       "reject the window when no verified stop exists.")
+        .def_readwrite("backup_max_duration_s", &microi_mpc::TrackConfig::backup_max_duration_s,
+                       "No verified backup when the stop would take longer [s].")
+        .def_readwrite("backup_collision_stride", &microi_mpc::TrackConfig::backup_collision_stride,
+                       "Collision-check the brake rollout every N samples "
+                       "(0 = kinematic checks only; MORA queries are not free).")
+        .def_readwrite("backup_dt", &microi_mpc::TrackConfig::backup_dt,
+                       "Backup rollout sample period [s]; 0 defers to control_period.");
+
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
         .def_readwrite("sgr", &microi_mpc::MicroiMPCConfig::sgr)
+        .def_readwrite("reference_policy", &microi_mpc::MicroiMPCConfig::reference_policy,
+                       "Reference strategy (authoritative). configure() derives "
+                       "mpc.reference_mode and track.enabled from it; legacy "
+                       "Track switches are still honored during the migration.")
+        .def_readwrite("track", &microi_mpc::MicroiMPCConfig::track)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
         .def_readwrite("nullspace_cost", &microi_mpc::MicroiMPCConfig::nullspace_cost)
@@ -382,6 +450,8 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::robot_model::JointLimit>(m, "JointLimit")
         .def(py::init<>())
+        .def_readwrite("dof", &microi_mpc::robot_model::JointLimit::dof,
+                       "Active axes: 6 for one arm, 12 for a unified dual-arm model.")
         .def_property(
             "position_min",
             [](const microi_mpc::robot_model::JointLimit& self) { return fromJointPosition(self.position_min); },
@@ -414,16 +484,20 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(py::init<double>(),
              py::arg("control_period_seconds") = microi_mpc::constants::kDefaultControlPeriodSeconds)
         .def(
-            "reset", [](microi_mpc::estimation::StateEstimator& self, const py::object& joints)
-            { self.reset(toJointPosition(joints)); }, py::arg("initial_command_rad"))
+            "reset",
+            [](microi_mpc::estimation::StateEstimator& self, const py::object& joints)
+            { self.reset(toJointPosition(joints)); },
+            py::arg("initial_command_rad"))
         .def(
-            "push_command", [](microi_mpc::estimation::StateEstimator& self, const py::object& joints)
-            { self.pushCommand(toJointPosition(joints)); }, py::arg("command_rad"))
+            "push_command",
+            [](microi_mpc::estimation::StateEstimator& self, const py::object& joints)
+            { self.pushCommand(toJointPosition(joints)); },
+            py::arg("command_rad"))
         .def(
             "push_servo_observation",
             [](microi_mpc::estimation::StateEstimator& self, const py::object& joints, uint32_t time_stamp_ms)
-            { self.pushServoObservation(toJointPosition(joints), time_stamp_ms); }, py::arg("servo_rad"),
-            py::arg("time_stamp_ms") = 0)
+            { self.pushServoObservation(toJointPosition(joints), time_stamp_ms); },
+            py::arg("servo_rad"), py::arg("time_stamp_ms") = 0)
         .def("command_position", [](const microi_mpc::estimation::StateEstimator& self)
              { return fromJointPosition(self.commandPosition()); })
         .def("servo_position",
@@ -444,9 +518,34 @@ PYBIND11_MODULE(microi_mpc, m)
         .def("has_history", &microi_mpc::estimation::StateEstimator::hasHistory)
         .def("control_period", &microi_mpc::estimation::StateEstimator::controlPeriod);
 
+    py::enum_<microi_mpc::ExecutionState>(m, "ExecutionState")
+        .value("FOLLOWING", microi_mpc::ExecutionState::kFollowing, "Executing the reference inside budget.")
+        .value("DEVIATING", microi_mpc::ExecutionState::kDeviating,
+               "Track only: barrier active, deviation inside budget.")
+        .value("FALLBACK_BRAKING", microi_mpc::ExecutionState::kFallbackBraking,
+               "Executing the verified brake continuation.")
+        .value("HELD", microi_mpc::ExecutionState::kHeld, "Holding the current command (no reference walked).");
+    py::enum_<microi_mpc::ControlMode>(m, "ControlMode")
+        .value("REGULATE", microi_mpc::ControlMode::kRegulate, "Compat view: Regulate policy.")
+        .value("TRACK", microi_mpc::ControlMode::kTrack, "Compat view: Track policy, following.")
+        .value("FALLBACK", microi_mpc::ControlMode::kFallback, "Compat view: fallback brake or held rejoin wait.");
+
+    py::class_<microi_mpc::RuntimeStatus>(m, "RuntimeStatus")
+        .def_readonly("reference_policy", &microi_mpc::RuntimeStatus::reference_policy)
+        .def_readonly("execution_state", &microi_mpc::RuntimeStatus::execution_state)
+        .def_readonly("backup_valid", &microi_mpc::RuntimeStatus::backup_valid)
+        .def_readonly("reference_age_s", &microi_mpc::RuntimeStatus::reference_age_s)
+        .def_readonly("reference_deviation_rad", &microi_mpc::RuntimeStatus::reference_deviation_rad)
+        .def_readonly("max_slack", &microi_mpc::RuntimeStatus::max_slack)
+        .def_readonly("reference_sequence", &microi_mpc::RuntimeStatus::reference_sequence);
+
     py::class_<microi_mpc::ControlStepResult>(m, "ControlStepResult")
         .def_property_readonly("command_rad", [](const microi_mpc::ControlStepResult& self)
                                { return fromJointPosition(self.command_rad); })
+        .def_property_readonly(
+            "jerk", [](const microi_mpc::ControlStepResult& self) { return fromJointPosition(self.jerk); },
+            "Constant jerk of the window the command ends; the 1 ms "
+            "fill is the cubic it defines.")
         .def_readonly("solver_success", &microi_mpc::ControlStepResult::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::ControlStepResult::solve_time_ms)
         .def_readonly("max_slack", &microi_mpc::ControlStepResult::max_slack)
@@ -464,7 +563,126 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("n_w_outside", &microi_mpc::ControlStepResult::n_w_outside)
         .def_readonly("opposing_rows", &microi_mpc::ControlStepResult::opposing_rows,
                       "Two active barrier rows push against each other (stall signal).")
-        .def_readonly("tangent_cost_norm_rad", &microi_mpc::ControlStepResult::tangent_cost_norm_rad);
+        .def_readonly("tangent_cost_norm_rad", &microi_mpc::ControlStepResult::tangent_cost_norm_rad)
+        .def_readonly("reference_policy", &microi_mpc::ControlStepResult::reference_policy,
+                      "Reference strategy after this step.")
+        .def_readonly("execution_state", &microi_mpc::ControlStepResult::execution_state,
+                      "Safety execution state after this step.")
+        .def_readonly("mode", &microi_mpc::ControlStepResult::mode,
+                      "Compat view of (reference_policy, execution_state); see "
+                      "ControlMode. Prefer the two fields above.")
+        .def_readonly("nominal_error_rad", &microi_mpc::ControlStepResult::nominal_error_rad,
+                      "|command - reference| at the committed endpoint [rad]; 0 in Regulate.")
+        .def_readonly("backup_valid", &microi_mpc::ControlStepResult::backup_valid,
+                      "False when the Track window was rejected and a fallback "
+                      "brake window was sent instead.")
+        .def_readonly("backup_message", &microi_mpc::ControlStepResult::backup_message,
+                      "Why the brake rollout was rejected; empty when it passed.")
+        .def_readonly("reference_sequence", &microi_mpc::ControlStepResult::reference_sequence)
+        .def_readonly("reference_age_s", &microi_mpc::ControlStepResult::reference_age_s);
+
+    py::class_<microi_mpc::BarrierClearance>(m, "BarrierClearance",
+                                             "Barrier and true clearance from one geometry query.")
+        .def_readonly("h", &microi_mpc::BarrierClearance::h, "Signed distance minus the deducted air gap [m].")
+        .def_readonly("signed_distance_m", &microi_mpc::BarrierClearance::signed_distance_m,
+                      "True signed geometric distance [m]; negative means penetration.")
+        .def_readonly("closest_pair", &microi_mpc::BarrierClearance::closest_pair,
+                      "\"moving|other\" identity of the closest pair.");
+
+    py::enum_<microi_mpc::reference::ReferenceRejectReason>(m, "ReferenceRejectReason")
+        .value("NONE", microi_mpc::reference::ReferenceRejectReason::None)
+        .value("EMPTY", microi_mpc::reference::ReferenceRejectReason::Empty)
+        .value("NON_POSITIVE_DT", microi_mpc::reference::ReferenceRejectReason::NonPositiveDt)
+        .value("NON_FINITE_STATE", microi_mpc::reference::ReferenceRejectReason::NonFiniteState)
+        .value("SEQUENCE_REGRESSION", microi_mpc::reference::ReferenceRejectReason::SequenceRegression)
+        .value("SOURCE_TIME_REGRESSION", microi_mpc::reference::ReferenceRejectReason::SourceTimeRegression)
+        .value("TIME_INCONSISTENT", microi_mpc::reference::ReferenceRejectReason::TimeInconsistent)
+        .value("POSITION_OUTSIDE_BOX", microi_mpc::reference::ReferenceRejectReason::PositionOutsideBox)
+        .value("VELOCITY_OUTSIDE_BOX", microi_mpc::reference::ReferenceRejectReason::VelocityOutsideBox)
+        .value("ACCELERATION_OUTSIDE_BOX", microi_mpc::reference::ReferenceRejectReason::AccelerationOutsideBox)
+        .value("JERK_OUTSIDE_BOX", microi_mpc::reference::ReferenceRejectReason::JerkOutsideBox)
+        .value("DERIVATIVE_INCONSISTENT", microi_mpc::reference::ReferenceRejectReason::DerivativeInconsistent)
+        .value("TRACK_DISABLED", microi_mpc::reference::ReferenceRejectReason::TrackDisabled);
+
+    py::class_<microi_mpc::reference::NominalState>(m, "NominalState")
+        .def(py::init<>())
+        .def_property(
+            "position",
+            [](const microi_mpc::reference::NominalState& self) { return fromJointPosition(self.position); },
+            [](microi_mpc::reference::NominalState& self, const py::object& value)
+            { self.position = toJointPosition(value); })
+        .def_property(
+            "velocity",
+            [](const microi_mpc::reference::NominalState& self) { return fromJointPosition(self.velocity); },
+            [](microi_mpc::reference::NominalState& self, const py::object& value)
+            { self.velocity = toJointPosition(value); })
+        .def_property(
+            "acceleration",
+            [](const microi_mpc::reference::NominalState& self) { return fromJointPosition(self.acceleration); },
+            [](microi_mpc::reference::NominalState& self, const py::object& value)
+            { self.acceleration = toJointPosition(value); })
+        .def_property(
+            "jerk", [](const microi_mpc::reference::NominalState& self) { return fromJointPosition(self.jerk); },
+            [](microi_mpc::reference::NominalState& self, const py::object& value)
+            { self.jerk = toJointPosition(value); })
+        .def_readwrite("time_s", &microi_mpc::reference::NominalState::time_s);
+
+    py::class_<microi_mpc::reference::NominalWindow>(m, "NominalWindow")
+        .def(py::init<>())
+        .def_readwrite("samples", &microi_mpc::reference::NominalWindow::samples)
+        .def_readwrite("dt", &microi_mpc::reference::NominalWindow::dt)
+        .def_readwrite("sequence", &microi_mpc::reference::NominalWindow::sequence)
+        .def_readwrite("source_time_s", &microi_mpc::reference::NominalWindow::source_time_s,
+                       "Producer monotonic clock [s]; 0 lets the mailbox stamp it.")
+        .def("__len__", [](const microi_mpc::reference::NominalWindow& self) { return self.size(); });
+
+    py::class_<microi_mpc::reference::NominalReferenceDiagnostics>(m, "NominalReferenceDiagnostics")
+        .def_readonly("submitted", &microi_mpc::reference::NominalReferenceDiagnostics::submitted)
+        .def_readonly("accepted", &microi_mpc::reference::NominalReferenceDiagnostics::accepted)
+        .def_readonly("dropped", &microi_mpc::reference::NominalReferenceDiagnostics::dropped)
+        .def_readonly("applied", &microi_mpc::reference::NominalReferenceDiagnostics::applied)
+        .def_readonly("rejected_by_reason", &microi_mpc::reference::NominalReferenceDiagnostics::rejected_by_reason)
+        .def_readonly("last_accepted_sequence",
+                      &microi_mpc::reference::NominalReferenceDiagnostics::last_accepted_sequence)
+        .def_readonly("last_source_time_s", &microi_mpc::reference::NominalReferenceDiagnostics::last_source_time_s)
+        .def("rejected", &microi_mpc::reference::NominalReferenceDiagnostics::rejected);
+
+    py::class_<microi_mpc::reference::NominalSource>(m, "NominalSource",
+                                                     "Producer of moving reference windows (slow thread).")
+        .def(
+            "plan_to_goal",
+            [](microi_mpc::reference::NominalSource& self, const py::object& position, const py::object& velocity,
+               const py::object& acceleration, const py::object& goal, std::uint64_t sequence)
+            {
+                return unwrapResult(self.planToGoal(toJointPosition(position), toJointPosition(velocity),
+                                                    toJointPosition(acceleration), toJointPosition(goal), sequence));
+            },
+            py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("goal"),
+            py::arg("sequence") = 0);
+
+    py::class_<microi_mpc::reference::MirNominalSource::Config>(m, "MirNominalSourceConfig")
+        .def(py::init<>())
+        .def_readwrite("dt", &microi_mpc::reference::MirNominalSource::Config::dt,
+                       "Sampling period [s]; normally the control period.")
+        .def_readwrite("speed_scale", &microi_mpc::reference::MirNominalSource::Config::speed_scale,
+                       "MIR time dilation in (0, 1].")
+        .def_readwrite("hold_seconds", &microi_mpc::reference::MirNominalSource::Config::hold_seconds,
+                       "Dwell at the goal [s], so the window carries a rest tail.");
+
+    py::class_<microi_mpc::reference::MirNominalSource, microi_mpc::reference::NominalSource>(m, "MirNominalSource")
+        .def(py::init<microi_mpc::robot_model::JointLimit>(), py::arg("limit"))
+        .def(py::init<microi_mpc::robot_model::JointLimit, microi_mpc::reference::MirNominalSource::Config>(),
+             py::arg("limit"), py::arg("config"))
+        .def(
+            "plan_to_goal",
+            [](microi_mpc::reference::MirNominalSource& self, const py::object& position, const py::object& velocity,
+               const py::object& acceleration, const py::object& goal, std::uint64_t sequence)
+            {
+                return unwrapResult(self.planToGoal(toJointPosition(position), toJointPosition(velocity),
+                                                    toJointPosition(acceleration), toJointPosition(goal), sequence));
+            },
+            py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("goal"), py::arg("sequence") = 0,
+            "Plan a MIR window from the command state to a goal.");
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())
@@ -472,6 +690,13 @@ PYBIND11_MODULE(microi_mpc, m)
             "load_robot_model",
             [](microi_mpc::MicroiMPC& self, const std::string& urdf) { checkResult(self.loadRobotModel(urdf)); },
             py::arg("urdf_file"))
+        .def(
+            "load_dual_arm_model",
+            [](microi_mpc::MicroiMPC& self, const std::string& urdf_a, const std::string& urdf_b)
+            { checkResult(self.loadDualArmModel(urdf_a, urdf_b)); },
+            py::arg("urdf_file_a"), py::arg("urdf_file_b"),
+            "Load one unified 12-axis model: command axes 0-5 are arm A, 6-11 "
+            "arm B. Pair it with load_scene(..., drive_all_arms=True).")
         .def(
             "configure",
             [](microi_mpc::MicroiMPC& self, const microi_mpc::MicroiMPCConfig& cfg)
@@ -489,20 +714,53 @@ PYBIND11_MODULE(microi_mpc, m)
             "Raises if the goal is unusable, leaving the previous setpoint "
             "in place.")
         .def(
+            "submit_track_reference",
+            [](microi_mpc::MicroiMPC& self, microi_mpc::reference::NominalWindow window)
+            { return static_cast<int>(self.submitTrackReference(std::move(window))); },
+            py::arg("window"),
+            "Slow thread: offer one moving reference window (TrackConfig). "
+            "Returns the ReferenceRejectReason as an int (0 = accepted); the "
+            "newest window wins, older pending windows are dropped and counted.")
+        .def("track_reference_diagnostics", &microi_mpc::MicroiMPC::trackReferenceDiagnostics,
+             "Mailbox counters for the moving reference.")
+        .def("track_rejoin_rejections", &microi_mpc::MicroiMPC::trackRejoinRejections,
+             "Windows dropped because they could not re-join from the command state.")
+        .def("reference_policy", &microi_mpc::MicroiMPC::referencePolicy,
+             "Reference strategy currently being executed.")
+        .def("execution_state", &microi_mpc::MicroiMPC::executionState,
+             "Safety execution state of the last committed window.")
+        .def("runtime_status", &microi_mpc::MicroiMPC::runtimeStatus,
+             "Combined status: reference policy, execution state and the last "
+             "committed window's diagnostics.")
+        .def(
+            "control_mode",
+            [](const microi_mpc::MicroiMPC& self)
+            { return microi_mpc::controlModeFromPolicy(self.referencePolicy(), self.executionState()); },
+            "Compat view of (reference_policy, execution_state); prefer "
+            "runtime_status(). With a Track policy, FALLBACK covers both the "
+            "brake and the held-waiting-for-rejoin state.")
+        .def(
             "load_scene",
             [](microi_mpc::MicroiMPC& self, const std::string& scene_dir, const std::vector<std::string>& exclude,
-               bool load_flange_tools, const std::vector<std::string>& dynamic_device_ids)
+               bool load_flange_tools, const std::vector<std::string>& dynamic_device_ids,
+               std::size_t controlled_arm_index, bool drive_all_arms)
             {
-                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools, dynamic_device_ids);
+                const auto options = makeSceneLoaderOptions(exclude, load_flange_tools, dynamic_device_ids,
+                                                            controlled_arm_index, drive_all_arms);
                 checkResult(self.loadScene(scene_dir, options));
                 return *self.scene();
             },
             py::arg("scene_dir"), py::arg("exclude") = std::vector<std::string>{}, py::arg("load_flange_tools") = true,
-            py::arg("dynamic_device_ids") = std::vector<std::string>{},
+            py::arg("dynamic_device_ids") = std::vector<std::string>{}, py::arg("controlled_arm_index") = 0,
+            py::arg("drive_all_arms") = false,
             "Load a CNC scene for tracking-layer CBF. Returns SceneInfo "
             "(paths, cell / arm / device ids). Required when CbfConfig.enabled "
             "is true. dynamic_device_ids marks devices whose world pose moves "
-            "at runtime (pose mailbox).")
+            "at runtime (pose mailbox). For a multi-arm scene, "
+            "controlled_arm_index selects the arm this instance drives; the "
+            "other arms stay in the environment as collision geometry (refresh "
+            "them with set_external_robot_joints()). drive_all_arms keeps every "
+            "arm active and drives them from one 12-axis command vector.")
         .def(
             "submit_dynamic_obstacle_frame",
             [](microi_mpc::MicroiMPC& self, const std::uint64_t sequence, const py::list& poses)
@@ -636,6 +894,36 @@ PYBIND11_MODULE(microi_mpc, m)
             "Smallest true signed geometric distance [m]. Negative means "
             "actual penetration; unlike barrier_at(), this does not deduct "
             "the configured environment/self safety gap.")
+        .def(
+            "barrier_clearance_at",
+            [](microi_mpc::MicroiMPC& self, const py::object& q)
+            {
+                const auto joints = toJointPosition(q);
+                microi_mpc::Result<microi_mpc::BarrierClearance> clearance;
+                {
+                    py::gil_scoped_release release;
+                    clearance = self.barrierClearanceAt(joints);
+                }
+                return unwrapResult(clearance);
+            },
+            py::arg("command_rad"),
+            "Barrier and true signed clearance plus the closest pair identity "
+            "from one geometry query.")
+        .def(
+            "set_external_robot_joints",
+            [](microi_mpc::MicroiMPC& self, std::size_t arm_index, const py::object& q)
+            {
+                const auto joints = toJointPosition(q);
+                {
+                    py::gil_scoped_release release;
+                    checkResult(self.setExternalRobotJoints(arm_index, joints));
+                }
+            },
+            py::arg("arm_index"), py::arg("command_rad"),
+            "Move a non-controlled arm of a multi-robot scene to a command "
+            "position [rad] (arm_index indexes load_scene()'s robot_arm "
+            "entries). Call once per window from the other arm's command state "
+            "before compute_step() so the CBF sees its real pose.")
         .def("is_configured", &microi_mpc::MicroiMPC::isConfigured)
         .def("cbf_enabled", &microi_mpc::MicroiMPC::cbfEnabled)
         .def(
@@ -691,8 +979,10 @@ PYBIND11_MODULE(microi_mpc, m)
     py::class_<microi_mpc::reference::ReferenceBuffer>(m, "ReferenceBuffer")
         .def(py::init<>())
         .def(
-            "set_reference", [](microi_mpc::reference::ReferenceBuffer& self, const py::object& ref)
-            { self.setReference(toReferenceTrajectory(ref)); }, py::arg("reference_rad"),
+            "set_reference",
+            [](microi_mpc::reference::ReferenceBuffer& self, const py::object& ref)
+            { self.setReference(toReferenceTrajectory(ref)); },
+            py::arg("reference_rad"),
             "Set the reference trajectory in radians.\n\n"
             "Accepts list[list[float]] or a numpy array of shape (N, >=6).")
         .def("__len__", &microi_mpc::reference::ReferenceBuffer::size)
@@ -767,10 +1057,10 @@ PYBIND11_MODULE(microi_mpc, m)
             "rows; feed exactly these to PositionMpc.compute().");
 
     py::class_<microi_mpc::mpc::MpcOutput>(m, "MpcOutput")
-        .def_property_readonly("next_command", [](const microi_mpc::mpc::MpcOutput& self)
-                               { return fromJointPosition(self.next_command); })
-        .def_property_readonly("next_jerk", [](const microi_mpc::mpc::MpcOutput& self)
-                               { return fromJointPosition(self.next_jerk); })
+        .def_property_readonly(
+            "next_command", [](const microi_mpc::mpc::MpcOutput& self) { return fromJointPosition(self.next_command); })
+        .def_property_readonly("next_jerk",
+                               [](const microi_mpc::mpc::MpcOutput& self) { return fromJointPosition(self.next_jerk); })
         .def_readonly("solver_success", &microi_mpc::mpc::MpcOutput::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::mpc::MpcOutput::solve_time_ms)
         .def_readonly("max_slack", &microi_mpc::mpc::MpcOutput::max_slack,
@@ -817,6 +1107,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("config_path", &microi_mpc::collision::SceneManifest::config_path)
         .def_readonly("cell_id", &microi_mpc::collision::SceneManifest::cell_id)
         .def_readonly("arm_device_id", &microi_mpc::collision::SceneManifest::arm_device_id)
+        .def_readonly("arm_device_ids", &microi_mpc::collision::SceneManifest::arm_device_ids)
         .def_readonly("arm_urdf", &microi_mpc::collision::SceneManifest::arm_urdf)
         .def_readonly("devices", &microi_mpc::collision::SceneManifest::devices);
 
@@ -827,6 +1118,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("config_path", &microi_mpc::collision::Scene::config_path)
         .def_readonly("cell_id", &microi_mpc::collision::Scene::cell_id)
         .def_readonly("arm_device_id", &microi_mpc::collision::Scene::arm_device_id)
+        .def_readonly("arm_device_ids", &microi_mpc::collision::Scene::arm_device_ids)
+        .def_readonly("controlled_arm_index", &microi_mpc::collision::Scene::controlled_arm_index)
         .def_readonly("static_device_ids", &microi_mpc::collision::Scene::static_device_ids)
         .def_readonly("flange_tool_ids", &microi_mpc::collision::Scene::flange_tool_ids)
         .def_readonly("num_static_pieces", &microi_mpc::collision::Scene::num_static_pieces)
@@ -836,8 +1129,10 @@ PYBIND11_MODULE(microi_mpc, m)
                                [](const microi_mpc::collision::Scene& self) { return self.flange_tools.size(); });
 
     m.def(
-        "inspect_scene", [](const std::string& scene_dir)
-        { return unwrapResult(microi_mpc::collision::SceneLoader::inspect(scene_dir)); }, py::arg("scene_dir"),
+        "inspect_scene",
+        [](const std::string& scene_dir)
+        { return unwrapResult(microi_mpc::collision::SceneLoader::inspect(scene_dir)); },
+        py::arg("scene_dir"),
         "Read <scene_dir>/config.json: cell id, arm id, device roles. "
         "Does not load meshes.");
     m.def("scene_dir_for_cell", &microi_mpc::collision::SceneLoader::sceneDirForCell, py::arg("assets_root"),
@@ -882,6 +1177,8 @@ PYBIND11_MODULE(microi_mpc, m)
                 summary.config_path = scene.config_path;
                 summary.cell_id = scene.cell_id;
                 summary.arm_device_id = scene.arm_device_id;
+                summary.arm_device_ids = scene.arm_device_ids;
+                summary.controlled_arm_index = scene.controlled_arm_index;
                 summary.static_device_ids = scene.static_device_ids;
                 summary.flange_tool_ids = scene.flange_tool_ids;
                 summary.num_static_pieces = scene.num_static_pieces;
@@ -1139,9 +1436,10 @@ PYBIND11_MODULE(microi_mpc, m)
         "二类停止 TrajectorySegment payload (empty point list).");
 
     m.def(
-        "frame_tcp", [](const py::bytes& payload, bool stop_prefix)
-        { return py::bytes(microi_mpc::transport::frameTcp(std::string(payload), stop_prefix)); }, py::arg("payload"),
-        py::arg("stop_prefix") = false, "TCP:5604 length prefix + payload.");
+        "frame_tcp",
+        [](const py::bytes& payload, bool stop_prefix)
+        { return py::bytes(microi_mpc::transport::frameTcp(std::string(payload), stop_prefix)); },
+        py::arg("payload"), py::arg("stop_prefix") = false, "TCP:5604 length prefix + payload.");
 
     m.def(
         "parse_ack",
@@ -1171,11 +1469,10 @@ PYBIND11_MODULE(microi_mpc, m)
             py::list points;
             for (const auto& cmd : seg.points)
             {
-                points.append(py::dict("position"_a = fromJointPosition(cmd.position),
-                                       "velocity"_a = fromJointPosition(cmd.velocity),
-                                       "acceleration"_a = fromJointPosition(cmd.acceleration),
-                                       "seq"_a = cmd.seq, "last_fragment"_a = cmd.last_fragment,
-                                       "time_from_start_s"_a = cmd.time_from_start_s));
+                points.append(py::dict(
+                    "position"_a = fromJointPosition(cmd.position), "velocity"_a = fromJointPosition(cmd.velocity),
+                    "acceleration"_a = fromJointPosition(cmd.acceleration), "seq"_a = cmd.seq,
+                    "last_fragment"_a = cmd.last_fragment, "time_from_start_s"_a = cmd.time_from_start_s));
             }
             return py::dict("seq"_a = seg.seq, "last_fragment"_a = seg.last_fragment,
                             "total_points"_a = seg.total_points, "points"_a = points);
@@ -1308,7 +1605,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("udp_port", &microi_mpc::transport::AgilebotClientConfig::udp_port)
         .def_readwrite("rpc_timeout_s", &microi_mpc::transport::AgilebotClientConfig::rpc_timeout_s)
         .def_readwrite("ack_timeout_s", &microi_mpc::transport::AgilebotClientConfig::ack_timeout_s)
-        .def_readwrite("fifo_size", &microi_mpc::transport::AgilebotClientConfig::fifo_size)
+        .def_readwrite("fifo_size", &microi_mpc::transport::AgilebotClientConfig::fifo_size,
+                       "Controller FIFO depth reported by setFifoSize(); writing "
+                       "the field alone does not reach the controller.")
         .def_readwrite("use_rpc", &microi_mpc::transport::AgilebotClientConfig::use_rpc,
                        "Dial NNG :5600 for enter / FIFO / getJoints. Off: TCP "
                        ":5604 and UDP :5605 only, like the cabinet file player.");
@@ -1324,21 +1623,26 @@ PYBIND11_MODULE(microi_mpc, m)
             "disconnect", [](microi_mpc::transport::AgilebotRealtimeClient& self) { checkResult(self.disconnect()); },
             py::call_guard<py::gil_scoped_release>())
         .def(
-            "set_fifo_size", [](microi_mpc::transport::AgilebotRealtimeClient& self, int n)
-            { checkResult(self.setFifoSize(n)); }, py::arg("fifo_size"), py::call_guard<py::gil_scoped_release>(),
+            "set_fifo_size",
+            [](microi_mpc::transport::AgilebotRealtimeClient& self, int n) { checkResult(self.setFifoSize(n)); },
+            py::arg("fifo_size"), py::call_guard<py::gil_scoped_release>(),
             "Needs use_rpc. Default TCP-only path has no FIFO RPC.")
         .def(
-            "enter_trajectory_control", [](microi_mpc::transport::AgilebotRealtimeClient& self)
-            { checkResult(self.enterTrajectoryControl()); }, py::call_guard<py::gil_scoped_release>())
+            "enter_trajectory_control",
+            [](microi_mpc::transport::AgilebotRealtimeClient& self) { checkResult(self.enterTrajectoryControl()); },
+            py::call_guard<py::gil_scoped_release>())
         .def(
-            "exit_trajectory_control", [](microi_mpc::transport::AgilebotRealtimeClient& self)
-            { checkResult(self.exitTrajectoryControl()); }, py::call_guard<py::gil_scoped_release>())
+            "exit_trajectory_control",
+            [](microi_mpc::transport::AgilebotRealtimeClient& self) { checkResult(self.exitTrajectoryControl()); },
+            py::call_guard<py::gil_scoped_release>())
         .def(
-            "subscribe_joint_stream", [](microi_mpc::transport::AgilebotRealtimeClient& self)
-            { checkResult(self.subscribeJointStream()); }, py::call_guard<py::gil_scoped_release>())
+            "subscribe_joint_stream",
+            [](microi_mpc::transport::AgilebotRealtimeClient& self) { checkResult(self.subscribeJointStream()); },
+            py::call_guard<py::gil_scoped_release>())
         .def(
-            "unsubscribe_joint_stream", [](microi_mpc::transport::AgilebotRealtimeClient& self)
-            { checkResult(self.unsubscribeJointStream()); }, py::call_guard<py::gil_scoped_release>())
+            "unsubscribe_joint_stream",
+            [](microi_mpc::transport::AgilebotRealtimeClient& self) { checkResult(self.unsubscribeJointStream()); },
+            py::call_guard<py::gil_scoped_release>())
         .def(
             "get_joints_feedback_rad",
             [](microi_mpc::transport::AgilebotRealtimeClient& self)
@@ -1375,6 +1679,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("opposing_rows", &microi_mpc::SegmentDiagnostics::opposing_rows)
         .def_readonly("stalled", &microi_mpc::SegmentDiagnostics::stalled)
         .def_readonly("solver_converged", &microi_mpc::SegmentDiagnostics::solver_converged)
+        .def_readonly("reference_policy", &microi_mpc::SegmentDiagnostics::reference_policy)
+        .def_readonly("execution_state", &microi_mpc::SegmentDiagnostics::execution_state)
         .def_property_readonly(
             "first_rad", [](const microi_mpc::SegmentDiagnostics& self) { return fromJointPosition(self.first_rad); })
         .def_property_readonly(
@@ -1394,7 +1700,6 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("use_feedback", &microi_mpc::RealtimeLoopConfig::use_feedback)
         .def_readwrite("sleep", &microi_mpc::RealtimeLoopConfig::sleep)
         .def_readwrite("verify_micro_trajectory", &microi_mpc::RealtimeLoopConfig::verify_micro_trajectory)
-        .def_readwrite("limit_margin", &microi_mpc::RealtimeLoopConfig::limit_margin)
         .def_readwrite("cbf_check_stride", &microi_mpc::RealtimeLoopConfig::cbf_check_stride)
         .def_readwrite("stop_on_sample_penetration", &microi_mpc::RealtimeLoopConfig::stop_on_sample_penetration)
         .def_readwrite("max_consecutive_unconverged", &microi_mpc::RealtimeLoopConfig::max_consecutive_unconverged,
@@ -1482,7 +1787,7 @@ PYBIND11_MODULE(microi_mpc, m)
             "(16 ms QP + cubic fill at the 1 ms wire sample under one seq, "
             "ACK-driven). The QP output is a guide target; the state carried into the "
             "next window is the last sample actually sent. Batch segments are "
-            "gated on wire-grid finite differences and, with the CBF on, "
+            "gated on analytic wire states and, with the CBF on, "
             "per-sample clearance. Python only calls this; it does not encode "
             "or talk sockets.")
         .def(
@@ -1557,13 +1862,15 @@ PYBIND11_MODULE(microi_mpc, m)
     m.def(
         "mir_plan",
         [](const py::object& waypoints, const py::object& limit_obj, double dt, double speed_scale, double hold_seconds,
-           const py::object& start_velocity, const py::object& start_acceleration, std::size_t max_frames,
-           double minimum_duration_s)
+           const py::object& start_velocity, const py::object& start_acceleration, const py::object& goal_velocity,
+           const py::object& goal_acceleration, std::size_t max_frames, double minimum_duration_s,
+           bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+            const auto options =
+                makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration, goal_velocity,
+                                   goal_acceleration, max_frames, minimum_duration_s, optimize_intermediate_states);
 
             return toNumpy(
                 unwrapResult(microi_mpc::reference::mirPlan(toReferenceTrajectory(waypoints), limit, options)));
@@ -1571,14 +1878,17 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("waypoints"), py::arg("limit") = py::none(),
         py::arg("dt") = microi_mpc::constants::kDefaultControlPeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.5,
-        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(),
+        py::arg("goal_velocity") = py::none(), py::arg("goal_acceleration") = py::none(), py::arg("max_frames") = 0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Sample a MicroiRuckig::plan trajectory at dt, as an (N, 6) array in "
         "radians, with `hold_seconds` of dwell on the last waypoint so a "
         "tracking loop settles on it.\n\n"
-        "Waypoints keep the given q / v / a; MIR does not optimize them. "
-        "Intermediate waypoints are at rest. `start_velocity` / "
-        "`start_acceleration` default to rest. `max_frames` keeps only the "
+        "Positions and endpoint states stay fixed. Intermediate waypoints are "
+        "at rest unless `optimize_intermediate_states=True`, which asks MIR "
+        "to optimize their pass-through velocity and acceleration. `start_velocity` / "
+        "`start_acceleration` default to rest; `goal_velocity` / `goal_acceleration` "
+        "set the terminal state (must be zero when `hold_seconds` > 0). `max_frames` keeps only the "
         "first N samples (0 = the whole profile). `speed_scale` dilates time "
         "uniformly. `minimum_duration_s` stretches a two-waypoint hop to fill "
         "at least that long without widening the boxes.");
@@ -1586,13 +1896,15 @@ PYBIND11_MODULE(microi_mpc, m)
     m.def(
         "mir_plan_states",
         [](const py::object& waypoints, const py::object& limit_obj, double dt, double speed_scale, double hold_seconds,
-           const py::object& start_velocity, const py::object& start_acceleration, std::size_t max_frames,
-           double minimum_duration_s)
+           const py::object& start_velocity, const py::object& start_acceleration, const py::object& goal_velocity,
+           const py::object& goal_acceleration, std::size_t max_frames, double minimum_duration_s,
+           bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+            const auto options =
+                makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration, goal_velocity,
+                                   goal_acceleration, max_frames, minimum_duration_s, optimize_intermediate_states);
 
             const auto frames =
                 unwrapResult(microi_mpc::reference::mirPlanStates(toReferenceTrajectory(waypoints), limit, options));
@@ -1625,14 +1937,16 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("waypoints"), py::arg("limit") = py::none(),
         py::arg("dt") = microi_mpc::constants::kDefaultControlPeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.5,
-        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(),
+        py::arg("goal_velocity") = py::none(), py::arg("goal_acceleration") = py::none(), py::arg("max_frames") = 0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Same plan as mir_plan(), returning MIR's own state per frame as a "
         "dict of time_s, position, velocity, acceleration "
         "and jerk.\n\n"
         "The wire carries velocity and acceleration next to every position; "
         "re-differentiating positions to fill them loses the boundary state "
-        "the next window has to start from. Frame 0 is the start state.");
+        "the next window has to start from. Frame 0 is the start state, and "
+        "`goal_velocity` / `goal_acceleration` set the terminal state.");
 
     m.attr("TRAJECTORY_CSV_HEADER") = microi_mpc::reference::kTrajectoryCsvHeader;
 
@@ -1691,19 +2005,22 @@ PYBIND11_MODULE(microi_mpc, m)
         "mir_plan_csv",
         [](const std::string& path, const py::object& waypoints, const py::object& limit_obj, double dt,
            double speed_scale, double hold_seconds, const py::object& start_velocity,
-           const py::object& start_acceleration, std::size_t max_frames, double minimum_duration_s)
+           const py::object& start_acceleration, const py::object& goal_velocity, const py::object& goal_acceleration,
+           std::size_t max_frames, double minimum_duration_s, bool optimize_intermediate_states)
         {
             const auto limit = limit_obj.is_none() ? microi_mpc::robot_model::getJbtC12aDefaultLimits()
                                                    : py::cast<microi_mpc::robot_model::JointLimit>(limit_obj);
-            const auto options = makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration,
-                                                    max_frames, minimum_duration_s);
+            const auto options =
+                makeMirPlanOptions(dt, speed_scale, hold_seconds, start_velocity, start_acceleration, goal_velocity,
+                                   goal_acceleration, max_frames, minimum_duration_s, optimize_intermediate_states);
             checkResult(microi_mpc::reference::mirPlanCsv(path, toReferenceTrajectory(waypoints), limit, options));
         },
         py::arg("path"), py::arg("waypoints"), py::arg("limit") = py::none(),
         py::arg("dt") = microi_mpc::constants::kAgilebotSamplePeriodSeconds,
         py::arg("speed_scale") = microi_mpc::constants::kDefaultReferenceSpeedScale, py::arg("hold_seconds") = 0.0,
-        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(), py::arg("max_frames") = 0,
-        py::arg("minimum_duration_s") = 0.0,
+        py::arg("start_velocity") = py::none(), py::arg("start_acceleration") = py::none(),
+        py::arg("goal_velocity") = py::none(), py::arg("goal_acceleration") = py::none(), py::arg("max_frames") = 0,
+        py::arg("minimum_duration_s") = 0.0, py::arg("optimize_intermediate_states") = false,
         "Plan with mir_plan_states() and write a USA_L5-style 1 ms CSV "
         "(archive/USA_L5_1_1ms.csv). dt defaults to the cabinet sample. "
         "hold_seconds defaults to 0 so the file ends on the last waypoint.");

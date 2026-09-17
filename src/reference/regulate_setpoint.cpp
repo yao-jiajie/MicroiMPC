@@ -174,6 +174,10 @@ namespace microi_mpc::reference
 
     }  // namespace
 
+    double restStopTime(double v, double a_max, double j_max) { return stopTime(v, a_max, j_max); }
+
+    double restStopDistance(double v, double a_max, double j_max) { return stopDistance(v, a_max, j_max); }
+
     RestReachInterval restReachableInterval(double v, double v_max, double a_max, double j_max, double horizon_s)
     {
         RestReachInterval out;
@@ -197,7 +201,7 @@ namespace microi_mpc::reference
                                    const robot_model::JointLimit& limit, double horizon_s)
     {
         JointPosition out = q;
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < limit.dof; ++j)
         {
             const auto reach = restReachableInterval(v[j], limit.velocity_max[j], limit.acceleration_max[j],
                                                      limit.jerk_max[j], horizon_s);

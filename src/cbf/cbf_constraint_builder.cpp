@@ -10,7 +10,6 @@ namespace microi_mpc::cbf
     namespace
     {
 
-        constexpr size_t kNumAxes = constants::kNumArmAxes;
         /// Below this the row carries no usable direction; CollisionQuery already
         /// filters on a larger threshold, this only guards the arithmetic.
         constexpr double kMinGradientNorm = 1e-9;
@@ -21,7 +20,7 @@ namespace microi_mpc::cbf
         : config_(config), limit_(std::move(limit))
     {
         min_acceleration_ = limit_.acceleration_max[0];
-        for (size_t j = 1; j < kNumAxes; ++j)
+        for (size_t j = 1; j < limit_.dof; ++j)
         {
             min_acceleration_ = std::min(min_acceleration_, limit_.acceleration_max[j]);
         }
@@ -62,7 +61,7 @@ namespace microi_mpc::cbf
             }
 
             double h_dot = 0.0;  // grad h . qdot = rate of change of clearance
-            for (size_t j = 0; j < kNumAxes; ++j)
+            for (size_t j = 0; j < limit_.dof; ++j)
             {
                 h_dot += row.grad[j] * v_cmd[j];
             }
@@ -156,7 +155,7 @@ namespace microi_mpc::cbf
                 {
                     const double w = std::exp(-(rows[k].h - h_min) * inv_t);
                     sum += w;
-                    for (size_t a = 0; a < kNumAxes; ++a)
+                    for (size_t a = 0; a < agg.grad.size(); ++a)
                     {
                         agg.grad[a] += w * rows[k].grad[a];
                     }
@@ -169,7 +168,7 @@ namespace microi_mpc::cbf
                 }
 
                 agg.h = h_min - temperature_m * std::log(sum);
-                for (size_t a = 0; a < kNumAxes; ++a)
+                for (size_t a = 0; a < agg.grad.size(); ++a)
                 {
                     agg.grad[a] /= sum;
                 }
