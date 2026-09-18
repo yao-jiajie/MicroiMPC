@@ -128,7 +128,8 @@ namespace
                      "             track and every robot moves to the same column together\n"
                      "             (multi-arm scenes; MORA robot ids are the robot_arm order).\n"
                      "             Paths must have the same length. HUD margins come from the\n"
-                     "             controlled arm. Cannot be combined with --dynamic yet.\n"
+                     "             controlled arm. Combine with --dynamic to step balls/obstacles\n"
+                     "             on the same Left/Right index.\n"
                      "  --partner  ID:j1,..,jN, repeatable. Park one non-controlled robot at\n"
                      "             fixed joints for the whole replay (--pose / --path / --dynamic),\n"
                      "             e.g. a second arm left inside the controlled arm's workspace.\n"
@@ -259,6 +260,37 @@ namespace
             samples.push_back(std::move(sample));
         }
         return samples;
+    }
+
+    bool addDynamicShapes(const CollisionQuery& query, const std::vector<RecordedDynamicFrame>& frames,
+                          const std::string& dynamic_shape, const mora::Vector3& dynamic_box_side,
+                          double dynamic_sphere_radius)
+    {
+        if (dynamic_shape.empty() || frames.empty())
+        {
+            return true;
+        }
+        for (const auto& initial_pose : frames.front().poses)
+        {
+            std::shared_ptr<mora::ObjectsBase> dynamic_object;
+            if (dynamic_shape == "box")
+            {
+                dynamic_object = std::make_shared<mora::BoxObject>(dynamic_box_side, initial_pose.tf_world_object);
+            }
+            else
+            {
+                dynamic_object = std::make_shared<mora::SphereObject>(dynamic_sphere_radius, initial_pose.tf_world_object);
+            }
+            dynamic_object->SetName(initial_pose.object_name);
+            dynamic_object->SetCollisionObjectType(mora::CollisionObjectType::kEnv);
+            if (!query.scene().env->AddObject(dynamic_object))
+            {
+                std::fprintf(stderr, "MORA rejected dynamic %s %s\n", dynamic_shape.c_str(),
+                             initial_pose.object_name.c_str());
+                return false;
+            }
+        }
+        return true;
     }
     std::vector<std::string> splitCsv(const std::string& csv)
     {
@@ -869,11 +901,6 @@ int main(int argc, char** argv)
         }
     }
 
-    if (!track_files.empty() && (!dynamic_file.empty() || !dynamic_shape.empty()))
-    {
-        std::fprintf(stderr, "--track cannot be combined with --dynamic/--dynamic-shape yet\n");
-        return 2;
-    }
     if (!track_files.empty() && !path_files.empty())
     {
         std::fprintf(stderr, "--track and --path are different modes; use one of them\n");
@@ -924,7 +951,7 @@ int main(int argc, char** argv)
         std::printf("  excluded %s\n", dropped.c_str());
     }
 
-    if ((!dynamic_file.empty() || !dynamic_shape.empty()) && !teach)
+    if ((!dynamic_file.empty() || !dynamic_shape.empty()) && !teach && track_files.empty())
     {
         std::vector<RecordedDynamicFrame> frames;
         if (!dynamic_file.empty() && !readDynamicFrames(dynamic_file, &frames))
@@ -1192,6 +1219,28 @@ int main(int argc, char** argv)
         for (const auto& [track_id, path] : paths_by_robot)
         {
             track.robot_paths.emplace(track_id, makeTrace(path, dof));
+        }
+        if (!dynamic_file.empty() || !dynamic_shape.empty())
+        {
+            std::vector<RecordedDynamicFrame> frames;
+            if (!dynamic_file.empty() && !readDynamicFrames(dynamic_file, &frames))
+            {
+                std::fprintf(stderr, "no frames parsed from %s\n", dynamic_file.c_str());
+                return 1;
+            }
+            if (!dynamic_shape.empty() && frames.empty())
+            {
+                frames = makeSyntheticFrames();
+            }
+            if (!addDynamicShapes(query, frames, dynamic_shape, dynamic_box_side, dynamic_sphere_radius))
+            {
+                return 1;
+            }
+            if (!frames.empty())
+            {
+                const double sample_period_s = indexedSamplePeriod(frames, point_count);
+                track.samples = makeIndexedSamples(frames, point_count, sample_period_s);
+            }
         }
 
         std::vector<mora::PathVisualizationTrack> tracks;

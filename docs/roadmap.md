@@ -4,7 +4,7 @@
 
 ## 1. 现在在跑什么
 
-运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经只保留最新一窗的邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，Regulate + CBF 即 SCM（Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。
+运动能力分三层：静止目标走 SGR（可停目标镇定，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成名义窗口，经只保留最新一窗的邮箱进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；0.4.0 补上 `MirRealtimeSource`，慢线程把运动目标观测交给 MIR 实时跟踪器再进同一条 Track 路径。全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，柜上按 1 ms 求值发送；CBF 打开时同一套 QP 加屏障行，Regulate + CBF 即 SCM（Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。Clarabel 后端与 SCP 重线性化是默认关闭的实验路径。
 
 GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16×16 默认配方实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、校验和 ACK 记账时间。
 
@@ -16,6 +16,7 @@ GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点
 | SGR + jerk-aware 可停集合（`sgr.enabled`，默认开）；默认关闭的零空间次级 cost 实验旋钮 | 场景动态凸块替换 |
 | 跟踪层 CBF | 点云 → 在线凸分解（在 MORA） |
 | 移动参考 `Track` + 已验证刹停 `Fallback`：`NominalWindow` / `ReferenceValidator` / 名义邮箱 / `StoppableBackup`（0.3.0） | 几何路径进度 / 在线路径更新（0.3.0 后续） |
+| `MirRealtimeSource` 运动目标窗口（0.4.0）；可选 Clarabel QP 后端与 SCP 重线性化（默认关） | |
 | `WorkspacePlanner`（直线或拒绝） | 规划线程 / 换边触发（邮箱已定义） |
 | `RrtPlanner`（MORA RRT-Connect 离线）+ 路点链走行 | 真机闭环验收（延迟标定已随 TRACE 交付，见 §4） |
 | `AgilebotRealtimeClient` / `RealtimeLoop` | 点云动态层 / 凸块增删 / 环境快照 |
@@ -80,6 +81,8 @@ ctest --test-dir build --output-on-failure
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
 | `python example/python/dual_arm.py` | 双臂 P2P 三模式对比：`direct` 12 维直连（中途穿深 −32 mm）/ `6d` 两实例 Track + 事件重规划（到达，+28.7 mm）/ `12d` 统一 12 轴单 QP（到达，+45.4 mm）；`--bench` 计时（12D mean≈6D 两 QP 之和），`--no-cbf`、`--viz` |
+| `python example/python/dual_arm_logistics.py` | 双臂物流往返：两实例 Track，同时出发，到达即接下一段 |
+| `python example/python/ball_track_demo.py` | 双臂各追一个小球：两实例 Track + `MirRealtimeSource`；`--mode ruckig|fast|optimize`、`--compare`、`--viz` 同步回放两臂轨迹与两球 |
 
 ## 6. 路线
 
@@ -459,3 +462,16 @@ RealtimeLoop 1 ms command 位置流（不变）
 - 形式化的回退集不变性证明与 PSF 同级递归安全声明；0.3.0 只做有界时间推演的工程验证。
 - 动态拓扑 / 点云快照、MORA `ReplaceSource`（0.1.0 边界延续）；笛卡尔目标入口（§6 的 ⑤）照旧独立推进。
 - 不做：把 nominal 写进安全论证、在 CBF 行里隐式调速或调路径进度、把原始路径点当独立 `setGoal()`、在快层做同伦选择。
+
+## 10. 已完成记录：0.4.0 实时参考与实验求解路径
+
+本节记录 0.4.0 已完成的工作。`Track` / `Fallback` 合同仍以第 9 节为准。
+
+0.4.0 已交付：
+
+- **`MirRealtimeSource`**：慢线程把运动目标观测 $(q,v,a)$ 交给 MIR `RealtimeSignalTracker`，采样窗口经邮箱进入 Track。`ball_track_demo.py` 用它让双臂各追一个球。
+- **Track 代价默认** 与 `track_realtime.py` 对齐（速度 / 加速度 / jerk = 5 / 1 / 0.1）。
+- **可选 Clarabel QP 后端**（`MICROI_MPC_BUILD_CLARABEL`，产品默认仍是 OSQP）和 **SCP CBF 重线性化**（`scp_iterations=1` 即现状）。
+- **双臂演示**：`dual_arm_logistics.py`；`scene_viz --track` 可与 `--dynamic` 同步回放。
+
+未做：几何路径进度、在线路径更新、规划线程、IK 入口、动态拓扑 / 点云快照。Clarabel 与 SCP 不是产品默认。

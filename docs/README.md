@@ -10,7 +10,7 @@
 
 ## 阅读顺序
 
-1. [team_share.md](team_share.md) — 组内分享稿：用一条主线说明 MPC、SGR、CBF、实时发送和快慢层边界；[team_share_v2.md](team_share_v2.md) — Track 移动参考执行结构：参考合同、慢线程源、备刹验收与状态机
+1. [team_share.md](team_share.md) — 组内分享稿：用一条主线说明 MPC、SGR、CBF、实时发送和快慢层边界；[team_share_v2.md](team_share_v2.md) — 从 SGR 到 Track：减速信息从哪里来，为什么运动中不截可停设定点，末端收敛与备刹分别负责什么
 
 2. [product.md](product.md) — 产品做什么：手眼、关节目标、动态障碍、与 MORA / MIR 的边界
 

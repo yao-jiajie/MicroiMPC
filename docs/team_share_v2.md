@@ -1,353 +1,377 @@
-# MicroiMPC Track：移动参考执行结构（分享稿 v2）
+# 从 SGR 到 Track：不截可停设定点，为什么还能提前减速？（分享稿 v2）
 
-本文是 [team_share.md](team_share.md) 的续篇。上一稿讲的是静止目标的 SCM 主线
-（SGR + 窗口 MPC + CBF + 1 ms 发送）；这一稿只讲 **Track：参考会动的时候，
-系统怎么接、怎么走、怎么保证安全**。
+本文接续 [team_share.md](team_share.md)。上一稿讲了关节目标如何经过
+SGR、窗口 MPC、CBF，最后变成控制柜上的 1 ms 命令。这一稿从一个问题展开：
 
-面向需要读/调 Track 的同事，回答四个问题：
+> SGR 为了避免冲过目标，要把远目标截到时域内可停的设定点。
+> Track 跟移动参考时不再这样截，为什么实验里仍然能顺滑减速、到点停住？
 
-1. 移动参考和静止目标在系统里差在哪一层；
-2. 参考从哪里来、什么算合法、怎么传给快层；
-3. 快层每一窗怎么走参考、走完了怎么办；
-4. 安全论证为什么从"可停"换成"备刹验收"，状态机怎么读。
+简答是：**移动参考把“何时加速、何时减速”带给了 QP；但当前实现的末端
+收敛仍会使用可停投影。Track 也没有获得“绝不过冲”的数学保证。**
 
-算法与公式以当前代码为准（`include/microi_mpc/reference/`、
-`src/runtime/microi_mpc.cpp`）；完整设计展开见
-[trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)
-与 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)。
+理解这件事，才能理解为什么引入 MIR、为什么还保留 MPC、备刹又在保护什么。
+本文先讲控制问题，再对照代码，不从接口清单开始。
 
-## 摘要
+## 1. 先分清三件经常被叫作“可停”的事
 
-`Regulate`（SGR）的参考是一个静止设定点 $q^\star$；`Track` 的参考是一条**带时间的
-状态序列** $\{(q_{r,k},v_{r,k},a_{r,k},j_{r,k})\}$。除此之外两层共用同一套
-窗口常 jerk QP、同一套 CBF 行、同一条 1 ms 发送链。
+| 问题 | 含义 | 对应机制 |
+| --- | --- | --- |
+| 能否在选定位置停住？ | 为到点静止选一个当前时域能处理的设定点 | SGR 的 `regulateSetpoint` / `restReachableInterval` |
+| 接下来何时减速？ | 给出沿时间展开的 q/v/a/j，而不只给最终位置 | MIR 名义参考 + Track 状态跟踪 |
+| 从下一窗末端还能刹住吗？ | 检查是否能生成并验证一条回到静止的制动轨迹 | `StoppableBackup` |
 
-三块结构、三条责任边界：
+它们有关联，但不是同一个条件。尤其是：
 
-| 角色 | 谁 | 线程 | 干什么 |
-| --- | --- | --- | --- |
-| 参考生产 | `NominalSource`（`MirNominalSource` / `MirRealtimeSource`） | 调用方慢线程 | 从**最后已发 command 状态**生成一窗 MIR 轨迹 |
-| 参考运输 | `ReferenceValidator` + `NominalReferenceMailbox` | 生产者/快层各一端 | 校验 + 只保留最新的窗口，旧窗丢弃计数 |
-| 参考执行 | `MicroiMPC::computeStep()` | 快线程 | 每窗走一格名义，CBF 滤波，备刹验收，提交 command |
+**“存在一个可停的位置”，不等于“能在任务目标之前停住”。**
 
-三条不能破的约定：
+只要停点仍在关节位置盒内，一条备刹就可能通过运动学检查，即使那个停点已经
+越过任务目标。因此不能用“有 backup”直接解释“目标没有过冲”。
 
-1. **名义不进入安全论证**。安全只由 QP 结点上的 CBF 行和每窗的
-   `StoppableBackup` 验收决定；名义只出现在代价里。
-2. **永远从最后已发 command 状态接续**，不用名义状态、不用伺服反馈，
-   否则两个状态互相追。
-3. **参考走完是正常结束**：在窗口末端落地并继续收敛，不是故障回退。
-   只有过期、超预算、备刹失败才进 `Fallback`。
+本文讨论的主要是 **command 轨迹** 的过冲；伺服实测位置是否越过目标，
+还受控制柜跟随动态等因素影响，不能从命令曲线直接推出。
 
-## 1. 为什么需要 Track
+## 2. 为什么直接追固定远点容易刹晚
 
-SGR 把远目标投影到时域内可停集合里，适合"到点停住"。它有三个已知边界：
+先不加 SGR。假设一个关节从静止走向固定目标 $q_g$，把同一个目标填进
+每个预测结点：
 
-- 静止到静止的换向时刻由优化器决定，高速时解容易贴盒、换向抖动；
-- 巡航速度被"可停"压在速度盒的 30–40%；
-- 完全没有"这窗应该在什么时间经过哪里"的信息。
+$$
+J_{\mathrm{position}}=\sum_{k=1}^{N}w_q(q_k-q_g)^2.
+$$
 
-移动参考场景（小球跟随、传送带、视觉引导、伙伴臂交接）需要的是后者。因此把
-职责拆开：
+距离目标还远时，整个预测窗口里的位置都在目标同一侧。更快向目标靠近，
+就能更快降低位置代价。可是此时真正要权衡的是：
 
-| 职责 | 承担者 |
+> 现在多提一点速度，后面会不会来不及把速度和加速度都收回来？
+
+若有限时域没有充分覆盖制动过程，终端处理也不足以表达时域外的代价，
+优化器就可能低估这笔账。等目标进入近处，才发现剩余距离已经不够。
+这就是未截断远点在本项目里出现过冲的关键背景。
+
+忽略 jerk 和初始加速度时，最简单的估计是：
+
+$$
+t_{\mathrm{stop}}\approx\frac{|v|}{a_{\max}},\qquad
+d_{\mathrm{stop}}\approx\frac{v^2}{2a_{\max}}.
+$$
+
+真实系统还限制 jerk，不能瞬间切到最大减速度；只看“离目标还有多远”
+更加不够。当前常用 QP 时域为 $16\times16\,\mathrm{ms}=256\,\mathrm{ms}$，
+不能默认它覆盖所有状态下的完整制动。
+
+这里不是说有限时域 MPC 必然过冲，也不是说权重完全不影响过冲；
+而是说：**仅凭当前的短时域位置追赶问题，不能期待调权重自动补出可靠的
+目标前制动条件。** 本项目选择用显式的可停设定点处理这个问题。
+
+## 3. SGR：不给 QP 一个它暂时停不住的远目标
+
+SGR 不直接让每个结点追 $q_g$，而是先选出当前时域内的可停设定点 $q_s$：
+
+```text
+最终关节目标 q_g
+        │
+        ▼
+当前 command 状态 + 时域内可停集合 → q_s
+        │
+        ▼
+QP：朝 q_s 运动，终端回静止
+```
+
+远目标还不可达时，先给一个沿目标方向的可停设定点；随着 command 状态变化，
+每窗重新投影。目标进入可停范围后，再收敛到真正的目标。
+
+因此 SGR 是一种 **没有时间表的到点调节**：告诉 QP “这次朝哪个静止位置走”，
+不告诉它“第 80 ms 应该以多大速度经过哪个位置”。
+
+这一点也解释了为什么不能简单把连续移动的目标位置不断传给 `setGoal()`，
+就当作完整的移动状态跟踪：只给位置，丢掉了目标的速度、加速度和时间信息。
+
+## 4. Track：不只给终点，而是给一段运动
+
+Track 把参考换成带时间的状态序列：
+
+$$
+x_{r,k}=(q_{r,k},v_{r,k},a_{r,k}),\qquad j_{r,k}.
+$$
+
+同样是向一个固定终点运动，参考源可以先规划出：
+
+```text
+加速 ───────── 巡航 ───────── 减速 ───────── 静止
+ q_r(t)           连续向目标推进，最后停在目标
+ v_r(t)           升高 → 保持 → 降低 → 0
+ a_r(t), j_r(t)   给出怎么完成这些速度变化
+```
+
+QP 每次只看这条运动的一段，但这段里的状态来自一个已经安排了减速的运动。
+**短时域不用独立承担“从远目标反推出整个速度规划”的全部工作。**
+
+### 4.1 一个直观区别：提前到达不再天然划算
+
+下面只是说明代价方向的示意，不是某次实验数据：
+
+| 某个预测时刻 | 直接追固定目标 | 跟定时参考 |
+| --- | --- | --- |
+| 最终目标 | 1.0 rad | 1.0 rad |
+| 该时刻的位置参考 | 1.0 rad | 0.2 rad |
+| 若预测位置从 0.2 变成 0.4 rad | 位置误差变小 | 位置误差变大 |
+
+对固定远目标，“再往前一点”通常意味着进展；对定时参考，“跑得比时间表快”
+本身就是误差。到了参考减速的时刻，继续高速冲向最终目标，也会付出速度、
+加速度和未来位置误差。
+
+这才是 Track 减少盲目追赶的核心，不是单纯增加一个制动开关。
+
+### 4.2 代码中的代价到底变了什么
+
+令 $T$ 为一个 QP 窗口周期，$w_i$ 为物理 jerk 决策。省略归一化实现细节，
+当前 `PositionMpc` 的 Track 代价可写成：
+
+$$
+\begin{aligned}
+J={}&\sum_{k=1}^{N}\left[
+w_q\|q_k-q_{r,k}\|^2
++w_vT^2\|v_k-v_{r,k}\|^2
++w_aT^2\|a_k-a_{r,k}\|^2\right]\\
+&+\sum_{i=0}^{N-1}w_jT^2\|w_i-j_{r,i}\|^2
++J_{\mathrm{slack}}.
+\end{aligned}
+$$
+
+这里速度、加速度、jerk 项的系数都按代码中的 $T^2$ 写出，
+不是用量纲猜出来的另一套缩放。当前默认
+`weight_track_velocity / acceleration / jerk = 5 / 1 / 0.1`。
+
+与 Regulate 相比，有三个要点：
+
+1. q/v/a 跟踪的是名义状态，而不只是固定目标和零速度。
+2. jerk 正则变成相对名义 jerk 的偏差，而不是一味把 jerk 压向零。
+3. Track 不加 Regulate 的额外终端静止惩罚，也不使用其终端位置倍率。
+   窗口末端允许有非零速度，不必每次都假设“再过一个时域就要停车”。
+
+两种模式共用动力学、盒约束和 CBF 装配，但代价与终端处理不同，不能把它们
+说成只换了一列位置参考的完全相同问题。
+
+### 4.3 “带前馈”不等于直接执行 MIR
+
+v/a/j 参考把运动趋势带进优化问题；它们不是绕过 QP 直接写到电机上的命令。
+QP 仍然根据当前 command 状态、约束和 CBF 决定实际 jerk。
+
+即使 MIR 轨迹满足自身运动学限制，也不意味着它能被当前 QP 精确复现：
+MIR 的 jerk 切换可能落在一个 QP 窗口内部，而当前 QP 每窗只用一个常 jerk；
+再加上采样对齐、权重、限幅和碰撞修正，都可能产生偏差。
+
+所以正确表述是“给了 QP 更完整的运动信息”，而不是“跟着可行参考就必然精确
+跟踪、必然不过冲”。
+
+## 5. 回到问题：Track 为什么看起来没有过冲？
+
+需要把 **沿参考运动** 和 **最后收敛** 分开看。
+
+### 5.1 运动中：参考提前给出减速，而不是等位置误差变号
+
+对固定目标，`MirNominalSource` 从 command q/v/a 生成通往目标的 MIR 轨迹。
+减速安排由参考源完成，局部 QP 跟踪对应状态。参考开始减速时，QP 已经有
+相应的速度、加速度、jerk 目标，不需要等“位置已经冲过去”才知道该减速。
+
+这里 QP 并没有看到时域之外的数据。准确地说，是**源在规划时考虑了目标及
+终端状态，并把这件事的结果编码进当前可见的参考片段**。
+
+对移动目标，`MirRealtimeSource` 接收目标 q/v/a 与 follower command q/v/a，
+生成一段跟随参考。它不保证每个窗口都以静止结束；此时应讨论相位误差、
+位置误差和目标机动响应，而不是笼统地问“有没有越过最终停点”。
+
+### 5.2 末端：当前 Track 实现仍然用了可停投影
+
+这是最容易漏掉、也最直接回答疑问的实现事实。
+
+`computeStep()` 在剩余参考不足以覆盖一个 QP 时域时：
+
+```text
+track_index_ + horizon > reference_.size()
+        │
+        ▼
+取最后一个名义样本的位置作为 hold_anchor_
+        │
+        ▼
+track_landing_ = true
+installHoldReference()
+        │
+        ▼
+若 sgr.enabled：对 hold_anchor_ 再做 regulateSetpoint 投影
+        │
+        ▼
+把投影后位置写成零 v/a/j 的状态参考，继续收敛
+```
+
+后续 landing 窗口会继续重新投影。因此：
+
+> **Track 的移动参考阶段不做 SGR 静止设定点截断；但在启用 SGR 时，
+> 尾部 landing / hold 仍使用可停设定点。**
+
+这里没有把 `ReferencePolicy` 切成 Regulate，QP 仍使用 Track 配置；
+只是参考变成了经过投影的静止状态。它也不是正常发送路径上那种 MIR landing
+轨迹的同义词，应按这段代码理解。
+
+所以看到一次“Track 到点平稳停住”的实验，不能得出“去掉所有可停机制也
+不会过冲”。结果同时包含了名义的减速安排、QP 跟踪和末端 hold 机制的作用。
+
+### 5.3 没有观察到过冲，不等于排除了过冲
+
+下列情况仍可能让实际 command 超前于参考，甚至越过任务目标：
+
+- 当前 command 已经高速逼近目标，新目标留出的制动距离不足；
+- 移动目标突然减速或反向，比跟随器能实现的制动更急；
+- CBF 修正导致 command 偏离名义，后续纠偏改变了原来的速度安排；
+- 采样、延迟、权重或模型差异使实际执行与参考不一致。
+
+对称误差代价不能证明单调收敛；没有积分项也不能证明没有超调；jerk 限制
+约束变化率，并不自动给系统足够阻尼。滞后与超前都应实测，不能只凭结构断言。
+
+## 6. 已经有 MIR，为什么还要 MPC-CBF？
+
+因为名义源回答的是“希望怎么运动”，不回答“当前场景下能否这样运动”。
+
+```text
+关节目标 / 移动目标状态
+        │
+        ▼
+MIR：生成 q/v/a/j 时间表，不读取障碍
+        │
+        ▼
+MPC + CBF：基于实际 command 和 MORA 几何，局部调整运动
+        │
+        ▼
+备刹检查、命令检查、实时发送
+```
+
+空旷时，希望 QP 尽量少改名义；靠近障碍时，允许实际命令偏离名义。
+这种偏离可能改善间隙，也可能损失跟踪性能。不能为了贴住时间表而忽略
+屏障松弛和执行限制。
+
+MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责寻找绕障通路。
+需要绕到障碍另一侧时，由慢层规划路径，再交给执行层；Track 不会自动换边。
+
+当前 CBF 的约束作用于 QP 结点，带有线性化、选行和松弛等工程边界。
+不能把“QP 求解成功”写成连续时间全路径碰撞安全证明。明显升高的
+`max_slack` 必须报告并停止或重新选目标，不能只看最终是否到达。
+
+## 7. StoppableBackup：保护退路，不负责目标前不超调
+
+Track 允许窗口末端继续带速度。于是每次准备接受一个候选窗口时，还要问：
+
+> 如果下一次参考失效，从这个候选末端出发，还能生成一条合格的制动轨迹吗？
+
+在 `verify_backup=true` 时，`computeStep()` 根据 QP 候选位置及 jerk 推出的
+三次式末端 v/a 调用 `planBackup()`。制动轨迹由 MIR 生成，并检查状态盒、
+终止静止和时长等条件。候选备刹无效时，同一步切换到 fallback 参考重新求解。
+
+需要区分三个边界：
+
+1. **备刹停点不必等于任务目标。** 因而检查通过不是目标不超调的证明。
+2. **默认 `backup_collision_stride=0`，不做备刹几何采样检查。**
+   开启该选项后也是离散采样检查，不能直接提升为连续路径无碰撞证明。
+3. **当前 fallback 不是简单播放一条缓存的备刹命令。**
+   `enterFallbackBraking()` 从当时的 command 状态重新调用 `planBackup()`，
+   把制动样本装成参考，再由 QP 跟踪；若没有有效制动计划，则进入 hold。
+
+因此应把它叫作工程上的制动可用性检查与回退机制，不把它扩大成完整的递归
+可行性或形式化安全定理。
+
+### 偏差预算是另一件事
+
+`deviation_budget_rad` 管的是实际候选位置与名义位置的偏差。当前代码先提交
+这一窗的 command 状态，再判断超预算并进入 fallback，下一窗开始制动；
+它不是在提交前把误差硬裁到预算以内。landing 阶段不使用这个超预算回退判断。
+
+所以默认 0.05 rad 是策略触发线，不是所有命令样本都满足的硬误差上界。
+超预算说明当前执行偏离了参考合同，不足以证明某条路径或某个同伦类全局不可行。
+
+## 8. 把原理放回实际执行链
+
+读到这里再看接口，各模块的位置就清楚了：
+
+| 模块 | 作用 | 不应赋予它的保证 |
+| --- | --- | --- |
+| `MirNominalSource` | 固定目标的状态轨迹，含到点减速安排 | 不负责碰撞与绕障 |
+| `MirRealtimeSource` | 从目标 q/v/a 和 command q/v/a 生成移动跟随窗口 | 不保证任意目标机动都跟得上 |
+| `ReferenceValidator` | 检查结构、状态盒、采样一致性与版本时间前进 | 不证明轨迹从当前执行状态可精确接续 |
+| `NominalReferenceMailbox` | 只保留最新待消费窗口 | 不负责自动重规划 |
+| `PositionMpc` + CBF | 用名义状态作性能目标，执行局部约束优化 | 不负责全局到达 |
+| `StoppableBackup` | 检查制动计划，支持失败回退 | 不保证停在任务目标前 |
+| `RealtimeLoop` | 填充、检查、发送，并维护实际已发状态接续 | 不把伺服位置当命令起点 |
+
+参考源由调用方慢线程驱动。可以一次生成整段，也可以周期性刷新；
+**不是 `computeStep()` 每窗自动调用 MIR 重规划名义。** 新参考应从最后已发
+command 状态生成，不能从上一条名义的理想状态续接，否则会积累接续误差。
+
+命令、估计与发送的接续都应保留解析 q/v/a。当前柜上常用配置每 16 ms 求一次
+QP，每窗常 jerk 展开为 16 个 1 ms 采样点：
+
+$$
+q(t)=q_0+v_0t+\tfrac12a_0t^2+\tfrac16jt^3.
+$$
+
+速度和加速度来自同一三次式的解析导数，而非位置后向差分。发送路径还会做
+解析状态门检查；真实发送失败时需回滚相关状态并执行停止处理。离线
+`computeStep()` 的内部提交不能直接等同于控制柜已经成功接收。
+
+这里常 jerk 是当前执行参数化；GBT 的协议要求是固定 1 ms 轨迹采样，
+不是协议禁止其他满足发送要求的轨迹形状。
+
+运行状态用两组概念读：
+
+- `ReferencePolicy::{Regulate, Track}`：希望调节静止目标，还是跟踪状态参考；
+- `ExecutionState::{Following, Deviating, FallbackBraking, Held}`：目前如何执行。
+
+Fallback 是执行状态，不是第三种参考策略。参考自然走到尾部进入 landing
+是正常结束；过期（启用超时检查时）、备刹无效、超偏差预算则走相应回退路径。
+
+## 9. 怎么读实验，才能回答“为什么没过冲”
+
+单看位置曲线贴得近、最终停住，还分不清是哪一层起了作用。至少应对齐观察：
+
+| 要回答的问题 | 需要看的量 |
 | --- | --- |
-| 顺滑与速度、时间参数化 | 名义层（MIR，从 command 状态在线重算） |
-| 安全、限幅、局部修正 | 滤波层（同一个 MPC-CBF QP，公式不变） |
-| 失败回退 | `StoppableBackup` + `FallbackBraking` / `Held` |
+| 是否提前减速？ | 名义与 command 的 q/v/a/j，以及参考减速开始时刻 |
+| 是否靠末端投影完成停车？ | `track_landing_` 切换时刻、`sgr.enabled`、尾部参考 |
+| 是滞后还是超前？ | 有符号跟踪误差；固定目标单轴运动还要看是否越过目标 |
+| 是否因障碍改变运动？ | 激活 CBF 行、间隙、`max_slack`、执行状态 |
+| 是否已经走回退而非正常跟踪？ | `backup_valid`、偏差、`FallbackBraking` / `Held` |
 
-`Regulate` 是 $q_{r,k}\equiv q^\star$、终端回静止的特例；`Track` 是
-$q_{r,k}$ 会动、终端跟名义的特例。两者在代码里由
-`MicroiMPCConfig::reference_policy` 选择，`configure()` 统一推导
-`mpc.reference_mode` 与 `track.enabled`，不会出现两者打架的配置。
+对于固定目标，到达时间较长并不能证明“从未超调”；对于往复移动目标，
+一个 TCP 误差模长也不能区分滞后、超前或侧向避障。
 
-## 2. 总体数据流
+[experiments.md](experiments.md) §18 / §19 保留了固定目标验收和小球跟随结果，
+但它们是对应记录配置的历史结果：§18 的旧验收数字不能当成当前
+`5/1/0.1` 权重的重新验收，§19 的旧挡路臂位姿和相位超前设置也不能当成当前
+demo 的表现。不把这些数字重复列成“Track 无过冲”的证据。
 
-```text
-上层任务 / 视觉 / 伙伴臂状态
-   │  （慢线程，非实时安全）
-   ▼
-NominalSource:  MirNominalSource（定点）
-                MirRealtimeSource（移动信号，MIR realtime tracker）
-   │  一窗 NominalWindow{q,v,a,j, dt, sequence, source_time_s}
-   ▼
-ReferenceValidator: 结构 / 四盒 / Taylor 一致性 / sequence 前进
-   ▼
-NominalReferenceMailbox（SPSC，只保留最新；旧窗丢弃计数）
-   │  每窗开头 drain 一次
-   ▼
-MicroiMPC::computeStep()（快线程）
-   ├─ collectCbfRows()：MORA 查询 → 刹车裕度 → 排序截断（CBF 公式不变）
-   ├─ PositionMpc::compute()：以名义为参考的窗口常 jerk QP
-   ├─ StoppableBackup 验收：从本窗提交末端推演刹停，通过才提交
-   ├─ SafetyLimiter + 解析 q/v/a/j 校验
-   └─ 1 ms 三次式填充 → RealtimeLoop / AgilebotRealtimeClient → GBT
-```
+分析层间作用时，可以在离线条件下区分正常跟踪、landing 和 fallback 段；
+不需要设计一个“证明局部 CBF 不能全局绕障”的实验，那本来就是架构前提。
 
-慢线程可以每 N 窗重发一次（demo 用 128 ms 重发、窗口覆盖 512 ms），快层不等
-它；只要窗口没被走完，旧窗一直有效（`stale_after_s = 0` 时）。
+## 10. 最后用四句话收束
 
-## 3. 参考合同
+1. **SGR 给 QP 一个可停的静止设定点；Track 给 QP 一段有时间安排的运动。**
+2. **名义里的减速状态缓解了短时域盲追远点的问题，但不构成无过冲保证。**
+3. **当前 Track 的末端 landing 在启用 SGR 时仍会使用可停投影，不能说整条
+   执行链已经取消可停截断。**
+4. **备刹验证回答“还能否制动”，不回答“是否一定停在目标前”；碰撞、跟踪
+   性能和全局到达也必须分别讨论。**
 
-### 3.1 数据类型
+## 代码与延伸阅读
 
-```cpp
-struct NominalState {
-    JointPosition position, velocity, acceleration, jerk;  // rad, rad/s, ...
-    double time_s;
-};
-struct NominalWindow {
-    std::vector<NominalState> samples;
-    double dt;                    // 采样周期，与执行周期一致
-    std::uint64_t sequence;       // 每次提交严格 +1
-    double source_time_s;         // 生产者单调时钟，邮箱据此算 age
-};
-```
-
-约定：`samples[k]` 是 `samples[0].time_s + k*dt` 的状态；窗口长度至少覆盖一个
-QP 时域，让快层能连续走。
-
-### 3.2 `ReferenceValidator`：合法参考的四个条件
-
-`submitTrackReference()` 进邮箱前先过校验，四类拒绝：
-
-| 类别 | 检查 | 对应 `ReferenceRejectReason` |
-| --- | --- | --- |
-| 结构 | 非空、`dt>0`、采样时刻均匀落在 dt 网格 | `Empty` / `NonPositiveDt` / `TimeInconsistent` |
-| 状态 | q/v/a/j 有限且在各自盒内 | `NonFiniteState` / `PositionOutsideBox` / `VelocityOutsideBox` / `AccelerationOutsideBox` / `JerkOutsideBox` |
-| 一致性 | 相邻样本的 Taylor 残差不超过 jerk 盒推出的界（`consistency_scale=1.5`，floor `1e-12`）| `DerivativeInconsistent` |
-| 版本 | `sequence` 与 `source_time_s` 相对上一条被接受的窗严格前进 | `SequenceRegression` / `SourceTimeRegression` |
-
-一致性检查是关键：它拒绝"位置列是真的、导数列是装饰"的假状态序列，避免把
-一条普通位置轨迹当状态前馈塞进 QP。MIR 原生采样天然满足。
-
-被拒绝的提交**不改邮箱状态**，上一窗继续有效；诊断计数在
-`NominalReferenceDiagnostics`，按拒绝原因分开记账。
-
-### 3.3 邮箱：只保留最新
-
-`NominalReferenceMailbox` 与动态障碍位姿邮箱同构：SPSC、`shared_ptr` 传递、
-`drain()` 只取最新一窗。生产者连发多窗时，中间未消费的窗记 `dropped`。快层
-每窗开头 drain 一次，拿到新窗就从它的第 0 个样本开始走。
-
-## 4. 参考从哪里来
-
-### 4.1 `NominalSource` 接口与合同
-
-```cpp
-Result<NominalWindow> planToGoal(command q/v/a, goal, sequence);
-```
-
-合同只有一条但最容易被写错：**必须从最后已发 command 状态规划**。名义源不能
-从自己上一窗的名义状态续，否则名义与命令两个状态互相追，偏差预算会被自己的
-漂移吃光。
-
-### 4.2 `MirNominalSource`：固定目标
-
-内部就是 `mirPlanStates`：固定目标位置，做时间参数化，按控制 dt 均匀采样，
-带 `hold_seconds` 静止尾。窗口一次覆盖整段运动，快层顺序走完；中途被打断
-（CBF、偏差、fallback）时由调用方从当前 command 状态重规划。
-
-### 4.3 `MirRealtimeSource`：移动信号
-
-目标本身在动时（小球、传送带、伙伴臂末端），用 MIR 的 realtime signal tracker：
-
-```text
-track_to(target q/v/a, follower q/v/a, sequence)
-  → MIR setRealtimeGoal + update
-  → sampleTrajectorySegments(Continuous)
-  → NominalWindow
-```
-
-关键旋钮（Python `MirRealtimeSourceConfig` 同名）：
-
-| 参数 | 作用 |
+| 想核对什么 | 入口 |
 | --- | --- |
-| `reactiveness` | 目标预测尺度 [0,1]；0 = direct Ruckig 行为（无预测） |
-| `look_ahead_cycles` | 预测周期数 |
-| `optimized` | `false` = `RealtimeTrackingMode::Fast`；`true` = `Optimized`（固定预算搜索预测时刻） |
-| `max_frames` | 每窗保留样本数（demo 32 帧 / 512 ms） |
-| `speed_scale` | 时间膨胀，按已缩放 URDF 盒用 1.0 |
+| Regulate 设定点与 hold 投影 | `src/runtime/microi_mpc.cpp`：`installRegulateReference()`、`installHoldReference()` |
+| Track 尾部 landing、候选验收与偏差触发顺序 | 同文件：`computeStep()` |
+| fallback 如何生成并装载参考 | 同文件：`enterFallbackBraking()`、`planBackup()` |
+| Track 代价与终端处理 | `src/mpc/position_mpc.cpp` |
+| 名义源与参考验证 | `include/microi_mpc/reference/`、`src/reference/` |
+| 1 ms 发送与实际命令接续 | `src/runtime/realtime_loop.cpp` |
 
-跟随器对移动目标有固有滞后：调用方给观测信号加一个相位前馈即可抵消（小球
-demo `BALL_LEAD_S = 0.2 s`）。两种模式在同一平滑信号上可能给出同轨迹
-（`optimized` 只多花求解时间）；信号更激烈时才会分开。
-
-## 5. 快层如何走参考
-
-### 5.1 QP 里的参考
-
-每个预测结点 $k$ 跟踪 `reference[track_index_ + k - 1]` 的状态，代价从静止
-设定点换成名义状态序列：
-
-$$
-J=\sum_{k=1}^{N}\Big(
-w_t\lVert q_k-q_{r,k}\rVert^2
-+w_v\lVert (v_k-v_{r,k})T\rVert^2
-+w_a\lVert (a_k-a_{r,k})T\rVert^2\Big)
-+\sum_{k=0}^{N-1}w_j\lVert (w_k-j_{r,k})T\rVert^2
-+\sum_b\big(w_\xi\xi_b^2+w_{\xi,1}\xi_b\big).
-$$
-
-与 SGR 的差别：
-
-- 位置、速度、加速度都相对名义的**偏差**，不是相对一个固定点；
-- jerk 项是相对名义 jerk 的偏差，避免把名义的 bang-bang 抹平；
-- 终端跟名义自己的 $(v_{r,N},a_{r,N})$，不加"回静止"惩罚。
-
-Track 权重默认 `weight_track_velocity / acceleration / jerk = 5 / 1 / 0.1`
-（`weight_tracking` 仍为 100）；CBF 行、盒约束、弦高裕度、屏障松弛与 SGR
-完全相同——这也是形式审计 [qp_form_report.md](qp_form_report.md) 的结论：
-可调的只有权重与 CBF 行形式，装配骨架不能动。
-
-### 5.2 走一格与着陆
-
-- 每提交一窗，`track_index_++`，下一窗从下一个样本继续；
-- 窗口走完（`reference` 剩余不足一个时域）→ 进入 **landing**：
-  把窗口末端状态作为固定端点，继续跟踪该端点直到 command 收敛。
-  这是正常结束，不是 `Fallback`；
-- 名义可以持续刷新：慢线程重发新窗后，快层从新窗第 0 样本重新走。
-
-### 5.3 偏离预算
-
-`nominal_error = max|command − nominal|`（逐轴）。`nominal_error` 超过
-`TrackConfig::deviation_budget_rad`（默认 0.05 rad）时，判定该名义在当前
-同伦方向不可执行：
-
-- 报告并执行 `FallbackBraking`（用已缓存的备刹推演），等新名义；
-- 不继续加大偏差硬追——这是"局部滤波不换边"的边界。
-
-CBF 激活但偏差仍在预算内 = `Deviating`，是滤波在干活，不是故障。
-
-### 5.4 备刹验收：Track 的安全合同
-
-SGR 的安全问题是"能不能停"，Track 的安全问题多一层："**从本窗提交的末端
-出发，还存不存在一条刹得住的推演**"。每窗提交前：
-
-1. 取本窗三次式末端 `(q_end, v_end, a_end)`；
-2. `StoppableBackup::plan()`：先把当前加速度以 $j_{\max}$ 收到 0，再做
-   jerk 受限刹停；推演本身由 `mirPlanStates` 生成；
-3. 校验推演样本：有限、四盒内、终止静止、时长不超过 `backup_max_duration_s`；
-4. 通过才提交本窗；失败则同窗用 fallback 参考重解并进 `FallbackBraking`。
-
-细节：`start_box_tolerance=1e-3` 容差是给 QP 的求解器容差留的（提交末端可能
-在盒外几个 eps，不算状态出域）；`backup_collision_stride` 可选地把推演逐点过
-MORA 查询（默认关，MORA 会分配）。这是一次**内近似**验证：通过不代表回退集
-完整，但失败一定当作不可用。
-
-### 5.5 1 ms 填充与发送门
-
-QP 给出第一窗常 jerk $w_0$，填充成 16 个 1 ms 点：
-
-$$
-q(t)=q_0+v_0t+\tfrac12a_0t^2+\tfrac16w_0t^3,
-$$
-
-线上速度/加速度用同一三次式的解析值，不做位置后向差分。发送前
-`SafetyLimiter` 与解析 q/v/a/j 校验是执行层最后一道门，与 Regulate 完全共用。
-
-## 6. 状态机
-
-`ReferencePolicy::{Regulate, Track}`（策略）与
-`ExecutionState::{Following, Deviating, FallbackBraking, Held}`（执行状态）
-正交。`Fallback` 是执行状态，不是第三种参考：制动期间参考策略仍是 `Track`，
-制动走完进 `Held`，只有从 command 状态重接续的新窗才能回到 `Following`。
-
-| 状态 | 含义 | 进入条件 | 退出 |
-| --- | --- | --- | --- |
-| `Following` | 正常跟名义（或 landing 端点） | 无激活 CBF 行或误差为 0 | 偏差/屏障/失败事件 |
-| `Deviating` | 屏障激活且命令偏离名义，但仍在预算内 | `active_cbf_rows>0 && nominal_error>0` | 同上 |
-| `FallbackBraking` | 执行已验证刹停 | 超偏差预算、备刹失败、过期、参考丢失 | 推演走完 → `Held` |
-| `Held` | 无参考，保持当前 command | 制动结束或尚未收到首窗前 | 新窗通过校验并接续 |
-
-`ControlMode`（`Regulate` / `Track` / `Fallback`）只是兼容视图，有损，不表达
-"策略 × 状态"两个维度；新代码用 `referencePolicy()` / `executionState()` /
-`runtimeStatus()`。
-
-## 7. 调用方编排：没有规划线程
-
-运行时不带规划线程，"走向哪里"由调用方按窗编排，当前主要两种：
-
-**A. 一个 MIR 窗口走一段（`track_realtime.py` / `walkViaChain`）**
-
-```text
-plan_to_goal(从 command 状态) → submit_track_reference
-loop { compute_step() }
-事件驱动重规划：Fallback / slack / 偏差超限 → 从当前 command 状态重规划
-```
-
-干净跟踪时一次规划走完，零重规划；被挡时按 `REPLAN_MIN_GAP` 限频重瞄准。
-
-**B. 两臂并发（`dual_arm.py --mode 6d` / `dual_arm_logistics.py`）**
-
-两个 6 轴实例各跑自己的 Track，伙伴臂位姿每窗以"一窗超前"喂进
-`set_external_robot_joints`；每个 QP 把伙伴当静态几何（停着时精确，动着时
-有界近似）。僵持时调用方插入 hold 打破死锁——这是调度规则，不是控制器行为。
-需要真正预测移动伙伴时走 12D 统一 QP。
-
-**C. 移动信号源（`ball_track_demo.py`）**
-
-慢线程每 128 ms 用 `MirRealtimeSource` 重发一窗，三种参考模式
-（`ruckig` / `fast` / `optimize`）对比；第二条臂可停在挡路位姿做 CBF A/B。
-
-演示清单：
-
-| 脚本 | 结构 | 用途 |
-| --- | --- | --- |
-| `example/python/track_realtime.py` | 单臂 + `MirNominalSource` | Track 端到端、事件重规划、diag |
-| `example/python/ball_track_demo.py` | 单臂 + `MirRealtimeSource` | 移动信号跟随、三模式对比、挡路 A/B |
-| `example/python/rrt_track_pipeline.py` | RRT 链 + 逐点 MIR 窗口 | 慢层路点链 → Track 走行 |
-| `example/python/dual_arm.py` | `6d` 双实例 / `12d` 统一 | 双臂交叉，协调/让行 |
-| `example/python/dual_arm_logistics.py` | 两个独立 QP + 冻结伙伴 | 并发搬运、死锁打破 |
-
-## 8. 实测
-
-验收（[experiments.md](experiments.md) §18，离线合成墙 / 动态障碍）：
-
-| 场景 | 测量 | 结论 |
-| --- | --- | --- |
-| 空旷直达 | MIR 参考 464 ms，Track 收敛 672 ms（1.45×） | 有 QP 稳态滞后，回归守 1.6× |
-| 擦边（对角墙） | 最小 $h=+18.3$ mm，偏离 46.8 mrad（预算 50） | 无穿透、在预算内 |
-| 完全阻挡 | 最小 $h=-0.35$ mm，max slack 0.66 mm，驻留偏离 0.39 rad | 屏障与 1 mm 工程线成立，`Fallback` 信号正确 |
-| 动态障碍移开 | 新窗从 command 接续，10 mrad 内恢复，rejoin 拒绝 0 | 恢复链闭环 |
-
-移动目标跟随（[experiments.md](experiments.md) §19，小球 + 挡路臂）：
-
-| 模式 | 追上 [s] | 稳态 TCP [mm] | 说明 |
-| --- | ---: | ---: | --- |
-| `ruckig`（reactiveness=0） | 1.60 | 4.05 | 稳态最紧，抗挡路最差 |
-| `fast` | 0.46 | 15.10 | 预测 6 窗，追上快 |
-| `optimize` | 0.46 | 15.10 | 本信号与 fast 同轨迹，仅求解略贵 |
-
-## 9. 边界与未实现
-
-- 没有规划线程：新名义的触发、侧别锁定、停滞换边都在调用方（`walkViaChain`
-  式编排），运行时只走当前窗；
-- 没有路径进度管理：名义是固定时间轴，不按 $q_r(s)$ + 单调进度 $s(t)$
-  调速（RMPCC / scheduled PSF 方向未落地）；
-- 名义同伦安全由调用方负责：Track 不会自行换边，被挡就停/等新名义；
-- 点云、在线凸分解、IK 入口都不在 Track 层（MORA / 后续 milestone）；
-- MIR 不读障碍、不进 QP、不改 `CommandState`；
-- SCP CBF 重锚是实验开关，`MpcOutput::min_predicted_h` 在 SCP 下的诊断尚未修
-  （见 [qp_form_report.md](qp_form_report.md) §10）。
-
-## 10. 怎么选：Regulate 还是 Track
-
-| 场景 | 选择 | 理由 |
-| --- | --- | --- |
-| 到点停住、没有时间要求 | `Regulate`（SGR） | 可停目标、换向由 QP 管，链路最短 |
-| 视觉/传送带等有时间轴的参考 | `Track` | 需要前馈 v/a 与时间进度 |
-| 参考会动态失效（目标被遮挡/移开） | `Track` + `stale_after_s>0` | 过期进 `Fallback`，可重接 |
-| 只需要"别撞、能到" | `Regulate` + CBF | Track 的性能收益来自名义质量 |
-| 移动伙伴臂共处一室 | `Track` 6d（冻结位姿）/ 12d（统一预测） | 6d 是近似，冲突激烈时用 12D |
-
-## 参考资料
-
-- [team_share.md](team_share.md)：SCM 主线（MPC / SGR / CBF / 发送）
-- [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)：
-  Track / Fallback 架构与 MIR 接入合同
-- [nominal_trajectory_filter.md](nominal_trajectory_filter.md)：名义轨迹 +
-  窗口 QP 滤波的工程展开
-- [experiments.md](experiments.md) §18 / §19：Track 验收与跟随实测
-- [qp_form_report.md](qp_form_report.md)：窗口 QP 形式审计（哪些能改、哪些不能）
-- [tuning.md](tuning.md)：`track.*`、`weight_track_*` 旋钮与症状对照
+- [team_share.md](team_share.md)：SGR / MPC / CBF / 实时发送主线。
+- [regulate.md](regulate.md)：静止设定点与时域可停集合。
+- [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)：Track 架构设计。
+- [nominal_trajectory_filter.md](nominal_trajectory_filter.md)：名义轨迹与窗口滤波的展开。
+- [experiments.md](experiments.md)：带配置背景的测量记录。

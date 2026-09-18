@@ -47,7 +47,12 @@ rollout) and the runtime state pair `ReferencePolicy::{Regulate, Track}` ×
 state, not a third reference policy.
 `Regulate` (SGR) behavior is unchanged; Track allows a nonzero terminal
 velocity but only accepts a window whose committed endpoint still has a
-verified brake. The runtime has no planner thread and no IK entry, and the
+verified brake. 0.4.0 adds `MirRealtimeSource` (slow-thread MIR realtime
+signal tracking for a moving target), optional Clarabel QP backend
+(`MICROI_MPC_BUILD_CLARABEL`, OSQP remains the product default),
+experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
+`ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
 geometry is loaded once; up to four pre-registered, fixed-shape dynamic
 obstacles may update world pose through the latest-only mailbox. Dynamic
@@ -196,7 +201,8 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   (offline CSV playback used by examples/tools)
 - `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
   `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
-  tracking). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+  tracking). Optional Clarabel backend (`QpBackend`, off by default).
+  Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`)
@@ -238,7 +244,7 @@ Python must not run the 1 ms wire loop.
 | Project | Role |
 | --- | --- |
 | cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
-| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource` for a fixed goal, `MirRealtimeSource` for a moving target signal, both generated on the slow thread from the last command state). Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, 0.3.0 Track windows (`MirNominalSource` for a fixed goal) and 0.4.0 `MirRealtimeSource` (moving target signal), both generated on the slow thread from the last command state. Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
 | Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
 
 ## Editing Guidance
