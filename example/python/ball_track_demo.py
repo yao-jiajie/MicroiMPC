@@ -69,12 +69,12 @@ CATCH_TCP_TOL_M = 0.02  # "caught the ball" threshold for the catch-up metric
 BALL_RADIUS = 0.05
 VIZ_SAFE = 0.03
 # The second arm of the dual scene is parked with its upper arm across the
-# left arm's ball sweep: the ideal path passes ~10 mm from it (~15% of the
-# samples inside the 30 mm CBF air gap, 25% inside the 50 mm activation
-# radius), while ARM_START keeps ~96 mm. Track has to deviate or slow down
+# left arm's ball sweep: the ideal path runs ~82 mm inside it (38% of the
+# samples inside the 30 mm CBF air gap, 48% inside the 50 mm activation
+# radius), while ARM_START keeps ~78 mm. Track has to deviate or slow down
 # where the ball comes past. None (or --free-other-arm) leaves the arm at the
 # scene default, out of the way; the pose is a knob, not a guarantee.
-OTHER_ARM_Q = [math.radians(-35.0), 1.2, -1.8, 0.0, 0.3, 0.0]
+OTHER_ARM_Q = [math.radians(-35.0), 1.2, -1.5, 1.0, 0.3, 0.0]
 DUMP = str(Path(__file__).resolve().parent / "output" / "ball_track")
 # --- end knobs ---
 
@@ -425,7 +425,13 @@ def summarize(log) -> None:
     )
     print(
         "solve mean=%.2f p99=%.2f max=%.2f ms | max slack=%.2f mm | states=%s"
-        % (m["solve_mean"], m["solve_p99"], m["solve_max"], m["slack_max"] * 1000.0, m["states"])
+        % (
+            m["solve_mean"],
+            m["solve_p99"],
+            m["solve_max"],
+            m["slack_max"] * 1000.0,
+            m["states"],
+        )
     )
 
 
@@ -540,18 +546,15 @@ def replay(log, open_viz: bool = True) -> int:
 def compare(logs, plot: bool = True) -> None:
     """Metrics table for the same ball signal run under every mode."""
     rows = {mode: metrics(logs[mode]) for mode in MODES}
-    header = (
-        "%-9s %9s %10s %11s %11s %9s %9s %10s"
-        % (
-            "mode",
-            "catch[s]",
-            "ssTCP[mm]",
-            "maxTCP[mm]",
-            "meanTCP[mm]",
-            "jointMax",
-            "solveP99",
-            "slackMax",
-        )
+    header = "%-9s %9s %10s %11s %11s %9s %9s %10s" % (
+        "mode",
+        "catch[s]",
+        "ssTCP[mm]",
+        "maxTCP[mm]",
+        "meanTCP[mm]",
+        "jointMax",
+        "solveP99",
+        "slackMax",
     )
     print("\n== mode comparison ==")
     print(header)
