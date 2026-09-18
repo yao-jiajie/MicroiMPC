@@ -83,12 +83,12 @@ namespace microi_mpc::collision
        public:
         struct Config
         {
-            double activation_distance_m = 0.15;
+            double activation_distance_m = 0.5;
             int max_rows = 12;
             /// Max kept contacts per group (after sorting by h ascending).
             int max_rows_per_group = 2;
             bool include_self_collision = true;
-            double self_activation_distance_m = 0.05;
+            double self_activation_distance_m = 0.1;
             /// Environment air gap [m]. Self-collision always uses
             /// constants::kSelfCollisionSafeDistanceM (1 mm).
             double safe_distance_m = 0.015;

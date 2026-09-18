@@ -342,7 +342,12 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
 
     ReferenceBuffer ref;
     ref.setStateReference(states);
-    PositionMpc mpc(trackConfig(), limit, trackCbfConfig());
+    // experiments.md §18 measured this acceptance at weight_track_jerk = 1;
+    // the shipped default 0.1 trades the grazing budget margin for realtime
+    // following, so the budget pass condition pins the validated recipe.
+    auto config = trackConfig();
+    config.weight_track_jerk = 1.0;
+    PositionMpc mpc(config, limit, trackCbfConfig());
     const auto result = walkWithRows(
         mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
 

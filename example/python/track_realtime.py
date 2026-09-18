@@ -57,7 +57,7 @@ from mim_demo import (
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 0.5  # scale URDF vel/acc/jerk limits, in (0, 1]
+SPEED = 1  # scale URDF vel/acc/jerk limits, in (0, 1]
 HOLD_S = 0.0  # MIR dwell at the goal, so the window carries a rest tail
 MAX_S = 30.0  # give up after this many seconds of playback
 DEVIATION_BUDGET = 0.01  # Track nominal-vs-command budget / replan trigger [rad]
@@ -73,6 +73,17 @@ STALE_S = (
 VERIFY_BACKUP = True  # reject a Track window with no verified brake
 CBF = True  # needs the in-tree scene; run with --no-cbf to skip
 SAFE = 0.01  # CBF air gap [m]
+# Build a CBF row when a pair is closer than this. Must cover d_safe plus the
+# brake-aware stopping distance, or the first live window is already violated
+# and the QP can only buy slack. Library default 0.15 m; full-speed dual-arm
+# needed 0.5 m. Smaller = late rows; larger = more pairs and slower solves.
+ACTIVATION = 0.15
+# Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
+# the library default. Raise if one link sees two faces of the same obstacle.
+MAX_ROWS_PER_GROUP = 2
+# QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
+# dropped closest-first. Keep this >= groups × K you actually expect.
+CBF_MAX_ROWS = 12
 EXCLUDE = mim.default_excluded_devices()
 VIZ = True  # dump CSV and open scene_viz
 VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
@@ -120,15 +131,21 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.005
     cfg.cbf.constrained_step_stride = 4
+    cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.enabled = use_cbf
     cfg.collision.safe_distance_m = SAFE
+    cfg.collision.activation_distance_m = ACTIVATION
+    cfg.collision.max_rows = CBF_MAX_ROWS
+    cfg.collision.max_rows_per_group = MAX_ROWS_PER_GROUP
     cfg.collision.witness_hysteresis_m = 0.0
     stream.configure(cfg)
     if use_cbf:
         info = stream.load_scene(resolve_scene(), exclude=EXCLUDE)
         print(
             f"scene  cell={info.cell_id}  static={len(info.static_device_ids)} "
-            f"devices  tools={len(info.flange_tool_ids)}  gap={SAFE * 1000:.0f} mm"
+            f"devices  tools={len(info.flange_tool_ids)}  "
+            f"gap={SAFE * 1000:.0f} mm  act={ACTIVATION * 1000:.0f} mm  "
+            f"K={MAX_ROWS_PER_GROUP}  rows={CBF_MAX_ROWS}"
         )
     stream.reset(start)
     return stream
