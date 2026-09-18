@@ -2,7 +2,7 @@
 
 构建、公开 API、测试与示例。产品与算法不在这里（[product.md](product.md)、[regulate.md](regulate.md)）。
 
-版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.3.0**。
+版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.4.0**。
 
 命名：
 
@@ -22,7 +22,7 @@
 | --- | --- |
 | CMake ≥ 3.18、C++17 | 必需 |
 | Eigen3 ≥ 3.4 | 必需（`EIGEN_MPL2_ONLY`） |
-| OSQP | 必需（窗 QP；与 Clarabel 的对照见 [clarabel.md](clarabel.md)，未切换） |
+| OSQP | 必需（窗 QP 产品默认；可选 Clarabel 对照见 [clarabel.md](clarabel.md)） |
 | MORA（[cpp_mora](https://gitlab.svfactory.com/isc/se/cpp_mora)） | 必需（FK / IK、碰撞）；构建 viewer 还需 OSG 版及 `VisualObjectPose` / `PathVisualizationTrack` / `SetTracks` API |
 | microi_ruckig ≥ 1.3（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终局着陆、离线时间参数化、对照基准；不进每窗 QP |
 | OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
@@ -40,6 +40,7 @@
 | `MICROI_MPC_BUILD_VIZ` | ON | OSG 离线 viewer，需 MORA 带 OSG；无 OSG 时置 OFF |
 | `MICROI_MPC_ENABLE_SANITIZERS` | OFF | ASan + UBSan |
 | `MICROI_MPC_BUNDLE_RUNTIME_LIBS` | OFF | wheel 旁打包 MORA/OSQP 等非发行版运行库 |
+| `MICROI_MPC_BUILD_CLARABEL` | OFF | 可选 Clarabel QP 后端（实验；产品默认仍是 OSQP） |
 
 `pyproject.toml` 固定 `BUILD_PYTHON_MODULE=ON` / `BUILD_TESTS=OFF` / `BUILD_EXAMPLES=OFF` / `BUILD_VIZ=ON` / `BUNDLE_RUNTIME_LIBS=ON`；MORA 不带 OSG 时 wheel 构建需本地覆盖 `MICROI_MPC_BUILD_VIZ=OFF`（CI 已覆盖）。
 
@@ -186,7 +187,7 @@ stream.submitTrackReference(std::move(window.value));
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；0.3.0 Track：`ReferenceMode` / `ControlMode`（兼容视图）/ `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics` / `control_mode`；0.4.0：`MirRealtimeSource` / `MirRealtimeSourceConfig`、`QpBackend`（可选 Clarabel）；参考策略与执行状态：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `ExecutionState` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `execution_state` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
 
 RT 环、编解码、插座都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 

@@ -10,14 +10,8 @@ both arms moving concurrently. The architecture is the two-QP one:
     a one-window lead (q + v*dt + a*dt^2/2). Each QP therefore treats the
     partner as static geometry: exact while the partner is parked, a bounded
     approximation while it moves.
-  * the stations are chosen so this is a fair fight: the synchronized straight
-    legs stay clear (+75 mm), and the conflict appears when one arm arrives
-    first and parks at its place while the other is still moving, so the filter
-    has to bend the mover around a static partner (the nominal path grazes that
-    parked pose by -4 mm).
-  * a stall break is the only caller rule: if both arms stop moving short of
-    their goals, one holds for a few windows and then resumes. It is a deadlock
-    recovery, not a schedule.
+  * both arms get their first MIR window at packet 0 and keep shuttling with
+    no station dwell and no stall-hold: arrive, immediately reverse.
   * the true clearance is measured by a separate CBF-enabled instance, never
     read from a QP prediction.
 
@@ -36,7 +30,6 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -55,12 +48,8 @@ PLACE = (
     [-0.3, 0.45, -1.32, 0.0, 0.55, 0.0],  # right arm place
 )
 LEGS = 4  # legs per arm; one leg is pick -> place or place -> pick
-DWELL_PACKETS = 20  # rest at a point before the next leg
 ARM_ARM_SAFE_M = 0.05  # deducted arm-arm gap [m]
-LEAD_WINDOWS = 1.0  # partner-pose lead, in control windows
-BACKOFF_PACKETS = 25  # stall break: hold this long, then resume
-STALL_EPS_RAD = 5e-3
-STALL_WINDOWS = 4
+LEAD_WINDOWS = 1.0  # partner-pose prediction, not a start stagger
 PACKETS = 1700
 DUMP = str(Path(__file__).resolve().parent / "output" / "dual_arm_logistics")
 # --- end knobs ---
@@ -82,7 +71,6 @@ class Log:
         self.solve_ms: list[float] = []
         self.replans: list[list[tuple[int, str]]] = [[], []]
         self.legs = [0, 0]
-        self.backoffs = [0, 0]
 
     def push(self, k: int, q0, q1, steps, clearance: float, pair: str) -> None:
         self.t.append((k + 1) * common.DT)
@@ -124,17 +112,25 @@ def run(
     arm_arm_safe_m: float = ARM_ARM_SAFE_M,
 ) -> Log:
     arms = [
-        common.Arm(0, cbf, speed_scale=speed_scale, safe_distance_m=arm_arm_safe_m),
-        common.Arm(1, cbf, speed_scale=speed_scale, safe_distance_m=arm_arm_safe_m),
+        common.Arm(
+            0,
+            cbf,
+            speed_scale=speed_scale,
+            safe_distance_m=arm_arm_safe_m,
+            hold_seconds=0.0,
+        ),
+        common.Arm(
+            1,
+            cbf,
+            speed_scale=speed_scale,
+            safe_distance_m=arm_arm_safe_m,
+            hold_seconds=0.0,
+        ),
     ]
     measurer = make_measurer(speed_scale)
     origin = [list(PICK), list(PICK)]
     goals = [list(PLACE[0]), list(PLACE[1])]
     done = [False, False]
-    dwell = [0, 0]
-    backoff = [0, 0]
-    hist = [deque(maxlen=STALL_WINDOWS), deque(maxlen=STALL_WINDOWS)]
-    backoff_side = 1
     log = Log()
 
     for i in (0, 1):
@@ -147,23 +143,14 @@ def run(
         for i in (0, 1):
             if done[i]:
                 continue
-            if backoff[i] > 0:
-                backoff[i] -= 1
-                if backoff[i] == 0:
-                    arms[i].plan_and_submit(goals[i], k, "resume")
-                    log.replans[i].append((k, "resume"))
-                continue
-            if dwell[i] > 0:
-                dwell[i] -= 1
-                continue
             if common.settled(arms[i].mpc, goals[i]):
                 log.legs[i] += 1
                 if log.legs[i] >= legs_limit:
                     done[i] = True
                     continue
                 origin[i], goals[i] = list(goals[i]), list(origin[i])
-                dwell[i] = DWELL_PACKETS
-                arms[i].want_new_window = True
+                if arms[i].plan_and_submit(goals[i], k, "next-leg"):
+                    log.replans[i].append((k, "next-leg"))
                 continue
             reason = arms[i].want_replan()
             if reason and k - arms[i].last_replan_pack >= common.REPLAN_MIN_GAP:
@@ -188,28 +175,8 @@ def run(
         for i in (0, 1):
             arms[i].last_result = steps[i]
         q_now = [np.asarray(arm.mpc.command_position())[:AXES] for arm in arms]
-        for i in (0, 1):
-            hist[i].append(q_now[i].copy())
         clearance, pair = common.measure_clearance(measurer, q_now[0], q_now[1])
         log.push(k, q_now[0], q_now[1], steps, clearance, pair)
-
-        # Stall break: both filters stopped the arms short of their goals.
-        if not any(backoff) and not all(done):
-            moving = [
-                not done[i]
-                and dwell[i] == 0
-                and len(hist[i]) == STALL_WINDOWS
-                and float(np.max(np.abs(hist[i][-1] - hist[i][0]))) >= STALL_EPS_RAD
-                for i in (0, 1)
-            ]
-            if not any(moving):
-                victim = backoff_side
-                arms[victim].plan_and_submit(q_now[victim].tolist(), k, "backoff")
-                arms[victim].want_new_window = False
-                backoff[victim] = BACKOFF_PACKETS
-                log.replans[victim].append((k, "backoff"))
-                log.backoffs[victim] += 1
-                backoff_side = 1 - backoff_side
 
     return log
 
@@ -232,15 +199,13 @@ def summarize(log: Log, legs_limit: int, cbf: bool) -> None:
             % (clearance[worst] * 1000.0, pair[worst], common.SAFE_DISTANCE_M * 1000.0)
         )
     print(
-        "solve mean=%.2f p99=%.2f max=%.2f ms  replans L/R=%d/%d  backoffs L/R=%d/%d"
+        "solve mean=%.2f p99=%.2f max=%.2f ms  replans L/R=%d/%d"
         % (
             solve.mean(),
             np.percentile(solve, 99),
             solve.max(),
             len(log.replans[0]),
             len(log.replans[1]),
-            log.backoffs[0],
-            log.backoffs[1],
         )
     )
     for i, name in ((0, "left"), (1, "right")):

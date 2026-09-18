@@ -92,7 +92,7 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | --- | --- | --- |
 | Robot model | `robot_model/` | MORA `SpecialRobot`、C12A 限幅、command↔model |
 | Estimation | `estimation/` | 已发 command 的 $q,v,a$；servo 只观测 |
-| Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates`；0.3.0 移动参考：`NominalWindow` / `ReferenceValidator` / `NominalReferenceMailbox` / `NominalSource`（`MirNominalSource`）/ `StoppableBackup` |
+| Reference | `reference/` | 可停设定点、`mirPlan` / `mirPlanStates`；0.3.0 移动参考：`NominalWindow` / `ReferenceValidator` / `NominalReferenceMailbox` / `NominalSource`（`MirNominalSource`）/ `StoppableBackup`；0.4.0 `MirRealtimeSource`（运动目标的 MIR 实时信号跟踪） |
 | Collision / CBF | `collision/` · `cbf/` | 场景、距离、屏障行 |
 | MPC | `mpc/` | 窗口常 jerk QP + OSQP；`ReferenceMode::{Regulate, Track}` |
 | Planner | `planner/` | 离线：`WorkspacePlanner` 直线评测、`RrtPlanner` MORA RRT-Connect 路点链 + `walkViaChain` 逐路点走行（慢层先行，无线程） |
@@ -118,7 +118,7 @@ IK 入口和动态拓扑快照还没有：今天 `setGoal` 只收关节，场景
 | 依赖 | 本库用它做什么 | 不让它做什么 |
 | --- | --- | --- |
 | MORA | FK、IK、Jacobian、凸块距离、场景 | 通信、节拍、QP |
-| MIR | **只生成参考轨迹**（位置路径固定；默认冻结路点 v/a，RRT 多点管线可优化中间点通过 v/a；Track 名义窗口从已发 command 状态接管）：终局着陆、离线时间参数化、对照基准、0.3.0 `MirNominalSource` 慢线程窗口 | 进每窗 QP、避障、改 `CommandState` |
+| MIR | **只生成参考轨迹**（位置路径固定；默认冻结路点 v/a，RRT 多点管线可优化中间点通过 v/a；Track 名义窗口从已发 command 状态接管）：终局着陆、离线时间参数化、对照基准、0.3.0 `MirNominalSource` 慢线程窗口、0.4.0 `MirRealtimeSource` 运动目标窗口 | 进每窗 QP、避障、改 `CommandState` |
 
 MIR 在本库的定位是**参考轨迹来源**，消费点有四个：
 
@@ -126,6 +126,7 @@ MIR 在本库的定位是**参考轨迹来源**，消费点有四个：
 2. **离线时间参数化**：`WorkspacePlanner` 的直线排时间、柜上 1 ms CSV 导出与 `--replay-deg` 重放。
 3. **对照基准**：离线 demo 用 MIR 参考做跟踪 / CBF 对照（如「MIR 基线 2.64 s」）。
 4. **Track 名义窗口**（0.3.0）：`MirNominalSource` 在慢线程从最后已发 command 状态生成 `NominalWindow`，经邮箱进入 `Track`；安全仍由 CBF 和 `StoppableBackup` 验证决定，MIR 不读障碍。
+5. **运动目标窗口**（0.4.0）：`MirRealtimeSource` 在慢线程把观测到的目标 $(q,v,a)$ 交给 MIR `RealtimeSignalTracker`，采样窗口同样经邮箱进入 `Track`。
 
 每窗 QP 的运动全部来自常 jerk 三次式填充；MIR 不进 QP、不参与避障、不改路点。`Fallback` 用 `StoppableBackup`（内部走 MIR）验证并在执行前检查。
 
@@ -164,7 +165,7 @@ MIR 在本库的定位是**参考轨迹来源**，消费点有四个：
 | 已落地 | 还没有 |
 | --- | --- |
 | 关节 `setGoal` + Regulate + CBF | runtime 的 IK 入口（`setCartesianGoal` 一类） |
-| 移动参考 `Track` / `Fallback`：输入准入、名义邮箱、每窗回退验证（0.3.0） | 几何路径进度 / 在线路径更新（0.3.0 后续） |
+| 移动参考 `Track` / `Fallback`：输入准入、名义邮箱、每窗回退验证（0.3.0）；运动目标 `MirRealtimeSource`（0.4.0） | 几何路径进度 / 在线路径更新（0.3.0 后续） |
 | 离线 `loadScene` 读 MORA 静态单元 | MORA：动态层替换 + 点云在线凸分解 |
 | Agilebot 16×1 ms 发送环 | 读动态快照的 CBF（等 MORA 接口） |
 | 离线直线评测 `WorkspacePlanner`；离线 RRT 路点链 + 逐路点走行（0.2.0） | 动态环境下的规划线程 / 换边触发（接口见 threads.md） |

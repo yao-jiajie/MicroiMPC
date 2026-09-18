@@ -459,7 +459,7 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 ### 19. 小球跟踪三种 MIR 慢线程参考对比（2026-09，`ball_track_demo.py --compare`）
 
-跑法：`python3 example/python/ball_track_demo.py --compare [--free-other-arm]`。16 ms 窗、`weight_tracking=100`、CBF 气隙 30 mm、双球场景；`ruckig` = `reactiveness=0`（MIR direct Ruckig 行为）、`fast` / `optimize` = `RealtimeTrackingMode::{Fast,Optimized}`、`reactiveness=1.0`、`look_ahead_cycles=6`。同一条 10 s 小球信号（0.11–0.17 Hz，前馈 0.2 s），另一条臂停在 `OTHER_ARM_Q` 挡路位姿（理想路径最近约 10 mm，15% 的采样落在气隙内）。
+跑法：`python3 example/python/ball_track_demo.py --compare`。现在是双臂各追一个球：两套 6 轴 Track + `MirRealtimeSource`，每窗刷新对臂位姿。16 ms 窗、`weight_tracking=100`、CBF 气隙 30 mm；`ruckig` = `reactiveness=0`（MIR direct Ruckig 行为）、`fast` / `optimize` = `RealtimeTrackingMode::{Fast,Optimized}`、`reactiveness=1.0`、`look_ahead_cycles=6`。两条 10 s 关节空间小球（0.11–0.17 Hz，相位错开，前馈 0.2 s）。下表仍是改双臂追球之前、左臂单追 + 右臂停在挡路位姿的数字（`--free-other-arm` 为当时把挡路臂挪开），双臂同时跟踪的数字待重测。
 
 | 模式 | 追上 [s] | 稳态 TCP 均值 [mm] | 全程 TCP 均值 [mm] | p99 求解 [ms] | max slack [mm] |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -472,4 +472,4 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 - **直连 Ruckig 的稳态跟随最紧，但抗挡路最差。** 无预测时稳态 TCP 1.39 mm；挡路后 4.05 mm、追上从 0.90 s 变 1.60 s。Fast/Optimized 有 6 窗预测，追上恒定 0.46 s，挡路只把稳态误差从 12.45 抬到 15.10 mm。
 - **Fast 与 Optimized 在这条平滑小球上逐点同轨迹**（指标四位一致；Optimized 多做候选搜索，p99 略高）。用 0.3–0.5 Hz、幅值更大的合成目标做单测时两者才分开（200 周期内最大位置差 0.115 mm，180/200 周期不同），所以在本 demo 上看不到区别是信号不够激烈，不是开关没生效。
-- 三种模式均无 `Fallback`；挡路只表现为 slack 与跟踪误差上升（`--free-other-arm` 时 slack 为 0）。要更硬的阻挡效果，调大 `OTHER_ARM_Q` 的侵入量即可（例如 j1 到 -50° 会让 QP 持续买 43 mm slack）。
+- 三种模式均无 `Fallback`；挡路只表现为 slack 与跟踪误差上升（`--free-other-arm` 时 slack 为 0）。要更硬的阻挡效果，当时是调大 `OTHER_ARM_Q` 的侵入量（例如 j1 到 -50° 会让 QP 持续买 43 mm slack）。现行 demo 已改成双臂同时跟踪，对臂是运动中的另一条臂而不是固定挡块。

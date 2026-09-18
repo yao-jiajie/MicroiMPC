@@ -158,12 +158,16 @@ def make_dual_arm12(
     return mpc
 
 
-def make_source(mpc: mim.MicroiMPC, speed_scale: float = 1.0) -> mim.MirNominalSource:
+def make_source(
+    mpc: mim.MicroiMPC,
+    speed_scale: float = 1.0,
+    hold_seconds: float | None = None,
+) -> mim.MirNominalSource:
     """MIR windows on the already-scaled URDF box; default speed_scale is 1.0."""
     cfg = mim.MirNominalSourceConfig()
     cfg.dt = DT
     cfg.speed_scale = speed_scale
-    cfg.hold_seconds = HOLD_SECONDS
+    cfg.hold_seconds = HOLD_SECONDS if hold_seconds is None else hold_seconds
     return mim.MirNominalSource(mpc.joint_limit(), cfg)
 
 
@@ -198,11 +202,12 @@ class Arm:
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
         safe_distance_m: float = SAFE_DISTANCE_M,
+        hold_seconds: float | None = None,
     ) -> None:
         self.index = index
         self.home = list(home)
         self.mpc = make_arm(index, cbf, speed_scale=speed_scale, safe_distance_m=safe_distance_m)
-        self.source = make_source(self.mpc)
+        self.source = make_source(self.mpc, hold_seconds=hold_seconds)
         self.sequence = 0
         self.ref_positions = np.zeros((0, AXES))
         self.ref_epoch = 0
