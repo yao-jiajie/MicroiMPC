@@ -62,7 +62,7 @@ BALLS = (
         "name": "dyn/ball0",
     },
     {
-        "center": [-0.45, 0.9, -1.4, 0.0, 0.6, 0.0],
+        "center": [-0.25, 0.9, -1.4, 0.0, 0.6, 0.0],
         "amp": [-0.35, 0.25, 0.20, 0.0, 0.30, 0.0],
         "freq": [0.13, 0.12, 0.11, 0.0, 0.16, 0.0],
         "phase": 0.6 * math.pi,
@@ -79,10 +79,13 @@ WINDOW_FRAMES = 32  # samples per submitted window (512 ms ahead)
 MODE = "optimize"  # ruckig | fast | optimize; --mode overrides
 MODES = ("ruckig", "fast", "optimize")
 REACTIVENESS = 1.0  # fast / optimize only; ruckig uses 0.0
-LOOK_AHEAD_CYCLES = 6
+LOOK_AHEAD_CYCLES = 1
 CATCH_TCP_TOL_M = 0.02  # "caught the ball" threshold for the catch-up metric
 BALL_RADIUS = 0.05
-VIZ_SAFE = 0.03
+# Environment CBF air gap [m]: h = d − SAFE. Self-collision always uses 1 mm
+# (not this knob). Keep ACTIVATION in dual_arm_common well above SAFE plus the
+# brake distance, or the first live window is already violated.
+SAFE = 0.05
 DUMP = str(Path(__file__).resolve().parent / "output" / "ball_track")
 # --- end knobs ---
 
@@ -245,7 +248,12 @@ def make_track_arm(index: int, cbf: bool) -> mim.MicroiMPC:
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(common.ARM_URDF))
     common.apply_speed_scale(mpc)
-    cfg = common.base_config(cbf, True, deviation_budget_rad=DEVIATION_BUDGET_RAD)
+    cfg = common.base_config(
+        cbf,
+        True,
+        deviation_budget_rad=DEVIATION_BUDGET_RAD,
+        safe_distance_m=SAFE,
+    )
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
     mpc.reset(ARM_START)
@@ -453,7 +461,9 @@ def metrics(log) -> dict:
         "solve_mean": float(solve.mean()) if len(solve) else 0.0,
         "solve_p99": float(np.percentile(solve, 99)) if len(solve) else 0.0,
         "solve_max": float(solve.max()) if len(solve) else 0.0,
-        "clearance_min": float(clearance[finite_aa].min()) if np.any(finite_aa) else None,
+        "clearance_min": (
+            float(clearance[finite_aa].min()) if np.any(finite_aa) else None
+        ),
         "t": np.asarray(log["t"]),
         "arms": [_arm_metrics(log, i) for i in range(2)],
     }
@@ -501,7 +511,11 @@ def summarize(log) -> None:
             "       max slack=%.2f mm | fallback packets=%d | states=%s"
             % (arm["slack_max"] * 1000.0, arm["fallback"], arm["states"])
         )
-    gap = "n/a" if m["clearance_min"] is None else "%.1f mm" % (m["clearance_min"] * 1000.0)
+    gap = (
+        "n/a"
+        if m["clearance_min"] is None
+        else "%.1f mm" % (m["clearance_min"] * 1000.0)
+    )
     print(
         "solve mean=%.2f p99=%.2f max=%.2f ms | min arm-arm clearance=%s"
         % (m["solve_mean"], m["solve_p99"], m["solve_max"], gap)
@@ -522,7 +536,11 @@ def report(log, cbf: bool) -> None:
     fig, axes = plt.subplots(4, 1, figsize=(9.5, 10.0), sharex=True)
     for i, name in enumerate(ARM_NAMES):
         axes[0].plot(
-            t, np.asarray(log["q"][i])[:, 0], lw=1.0, color=colors[i], label="%s j1" % name
+            t,
+            np.asarray(log["q"][i])[:, 0],
+            lw=1.0,
+            color=colors[i],
+            label="%s j1" % name,
         )
         axes[0].plot(
             t,
@@ -551,7 +569,9 @@ def report(log, cbf: bool) -> None:
     axes[0].set_ylabel("j1 [rad]")
     axes[1].set_ylabel("TCP error [mm]")
     axes[2].set_ylabel("joint error [mrad]")
-    axes[3].set_yticks(range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"])
+    axes[3].set_yticks(
+        range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"]
+    )
     axes[3].set_xlabel("time [s]")
     axes[3].set_ylabel("state")
     for ax in axes:
@@ -628,7 +648,7 @@ def replay(log, open_viz: bool = True) -> int:
         str(BALL_RADIUS),
         "--no-decimate",
         "--safe",
-        str(VIZ_SAFE),
+        str(SAFE),
     ]
     print("opening MORA replay (Left/Right steps both arms and both balls)")
     print("  " + " ".join(command))
