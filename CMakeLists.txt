@@ -64,6 +64,60 @@ find_package(MORA REQUIRED)
 
 target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 
+# --- Optional Clarabel QP backend (off by default; see docs/clarabel.md) ---
+#
+# The solver is a C++ wrapper over the Rust Clarabel crate, consumed here from
+# a local Clarabel.cpp tree instead of a system package: the tree ships the
+# generated headers, so only `cargo build` in rust_wrapper/ is needed (no
+# cbindgen install). OSQP remains the default and the only tested product
+# backend; this option exists for the comparison experiments.
+option(MICROI_MPC_BUILD_CLARABEL "Build the optional Clarabel QP backend" OFF)
+set(MICROI_MPC_CLARABEL_DIR
+    ""
+    CACHE PATH "Clarabel.cpp source tree (with rust_wrapper/) for the optional backend"
+)
+if(MICROI_MPC_BUILD_CLARABEL)
+    if(NOT MICROI_MPC_CLARABEL_DIR OR NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml")
+        message(
+            FATAL_ERROR
+            "microi_mpc: MICROI_MPC_BUILD_CLARABEL=ON needs "
+            "MICROI_MPC_CLARABEL_DIR=<Clarabel.cpp tree with rust_wrapper/>"
+        )
+    endif()
+    find_program(CARGO_EXECUTABLE cargo REQUIRED)
+    if(CMAKE_BUILD_TYPE MATCHES "[Rr]elease")
+        set(MICROI_MPC_CLARABEL_CARGO_FLAGS --release)
+        set(MICROI_MPC_CLARABEL_LIB_DIR
+            "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/release"
+        )
+    else()
+        set(MICROI_MPC_CLARABEL_CARGO_FLAGS "")
+        set(MICROI_MPC_CLARABEL_LIB_DIR
+            "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/debug"
+        )
+    endif()
+    add_custom_target(
+        microi_mpc_clarabel_cargo
+        COMMAND ${CARGO_EXECUTABLE} build ${MICROI_MPC_CLARABEL_CARGO_FLAGS}
+        WORKING_DIRECTORY "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper"
+        COMMENT "Building the Clarabel Rust static library"
+        VERBATIM
+    )
+    add_library(microi_mpc_clarabel STATIC IMPORTED GLOBAL)
+    set_target_properties(
+        microi_mpc_clarabel
+        PROPERTIES IMPORTED_LOCATION
+                   "${MICROI_MPC_CLARABEL_LIB_DIR}/libclarabel_c.a"
+    )
+    add_dependencies(microi_mpc_clarabel microi_mpc_clarabel_cargo)
+    target_include_directories(
+        microi_mpc_clarabel INTERFACE "${MICROI_MPC_CLARABEL_DIR}/include"
+    )
+    target_link_libraries(
+        microi_mpc_clarabel INTERFACE Threads::Threads ${CMAKE_DL_LIBS} m
+    )
+endif()
+
 if(MICROI_MPC_BUILD_VIZ)
     get_target_property(_mora_includes MORA::MORA INTERFACE_INCLUDE_DIRECTORIES)
     find_file(MICROI_MPC_MORA_OSG_HEADER
@@ -196,6 +250,7 @@ set(MICROI_MPC_SOURCES
     src/reference/regulate_setpoint.cpp
     src/reference/nominal_reference.cpp
     src/reference/nominal_source.cpp
+    src/reference/mir_realtime_source.cpp
     src/reference/stoppable_backup.cpp
     src/mpc/position_mpc.cpp
     src/mpc/osqp_solver.cpp
@@ -218,11 +273,17 @@ set(MICROI_MPC_SOURCES
 set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads
                             MORA::MORA microi_ruckig::microi_ruckig
 )
+set(MICROI_MPC_BACKEND_DEFS "")
+if(MICROI_MPC_BUILD_CLARABEL)
+    list(APPEND MICROI_MPC_SOURCES src/mpc/clarabel_solver.cpp)
+    list(APPEND MICROI_MPC_LINK_LIBS microi_mpc_clarabel)
+    list(APPEND MICROI_MPC_BACKEND_DEFS MICROI_MPC_HAS_CLARABEL=1)
+endif()
 
 # --- Shared library ---
 add_library(microi_mpc_shared SHARED ${MICROI_MPC_SOURCES})
 add_library(microi_mpc::microi_mpc ALIAS microi_mpc_shared)
-target_compile_definitions(microi_mpc_shared PRIVATE EIGEN_MPL2_ONLY)
+target_compile_definitions(microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS})
 target_include_directories(
     microi_mpc_shared
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -236,7 +297,7 @@ set_target_properties(microi_mpc_shared PROPERTIES OUTPUT_NAME microi_mpc)
 
 # --- Static library ---
 add_library(microi_mpc_static STATIC ${MICROI_MPC_SOURCES})
-target_compile_definitions(microi_mpc_static PRIVATE EIGEN_MPL2_ONLY)
+target_compile_definitions(microi_mpc_static PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS})
 target_include_directories(
     microi_mpc_static
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

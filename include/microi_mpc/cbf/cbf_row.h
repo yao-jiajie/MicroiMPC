@@ -27,6 +27,21 @@ namespace microi_mpc::cbf
         /// the MPC layer; geometry leaves it at 0.
         int linearization_step = 0;
         bool active = false;
+
+        /// Optional SCP anchors, indexed by the constrained-step ordinal (the
+        /// i-th entry of PositionMpc::constrainedSteps(), i.e. knot k_i).
+        /// When non-empty, step i with step_anchored[i] != 0 is constrained by
+        /// its own h(q_k_i) + grad(q_k_i)'(q - q_k_i) >= eps instead of the
+        /// single q0-anchored (h, grad) above, with `step_anchor[i]` the
+        /// predicted q_k_i that linearization was taken at. Steps with
+        /// step_anchored[i] == 0 keep the q0 anchor (stride skips and pairs
+        /// with no match). Empty vectors mean the 0.3.0 behavior.
+        std::vector<double> step_h;
+        std::vector<std::array<double, constants::kMaxAxes>> step_grad;
+        std::vector<std::array<double, constants::kMaxAxes>> step_anchor;
+        std::vector<unsigned char> step_anchored;
+
+        [[nodiscard]] bool hasStepAnchors() const noexcept { return !step_h.empty(); }
     };
 
     /// Squared Euclidean norm of the joint-space gradient [m^2/rad^2].

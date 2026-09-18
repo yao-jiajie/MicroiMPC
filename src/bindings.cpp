@@ -30,6 +30,7 @@
 #include "microi_mpc/planner/workspace_planner.h"
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/nominal_reference.h"
+#include "microi_mpc/reference/mir_realtime_source.h"
 #include "microi_mpc/reference/nominal_source.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
@@ -321,6 +322,10 @@ PYBIND11_MODULE(microi_mpc, m)
     py::enum_<microi_mpc::ReferencePolicy>(m, "ReferencePolicy")
         .value("REGULATE", microi_mpc::ReferencePolicy::kRegulate, "Rest setpoint (SGR): static goal, rest terminal.")
         .value("TRACK", microi_mpc::ReferencePolicy::kTrack, "Moving nominal reference: timed q/v/a/j state sequence.");
+    py::enum_<microi_mpc::mpc::QpBackend>(m, "QpBackend")
+        .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Default: OSQP ADMM with warm start.")
+        .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel,
+               "Experimental one-shot Clarabel IPM (build with MICROI_MPC_BUILD_CLARABEL).");
 
     m.def(
         "error_code_to_string",
@@ -328,11 +333,23 @@ PYBIND11_MODULE(microi_mpc, m)
         py::arg("code"), "Human-readable ErrorCode name for an `Error.code` value.");
     m.def("deg2rad", &microi_mpc::deg2rad, py::arg("degrees"));
     m.def("rad2deg", &microi_mpc::rad2deg, py::arg("radians"));
+    m.def(
+        "has_clarabel", []() -> bool
+        {
+#ifdef MICROI_MPC_HAS_CLARABEL
+            return true;
+#else
+            return false;
+#endif
+        },
+        "True when this build includes the experimental Clarabel backend.");
 
     py::class_<microi_mpc::mpc::MpcConfig>(m, "MpcConfig")
         .def(py::init<>())
         .def_readwrite("horizon", &microi_mpc::mpc::MpcConfig::horizon)
         .def_readwrite("dt", &microi_mpc::mpc::MpcConfig::dt)
+        .def_readwrite("qp_backend", &microi_mpc::mpc::MpcConfig::qp_backend,
+                       "QP solver backend (OSQP default; CLARABEL experimental).")
         .def_readwrite("weight_tracking", &microi_mpc::mpc::MpcConfig::weight_tracking)
         .def_readwrite("weight_velocity", &microi_mpc::mpc::MpcConfig::weight_velocity)
         .def_readwrite("weight_acceleration", &microi_mpc::mpc::MpcConfig::weight_acceleration)
@@ -371,6 +388,11 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("slack_weight_linear", &microi_mpc::cbf::CbfConfig::slack_weight_linear)
         .def_readwrite("constrained_steps", &microi_mpc::cbf::CbfConfig::constrained_steps)
         .def_readwrite("constrained_step_stride", &microi_mpc::cbf::CbfConfig::constrained_step_stride)
+        .def_readwrite("scp_iterations", &microi_mpc::cbf::CbfConfig::scp_iterations,
+                       "SCP re-linearization passes per window (1 = one q0 anchor; >1 re-queries "
+                       "geometry at the predicted constrained knots).")
+        .def_readwrite("scp_stride", &microi_mpc::cbf::CbfConfig::scp_stride,
+                       "Re-anchor every N-th constrained step; the last step is always included.")
         .def_readwrite("enable_brake_margin", &microi_mpc::cbf::CbfConfig::enable_brake_margin)
         .def_readwrite("soft_min_temperature_m", &microi_mpc::cbf::CbfConfig::soft_min_temperature_m)
         .def_readwrite("barrier_length_scale_m", &microi_mpc::cbf::CbfConfig::barrier_length_scale_m);
@@ -683,6 +705,43 @@ PYBIND11_MODULE(microi_mpc, m)
             },
             py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("goal"), py::arg("sequence") = 0,
             "Plan a MIR window from the command state to a goal.");
+
+    py::class_<microi_mpc::reference::MirRealtimeSource::Config>(m, "MirRealtimeSourceConfig")
+        .def(py::init<>())
+        .def_readwrite("dt", &microi_mpc::reference::MirRealtimeSource::Config::dt,
+                       "Sampling period [s]; normally the control period.")
+        .def_readwrite("speed_scale", &microi_mpc::reference::MirRealtimeSource::Config::speed_scale,
+                       "MIR time dilation in (0, 1].")
+        .def_readwrite("max_frames", &microi_mpc::reference::MirRealtimeSource::Config::max_frames,
+                       "Samples kept per window; 0 keeps all.")
+        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_cycles,
+                       "Prediction horizon in control cycles.")
+        .def_readwrite("reactiveness", &microi_mpc::reference::MirRealtimeSource::Config::reactiveness,
+                       "Prediction scale in [0, 1]; zero is direct Ruckig behavior.")
+        .def_readwrite("optimized", &microi_mpc::reference::MirRealtimeSource::Config::optimized,
+                       "Fixed-budget search over a shared prediction time.");
+
+    py::class_<microi_mpc::reference::MirRealtimeSource>(m, "MirRealtimeSource",
+                                                         "MicroiRuckig realtime signal tracking on the slow thread.")
+        .def(py::init<microi_mpc::robot_model::JointLimit>(), py::arg("limit"))
+        .def(py::init<microi_mpc::robot_model::JointLimit, microi_mpc::reference::MirRealtimeSource::Config>(),
+             py::arg("limit"), py::arg("config"))
+        .def(
+            "track_to",
+            [](microi_mpc::reference::MirRealtimeSource& self, const py::object& target_position,
+               const py::object& target_velocity, const py::object& target_acceleration, const py::object& position,
+               const py::object& velocity, const py::object& acceleration, std::uint64_t sequence)
+            {
+                return unwrapResult(self.trackTo(toJointPosition(target_position), toJointPosition(target_velocity),
+                                                 toJointPosition(target_acceleration), toJointPosition(position),
+                                                 toJointPosition(velocity), toJointPosition(acceleration), sequence));
+            },
+            py::arg("target_position"), py::arg("target_velocity"), py::arg("target_acceleration"),
+            py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("sequence") = 0,
+            "One tracking cycle: observed target (q, v, a) plus the follower's "
+            "last command state, returns the next MIR window.")
+        .def("reset", &microi_mpc::reference::MirRealtimeSource::reset,
+             "Drop MIR's realtime warm-start state.");
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())

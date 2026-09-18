@@ -40,9 +40,9 @@ namespace
         config.dt = kDt;
         config.weight_tracking = 100.0;
         config.reference_mode = ReferenceMode::kTrack;
-        config.weight_track_velocity = 1.0;
-        config.weight_track_acceleration = 0.0;
-        config.weight_track_jerk = 1.0;
+        config.weight_track_velocity = 5.0;
+        config.weight_track_acceleration = 1.0;
+        config.weight_track_jerk = 0.1;
         config.max_solver_iterations = 4000;
         config.solver_eps_abs = 1e-8;
         config.solver_eps_rel = 1e-8;

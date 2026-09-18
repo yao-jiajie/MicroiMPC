@@ -57,7 +57,7 @@ from mim_demo import (
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 DELTA_DEG = 2.0  # j1 offset when GOAL is None
-SPEED = 1  # scale URDF vel/acc/jerk limits, in (0, 1]
+SPEED = 0.5  # scale URDF vel/acc/jerk limits, in (0, 1]
 HOLD_S = 0.0  # MIR dwell at the goal, so the window carries a rest tail
 MAX_S = 30.0  # give up after this many seconds of playback
 DEVIATION_BUDGET = 0.01  # Track nominal-vs-command budget / replan trigger [rad]
@@ -237,7 +237,9 @@ def plot_trace(
     )
     axes[1].set_ylabel("CBF slack [mm]")
     axes[2].plot(t, modes, lw=1.0, drawstyle="steps-post", color="#059669")
-    axes[2].set_yticks([0, 1, 2, 3], labels=["Following", "Deviating", "Braking", "Held"])
+    axes[2].set_yticks(
+        [0, 1, 2, 3], labels=["Following", "Deviating", "Braking", "Held"]
+    )
     axes[2].set_ylabel("execution state")
     axes[2].set_xlabel("playback time [s]")
     for i, replan_pack in enumerate(replans):

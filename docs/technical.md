@@ -226,7 +226,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `microi_mpc_regulate_realtime` | 上柜 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 环的 Python 封装 |
 | `example/python/track_realtime.py` | Track 名义窗口 → 邮箱 → SCM 跟走演示 |
-| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途穿深 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、`--viz`（`dual_arm_common.py` 为共享实现） |
+| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途穿深 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、`--viz`（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle 切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

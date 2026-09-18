@@ -15,10 +15,10 @@ namespace microi_mpc::robot_model
 
     /// Parked pose outside the machine (the easy `direct_p2p_cbf` start) [rad].
     inline constexpr double kDefaultC12aPark[constants::kNumArmAxes] = {2.28517646, 1.42961299,  -2.49365042,
-                                                             1.09394666, -0.15733236, -1.56964306};
+                                                                        1.09394666, -0.15733236, -1.56964306};
     /// Load pose inside the machine (the current planning goal) [rad].
     inline constexpr double kDefaultC12aLoadGoal[constants::kNumArmAxes] = {1.56411421,  0.93841741, -1.41958045,
-                                                                 -0.04423401, 1.55078545, -0.02808721};
+                                                                            -0.04423401, 1.55078545, -0.02808721};
 
     /// Returns default limits for JBT / Agilebot GBT C12A (SI: rad).
     [[nodiscard]] JointLimit getJbtC12aDefaultLimits() noexcept;

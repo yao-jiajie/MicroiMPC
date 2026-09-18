@@ -106,9 +106,9 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.mpc.horizon = 16
     cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
     cfg.mpc.weight_tracking = 100.0
-    cfg.mpc.weight_track_velocity = 1.0
+    cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
-    cfg.mpc.weight_track_jerk = 1.0
+    cfg.mpc.weight_track_jerk = 0.1
     cfg.mpc.solver_eps_abs = 1e-4
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200

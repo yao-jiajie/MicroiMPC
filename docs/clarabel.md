@@ -1,6 +1,6 @@
 # Clarabel：能力清单与对本库的含义
 
-本文罗列 [Clarabel](https://clarabel.org/stable/) 公开文档与论文里声明的全部能力，并逐条对照本库当前的窗口凸 QP（OSQP）。**不是实施计划，也不是已测结论。** 求解器仍是 OSQP；本页只回答「换成 Clarabel 能得到什么、得不到什么」。
+本文罗列 [Clarabel](https://clarabel.org/stable/) 公开文档与论文里声明的全部能力，并逐条对照本库当前的窗口凸 QP（OSQP）。**不是实施计划，也不是已测结论。** 求解器仍是 OSQP；本页只回答「换成 Clarabel 能得到什么、得不到什么」。后端已作为可选实验路径接入（`MICROI_MPC_BUILD_CLARABEL` + `QpBackend`），首轮 OSQP 对照实测见 [experiments.md](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)。
 
 相关：[survey.md](survey.md) §8.2（精确小 QP 候选）、[regulate.md](regulate.md) §6–9（问题形式）、[experiments.md](experiments.md) §6/§8/§15–16（OSQP 实测）、[threads.md](threads.md)（热路径单线程）。
 

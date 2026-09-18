@@ -287,8 +287,7 @@ namespace microi_mpc
         /// The joint limits become the 12-axis C12A concatenation; the
         /// collision scene must be loaded with SceneLoaderOptions::drive_all_arms
         /// so both robots stay active and CBF rows carry both Jacobian blocks.
-        [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a,
-                                                    const std::string& urdf_file_b);
+        [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a, const std::string& urdf_file_b);
 
         /// Configure period / MPC / CBF and (re)create solver + limiter.
         /// Resolves the reference strategy (legacy Track switches are folded
@@ -439,6 +438,10 @@ namespace microi_mpc
         [[nodiscard]] bool atRestAtSetpoint() const noexcept;
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
+        /// SCP pass: re-query geometry at each constrained knot of `plan` and
+        /// attach per-step (h, grad, anchor) to the active rows. Returns how
+        /// many (row, step) pairs were refreshed; 0 means nothing changed.
+        [[nodiscard]] Result<int> reanchorCbfRows(const mpc::MpcOutput& plan);
         /// Lazily create the dynamic-obstacle mailbox from the scene's device
         /// list, or extend an existing one with `id`.
         [[nodiscard]] Result<void> ensureDynamicMailbox(const std::string& id);
@@ -454,6 +457,8 @@ namespace microi_mpc
         /// Reused by barrierClearanceAt() so the send-path gate does not
         /// allocate.
         std::vector<collision::ContactRow> barrier_scratch_;
+        /// Scratch for the SCP re-anchor queries, one knot at a time.
+        std::vector<cbf::CbfRow> scp_scratch_;
         std::unique_ptr<collision::CollisionQuery> query_;
         /// Pose mailbox; created by loadScene() when the scene has
         /// dynamic devices. submit() runs on the slow thread, drain() at the

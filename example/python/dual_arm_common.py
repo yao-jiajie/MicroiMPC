@@ -3,6 +3,8 @@
 
   * `make_arm` / `make_dual_arm12` – one 6-axis instance or one unified 12-axis
     instance on the `assets/dual_demo` scene, same CBF and window settings;
+  * `SPEED_SCALE` – one knob: scale C12A URDF v/a/j after load, before
+    configure. MIR `speed_scale` stays 1.0 so the window uses the same box;
   * `measure_clearance` – arm-arm clearance through a CBF-enabled instance;
   * `Arm` / `Runner` – the per-arm Track coordinator for `--mode 6d`: MIR
     windows, latest-only mailbox, event-driven re-planning, partner pose
@@ -32,12 +34,20 @@ ARM_URDF = SCENE / "device_dual_c12a_left" / "robot_link.urdf"
 DT = 0.016
 HORIZON = 16  # Experimental single-window prediction; see docs/experiments.md.
 SAFE_DISTANCE_M = 0.03
-ACTIVATION_M = 0.25
-DEVIATION_BUDGET_RAD = 0.05
-REPLAN_DEVIATION = 0.8 * DEVIATION_BUDGET_RAD
+# Build barrier rows at 0.5 m, not 0.25 m: the row carries the brake-aware
+# margin v_n^2 / (2 * a_n), so the activation radius must leave room for the
+# stopping distance, or the first active window is born violated and the QP
+# can only buy slack (163 mm at 0.25 m on the full-speed crossing).
+ACTIVATION_M = 0.5
+# Track trip and caller replan share this: error above it is "nominal not
+# executable". Fallback replan covers the same event if the runtime trips first.
+DEVIATION_BUDGET_RAD = 0.01
 REPLAN_SLACK_M = 2.0 * mim.constants.BARRIER_HOLD_M
-REPLAN_MIN_GAP = 10
-SPEED_SCALE = 0.6
+REPLAN_MIN_GAP = 1
+# One speed knob: scale C12A URDF v/a/j after the model load. QP, limiter,
+# SGR, Track and MIR all share that box. MIR speed_scale stays 1.0 — no
+# second time dilation on top of the already-scaled limits.
+SPEED_SCALE = 1
 HOLD_SECONDS = 0.6
 SETTLE_RAD = 0.02
 SETTLE_VEL = 0.05
@@ -63,7 +73,8 @@ def base_config(
     track: bool = False,
     *,
     max_rows: int = 16,
-    deviation_budget_rad: float = DEVIATION_BUDGET_RAD,
+    deviation_budget_rad: float | None = None,
+    safe_distance_m: float = SAFE_DISTANCE_M,
 ) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = DT
@@ -72,20 +83,40 @@ def base_config(
     if track:
         cfg.reference_policy = mim.ReferencePolicy.TRACK
         cfg.track.enabled = True
-        cfg.track.deviation_budget_rad = deviation_budget_rad
+        cfg.track.deviation_budget_rad = (
+            DEVIATION_BUDGET_RAD
+            if deviation_budget_rad is None
+            else deviation_budget_rad
+        )
         # Precomputed windows stay valid until walked out; age is not a fault.
         cfg.track.stale_after_s = 0.0
         cfg.track.verify_backup = True
         cfg.track.backup_dt = DT
     cfg.cbf.enabled = cbf
     cfg.cbf.max_rows = max_rows
+    cfg.cbf.scp_iterations = 1
     cfg.collision.activation_distance_m = ACTIVATION_M
-    cfg.collision.safe_distance_m = SAFE_DISTANCE_M
-    # Keep self-collision protection, but only activate it below 1 cm: the
-    # folded home pose already runs at 1.7 cm between its own links.
+    cfg.collision.safe_distance_m = safe_distance_m
+    # Keep self-collision protection on the library default self radius (5 cm;
+    # the folded home pose already runs at 1.7 cm, so self rows are live from
+    # the start but stay well clear of the 1 mm self air gap).
     cfg.collision.include_self_collision = True
-    cfg.collision.self_activation_distance_m = 0.01
     return cfg
+
+
+def apply_speed_scale(mpc: mim.MicroiMPC, speed: float | None = None) -> None:
+    """Scale loaded URDF v/a/j on every axis. Call after load_*, before configure()."""
+    if speed is None:
+        speed = SPEED_SCALE
+    if speed == 1.0:
+        return
+    lim = mpc.joint_limit()
+    n = int(lim.dof)
+    for name in ("velocity_max", "acceleration_max", "jerk_max"):
+        values = np.asarray(getattr(lim, name), dtype=float)
+        values[:n] *= speed
+        setattr(lim, name, values.tolist())
+    mpc.set_joint_limit(lim)
 
 
 def make_arm(
@@ -96,31 +127,39 @@ def make_arm(
     scene: Path = SCENE,
     urdf: Path = ARM_URDF,
     home: list[float] = DEFAULT_HOME,
+    speed_scale: float | None = None,
+    safe_distance_m: float = SAFE_DISTANCE_M,
 ) -> mim.MicroiMPC:
     """One 6-axis instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(urdf))
-    mpc.configure(base_config(cbf, track))
+    apply_speed_scale(mpc, speed_scale)
+    mpc.configure(base_config(cbf, track, safe_distance_m=safe_distance_m))
     mpc.load_scene(str(scene), controlled_arm_index=index)
     mpc.reset(home)
     return mpc
 
 
 def make_dual_arm12(
-    cbf: bool, track: bool = False, *, scene: Path = SCENE, urdf: Path = ARM_URDF
+    cbf: bool,
+    track: bool = False,
+    *,
+    scene: Path = SCENE,
+    urdf: Path = ARM_URDF,
+    speed_scale: float | None = None,
 ) -> mim.MicroiMPC:
     """One unified 12-axis instance driving both arms in a single QP."""
     mpc = mim.MicroiMPC()
     mpc.load_dual_arm_model(str(urdf), str(urdf))
+    apply_speed_scale(mpc, speed_scale)
     mpc.configure(base_config(cbf, track, max_rows=24))
     mpc.load_scene(str(scene), drive_all_arms=True)
     mpc.reset(DEFAULT_HOME + DEFAULT_HOME)
     return mpc
 
 
-def make_source(
-    mpc: mim.MicroiMPC, speed_scale: float = SPEED_SCALE
-) -> mim.MirNominalSource:
+def make_source(mpc: mim.MicroiMPC, speed_scale: float = 1.0) -> mim.MirNominalSource:
+    """MIR windows on the already-scaled URDF box; default speed_scale is 1.0."""
     cfg = mim.MirNominalSourceConfig()
     cfg.dt = DT
     cfg.speed_scale = speed_scale
@@ -156,13 +195,14 @@ class Arm:
         self,
         index: int,
         cbf: bool,
-        speed_scale: float = SPEED_SCALE,
+        speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
+        safe_distance_m: float = SAFE_DISTANCE_M,
     ) -> None:
         self.index = index
         self.home = list(home)
-        self.mpc = make_arm(index, cbf)
-        self.source = make_source(self.mpc, speed_scale)
+        self.mpc = make_arm(index, cbf, speed_scale=speed_scale, safe_distance_m=safe_distance_m)
+        self.source = make_source(self.mpc)
         self.sequence = 0
         self.ref_positions = np.zeros((0, AXES))
         self.ref_epoch = 0
@@ -211,7 +251,7 @@ class Arm:
             return "fallback"
         if result.max_slack >= REPLAN_SLACK_M:
             return "slack"
-        if result.nominal_error_rad >= REPLAN_DEVIATION:
+        if result.nominal_error_rad >= DEVIATION_BUDGET_RAD:
             return "deviation"
         return ""
 
@@ -228,7 +268,7 @@ class Runner:
     def __init__(
         self,
         cbf: bool,
-        speed_scale: float = SPEED_SCALE,
+        speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
         slack_stop_m: float | None = None,
     ) -> None:
@@ -236,7 +276,7 @@ class Runner:
         self.arms = [Arm(0, cbf, speed_scale, home), Arm(1, cbf, speed_scale, home)]
         # A second instance used only to measure arm-arm clearance, so the
         # comparison run can measure even with the control CBF switched off.
-        self.measurer = make_arm(0, True, home=home)
+        self.measurer = make_arm(0, True, home=home, speed_scale=speed_scale)
         self.goals = [list(home), list(home)]
         self.log = {
             "t": [],
@@ -381,6 +421,8 @@ def launch_track_replay(csv_left: str, csv_right: str, scene: Path = SCENE) -> i
 
 
 def replay_runner(r: Runner, dump: str) -> int:
+    from mim_demo import downsample_for_viz
+
     q, _ = downsample_for_viz(
         np.asarray(
             [

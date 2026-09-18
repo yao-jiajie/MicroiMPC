@@ -231,6 +231,15 @@ update(current, target)
 
 不能把路径点默认包装成速度、加速度均为零的 `RealtimeGoal`，否则会引入反复减速倾向。提供正确的移动目标状态可以避免这一特定问题，但信号跟随器仍不自动保证经过整条几何路径。
 
+实现：`reference::MirRealtimeSource`（`include/microi_mpc/reference/mir_realtime_source.h`）已把这一循环包成慢线程 API：
+
+- `trackTo(target q/v/a, current q/v/a, sequence)` → `setRealtimeGoal` + `update` → `sampleTrajectorySegments(Continuous)` → `NominalWindow`；
+- 采样网格、v/a/j 限幅投影与 `MirNominalSource` 一致，窗口可直接 `submit_track_reference()`，快层 Track + CBF + `StoppableBackup` 不变；
+- `RealtimeConfig`（mode / reactiveness / look_ahead_cycles）经 `MirRealtimeSourceConfig` 暴露，Python 绑定同名；
+- 调用方每 N 窗重发一次窗口（demo 为 128 ms / 32 帧窗口）。跟随器对移动目标有固有滞后，调用方把观测信号前馈一个相位提前即可（demo `BALL_LEAD_S = 0.2 s`，TCP 平均跟随误差约 2 mm）。
+
+demo：`example/python/ball_track_demo.py` 默认走 `mir-realtime`；`--mode {ruckig,fast,optimize}` 选慢线程参考（`ruckig` = `reactiveness=0` 的 direct Ruckig 行为，`fast` / `optimize` 走 MIR 的两种 `RealtimeTrackingMode`），`--compare` 用同一条小球信号跑三种并输出指标表与叠加误差图（不变量、数字见 [experiments.md](experiments.md) §19），`--python-window` 保留本地解析窗口作为对照。双臂场景的另一条臂默认停在 `OTHER_ARM_Q` 的挡路位姿（`--free-other-arm` 放开），MORA replay 用 `scene_viz --partner` 显示该固定位姿。
+
 ### 5.3 MIR 的接入合同
 
 无论使用哪种 MIR 能力，进入 MIM 前都应满足：

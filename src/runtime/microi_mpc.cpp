@@ -678,6 +678,101 @@ namespace microi_mpc
         return Result<void>::success();
     }
 
+    Result<int> MicroiMPC::reanchorCbfRows(const mpc::MpcOutput& plan)
+    {
+        if (query_ == nullptr || !query_->initialized() || mpc_ == nullptr)
+        {
+            return Result<int>::success(0);
+        }
+        const auto& steps = mpc_->constrainedSteps();
+        if (steps.empty())
+        {
+            return Result<int>::success(0);
+        }
+        int updated = 0;
+        for (auto& row : cbf_rows_)
+        {
+            if (!row.active)
+            {
+                continue;
+            }
+            // Rebuild the per-step arrays from the q0 anchor first, so a knot
+            // that is stride-skipped or has no matching pair keeps the base
+            // linearization rather than a stale one from the previous pass.
+            row.step_h.assign(steps.size(), row.h);
+            row.step_grad.assign(steps.size(), row.grad);
+            row.step_anchor.assign(steps.size(), JointPosition{});
+            row.step_anchored.assign(steps.size(), 0);
+            const int stride = std::max(1, config_.cbf.scp_stride);
+            for (size_t s = 0; s < steps.size(); ++s)
+            {
+                // Like constrained_step_stride, only every `stride`-th step is
+                // re-anchored; the last constrained step is always included
+                // because that is where the q0 linearization drifts most.
+                if (stride > 1 && (s % static_cast<size_t>(stride)) != 0 && s + 1 != steps.size())
+                {
+                    continue;
+                }
+                const size_t knot = static_cast<size_t>(steps[s]);
+                if (knot == 0 || knot > plan.predicted_knots.size())
+                {
+                    continue;
+                }
+                const JointPosition& q_cmd = plan.predicted_knots[knot - 1];
+                const JointPosition q_model = model_.commandToModel(q_cmd);
+                auto found = query_->queryCbfRows(q_model, scp_scratch_);
+                if (!found)
+                {
+                    return Result<int>::failure(found.code, std::move(found.message));
+                }
+                // Match the same contact across configurations: among the rows
+                // on the same link with the same self-collision flag, take the
+                // one whose clearance is closest to the q0 anchor's. Picking
+                // the closest h instead would silently swap in a different,
+                // looser pair and drop the original constraint. A knot whose
+                // pair is not near the original keeps the base anchor.
+                const cbf::CbfRow* best = nullptr;
+                double best_delta = 0.0;
+                for (const auto& candidate : scp_scratch_)
+                {
+                    if (!candidate.active || candidate.link_index != row.link_index ||
+                        candidate.is_self_collision != row.is_self_collision)
+                    {
+                        continue;
+                    }
+                    const double delta = std::abs(candidate.h - row.h);
+                    if (best == nullptr || delta < best_delta)
+                    {
+                        best = &candidate;
+                        best_delta = delta;
+                    }
+                }
+                if (best == nullptr || best_delta > 0.1)
+                {
+                    continue;
+                }
+                // Keep the same margin policy as the q0-anchored rows in
+                // CbfConstraintBuilder::finalize (charge the stopping distance
+                // from the *current* command velocity), so this pass changes
+                // the geometry anchor and nothing else.
+                double v_n = 0.0;
+                const JointPosition v_cmd = estimator_.commandVelocity();
+                const size_t dof = model_.jointLimit().dof;
+                for (size_t j = 0; j < dof; ++j)
+                {
+                    v_n -= best->grad[j] * v_cmd[j];
+                }
+                const double grad_norm = std::sqrt(cbf::gradientNormSq(*best));
+                row.step_h[s] = cbf_builder_.brakeAwareMargin(best->h, grad_norm, v_n);
+                row.step_grad[s] = best->grad;
+                row.step_anchor[s] = q_cmd;
+                row.step_anchored[s] = 1;
+                ++updated;
+            }
+        }
+        return Result<int>::success(updated);
+    }
+
     Result<double> MicroiMPC::barrierAt(const JointPosition& command_rad)
     {
         auto clearance = barrierClearanceAt(command_rad);
@@ -867,6 +962,35 @@ namespace microi_mpc
         if (!mpc_out)
         {
             return Result<ControlStepResult>::failure(mpc_out.code, std::move(mpc_out.message));
+        }
+
+        // SCP passes: re-query geometry at the constrained knots the plan
+        // predicts, re-anchor those rows and solve again. 1 pass (default)
+        // skips this entirely; a failed re-solve keeps the previous window.
+        if (config_.cbf.scp_iterations > 1 && config_.cbf.enabled && mpc_out.value.active_cbf_rows > 0)
+        {
+            for (int pass = 1; pass < config_.cbf.scp_iterations; ++pass)
+            {
+                auto re = reanchorCbfRows(mpc_out.value);
+                if (!re)
+                {
+                    return Result<ControlStepResult>::failure(re.code, std::move(re.message));
+                }
+                if (re.value == 0)
+                {
+                    break;
+                }
+                auto next = mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
+                if (!next)
+                {
+                    break;
+                }
+                mpc_out = std::move(next);
+                if (mpc_out.value.active_cbf_rows == 0)
+                {
+                    break;
+                }
+            }
         }
 
         auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);

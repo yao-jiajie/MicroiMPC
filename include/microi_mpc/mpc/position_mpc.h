@@ -29,6 +29,11 @@ namespace microi_mpc::mpc
         /// evaluated at the end of that window, so a batch sender fills the
         /// window from this instead of re-deriving one.
         JointPosition next_jerk{};
+        /// Predicted command position and velocity at each knot k = 1..N of
+        /// the plan just solved (physical units). Used by the runtime's SCP
+        /// pass to re-query geometry at the knots the rows will constrain.
+        std::vector<JointPosition> predicted_knots;
+        std::vector<JointPosition> predicted_velocities;
         bool solver_success = false;
         double solve_time_ms = 0.0;
 

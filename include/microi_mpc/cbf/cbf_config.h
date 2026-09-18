@@ -60,6 +60,22 @@ namespace microi_mpc::cbf
         /// last step let the command through by 24 mm.
         int constrained_step_stride = 4;
 
+        /// SCP re-linearization passes per window. 1 (default) keeps the
+        /// 0.3.0 behavior: one MORA query at the window start, one (h, grad)
+        /// used for every constrained knot. >1 re-queries geometry at the
+        /// predicted constrained knots after a solve, re-anchors those rows
+        /// (CbfRow::step_*) and solves again, up to this many passes. An
+        /// accuracy/cost experiment, not an on-by-default knob.
+        int scp_iterations = 1;
+
+        /// Re-anchor every `scp_stride`-th constrained step (counted over
+        /// PositionMpc::constrainedSteps(), like constrained_step_stride
+        /// counts knots). The last constrained step is always re-anchored.
+        /// 1 re-anchors every constrained knot; 5 on a 5-knot horizon
+        /// re-anchors only the first and last. Skipped steps keep the q0
+        /// anchor, so the query count scales with 1/scp_stride.
+        int scp_stride = 1;
+
         /// Soft-min row aggregation [m]. >0 replaces the per-link rows
         /// with one log-sum-exp row per link:
         /// h = -eps ln sum exp(-h_i/eps), grad = sum w_i grad_i with
