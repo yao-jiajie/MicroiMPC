@@ -6,6 +6,8 @@
 
 实验遵守统一的[设计前提](README.md#设计前提)：快层只测平滑性、安全余量、计算时间、切向滑动和正确停车；全局到达只在 RRT 或规划层实验中评价。
 
+窗口 QP 形式审计（非 CBF 工程项：归一化、行缩放、弦余量、代价单位、热启动、稀疏复用、参数化网格；CBF 行形式：SCP、stride、soft-min、γ、slack、后端交互）单列在 [qp_form_report.md](qp_form_report.md)，工具 `tools/probe_qp_form.py` 与 `tools/probe_dual_arm_horizon.py`。
+
 ## 双臂单步预测与碰撞激活距离（2026-09-17）
 
 后续的多配置、1 ms 解析样本、严格停稳与回退对照见
@@ -442,7 +444,7 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 ### 18. 0.3.0 Track 验收测量（2026-09，离线合成墙与动态障碍）
 
-跑法：`ctest --test-dir build -R microi_mpc_tests`（用例 `TrackMode*` / `TrackModeCbf*` / `MicroiMpcTrack*`）。MPC 级场景为 16 ms × 16、`weight_tracking=100`、`weight_track_jerk=1`、slack 1e6/1e3、合成屏障行；runtime 级用仓库 C12A 场景加 `addDynamicBox`。
+跑法：`ctest --test-dir build -R microi_mpc_tests`（用例 `TrackMode*` / `TrackModeCbf*` / `MicroiMpcTrack*`）。MPC 级场景为 16 ms × 16、`weight_tracking=100`、当时 `weight_track_jerk=1`（库默认现为速度/加速度/jerk = 5 / 1 / 0.1）、slack 1e6/1e3、合成屏障行；runtime 级用仓库 C12A 场景加 `addDynamicBox`。
 
 | 场景 | 测量 | 结论 |
 | --- | --- | --- |
@@ -452,3 +454,22 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 | 动态障碍移开（runtime + 位姿邮箱） | 门挡在腕部路径上 → `Fallback`；门移开 10 m 后从 command 状态提交新窗 → 重入 `Track`，10 mrad 内收敛，`rejoin_rejections=0`，应用 2 帧 | §9.6「动态障碍移开」链路闭环 |
 
 局限：擦边与完全阻挡是单墙合成场景；真实单元里的多接触、擦边换边仍按 roadmap §9.7 留给后续规划层。到达时间若要压到 5%，需要调 Track 权重或名义速度，不在本轮改动范围。
+
+---
+
+### 19. 小球跟踪三种 MIR 慢线程参考对比（2026-09，`ball_track_demo.py --compare`）
+
+跑法：`python3 example/python/ball_track_demo.py --compare [--free-other-arm]`。16 ms 窗、`weight_tracking=100`、CBF 气隙 30 mm、双球场景；`ruckig` = `reactiveness=0`（MIR direct Ruckig 行为）、`fast` / `optimize` = `RealtimeTrackingMode::{Fast,Optimized}`、`reactiveness=1.0`、`look_ahead_cycles=6`。同一条 10 s 小球信号（0.11–0.17 Hz，前馈 0.2 s），另一条臂停在 `OTHER_ARM_Q` 挡路位姿（理想路径最近约 10 mm，15% 的采样落在气隙内）。
+
+| 模式 | 追上 [s] | 稳态 TCP 均值 [mm] | 全程 TCP 均值 [mm] | p99 求解 [ms] | max slack [mm] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ruckig（reactiveness=0），挡路 | 1.60 | 4.05 | 12.60 | 3.77 | 2.34 |
+| fast，挡路 | 0.46 | 15.10 | 19.44 | 2.98 | 2.65 |
+| optimize，挡路 | 0.46 | 15.10 | 19.44 | 3.53 | 2.65 |
+| ruckig，`--free-other-arm` | 0.90 | 1.39 | 7.53 | 2.40 | 0.00 |
+| fast，`--free-other-arm` | 0.46 | 12.45 | 16.91 | 2.61 | 0.00 |
+| optimize，`--free-other-arm` | 0.46 | 12.45 | 16.91 | 2.56 | 0.00 |
+
+- **直连 Ruckig 的稳态跟随最紧，但抗挡路最差。** 无预测时稳态 TCP 1.39 mm；挡路后 4.05 mm、追上从 0.90 s 变 1.60 s。Fast/Optimized 有 6 窗预测，追上恒定 0.46 s，挡路只把稳态误差从 12.45 抬到 15.10 mm。
+- **Fast 与 Optimized 在这条平滑小球上逐点同轨迹**（指标四位一致；Optimized 多做候选搜索，p99 略高）。用 0.3–0.5 Hz、幅值更大的合成目标做单测时两者才分开（200 周期内最大位置差 0.115 mm，180/200 周期不同），所以在本 demo 上看不到区别是信号不够激烈，不是开关没生效。
+- 三种模式均无 `Fallback`；挡路只表现为 slack 与跟踪误差上升（`--free-other-arm` 时 slack 为 0）。要更硬的阻挡效果，调大 `OTHER_ARM_Q` 的侵入量即可（例如 j1 到 -50° 会让 QP 持续买 43 mm slack）。

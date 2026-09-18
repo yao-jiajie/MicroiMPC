@@ -26,8 +26,9 @@
 
 | 题目 | 文档 |
 | --- | --- |
-| 算法依据 | [experiments.md](experiments.md) — 测过、因此这样选的数字 |
+| 算法依据 | [experiments.md](experiments.md) — 测过、因此这样选的数字；[qp_form_report.md](qp_form_report.md) — 窗口 QP 形式审计：非 CBF 工程项 + CBF 行形式，哪些能优化、哪些不能 |
 | 移动参考 / 回退 | [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — Track 模式；[nominal_trajectory_filter.md](nominal_trajectory_filter.md) — 名义轨迹 + QP 滤波的工程展开 |
+| 无 QP 轨迹修正研究 | [mir_nonconvex_cbf_filter.md](mir_nonconvex_cbf_filter.md) — 借鉴 MIR 的边界状态候选搜索、非线性屏障验收与执行合同（设计研究，未实现） |
 | 几何与屏障 | [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — $(h,\nabla_q h)$ 合同与查询 |
 | 零空间 / 冗余 | [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — SGR 与零空间逃逸：问题、机制、推导、现状实现 |
 | 感知 | [perception.md](perception.md) — 本库当前消费 MORA 凸体场景，未来切换不可变环境快照；[mora_todo.md](mora_todo.md) — MORA 要补的环境 / IK 缺口 |

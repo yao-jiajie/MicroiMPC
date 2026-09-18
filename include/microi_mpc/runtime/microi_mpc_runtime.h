@@ -287,8 +287,7 @@ namespace microi_mpc
         /// The joint limits become the 12-axis C12A concatenation; the
         /// collision scene must be loaded with SceneLoaderOptions::drive_all_arms
         /// so both robots stay active and CBF rows carry both Jacobian blocks.
-        [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a,
-                                                    const std::string& urdf_file_b);
+        [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a, const std::string& urdf_file_b);
 
         /// Configure period / MPC / CBF and (re)create solver + limiter.
         /// Resolves the reference strategy (legacy Track switches are folded

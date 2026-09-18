@@ -129,6 +129,9 @@ namespace
                      "             (multi-arm scenes; MORA robot ids are the robot_arm order).\n"
                      "             Paths must have the same length. HUD margins come from the\n"
                      "             controlled arm. Cannot be combined with --dynamic yet.\n"
+                     "  --partner  ID:j1,..,jN, repeatable. Park one non-controlled robot at\n"
+                     "             fixed joints for the whole replay (--pose / --path / --dynamic),\n"
+                     "             e.g. a second arm left inside the controlled arm's workspace.\n"
                      "  --safe     env air gap [m]. Collision highlight and HUD use the same\n"
                      "             CBF margin h = d − d_safe (self is always 1 mm). h < 0 is a hit.\n"
                      "  --no-decimate  keep every --path sample (caller already chose the rate).\n"
@@ -329,6 +332,34 @@ namespace
             path.push_back(raw.back());
         }
         return path;
+    }
+
+    /// Park every --partner robot at its fixed joints on the query's scene.
+    /// Returns an error message, or "" on success.
+    std::string parkPartners(CollisionQuery& query, const std::vector<std::pair<unsigned, JointPosition>>& partners)
+    {
+        for (const auto& entry : partners)
+        {
+            const auto robot = std::find_if(query.scene().robots.begin(), query.scene().robots.end(),
+                                            [&](const std::shared_ptr<mora::Robot>& candidate)
+                                            { return candidate->GetID() == entry.first; });
+            if (robot == query.scene().robots.end())
+            {
+                std::string ids;
+                for (const auto& candidate : query.scene().robots)
+                {
+                    ids += " " + std::to_string(candidate->GetID());
+                }
+                return "scene has no robot id " + std::to_string(entry.first) + " for --partner (ids:" + ids + ")";
+            }
+            const size_t partner_index = static_cast<size_t>(std::distance(query.scene().robots.begin(), robot));
+            if (auto placed = query.setExternalRobotJoints(partner_index, entry.second); !placed.ok())
+            {
+                return "placing partner robot " + std::to_string(entry.first) + " failed: " + placed.message;
+            }
+            std::printf("partner robot %u parked at fixed joints\n", entry.first);
+        }
+        return {};
     }
 
     void fillPark(JointPosition& pose)
@@ -700,6 +731,7 @@ int main(int argc, char** argv)
     JointPosition pose{};
     std::vector<std::string> path_files;
     std::vector<std::pair<unsigned, std::string>> track_files;
+    std::vector<std::pair<unsigned, JointPosition>> partner_poses;
     bool have_pose = false;
     bool teach = false;
     std::string dump_path;
@@ -739,6 +771,23 @@ int main(int argc, char** argv)
             }
             track_files.emplace_back(static_cast<unsigned>(std::stoul(value.substr(0, colon))),
                                      value.substr(colon + 1));
+        }
+        else if (arg == "--partner" && has_value)
+        {
+            const std::string value = argv[++i];
+            const auto colon = value.find(':');
+            if (colon == std::string::npos || colon == 0 || colon + 1 >= value.size())
+            {
+                std::fprintf(stderr, "--partner takes ID:j1,..,jN\n");
+                return 2;
+            }
+            JointPosition joints{};
+            if (!parseJoints(value.substr(colon + 1), joints))
+            {
+                std::fprintf(stderr, "--partner joints must parse: %s\n", value.c_str());
+                return 2;
+            }
+            partner_poses.emplace_back(static_cast<unsigned>(std::stoul(value.substr(0, colon))), joints);
         }
         else if (arg == "--teach")
         {
@@ -890,6 +939,11 @@ int main(int argc, char** argv)
             std::fprintf(stderr, "query init failed: %s\n", init.message.c_str());
             return 1;
         }
+        if (const auto error = parkPartners(dynamic_query, partner_poses); !error.empty())
+        {
+            std::fprintf(stderr, "%s\n", error.c_str());
+            return 1;
+        }
         if (!dynamic_shape.empty())
         {
             if (!have_pose)
@@ -1005,6 +1059,12 @@ int main(int argc, char** argv)
     if (auto init = query.initialize(std::move(loaded.value), cfg); !init.ok())
     {
         std::fprintf(stderr, "query init failed: %s\n", init.message.c_str());
+        return 1;
+    }
+
+    if (const auto error = parkPartners(query, partner_poses); !error.empty())
+    {
+        std::fprintf(stderr, "%s\n", error.c_str());
         return 1;
     }
 

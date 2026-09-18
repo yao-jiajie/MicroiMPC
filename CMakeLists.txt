@@ -250,6 +250,7 @@ set(MICROI_MPC_SOURCES
     src/reference/regulate_setpoint.cpp
     src/reference/nominal_reference.cpp
     src/reference/nominal_source.cpp
+    src/reference/mir_realtime_source.cpp
     src/reference/stoppable_backup.cpp
     src/mpc/position_mpc.cpp
     src/mpc/osqp_solver.cpp

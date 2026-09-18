@@ -50,10 +50,8 @@ namespace microi_mpc::mpc
 
         void setOptions(const Options &options) noexcept;
 
-        [[nodiscard]] Result<Eigen::VectorXd> solve(const Eigen::SparseMatrix<double> &P,
-                                                    const Eigen::VectorXd &q,
-                                                    const Eigen::SparseMatrix<double> &A,
-                                                    const Eigen::VectorXd &l,
+        [[nodiscard]] Result<Eigen::VectorXd> solve(const Eigen::SparseMatrix<double> &P, const Eigen::VectorXd &q,
+                                                    const Eigen::SparseMatrix<double> &A, const Eigen::VectorXd &l,
                                                     const Eigen::VectorXd &u);
 
         /// Diagnostics from the most recent solve(). `status` is Clarabel's

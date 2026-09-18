@@ -48,8 +48,7 @@ HOME = list(common.DEFAULT_HOME)
 # collides mid-path (-3 cm). This is the case that needs CBF coordination.
 LEFT_GOAL = [1.0, 0.6, -2.0, 0.0, 0.5, 0.0]
 RIGHT_GOAL = [-0.8, 0.3, -1.6, 0.0, 0.5, 0.0]
-
-SPEED_SCALE = 0.25  # 12d MIR window time dilation
+# Speed knob: common.SPEED_SCALE scales URDF v/a/j. MIR uses speed_scale=1.0.
 # The 12-D barrier is conservative while one arm yields: the QP can transiently
 # relax ~2 mm of *predicted* slack while the true geometry still clears the air
 # gap. Report and stop above this line, not at 1 mm.
@@ -140,7 +139,9 @@ def run_6d(cbf: bool, packets: int) -> Run:
 
     run = Run("6d")
     for k in range(len(runner.log["t"])):
-        q12 = np.concatenate([runner.log["q"][0][k][:AXES], runner.log["q"][1][k][:AXES]])
+        q12 = np.concatenate(
+            [runner.log["q"][0][k][:AXES], runner.log["q"][1][k][:AXES]]
+        )
         run.t.append(runner.log["t"][k])
         run.q12.append(q12)
         run.clearance.append(runner.log["clearance"][k])
@@ -166,7 +167,7 @@ def run_12d(track: bool, cbf: bool, packets: int) -> Run:
     mpc = common.make_dual_arm12(cbf, track)
     measurer = common.make_dual_arm12(True, False) if not cbf else mpc
     goal12 = LEFT_GOAL + RIGHT_GOAL
-    source = common.make_source(mpc, SPEED_SCALE) if track else None
+    source = common.make_source(mpc) if track else None
     sequence = 0
     replan_q: list[np.ndarray] = []
     last_replan = -common.REPLAN_MIN_GAP
@@ -175,14 +176,22 @@ def run_12d(track: bool, cbf: bool, packets: int) -> Run:
     def submit(reason: str, k: int) -> None:
         nonlocal sequence, last_replan
         sequence += 1
-        window = source.plan_to_goal(mpc.command_position(), mpc.command_velocity(), mpc.command_acceleration(),
-                                     goal12, sequence)
+        window = source.plan_to_goal(
+            mpc.command_position(),
+            mpc.command_velocity(),
+            mpc.command_acceleration(),
+            goal12,
+            sequence,
+        )
         if mpc.submit_track_reference(window) == int(mim.ReferenceRejectReason.NONE):
             run.replans.append(k)
             last_replan = k
             replan_q.append(np.asarray(mpc.command_position()).copy())
             if len(run.replans) <= 8:
-                print("replan %2d at packet %3d  reason=%s" % (len(run.replans), k, reason))
+                print(
+                    "replan %2d at packet %3d  reason=%s"
+                    % (len(run.replans), k, reason)
+                )
 
     if track:
         submit("first", 0)
@@ -190,19 +199,32 @@ def run_12d(track: bool, cbf: bool, packets: int) -> Run:
         mpc.set_goal(goal12)
 
     for k in range(packets):
-        if track and not run.blocked and last_step is not None and k - last_replan >= common.REPLAN_MIN_GAP:
+        if (
+            track
+            and not run.blocked
+            and last_step is not None
+            and k - last_replan >= common.REPLAN_MIN_GAP
+        ):
             if len(replan_q) >= 3:
-                progress = float(np.max(np.abs(np.asarray(mpc.command_position()) - replan_q[-3])))
+                progress = float(
+                    np.max(np.abs(np.asarray(mpc.command_position()) - replan_q[-3]))
+                )
                 if progress < 5e-3:
                     run.blocked = True
                     print("blocked at packet %d: 12-D planner stalled" % k)
             if not run.blocked:
                 if last_step.max_slack >= SLACK_STOP_M:
                     run.blocked = True
-                    print("blocked at packet %d: slack %.2f mm above the stop line" % (k, last_step.max_slack * 1000))
-                elif last_step.execution_state in (mim.ExecutionState.FALLBACK_BRAKING, mim.ExecutionState.HELD):
+                    print(
+                        "blocked at packet %d: slack %.2f mm above the stop line"
+                        % (k, last_step.max_slack * 1000)
+                    )
+                elif last_step.execution_state in (
+                    mim.ExecutionState.FALLBACK_BRAKING,
+                    mim.ExecutionState.HELD,
+                ):
                     submit("fallback", k)
-                elif last_step.nominal_error_rad >= common.REPLAN_DEVIATION:
+                elif last_step.nominal_error_rad >= common.DEVIATION_BUDGET_RAD:
                     submit("deviation", k)
         if run.blocked:
             break
@@ -227,13 +249,25 @@ def summarize(run: Run) -> None:
     goal = np.asarray(LEFT_GOAL + RIGHT_GOAL)
     err = float(np.max(np.abs(q - goal)))
     finite = [c for c in run.clearance if np.isfinite(c)]
-    print("%-9s packets=%3d  min arm-arm=%+.4f m (%s)  reached=%s  final|q-goal|=%.4f  "
-          "max slack=%.2f mm  states=%s"
-          % (run.label, len(run.t), min(finite) if finite else float("nan"),
-             run.pair[int(np.argmin(run.clearance))], run.reached, err,
-             max(run.slack) * 1000.0, sorted({STATE_NAMES[s] for s in run.states})))
+    print(
+        "%-9s packets=%3d  min arm-arm=%+.4f m (%s)  reached=%s  final|q-goal|=%.4f  "
+        "max slack=%.2f mm  states=%s"
+        % (
+            run.label,
+            len(run.t),
+            min(finite) if finite else float("nan"),
+            run.pair[int(np.argmin(run.clearance))],
+            run.reached,
+            err,
+            max(run.slack) * 1000.0,
+            sorted({STATE_NAMES[s] for s in run.states}),
+        )
+    )
     if run.replans:
-        print("          replans=%s  backup failures=%d" % (run.replans, run.backup_failures))
+        print(
+            "          replans=%s  backup failures=%d"
+            % (run.replans, run.backup_failures)
+        )
 
 
 def plot_runs(runs: list[Run], no_cbf: bool) -> None:
@@ -243,8 +277,13 @@ def plot_runs(runs: list[Run], no_cbf: bool) -> None:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(len(runs), 3, figsize=(12.5, 3.0 * len(runs)), squeeze=False)
-    fig.suptitle("dual-arm crossing P2P: %s" % ("CBF on" if not no_cbf else "CBF off (comparison)"))
+    fig, axes = plt.subplots(
+        len(runs), 3, figsize=(12.5, 3.0 * len(runs)), squeeze=False
+    )
+    fig.suptitle(
+        "dual-arm crossing P2P: %s"
+        % ("CBF on" if not no_cbf else "CBF off (comparison)")
+    )
     for row, run in enumerate(runs):
         t = np.asarray(run.t)
         q = np.asarray(run.q12)
@@ -255,13 +294,21 @@ def plot_runs(runs: list[Run], no_cbf: bool) -> None:
         axes[row][0].set_ylabel("%s\nq1 [rad]" % run.label)
         axes[row][0].legend(loc="lower right", fontsize=7)
 
-        axes[row][1].plot(t, np.asarray(run.clearance) * 1000.0, lw=1.1, color="#059669")
-        axes[row][1].axhline(common.SAFE_DISTANCE_M * 1000.0, ls=":", lw=0.8, color="#dc2626")
+        axes[row][1].plot(
+            t, np.asarray(run.clearance) * 1000.0, lw=1.1, color="#059669"
+        )
+        axes[row][1].axhline(
+            common.SAFE_DISTANCE_M * 1000.0, ls=":", lw=0.8, color="#dc2626"
+        )
         axes[row][1].axhline(0.0, ls="-", lw=0.6, color="#111827")
         axes[row][1].set_ylabel("clearance [mm]")
 
-        axes[row][2].plot(t, run.states, lw=1.0, drawstyle="steps-post", color="#7c3aed")
-        axes[row][2].set_yticks(range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"])
+        axes[row][2].plot(
+            t, run.states, lw=1.0, drawstyle="steps-post", color="#7c3aed"
+        )
+        axes[row][2].set_yticks(
+            range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"]
+        )
         axes[row][2].set_ylabel("state")
         for k in run.replans:
             for ax in axes[row]:
@@ -283,7 +330,9 @@ def replay_in_mora(run: Run) -> int:
     from mim_demo import downsample_for_viz
 
     q, _ = downsample_for_viz(np.asarray(run.q12), 0.1, common.DT)
-    left, right = common.write_two_track_csv(q, "%s_%s" % (DUMP, run.label.replace("-", "_")))
+    left, right = common.write_two_track_csv(
+        q, "%s_%s" % (DUMP, run.label.replace("-", "_"))
+    )
     print("replaying %s in MORA" % run.label)
     return common.launch_track_replay(left, right)
 
@@ -299,10 +348,20 @@ def bench() -> None:
         run = runner()
         wall_ms = 1000.0 * (time.perf_counter() - wall_start)
         t = np.asarray(run.solve_ms)
-        print("%-13s windows=%d  solve mean=%.2f  p50=%.2f  p95=%.2f  p99=%.2f  max=%.2f ms  "
-              "wall/window=%.2f ms"
-              % (label, len(t), t.mean(), np.percentile(t, 50), np.percentile(t, 95), np.percentile(t, 99), t.max(),
-                 wall_ms / max(1, len(t))))
+        print(
+            "%-13s windows=%d  solve mean=%.2f  p50=%.2f  p95=%.2f  p99=%.2f  max=%.2f ms  "
+            "wall/window=%.2f ms"
+            % (
+                label,
+                len(t),
+                t.mean(),
+                np.percentile(t, 50),
+                np.percentile(t, 95),
+                np.percentile(t, 99),
+                t.max(),
+                wall_ms / max(1, len(t)),
+            )
+        )
         means.append(t.mean())
     if means[0] > 0:
         print("12D mean / 6D mean = %.2fx" % (means[1] / means[0]))
@@ -314,7 +373,9 @@ def main() -> int:
     parser.add_argument("--reference", choices=("track", "sgr"), default="track")
     parser.add_argument("--no-cbf", action="store_true")
     parser.add_argument("--packets", type=int, default=PACKETS)
-    parser.add_argument("--bench", action="store_true", help="time 6d vs 12d on the same run")
+    parser.add_argument(
+        "--bench", action="store_true", help="time 6d vs 12d on the same run"
+    )
     parser.add_argument("--no-plot", action="store_true")
     parser.add_argument("--viz", action="store_true")
     args = parser.parse_args()

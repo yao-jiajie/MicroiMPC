@@ -30,6 +30,7 @@
 #include "microi_mpc/planner/workspace_planner.h"
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/nominal_reference.h"
+#include "microi_mpc/reference/mir_realtime_source.h"
 #include "microi_mpc/reference/nominal_source.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
@@ -704,6 +705,43 @@ PYBIND11_MODULE(microi_mpc, m)
             },
             py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("goal"), py::arg("sequence") = 0,
             "Plan a MIR window from the command state to a goal.");
+
+    py::class_<microi_mpc::reference::MirRealtimeSource::Config>(m, "MirRealtimeSourceConfig")
+        .def(py::init<>())
+        .def_readwrite("dt", &microi_mpc::reference::MirRealtimeSource::Config::dt,
+                       "Sampling period [s]; normally the control period.")
+        .def_readwrite("speed_scale", &microi_mpc::reference::MirRealtimeSource::Config::speed_scale,
+                       "MIR time dilation in (0, 1].")
+        .def_readwrite("max_frames", &microi_mpc::reference::MirRealtimeSource::Config::max_frames,
+                       "Samples kept per window; 0 keeps all.")
+        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_cycles,
+                       "Prediction horizon in control cycles.")
+        .def_readwrite("reactiveness", &microi_mpc::reference::MirRealtimeSource::Config::reactiveness,
+                       "Prediction scale in [0, 1]; zero is direct Ruckig behavior.")
+        .def_readwrite("optimized", &microi_mpc::reference::MirRealtimeSource::Config::optimized,
+                       "Fixed-budget search over a shared prediction time.");
+
+    py::class_<microi_mpc::reference::MirRealtimeSource>(m, "MirRealtimeSource",
+                                                         "MicroiRuckig realtime signal tracking on the slow thread.")
+        .def(py::init<microi_mpc::robot_model::JointLimit>(), py::arg("limit"))
+        .def(py::init<microi_mpc::robot_model::JointLimit, microi_mpc::reference::MirRealtimeSource::Config>(),
+             py::arg("limit"), py::arg("config"))
+        .def(
+            "track_to",
+            [](microi_mpc::reference::MirRealtimeSource& self, const py::object& target_position,
+               const py::object& target_velocity, const py::object& target_acceleration, const py::object& position,
+               const py::object& velocity, const py::object& acceleration, std::uint64_t sequence)
+            {
+                return unwrapResult(self.trackTo(toJointPosition(target_position), toJointPosition(target_velocity),
+                                                 toJointPosition(target_acceleration), toJointPosition(position),
+                                                 toJointPosition(velocity), toJointPosition(acceleration), sequence));
+            },
+            py::arg("target_position"), py::arg("target_velocity"), py::arg("target_acceleration"),
+            py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("sequence") = 0,
+            "One tracking cycle: observed target (q, v, a) plus the follower's "
+            "last command state, returns the next MIR window.")
+        .def("reset", &microi_mpc::reference::MirRealtimeSource::reset,
+             "Drop MIR's realtime warm-start state.");
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())

@@ -150,7 +150,8 @@ def main():
         "--speed",
         type=float,
         default=None,
-        help="MIR time scale; does not scale controller limits",
+        help="Scale URDF v/a/j (QP, limiter, SGR, Track, MIR share this box). "
+        "MIR speed_scale stays 1.0.",
     )
     p.add_argument("--gap", type=int, default=10)
     p.add_argument("--deviation", type=float, default=0.04)
@@ -160,8 +161,8 @@ def main():
         default=1.0,
         help="Scale all controller v/a/j limits together",
     )
-    p.add_argument("--velocity-weight", type=float, default=1.0)
-    p.add_argument("--acceleration-weight", type=float, default=0.0)
+    p.add_argument("--velocity-weight", type=float, default=5.0)
+    p.add_argument("--acceleration-weight", type=float, default=1.0)
     p.add_argument("--iterations", type=int, default=200)
     p.add_argument(
         "--solver-eps",
@@ -209,6 +210,29 @@ def main():
         help="Re-anchor every N-th constrained step (last step always included)",
     )
     p.add_argument(
+        "--cbf-stride",
+        type=int,
+        default=None,
+        help="CbfConfig::constrained_step_stride; None keeps the library default (4)",
+    )
+    p.add_argument(
+        "--soft-min",
+        type=float,
+        default=None,
+        help="CbfConfig::soft_min_temperature_m; None keeps the library default (0)",
+    )
+    p.add_argument("--decay-gamma", type=float, default=None)
+    p.add_argument("--margin-growth", type=float, default=None)
+    p.add_argument("--barrier-scale", type=float, default=None)
+    p.add_argument("--slack-linear", type=float, default=None)
+    p.add_argument("--slack-quadratic", type=float, default=None)
+    p.add_argument(
+        "--jerk-weight",
+        type=float,
+        default=None,
+        help="mpc.weight_track_jerk; None keeps the library default",
+    )
+    p.add_argument(
         "--backend",
         choices=("osqp", "clarabel"),
         default="osqp",
@@ -229,7 +253,7 @@ def main():
     common.HORIZON = args.horizon
     common.ACTIVATION_M = args.activation
     common.REPLAN_MIN_GAP = args.gap
-    common.REPLAN_DEVIATION = args.deviation
+    common.DEVIATION_BUDGET_RAD = args.deviation
     common.SETTLE_VEL = args.settle_velocity
     common.SETTLE_RAD = args.settle_position
     home = list(common.DEFAULT_HOME)
@@ -246,7 +270,7 @@ def main():
     speed = (
         args.speed if args.speed is not None else (0.25 if args.mode == "12d" else 0.6)
     )
-    demo.SPEED_SCALE = speed
+    common.SPEED_SCALE = speed
     if args.slack_stop is not None:
         demo.SLACK_STOP_M = args.slack_stop
     original_config = common.base_config
@@ -262,14 +286,28 @@ def main():
         cfg.track.stale_after_s = args.stale_after
         cfg.cbf.scp_iterations = args.scp
         cfg.cbf.scp_stride = args.scp_stride
+        if args.cbf_stride is not None:
+            cfg.cbf.constrained_step_stride = args.cbf_stride
+        if args.soft_min is not None:
+            cfg.cbf.soft_min_temperature_m = args.soft_min
+        if args.decay_gamma is not None:
+            cfg.cbf.decay_gamma = args.decay_gamma
+        if args.margin_growth is not None:
+            cfg.cbf.margin_growth_per_step_m = args.margin_growth
+        if args.barrier_scale is not None:
+            cfg.cbf.barrier_length_scale_m = args.barrier_scale
+        if args.slack_linear is not None:
+            cfg.cbf.slack_weight_linear = args.slack_linear
+        if args.slack_quadratic is not None:
+            cfg.cbf.slack_weight_quadratic = args.slack_quadratic
+        if args.jerk_weight is not None:
+            cfg.mpc.weight_track_jerk = args.jerk_weight
         cfg.mpc.qp_backend = (
             mim.QpBackend.CLARABEL if args.backend == "clarabel" else mim.QpBackend.OSQP
         )
         return cfg
 
     common.base_config = config
-    original_source = common.make_source
-    common.make_source = lambda m, *_a, **_kw: original_source(m, speed)
     original6, original12 = common.make_arm, common.make_dual_arm12
     recorders = []
 
@@ -393,6 +431,31 @@ def main():
         if rows
         else {}
     )
+    # Linearized barrier (after the brake margin) at the constrained knots.
+    predicted_h = [x["pred_h"] for x in rows if np.isfinite(x["pred_h"])]
+    summary["predicted_min_h_m"] = min(predicted_h) if predicted_h else None
+    # Window-to-window jerk jumps of the played first window, in units of
+    # j_max: a full-box reversal is 2.0. Smoothness proxy for form changes.
+    jerk_stats = []
+    for r in active:
+        if len(r.rows) < 2:
+            continue
+        jumps = np.asarray([x["jerk"] for x in r.rows])
+        jm = r.lim[4][: jumps.shape[1]]
+        delta = np.diff(jumps, axis=0) / jm
+        signs = np.sign(jumps)
+        flips = int(
+            np.sum((signs[1:] * signs[:-1] < 0).any(axis=1))
+        )
+        jerk_stats.append(
+            dict(
+                axes=int(jumps.shape[1]),
+                rms=float(np.sqrt(np.mean(delta**2))),
+                max=float(np.max(np.abs(delta))),
+                reversal_windows=flips,
+            )
+        )
+    summary["jerk_step_delta"] = jerk_stats
     mismatch = np.zeros(3)
     ratios = np.zeros(3)
     position_violation = 0.0

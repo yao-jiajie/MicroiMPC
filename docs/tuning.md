@@ -64,7 +64,7 @@ Track 默认关闭；`mpc.reference_mode = kTrack` 选择移动参考语义，`t
 | 参数 | 默认 | 作用 | 备注 |
 | --- | --- | --- | --- |
 | `mpc.reference_mode` | `kRegulate` | 静止设定点（SGR）或移动名义状态序列 | 参考缓冲没有状态序列时 QP 退回 Regulate 解释 |
-| `mpc.weight_track_velocity` / `_acceleration` / `_jerk` | 1 / 0 / 1 | 名义速度 / 加速度 / jerk 偏差权重 | 与 `weight_tracking` 同尺度；位置偏差始终用 `weight_tracking` |
+| `mpc.weight_track_velocity` / `_acceleration` / `_jerk` | 5 / 1 / 0.1 | 名义速度 / 加速度 / jerk 偏差权重 | 与 `weight_tracking` 同尺度；位置偏差始终用 `weight_tracking`（默认 100）。配方与 `track_realtime.py` 一致 |
 | `track.enabled` | false | 打开 Track 输入、邮箱与回退模式机 | 关闭时 `submitTrackReference()` 被拒，运行时停在 Regulate |
 | `track.deviation_budget_rad` | 0.05 | command 与名义的最大允许偏差 [rad] | 超限判定该名义不可执行：上报、执行已验证刹停、等新名义，不继续拉大偏差 |
 | `track.stale_after_s` | 0.6 | 名义 age 超时 [s] | 0 关闭过期停机：预计算窗口在被走完前一直有效；动态场景建议 >0 |

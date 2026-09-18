@@ -39,7 +39,8 @@ via at a time via `setGoal` + `computeStep`). 0.3.0 adds moving-reference
 execution (`Track`): `reference::NominalState` / `NominalWindow` +
 `ReferenceValidator` + latest-only `NominalReferenceMailbox`,
 `NominalSource` / `MirNominalSource` (slow-thread MIR windows from the last
-command state), `StoppableBackup` (MIR-generated, box-validated brake
+command state) / `MirRealtimeSource` (MicroiRuckig realtime signal tracking
+for a moving target), `StoppableBackup` (MIR-generated, box-validated brake
 rollout) and the runtime state pair `ReferencePolicy::{Regulate, Track}` ×
 `ExecutionState::{Following, Deviating, FallbackBraking, Held}`
 (`ControlMode` is only a lossy compat view). `Fallback` is an execution
@@ -189,7 +190,9 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `regulateSetpoint` / `restReachableInterval` (jerk-aware); 0.3.0 moving
   reference: `NominalState` / `NominalWindow`, `ReferenceValidator`,
   `NominalReferenceMailbox`, `NominalSource` / `MirNominalSource`,
-  `StoppableBackup` (verified jerk-limited brake rollout), `trajectory_csv`
+  `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
+  last command state in, sampled window out), `StoppableBackup` (verified
+  jerk-limited brake rollout), `trajectory_csv`
   (offline CSV playback used by examples/tools)
 - `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
   `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
@@ -235,7 +238,7 @@ Python must not run the 1 ms wire loop.
 | Project | Role |
 | --- | --- |
 | cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
-| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource`, generated on the slow thread from the last command state). Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, and 0.3.0 Track windows (`MirNominalSource` for a fixed goal, `MirRealtimeSource` for a moving target signal, both generated on the slow thread from the last command state). Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
 | Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
 
 ## Editing Guidance
