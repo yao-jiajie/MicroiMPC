@@ -34,7 +34,7 @@
 | `constrained_step_stride` | **4** | 约束密度 | 16×16 下 stride 1/2/4 无平滑差异；1 更慢，4 省求解时间。>4 有穿透案例 |
 | `decay_gamma` | 0.05 | 第一窗口最多可消耗约 5% 的当前余量；值越大，允许接近得越快 | 历史 probe 扫过 0 / 0.2；当前值与制动裕度配合使用 |
 | `margin_epsilon_m` / `margin_growth_per_step_m` | 0 / **0.5 mm/step** | 每个预测点（QP 时域上的离散时刻，每个预测点间隔一个控制窗）的余量 | 保持现有默认 |
-| `enable_brake_margin` / `brake_delay_s` | true / **0** | 扣除刹停距离与延迟行程 | 未标定默认 0，不扣除延迟项；16×16 扫描 0–200 ms 差异小。有反馈后写入实测 `servo_delay_s` |
+| `enable_brake_margin` / `brake_delay_s` | true / **0** | 扣除刹停距离与延迟行程 | 未标定默认 0，不扣除延迟项；16×16 扫描 0–200 ms 差异小。有反馈后写入实测 `servo_delay_s`；开关的仿真评估与边界见 [brake_margin_evaluation.md](brake_margin_evaluation.md) |
 | `barrier_length_scale_m` | 10 mm | 行归一化（界 O(1)、容差不再是物理违约） | probe_tune 扫 1 / 100 mm；**按窗除以梯度范数的归一化已证伪**（eps_abs 绝对容差被放大 60 倍，experiments §15b） |
 | `slack_weight_quadratic` / `_linear` | **1e6 / 1e3** | 松弛量代价 | 16×16：L=1e3 将未收敛率约 51%→4.1%，峰值松弛量 0.425 mm；L=0 时松弛量更大，L≥3e3 时矩阵条件数变差 |
 

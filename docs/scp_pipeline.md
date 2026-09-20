@@ -43,8 +43,7 @@ g_s^\top Bw\;\ge\;\varepsilon-h_s+g_s^\top(q_s-q_0)-g_s^\top \text{free}.
 $$
 
 于是相对 q0 行只有三处不同：A 的系数用 $g_s$、右边用 $h_s$、再多一项
-锚点位移 $g_s^\top(q_s-q_0)$。`CbfRow` 用 `step_h / step_grad /
-step_anchor / step_anchored` 承载这些按步数据（`cbf_row.h`）。
+锚点位移 $g_s^\top(q_s-q_0)$。`CbfRow` 用 `step_h / step_grad / step_anchor / step_anchored` 承载这些按步数据（`cbf_row.h`）。
 
 ## 每窗数据流
 
@@ -73,11 +72,13 @@ step_anchor / step_anchored` 承载这些按步数据（`cbf_row.h`）。
 
 ## 参数
 
-| 参数 | 默认 | 含义 |
-| --- | --- | --- |
-| `CbfConfig::scp_iterations` | 1 | 解的总轮数；1 = 现有单锚（所有预测点共用同一个线性化点），2 = 重锚一次再解一次 |
-| `CbfConfig::scp_stride` | 1 | 每隔几个**受约束预测点**重锚；末步必含。N=16 预测点 {1,5,9,13,16} 时，5 = 只重锚首末 |
-| `CbfConfig::constrained_step_stride` | 4 | 决定受约束预测点集合本身（与 SCP 独立，不要混用） |
+
+| 参数                                 | 默认 | 含义                                                                                 |
+| ------------------------------------ | :--: | ------------------------------------------------------------------------------------ |
+| `CbfConfig::scp_iterations`          |  1  | 解的总轮数；1 = 现有单锚（所有预测点共用同一个线性化点），2 = 重锚一次再解一次       |
+|                                      |      |                                                                                      |
+| `CbfConfig::scp_stride`              |  1  | 每隔几个**受约束预测点**重锚；末步必含。N=16 预测点 {1,5,9,13,16} 时，5 = 只重锚首末 |
+| `CbfConfig::constrained_step_stride` |  4  | 决定受约束预测点集合本身（与 SCP 独立，不要混用）                                    |
 
 ## 实测要点（细节见 experiments.md）
 
