@@ -33,7 +33,7 @@
 | 零空间 / 冗余 | [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — SGR 与零空间逃逸：问题、机制、推导、现状实现 |
 | 感知 | [perception.md](perception.md) — 本库当前使用 MORA 凸体场景，未来切换不可变环境快照；[mora_todo.md](mora_todo.md) — MORA 要补的环境 / IK（逆解）缺口 |
 | 工程 | [technical.md](technical.md) — 构建、API、命名；[threads.md](threads.md) — 线程角色与只保留最新一帧的缓存（单生产者、单消费者）；[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — Agilebot 线协议 |
-| 调参 | [tuning.md](tuning.md) — 参数总览、已测结论、工具与现象对照、缺口 |
+| 调参 | [tuning.md](tuning.md) — 参数总览、已测结论、工具与现象对照、缺口；[brake_margin_evaluation.md](brake_margin_evaluation.md) — 减速裕度开/关的仿真评估与适用边界 |
 | 求解器对照 | [clarabel.md](clarabel.md) — Clarabel 能力清单 vs 本库 OSQP（一种常用的二次规划求解器）窗口 QP（可选后端，默认仍 OSQP）；[scp_pipeline.md](scp_pipeline.md) — CBF 逐预测点（QP 时域上的离散时刻，每个预测点间隔一个控制窗）重新线性化的实验 pipeline（默认关） |
 
 ---
