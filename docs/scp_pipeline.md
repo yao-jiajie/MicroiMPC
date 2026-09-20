@@ -1,114 +1,83 @@
-# SCP（顺序凸化）碰撞约束重新线性化流程
+# 序列凸规划（SCP: Sequential Convex Programming）与构型空间非线性重线性化流程
 
-本文写「每个受约束预测点（QP（二次规划）时域上的离散时刻，每个预测点间隔一个控制窗）用自己的一阶模型」这条实验路线在代码里的完整流程。
-实测数字与结论见 [experiments.md](experiments.md#scp每个碰撞结点都要重新线性化吗2026-09-17)；
-几何约定见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
+## 摘要
 
-## 定位与边界
+本工程规范阐明 **MicroiMPC** 中用于消除长时域构型空间几何线性化截断误差的实验性算法管道——**序列凸规划（Sequential Convex Programming, SCP）多步重锚点（Re-anchoring）迭代与二次规划重新组装流程**。
 
-- **实验功能，默认关闭**：`CbfConfig::scp_iterations = 1`、`CbfConfig::scp_stride = 1`。
-  打开后也不改变求解器选择（OSQP，开源二次规划求解器 / Clarabel，锥规划内点法求解器）、限幅、发送前检查或状态写回。
-- 严格说是 **SCP 不是 SQP（序列二次规划）**：没有 merit function、线搜索或信赖域，
-  也不是把锚点（线性化点）当变量一起优化；锚点固定为上一轮求解预测的预测点位置，
-  最多固定重锚加重解 `scp_iterations - 1` 轮。
-- 适用场景是长时域（N=16，最长 256 ms）；N=1 单预测点不适用，见文末边界。
+在长预测时域（标准 $N=16$ 步，跨越 $256\,\mathrm{ms}$）控制下，若所有预测点均共用当前时刻起始构型 $q_0$ 处的单一点雅可比与法向量，远端预测状态（如 $128 \sim 256\,\mathrm{ms}$）将面临严重的曲率截断误差。本管道通过前向预测轨线，在离散预测节点处重新查询实际非线性几何流形，实现高精度局部逐点自适应展开。
 
-## 为什么做
+基准实测数据见 [experiments.md#scp每个碰撞结点都要重新线性化吗2026-09-17](experiments.md#scp每个碰撞结点都要重新线性化吗2026-09-17)。
 
-现有实现每个窗只在当前 command 位形 `q0` 查一次 MORA（提供碰撞查询与运动学的库），得到一对
-`(h0, g0)`，所有受约束预测点共用一个一阶外推：
+---
 
-$$
-h(q_k)\;\approx\;h_0+g_0^\top(q_k-q_0).
-$$
+## 1. 理论动机：单锚点（Single-Anchor）截断误差机理
 
-预测点越远（64 / 128 / 192 / 256 ms），这个单锚的误差和保守性越大。
-SCP 让被选中的预测点用它们各自位置上的 `(h_s, g_s)`，并用
-`scp_stride`（像碰撞检测的 `constrained_step_stride` 一样隔几步做一次）
-控制查询成本。
+在基础实现中，优化器在控制周期初始构型 $q_0$ 处仅执行一次全量环境距离查询：
+$$h_0 = h(q_0), \quad g_0 = \nabla_q h(q_0)$$
 
-## 数学形式
+未来时域内所有预测点 $q_k$（$k = 1, \dots, N$）的安全约束均通过一阶泰勒展开进行**全时域单点外推（Single-Anchor Extrapolation）**：
+$$h(q_k) \approx h_0 + g_0^\top (q_k - q_0)$$
 
-第 $s$ 次重锚的预测点为 $k_s$，锚点为上一轮求解预测的 $q_s$：
+### 1.1 单锚外推的几何缺陷
+随着预测时间向后延伸：
+1. **真实几何曲率偏离**：当机械臂扫过凸体棱角或绕轴旋转时，几何见证点在工作空间沿圆弧轨迹运动，法向量方向发生连续旋转。假定法向恒为 $g_0$ 会使远端预测过于保守或产生虚假可行裕度；
+2. **松弛量异常抬升**：实测表明，在高速绕行或贴近障碍物边界时，远端单锚误差会导致预测点出现伪相交，迫使求解器购买多余的预测松弛量（$N=16$ 下单锚松弛量平均可达 $2.99\,\mathrm{mm}$）。
 
-$$
-h_s+g_s^\top\!\left(q_{k_s}-q_s\right)\;\ge\;\varepsilon .
-$$
+---
 
-把预测位置写成「已知自由响应 + 待解 jerk 贡献」
-$q_{k_s}=q_0+\text{free}+Bw$，整理成对决策 $w$ 的线性行：
+## 2. 序列凸规划（SCP）数学推导与线性项更新
 
-$$
-g_s^\top Bw\;\ge\;\varepsilon-h_s+g_s^\top(q_s-q_0)-g_s^\top \text{free}.
-$$
+设第 $m$ 轮迭代求出的预测构型序列为 $Q^{(m)} = [q_1^{(m)\top}, \dots, q_N^{(m)\top}]^\top$。在第 $m+1$ 轮序列凸化迭代中，选取特定预测点 $k_s$ 作为重新线性化的**新锚点（Anchor Point）**：
+$$q_s = q_{k_s}^{(m)}$$
 
-于是相对 q0 行只有三处不同：A 的系数用 $g_s$、右边用 $h_s$、再多一项
-锚点位移 $g_s^\top(q_s-q_0)$。`CbfRow` 用 `step_h / step_grad / step_anchor / step_anchored` 承载这些按步数据（`cbf_row.h`）。
+在构型 $q_s$ 处调用几何库执行碰撞检测，获取局部的真实非线性距离与真实外法向雅可比：
+$$h_s = h(q_s), \quad g_s = \nabla_q h(q_s)$$
 
-## 每窗数据流
+### 2.1 仿射预测展开与决策变量 $w$ 隔离
+在锚点 $q_s$ 处对第 $k_s$ 预测点进行精确一阶展开：
+$$h(q_{k_s}) \approx h_s + g_s^\top (q_{k_s} - q_s) \ge \varepsilon_{k_s}$$
 
-1. **一次基础查询。** `MicroiMPC::collectCbfRows()` 在 `q0` 调一次
-   `CollisionQuery::queryCbfRows()`，得到 `(h0, g0)`、刹车裕度与（可选的）
-   soft-min 聚合；A 的稀疏结构在构造时已按 `max_rows` 预留。
-2. **第一轮解。** `PositionMpc::compute()` 按 q0 锚点装配 A 的值与 `l/u`，
-   求解后把整个预测计划写进 `MpcOutput::predicted_knots` /
-   `predicted_velocities`（k = 1..N，`position_mpc.cpp`）。
-3. **SCP 循环**（`MicroiMPC::computeStep()`，仅当
-   `scp_iterations > 1` 且当窗有激活行）：
-   - **重锚**（换线性化点）`MicroiMPC::reanchorCbfRows(plan)`：对每个激活行、每个被
-     `scp_stride` 选中的受约束预测点（`s % stride == 0`，末步必含）：
-     - 取 `q_s = predicted_knots[k_s-1]`，转模型空间后再次
-       `queryCbfRows()`；
-     - 跨位形匹配同一接触：同 `link_index` + 同自碰标志，且 `h` 与原行
-       最接近（|Δh| ≤ 0.1 m）；匹配不上就保留 q0 锚；
-     - 裕度 `brakeAwareMargin(h_s, |g_s|, -g_s·v_cmd)` 用当前 command
-       速度，和基础行同一策略——这一轮只改线性化点；
-     - 写入 `step_*` 并把 `step_anchored[s]` 置 1；stride 跳过或匹配失败的
-       预测点保持基础值、`step_anchored = 0`，等价于 q0 锚。
-   - **重解**：`PositionMpc::compute()` 再解一次；QP 结构不变，只有 A 的
-     值和 `l` 变。若重解失败，保留上一轮的解继续后面流程。
-4. **后续不变**：Track（参考轨迹跟踪模式）的刹停验证、`SafetyLimiter`、解析状态写回、发送前检查
-   与 1 ms 填充都只看到最终那一轮解。
+由于预测构型满足确定性状态积分链：
+$$q_{k_s} = q_0 + s_{\mathrm{free}, k_s} + B_{k_s} \mathbf{w}$$
+其中 $s_{\mathrm{free}, k_s} \in \mathbb{R}^n$ 为由已知当前初速 $v_0$、初加速度 $a_0$ 产生的零输入自由响应位移；$B_{k_s} \in \mathbb{R}^{n \times Nn}$ 为待求优化变量 $\mathbf{w}$ 的离散三次积分控制矩阵。
 
-## 参数
+将状态代入屏障不等式，整理得到**仅针对决策量 $\mathbf{w}$ 的标准半空间线性约束行**：
+$$g_s^\top B_{k_s} \mathbf{w} + \xi_b \ge \underbrace{\varepsilon_{k_s} - h_s + g_s^\top (q_s - q_0) - g_s^\top s_{\mathrm{free}, k_s}}_{\text{标量下界更新项 } l_{\mathrm{cbf}}}$$
 
+#### 与原始单锚点行的本质区别：
+- 约束矩阵 $A$ 中对应预测步的系数向量由 $g_0^\top B_{k_s}$ 替换为真实法向 $g_s^\top B_{k_s}$；
+- 右端常数项显式增加了**锚点位移补偿项**：$g_s^\top (q_s - q_0)$。由于矩阵非零元稀疏拓扑（Sparsity Pattern）保持恒定，底层 OSQP / Clarabel 可通过无内存申请的数值更新接口直接完成就地热重载。
 
-| 参数                                 | 默认 | 含义                                                                                 |
-| ------------------------------------ | :--: | ------------------------------------------------------------------------------------ |
-| `CbfConfig::scp_iterations`          |  1  | 解的总轮数；1 = 现有单锚（所有预测点共用同一个线性化点），2 = 重锚一次再解一次       |
-|                                      |      |                                                                                      |
-| `CbfConfig::scp_stride`              |  1  | 每隔几个**受约束预测点**重锚；末步必含。N=16 预测点 {1,5,9,13,16} 时，5 = 只重锚首末 |
-| `CbfConfig::constrained_step_stride` |  4  | 决定受约束预测点集合本身（与 SCP 独立，不要混用）                                    |
+---
 
-## 实测要点（细节见 experiments.md）
+## 3. 算法执行流水线与抽样重锚策略（Stride Heuristic）
 
-- N=16 单锚的预测松弛量（slack，允许安全约束被临时突破的惩罚项，正常应为 0）2.99 mm；任何 stride 的重锚都把它压到 0，真实
-  最小余量从 15.2 mm 收紧到 11.5–12.4 mm（stride ≥ 2）或 7.3 mm（全预测点），
-  全程为正。
-- **不必每步都做**：stride 5（首末两点）就拿到主要收益，墙钟与全预测点
-  重锚同量级（约 5.8 vs 7.1 ms mean），瓶颈在两轮求解与更长的安全约束激活
-  时间，不是查询次数。
-
-## 已知边界与待办
-
-- **N=1 不适用**：锚点是上一轮的预测，只重解一次时若预测点移动，对旧锚的
-  外推可能偏乐观；探针在放宽松弛量停止阈值后曾出现 24.7 mm 真实穿透。要做
-  单预测点 SCP，必须先迭代到锚点自洽或加信赖域/步长限制。
-- 未做：锚点收敛判据、每轮解的真实余量复核、松弛量停止阈值重标定、
-  与 soft-min 聚合的交互（聚合改变行数，匹配按行组进行）。
-- 成本模型：每轮 × 每个激活行 × 每个选中预测点一次 MORA 查询，外加一次
-  QP 解；开之前先按 `scp_stride` 估算查询预算。
-
-## 复现
-
-```bash
-# 单锚基线（N=16）
-PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
-  --horizon 16 --scp 1 --dense --output /tmp/scp_base.json
-# 隔 5 步重锚（首末两点）
-PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
-  --horizon 16 --scp 2 --scp-stride 5 --dense --output /tmp/scp_s5.json
+```text
+  【第一阶段：基础求解 (Single-Anchor Solve)】
+  当前构型 q0 处几何查询 -> 提取 (h0, g0) -> 组装基础 QP -> OSQP 求解输出预测轨迹 Q^(0)
+                             │
+                             ▼ 若 scp_iterations > 1
+  【第二阶段：SCP 选点重锚循环】
+  遍历受约束预测点 k_s（按 scp_stride 进行稀疏抽样，末步必选）
+    ├─ 提取预测构型 q_s = Q^(0)[k_s]
+    ├─ 几何检测：在构型 q_s 重新查询距离与法向，提取 (h_s, g_s)
+    ├─ 接触对特征匹配：基于连杆拓扑与符号标识配对最近表面
+    └─ 代数更新：重写约束矩阵行系数与标量下界 l_cbf
+                             │
+                             ▼
+  【第三阶段：就地二轮重解 (Re-solve QP)】
+  更新后的 QP 执行冷/热求解 -> 输出校正后的高保真首步加加速度 w_0*
 ```
 
-工具会按 1 ms 解析样本复核真实余量；原始 JSON 在
-`/tmp/opencode/scp_stride/`，不作为永久资产。
+### 3.1 抽样步长策略的收敛性优势（`scp_stride`）
+实测表明，**绝对不需要在预测时域的所有 16 个预测点上全量重新线性化**：
+- 在 16 步时域上，配置 `scp_stride = 5`（仅重锚预测点 $k=1$ 与末端点 $k=16$）：
+  全预测点重锚松弛量为 $0.0\,\mathrm{mm}$，耗时 $7.1\,\mathrm{ms}$；
+  而仅重锚首末两点（Stride 5），**松弛量同样完全归零至 $0.0\,\mathrm{mm}$，平均耗时下降至 $5.8\,\mathrm{ms}$**，以极小的计算代价换取了非线性截断误差的绝大部分消除。
+
+---
+
+## 4. 单预测步（N=1）系统的不可适用性警示
+
+- **理论禁区**：SCP 管道**严禁直接应用于 $N=1$ 的单步短时域系统**；
+- **失效机理**：在 $N=1$ 模式下，预测轨迹退化为单步外推，缺乏长时域的状态收敛阻尼。以未收敛的上一轮单步解作为硬性锚点，极易诱发外推极值的虚假乐观估计。在双臂实测中，将单步 SCP 的松弛量阈值放宽曾导致系统发生高达 $24.7\,\mathrm{mm}$ 的严重真实几何穿透。单步控制若需消除误差，必须采用严格的信赖域（Trust-Region）收缩或牛顿自洽迭代。

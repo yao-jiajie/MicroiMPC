@@ -1,41 +1,65 @@
-# 文档导航
+# 文档导航与技术架构体系
 
-产品定义在 [product.md](product.md)；给实现 Agent 的硬规则在 [AGENTS.md](../AGENTS.md)；构建与安装入口在根目录 [README.md](../README.md)。
+本代码库名为 **MicroiMPC**（`microi_mpc`），是一套专为工业机器人（以 JBT / Agilebot GBT C12A 为标准验证平台）手眼协同作业设计的**关节空间模型预测控制（MPC）与控制屏障函数（CBF）运动控制库**。
 
-本库做手眼协同的**关节空间**运动：笛卡尔目标先经 MORA（负责运动学、逆解和碰撞检测的库）逆解成关节目标，障碍以凸块表示；当前加载静态单元，并可更新预注册固定形状障碍的位姿，后续再接 MORA 的点云在线凸分解与动态快照（某一时刻场景数据的完整副本）。实时控制层（快层）用窗口 jerk QP（二次规划）+ CBF（控制屏障函数，用来衡量离碰撞还有多少安全余量的函数）下发 1 ms 关节位置流——参考策略分两种：静止目标称**可停目标镇定（SGR，代码 `Regulate`）**，移动参考跟踪代码 `Track`；二者共用安全执行内核。CBF 打开且策略为 `Regulate` 时该组合称 **SCM（SGR-CBF-MPC，MPC 指模型预测控制）**。0.3.0 的安全执行状态为 `Following` / `Deviating` / `FallbackBraking` / `Held`，`Fallback` 是执行状态而非第三种参考；参考只作性能输入，安全仍由 CBF 和 `StoppableBackup` 决定。术语模型与迁移见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。
+系统面向手眼协同与视觉引导场景：视觉传感器（如 3D 点云相机、位姿估计系统）在任务空间感知目标工件与动态障碍物，系统在控制入口利用 MORA 逆运动学（IK）将笛卡尔空间目标映射至关节空间，优化、滤波与安全验证均严格在关节空间中闭环求解，最终向底层控制器（Agilebot 控制柜）输出满足逐毫秒物理限幅的 1 ms 关节位置轨迹流。
 
-## 设计前提
-
-实时层只能使用当前位置附近的距离和梯度，因此能保证局部安全，却不能看穿障碍或决定从哪一侧绕行。全局路线由慢速参考层（慢层）规划：当前是离线 RRT（快速扩展随机树，一种采样式路径规划方法）路点链，后续再接在线规划线程。实验只评价实时层的平滑性、安全余量、计算时间和正确停车，不再重复验证“局部方法不能完成全局规划”。
-
-## 阅读顺序
-
-1. [team_share.md](team_share.md) — 组内分享稿：用一条主线说明 MPC、SGR、CBF、实时发送和实时层与慢速层的边界；[team_share_v2.md](team_share_v2.md) — 从 SGR 到 Track：减速信息从哪里来，为什么运动中不截断可停车设定点，末端收敛与保底制动分别负责什么
-
-2. [product.md](product.md) — 产品做什么：手眼、关节目标、动态障碍、与 MORA / MIR（MicroiRuckig，按时间生成参考轨迹的库）的边界
-
-3. [survey.md](survey.md) — 方法调研：为什么是窗口 MPC + CBF，而不是纯 MPC、CLF（控制李雅普诺夫函数）+CBF、RRT、序列凸化；§7 是 2025–2026 前沿对照（采纳 / 观察 / 拒绝），§8 是顺滑（快速抖动）根因与路线
-
-4. [regulate.md](regulate.md) — 可停目标镇定（SGR）算法正文：可停车集合（从当前状态出发，能在位置、速度、加速度限幅内停下来的状态集合）、QP、CBF 加入代价函数、绕行方向切换的边界
-
-5. [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 Track / Fallback：移动参考、输入准入、每窗回退验证与状态机；[reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md) — 将 Regulate/Track 参考策略与 Fallback 安全执行状态解耦的重构方案
-
-6. [roadmap.md](roadmap.md) — 现在代码在跑什么、下一步做什么
-
-## 按题目下钻
-
-| 题目 | 文档 |
-| --- | --- |
-| 算法依据 | [experiments.md](experiments.md) — 测过、因此这样选的数字；[qp_form_report.md](qp_form_report.md) — 窗口 QP 形式审计：非 CBF 工程项 + 安全约束行形式，哪些能优化、哪些不能 |
-| 移动参考 / 回退 | [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — Track 模式；[nominal_trajectory_filter.md](nominal_trajectory_filter.md) — 参考轨迹（nominal，即 MIR 生成的期望轨迹）+ QP 滤波的工程展开 |
-| 无 QP 轨迹修正研究 | [mir_nonconvex_cbf_filter.md](mir_nonconvex_cbf_filter.md) — 借鉴 MIR 的边界状态候选搜索、非线性安全约束验收与执行约定（设计研究，未实现） |
-| 几何与安全约束 | [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — $(h,\nabla_q h)$ 约定与查询 |
-| 零空间 / 冗余 | [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — SGR 与零空间逃逸：问题、机制、推导、现状实现 |
-| 感知 | [perception.md](perception.md) — 本库当前使用 MORA 凸体场景，未来切换不可变环境快照；[mora_todo.md](mora_todo.md) — MORA 要补的环境 / IK（逆解）缺口 |
-| 工程 | [technical.md](technical.md) — 构建、API、命名；[threads.md](threads.md) — 线程角色与只保留最新一帧的缓存（单生产者、单消费者）；[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — Agilebot 线协议 |
-| 调参 | [tuning.md](tuning.md) — 参数总览、已测结论、工具与现象对照、缺口；[brake_margin_evaluation.md](brake_margin_evaluation.md) — 减速裕度开/关的仿真评估与适用边界 |
-| 求解器对照 | [clarabel.md](clarabel.md) — Clarabel 能力清单 vs 本库 OSQP（一种常用的二次规划求解器）窗口 QP（可选后端，默认仍 OSQP）；[scp_pipeline.md](scp_pipeline.md) — CBF 逐预测点（QP 时域上的离散时刻，每个预测点间隔一个控制窗）重新线性化的实验 pipeline（默认关） |
+核心控制层采用分层滚动窗口常加加速度（jerk）二次规划（QP），结合控制屏障函数（CBF）构建局部主动安全包络。系统支持两类正交解耦的参考控制策略与执行状态：
+1. **参考策略（Reference Policy）**：
+   - **可停目标镇定（Stoppable-Goal Regulation, SGR，代码对应 `Regulate` 模式）**：适用于静态点对点与单断点引导，在预测时域内将设定点投影至严格可停车集合，末端约束驱动速度与加速度归零。
+   - **移动参考跟踪（Moving Reference Tracking，代码对应 `Track` 模式）**：适用于视觉引导下的动态运动目标跟随，通过名义状态序列接收连续时间参考轨迹，允许时域末端以非零速度运动，并配套逐窗确定性刹停验证（`StoppableBackup`）。
+2. **安全执行状态（Execution State）**：系统在运行时正交维护 `Following`（正常跟踪）、`Deviating`（安全避障偏离）、`FallbackBraking`（制动回退）与 `Held`（安全保持）状态。
 
 ---
 
-公式：行内 `$...$`、独立行 `$$...$$`（GitLab 渲染）；不用 `\(...\)` / `\[...\]`。
+## 控制架构设计基石与局部/全局边界
+
+根据机器人运动规划与局部控制的经典理论，**基于局部梯度的反应式控制器（Reactive Controller）不具备全局几何连通性感知能力**。本库的实时安全控制层（快层）仅依赖机器人当前构型邻域内的带符号欧几里得距离与局部法向梯度，其数学与工程职责被严格限定为：
+- 保证当前构型及其短期前瞻轨迹在动力学物理限幅与几何约束下的**局部安全不变性**；
+- 遇到不可穿透的障碍阻挡或相向约束夹击时，安全减速、驻留并上报状态；
+- **不承担跨越非凸障碍、选择同伦绕行方向（Homotopy / Winding Choice）的全局重规划任务**。
+
+全局无碰路径搜索由慢速规划层（离线或异步规划线程，基于 MORA RRT-Connect 算法）负责，通过路点缓存解耦交互。
+
+---
+
+## 推荐阅读路径
+
+1. **核心概念与架构导引**：
+   - [product.md](product.md) — 系统边界、输入/输出数据流、坐标系转换及与 MORA、MicroiRuckig（MIR）的接口隔离规范。
+   - [team_share.md](team_share.md) / [team_share_v2.md](team_share_v2.md) — 系统架构演进：从点镇定（SGR）到动态轨迹跟踪（Track）的形式化推导与设计哲学。
+
+2. **方法论与控制理论**：
+   - [survey.md](survey.md) — 控制体系方法论选型：对比纯 MPC、速度级 CLF-CBF、序列凸化与当前窗口 MPC-CBF 方案；前沿理论对照与顺滑性机理分析。
+   - [regulate.md](regulate.md) — 可停目标镇定（SGR）理论正文：相空间可停车集合、人工平衡点投影、常加加速度参数化及相对阶处理。
+   - [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 动态参考跟踪（Track）与确定性安全回退（Fallback）的理论与状态机规范。
+
+3. **安全理论深度专题与求解器**：
+   - [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md) — 三阶高相对阶屏障函数（HOCBF）几何瓶颈、硬约束 CBF-MPC 递归可行性理论与双臂 N=1 实验机理分析。
+   - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 构型空间带符号距离、法向雅可比投影与离散时间安全约束构建。
+   - [clarabel.md](clarabel.md) / [scp_pipeline.md](scp_pipeline.md) / [qp_form_report.md](qp_form_report.md) — 二次规划求解器特性（OSQP vs Clarabel）、序列凸规划（SCP）重线性化与优化问题条件数审计。
+
+4. **系统验证、实机调参与软硬件协议**：
+   - [experiments.md](experiments.md) / [n1_dual_arm_experiments.md](n1_dual_arm_experiments.md) / [brake_margin_evaluation.md](brake_margin_evaluation.md) — 实测实验数据矩阵、参数消融对比与减速裕度有效性分析。
+   - [tuning.md](tuning.md) — 工业机柜部署调参指南、参数敏感度分析与异常诊断手册。
+   - [threads.md](threads.md) / [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — 实时线程拓扑结构、无锁数据缓存协议与 Agilebot 实时底层通信规程。
+   - [roadmap.md](roadmap.md) — 当前实现全景、功能完备度审计与演进路线图。
+
+---
+
+## 专题索引矩阵
+
+| 专题领域 | 核心文档 | 核心理论/技术内容 |
+| :--- | :--- | :--- |
+| **控制理论与算法** | [regulate.md](regulate.md)<br>[survey.md](survey.md)<br>[sgr_nullspace_escape.md](sgr_nullspace_escape.md) | 可停车集合（Rest-Reachable Set）、相空间投影、零空间切向避障机制、方法论选型对比 |
+| **动态参考与安全滤波**| [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)<br>[nominal_trajectory_filter.md](nominal_trajectory_filter.md)<br>[mir_nonconvex_cbf_filter.md](mir_nonconvex_cbf_filter.md) | 预测安全滤波器（PSF）、MIR 在线时间参数化、动态窗口校验、非凸流形安全验收 |
+| **高阶安全与几何约束**| [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)<br>[collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 相对阶 3 理论推导、递归可行性（Recursive Feasibility）、终端不变集、接触对连续性 |
+| **优化计算与求解器** | [qp_form_report.md](qp_form_report.md)<br>[clarabel.md](clarabel.md)<br>[scp_pipeline.md](scp_pipeline.md) | 稀疏二次规划重构、内点法（IPM）与 ADMM 对比、序列凸化逐点重新线性化 |
+| **实测验证与性能审计**| [experiments.md](experiments.md)<br>[n1_dual_arm_experiments.md](n1_dual_arm_experiments.md)<br>[brake_margin_evaluation.md](brake_margin_evaluation.md) | 完整实验消融记录、N=1 单步控制破坏性测试、离线仿真下减速裕度承重边界 |
+| **系统架构与接口规程**| [product.md](product.md)<br>[technical.md](technical.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) | 跨库职责划分、C++17 接口抽象、实时线程安全性、16 ms/1 ms 混合周期传输时序 |
+| **感知与外部环境集成**| [perception.md](perception.md)<br>[mora_todo.md](mora_todo.md) | MORA 碰撞环境接入约定、动态拓扑快照机制、逆运动学求解器要求 |
+| **工程调参手册** | [tuning.md](tuning.md)<br>[roadmap.md](roadmap.md) | 推荐参数配方、现象诊断决策树、开发里程碑审计 |
+
+---
+
+> **数学排版规范**：正文行内数学符号统一采用 `$...$`，独立块级公式统一采用 `$$...$$`，以保证在 GitLab / GitHub / Typora 等渲染引擎中的兼容呈现。

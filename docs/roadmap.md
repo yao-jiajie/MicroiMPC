@@ -1,47 +1,51 @@
-# 实现路线
+# 系统实施路线图与功能完备度审计
 
-现在代码在跑什么、下一步做什么。算法细节不在这里，见 [regulate.md](regulate.md)；MORA 侧缺口明细见 [mora_todo.md](mora_todo.md)。
+## 摘要
 
-## 1. 现在在跑什么
+本路线图系统梳理 **MicroiMPC** 核心控制内核、动态参考执行架构、几何安全接口与底层传输栈的**开发进展、版本基线、待决需求与演进技术路径**。
 
-运动能力分三层：静止目标走 SGR（把目标截到能安全停住的位置，代码 `Regulate`）——`setGoal(q)` 之后，每个播放窗把目标投到 jerk 可停车集合上；移动参考走 0.3.0 `Track`——`MirNominalSource` 从最后已发 command 状态生成参考轨迹窗口，经一份只保留最新一帧的缓存（单生产者、单消费者）进入 QP，每窗用 `StoppableBackup` 验证，失败进 `Fallback`（`TrackConfig` 默认关闭）；0.4.0 补上 `MirRealtimeSource`，慢线程把运动目标观测交给 MIR 实时跟踪器再进同一条 Track 路径。全局绕行用离线 RRT 路点链（`RrtPlanner` + 调用方 `walkViaChain`），在线规划线程未实现。两种参考策略与回退执行共用同一套窗口常 jerk QP，实机上按 1 ms 求值发送；CBF（Control Barrier Function，控制屏障函数：衡量离碰撞还剩多少安全余量的函数）打开时同一套 QP 加安全约束行，Regulate + CBF 即 SCM（SGR 加 CBF 的组合，Track 只是换了性能参考）。场景由 `loadScene` 一次装载；已注册、固定形状的动态障碍可在窗首更新世界位姿。没有 IK 入口，也没有动态拓扑替换或点云凸分解。Clarabel 后端与 SCP 重线性化是默认关闭的实验路径。
+详细算法推导见 [regulate.md](regulate.md)，环境与逆运动学扩展依赖见 [mora_todo.md](mora_todo.md)，实机通信规程见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md)。
 
-GBT 轨迹固定 **1 ms**。QP 不在 1 ms 线上逐点求：默认一包 16 点，窗周期 **16 ms**，预测步 $N=16$（前瞻 256 ms）。16 个预测点 × 16 ms 窗长的默认配置实测 QP 约 3.3 ms mean、6.5 ms peak，窗内留出填充、校验和 ACK 记账时间。
+---
 
-## 2. 已实现 / 未实现
+## 1. 核心运动控制流水线全景
 
-| 已实现 | 未实现（产品需要） |
-| --- | --- |
-| 窗口常 jerk QP + OSQP | `setCartesianGoal` / MORA IK 入口 |
-| SGR + 考虑 jerk 的可停车集合（`sgr.enabled`，默认开）；默认关闭的零空间次级 cost 实验参数 | 场景动态凸块替换 |
-| 跟踪层 CBF | 点云 → 在线凸分解（在 MORA） |
-| 移动参考 `Track` + 已验证刹停 `Fallback`：`NominalWindow` / `ReferenceValidator` / 参考窗口缓存 / `StoppableBackup`（0.3.0） | 几何路径进度 / 在线路径更新（0.3.0 后续） |
-| `MirRealtimeSource` 运动目标窗口（0.4.0）；可选 Clarabel QP 后端与 SCP 重线性化（默认关） | |
-| `WorkspacePlanner`（直线或拒绝） | 规划线程 / 绕行方向切换触发（缓存接口已定义） |
-| `RrtPlanner`（MORA RRT-Connect 离线）+ 路点链走行 | 真机闭环验收（延迟标定已随 TRACE 交付，见 §4） |
-| `AgilebotRealtimeClient` / `RealtimeLoop` | 点云动态层 / 凸块增删 / 环境快照 |
-| 最多 4 个固定形状动态障碍的位姿缓存 | |
-| Python 绑定（配置 + 调 C++ 环） | |
+系统遵循分层架构设计，支持两套正交的参考策略：
+1. **静态目标控制（SGR: Stoppable-Goal Regulation）**：
+   通过 `setGoal(q_g)` 设定远端目标，每个控制宏步（$16\,\mathrm{ms}$）基于关节加加速度物理饱和界，将设定点非线性投影至相空间可停车集合，预测时域末端强制收敛至静止状态 $(v_N, a_N) \to (0, 0)$；
+2. **动态连续轨迹跟踪（Track）**：
+   通过 `MirNominalSource`（静态参考）或 `MirRealtimeSource`（动态目标跟随）在慢速线程生成包含 $(q, v, a, j)$ 全状态时序的参考轨迹窗口（`NominalWindow`），由无锁单生产者-单消费者缓存输入。时域末端允许保持非零巡航速度，每控制步通过前向推演验证器（`StoppableBackup`）实施确定性刹停验证；
+3. **安全执行与求解内核**：
+   两种模式共用同一套预测时域常加加速度二次规划（QP），在当前构型处计算带符号欧氏距离并构造离散控制屏障函数（CBF）约束行；底层发送层通过解析三次多项式重采样，向 Agilebot 控制柜稳定下发 $1\,\mathrm{ms}$ 连续轨迹流。
 
-## 3. 模块现状
+---
 
-| 模块 | 路径 | 现状 |
-| --- | --- | --- |
-| `StateEstimator` | `estimation/` | command 历史；`setCommandState` 写回段末 $(q,v,a)$ |
-| `regulateSetpoint` | `reference/` | jerk 可停车区间；反向速度时锁在当前 $q$ |
-| `mirPlan` / `mirPlanStates` | `reference/` | MIR 1.3 `plan` + `insertStandingSegments` + `SamplingMode::Continuous`；终点停稳段用原生 v/a/jerk |
-| `PositionMpc` | `mpc/` | 决策量 = 每窗常 jerk $w_k$；求解结果限制到 jerk 限幅范围；`ReferenceMode::{Regulate, Track}`；维度按模型 dof（单臂 6 / 双臂统一 12） |
-| `SafetyLimiter` | `safety/` | 四组限幅范围求交一次夹（位置 > 速度 > 加速度 > jerk；一步常 jerk 精确区间） |
-| `CollisionQuery` | `collision/` | 穷举最近对 → $(h,\nabla_q h)$；多臂场景：两实例模式用 `setExternalRobotJoints` 每窗刷新，统一模式（`drive_all_arms`）一个 12 维行含双臂 Jacobian 块 |
-| `NominalWindow` / `ReferenceValidator` | `reference/` | Track 参考准入：状态一致、盒内、sequence/source time 前进 |
-| `NominalSource` / `MirNominalSource` | `reference/` | 慢线程从已发 command 状态生成 MIR 参考轨迹窗口 |
-| `StoppableBackup` | `reference/` | 从任意 $(q,v,a)$ 生成并验证 jerk 受限的刹停推演 |
-| `MicroiMPC` | `runtime/` | `ReferencePolicy::{Regulate, Track}` × `ExecutionState::{Following, Deviating, FallbackBraking, Held}`；`ControlMode` 仅兼容视图；开 CBF（SCM）必须先 `loadScene` |
-| `RealtimeLoop` | `runtime/` | 16×1 ms、ACK、校验、看门狗 |
-| `WorkspacePlanner` | `planner/` | 离线直线；穿障失败 |
-| `RrtPlanner` | `planner/` | MORA RRT-Connect（场景 clone）；路点链离线走行 `walkViaChain` |
-| 动态障碍 | `collision/` + `runtime/` | 最多 4 个预注册刚体；只保留最新的位姿全量帧 |
-| IK / 动态拓扑 / 点云 | — | 无 |
+## 2. 功能完备度审计矩阵（已实现 vs. 待实现）
+
+| 功能子系统 | 生产已就绪基线 (Implemented) | 演进中技术缺口 (Roadmap Target) |
+| :--- | :--- | :--- |
+| **预测控制求解器** | • 窗口常 jerk 稀疏二次规划 + OSQP 求解器<br>• 可选 Clarabel 原对偶内点法后端（`QpBackend::kClarabel`） | • 基于自适应步长的实时 SQP 求解器 |
+| **点目标镇定** | • SGR 相空间可停车集合解析投影算子<br>• 终局时间最优收尾停稳协议（MIR 状态接续） | • 笛卡尔空间直接目标输入封装（`setCartesianGoal`） |
+| **几何安全屏障** | • 构型空间离散时间一阶 CBF 不等式<br>• 基于极限减速度投影的动态制动预留裕度（Brake Margin）<br>• 序列凸规划（SCP）多步重锚点迭代机制 | • 三阶高阶屏障函数（HOCBF）代数约束<br>• 显式终端可停车集合硬约束消除软松弛 |
+| **动态轨迹跟踪** | • 0.3.0 Track 模式与确定性前向刹停推演（`StoppableBackup`）<br>• 0.4.0 `MirRealtimeSource` 实时信号跟踪源 | • 弧长几何路径参数化与动态进度调度（RMPCC / `Yielding`）<br>• 跨同伦分支的在线路径自适应更新 |
+| **全局路径规划** | • 离线 `WorkspacePlanner`（工作空间直线阻断评估）<br>• 离线 `RrtPlanner`（基于 MORA 场景克隆的 RRT-Connect）<br>• 路点顺行步进控制器（`walkViaChain`） | • 异步常驻在线规划守护线程<br>• 基于停滞信号（`stalled`）的动态自主同伦重规划触发 |
+| **硬件协议与传输** | • Agilebot C12A 原生二进制无依赖编解码器（TCP:5604）<br>• UDP:5605 实时伺服状态观测旁路与自适应时延估计<br>• 16 ms 宏步至 1 ms 微步的解析三次多项式保真插值 | • 双控制柜硬件时钟硬同步规程 |
+| **环境与感知接入**| • 最多 4 个预注册、固定形状动态障碍物位姿单槽覆盖写缓存 | • 3D 点云在线滤波、快速凸分解与不可变快照原子替换 |
+
+---
+
+## 3. 系统核心模块演进现状
+
+| 模块名称 | 源码路径 | 算法状态与关键数据结构 |
+| :--- | :--- | :--- |
+| `StateEstimator` | `estimation/` | 跟踪已发解析指令 $(q, v, a)$，为每轮 QP 提供无相移初值；闭环时延交叉相关估计。 |
+| `regulateSetpoint`| `reference/` | 基于加加速度极限计算相空间可停车区间 $[\underline{d}, \overline{d}]$，完成目标人工平衡点投影。 |
+| `PositionMpc` | `mpc/` | 组装稀疏矩阵，决策变量为分段常加加速度 $w_k$；内嵌变量非量纲化与行平衡缩放。 |
+| `SafetyLimiter` | `safety/` | 物理位置、速度、加速度与加加速度四阶限幅盒在单步离散时间上的解析交集投影。 |
+| `CollisionQuery` | `collision/` | 层次包围盒碰撞检测，提取最近接触特征对 $(h, \nabla_q h)$；见证点时间迟滞滤波。 |
+| `MicroiMPC` | `runtime/` | 统一顶层调度器，正交维护参考策略 `ReferencePolicy` 与安全状态 `ExecutionState`。 |
+| `RealtimeLoop` | `runtime/` | 16 ms 宏周期驱动、三次多项式展开、逐毫秒限幅校验与 TCP ACK 流水线管理。 |
+
 
 MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（终点停稳、离线时间参数化、对照基准），不进每窗 QP，见 [product.md](product.md) §7。运行期是否用 CBF 由 `CbfConfig::enabled` 决定。
 

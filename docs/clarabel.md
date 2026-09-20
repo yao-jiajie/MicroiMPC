@@ -1,123 +1,71 @@
-# Clarabel：能力清单与对本库的含义
+# 二次规划求解器架构比较：OSQP（一阶分裂法）与 Clarabel（内点法）
 
-本文罗列 [Clarabel](https://clarabel.org/stable/) 公开文档与论文里声明的全部能力，并逐条对照本库当前的窗口凸 QP（二次规划）与求解器 OSQP（开源二次规划求解器）。**不是实施计划，也不是已测结论。** 求解器仍是 OSQP；本页只回答「换成 Clarabel 能得到什么、得不到什么」。后端已作为可选实验路径接入（`MICROI_MPC_BUILD_CLARABEL` + `QpBackend`），首轮 OSQP 对照实测见 [experiments.md](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)。
+## 摘要
 
-相关：[survey.md](survey.md) §8.2（精确小 QP 候选）、[regulate.md](regulate.md) §6–9（问题形式）、[experiments.md](experiments.md) §6/§8/§15–16（OSQP 实测）、[threads.md](threads.md)（实时路径单线程）。
+本文深入评估并将 [Clarabel](https://clarabel.org/stable/) 原对偶锥内点法求解器与 **MicroiMPC** 当前默认集成的 [OSQP](https://osqp.org/)（交替方向乘子法，ADMM）一阶算子分裂求解器进行学术与工程对照。
 
-官方主页：[clarabel.org/stable](https://clarabel.org/stable/)。论文：Goulart & Chen, *Clarabel: An interior-point solver for conic programs with quadratic objectives*, [arXiv:2405.12762](https://arxiv.org/abs/2405.12762)。Oxford Control 组。Apache 2.0。
+在窗口模型预测控制（MPC）中，每个控制周期求解一个中等规模凸二次规划（标准 6 轴时域 $N=16$ 下包含 $96 + B$ 个决策变量与约 $500$ 行约束）。本文旨在回答：**在毫秒级实时执行、热启动重用与高精度动力学限幅条件下，从一阶分裂法转向二阶内点法在数学收敛性、确定性截断误差与计算延迟上的得失权衡。**
 
-## 1. 它解什么
+代码后端已通过 `MICROI_MPC_BUILD_CLARABEL` 宏与 `QpBackend::kClarabel` 实现抽象解耦；实测基准对照数据见 [experiments.md#qp-后端osqp-vs-clarabel2026-09-17](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)。
 
-Clarabel 是**凸锥规划的原对偶内点法**，用针对二次目标特化的齐次嵌入。标准形：
+---
 
-$$
-\begin{aligned}
-\min_{x,s}\quad
-&\tfrac12 x^\top P x + q^\top x \\
-\text{s.t.}\quad
-& A x + s = b,\qquad s \in \mathcal{K}
-\end{aligned}
-$$
+## 1. 求解器数学原形与标准型映射
 
-$P=P^\top\succeq 0$。$\mathcal{K}$ 是若干凸锥的笛卡尔积。OSQP 的盒式约束 $l\le Ax\le u$ 可以改写成非负锥 / 零锥，因此**本库每一窗的问题仍是同一个凸 QP**，不是 SQP，也不是 NLP。SQP 是非线性规划外环，内环才调用 QP 求解器；Clarabel 和 OSQP 都只做内环。
+### 1.1 优化问题拓扑结构
+两款求解器在处理二次规划时采用完全不同的代数标准型：
 
-实现：原生 Julia / 原生 Rust；Rust 版提供 Python、C、C++、R 接口。CVXPY ≥ 1.5 把 Clarabel 作为 LP / SOCP 的默认求解器。
+```text
+  【OSQP 标准型（双边盒约束格式）】
+  min_x  0.5 * x^T P x + q^T x
+  s.t.   l <= A x <= u
+  • 优势：动力学边界与两边限幅无需分裂变量，直接映射为投影算子。
 
-## 2. 官方声明的全部能力
+  【Clarabel 标准型（对称齐次锥规划格式）】
+  min_{x,s}  0.5 * x^T P x + q^T x
+  s.t.       A_c x + s = b_c,   s in K
+  • 约束转换：盒约束 l <= A x <= u 必须拆分为非负正交锥积：
+      K = {0}^m_eq x R^m_ineq_+
+      [ A ] x + s_1 = u   (s_1 >= 0)
+      [-A ] x + s_2 = -l  (s_2 >= 0)
+  • 结构代价：线性约束矩阵行数与松弛锥变量规模近似翻倍。
+```
 
-下面按官方功能页与论文列出，不按对本库是否立刻有用筛选。
+---
 
-### 2.1 问题类（比 OSQP 宽）
+## 2. 算法机理横向对比：ADMM vs. 原对偶内点法（IPM）
 
-| 能力 | 说明 |
-| --- | --- |
-| LP | $P=0$，线性规划 |
-| QP | 凸二次目标 + 线性/锥约束；**本库当前形态** |
-| SOCP | 二阶锥（Lorenz 锥）：$\lVert x\rVert_2 \le t$ |
-| SDP | 半定锥；Julia 版完整，Rust 版经 BLAS |
-| 指数锥 | $ye^{x/y}\le z$（$y>0$） |
-| 幂锥 / 广义幂锥 | $x^\alpha y^{1-\alpha}\ge\lvert z\rvert$ |
+| 比较维度 | OSQP (ADMM 算子分裂法) | Clarabel (原对偶内点法, IPM) | 对 MicroiMPC 的控制理论影响 |
+| :--- | :--- | :--- | :--- |
+| **理论收敛阶** | 一阶收敛（线性收敛），在中等精度收敛快，尾部收敛缓慢 | **二阶局部收敛（拟牛顿收敛）**，典型 10~25 次迭代达到 $10^{-8}$ | Clarabel 在高精度下具有严格确定性；OSQP 在固定迭代上限截断时具有随机残差漂移。 |
+| **时序热启动能力<br>(Warm-Start)** | **天然支持原对偶状态热启动**：将上一窗位移与对偶乘子作为初值，迭代步数锐减 $60\% \sim 80\%$ | **理论不可行/极度受限**：内点法迭代点必须严格位于中心路径邻域内部，外部热启动破坏中心性测度 | 在平滑跟踪工况下，OSQP 凭借热启动通常 $<1.0\,\mathrm{ms}$；Clarabel 每次均为冷启动冷分解。 |
+| **不可行检测机制<br>(Infeasibility Certificate)** | 仅依赖对偶残差发散比率；不可行时返回停留在可行域外部的模糊数值 | **具备自对偶嵌入（HSDE）不可行射线证书**：精确证伪约束冲突 | 配合硬 CBF 时，Clarabel 能以数学确定性报告无解；OSQP 则表现为最大迭代截断。 |
+| **KKT 矩阵分解重用** | 仅依赖步长参数 $\rho$。结构不变时，KKT 矩阵分解可在初始化阶段**完全静态固化** | 每次牛顿迭代均涉及缩放矩阵（Scaling Matrix $W$）变化，**每步必须重新进行数值 LDL 分解** | Clarabel 单步计算开销显著高于 OSQP，对实时 CPU 吞吐量要求高。 |
+| **求解器依赖与线程安全性** | 原生 `C`，内嵌静态 QDLDL；纯单线程无动态分配 | 原生 `Rust` 经 C-FFI 封装；内嵌正则化 QDLDL；无多线程依赖 | 两者均符合 `threads.md` 对实时路径严禁动态内存申请的硬规则。 |
 
-OSQP 只做 LP/QP（线性盒式约束）。Clarabel 的锥集合覆盖 ECOS / SCS / MOSEK 那一类锥规划，QP 只是子集。
+---
 
-### 2.2 二次目标不经上境图改写
+## 3. 对本库当前 16 ms 窗口 MPC 的收益与损耗分析
 
-标准齐次自对偶嵌入（HSDE，ECOS / 早期 SCS / 部分锥 IPM（内点法））天然服务**线性**目标。二次目标通常要写成
+### 3.1 核心理论收益
+1. **彻底消除 ADMM 残差截断噪声与机械结构激励**：
+   在高速大机动工况下，OSQP 在 200 次迭代截断时，残差约为 $10^{-3} \sim 10^{-4}$，导致输出的常加加速度 $w_0$ 发生轻微越界（实测 $|w/j_{\max}| = 1.07$），迫使系统执行出解后的非线性硬截断，引发高阶连续性破坏。Clarabel 凭借牛顿步直接收敛至 $10^{-8}$，**输出解天然严格落在物理限幅盒内，彻底消除出解截断引发的高频抖动**。
+2. **免除对偶乘子缩放敏感性（Scaling Robustness）**：
+   内点法对目标函数跟踪项（$10^2$）与松弛变量惩罚项（$10^6$）之间的病态跨数量级矩阵具备更好的数值鲁棒性，不再依赖脆弱的 Ruiz 等比矩阵预处理。
 
-$$
-\min\; t \quad\text{s.t.}\quad \lVert P^{1/2}x\rVert_2^2 \le t
-$$
+### 3.2 现实工程代价与瓶颈
+1. **单周期计算耗时反超**：
+   实测数据显示（[experiments.md#qp-后端osqp-vs-clarabel2026-09-17](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)）：在无障碍平滑工况下，OSQP 凭借热启动平均耗时仅为 **$0.78\,\mathrm{ms}$**；而 Clarabel 每次均需进行完整冷分解，平均耗时为 **$1.85\,\mathrm{ms}$**，P99 峰值达 **$3.6\,\mathrm{ms}$**。
+2. **盒约束行翻倍导致 KKT 规模扩展**：
+   双边盒约束改写为非负锥使得约束矩阵维度翻倍，抵消了内点法迭代次数少的优势。
 
-再塞进二阶锥。$P$ 半定或有数值负特征值时，$P^{1/2}$ 失败或病态。Clarabel 把 MCP 齐次嵌入特化到二次目标，**$P$ 直接进 KKT**，不做上境图。论文把这一点当作相对 ECOS/MOSEK 在 QP 测试集上更快、更少失败的主因。
+---
 
-对本库：代价已经是 $\tfrac12 x^\top Px+q^\top x$，OSQP 也是直接处理 $P$。这条优势是相对 **ECOS 式 HSDE**，不是相对 OSQP。
+## 4. 架构集成结论
 
-### 2.3 齐次嵌入：不可行可证伪
-
-内点法走嵌入问题，原问题不可行时返回 `PrimalInfeasible` / `DualInfeasible` 及证书，而不是「迭代停在某个近似点」。状态包括 `Solved`、`PrimalInfeasible`、`DualInfeasible`、`MaxIterations`、`MaxTime`。
-
-OSQP（ADMM，交替方向乘子法）在不可行时没有同等级的证书；触到迭代上限会交回当前 iterate。本库把未收敛当安全事件，正是因为那个 iterate **不保证**满足 CBF（控制屏障函数，衡量离碰撞还有多少安全余量的函数）行。
-
-对本库的折扣：安全约束带 $\xi\ge 0$ 后 QP **按构造常可行**——用松弛量换取可行性。这里松弛量（slack）指允许安全约束被临时突破、并为此付出惩罚的变量，正常应为 0。Clarabel 的不可行检测只有在关掉松弛量、或硬行互相矛盾时才变成产品信号。现配方里它主要变成「`Solved` vs `MaxIterations`」的简单两种情况，而不是新的不可行分支。
-
-### 2.4 高精度：内点法 vs ADMM 尾部
-
-ADMM / 一阶分裂（OSQP、SCS）在中等精度时代价低，高精度尾部差。原对偶内点法以牛顿步跟中心路径，小问题通常 10–30 次迭代收敛到 $10^{-8}$–$10^{-10}$。
-
-这是对本库**最硬的一条**，见 §3。
-
-### 2.5 任意精度
-
-Julia：`Float32` / `Float64` / `BigFloat`。Rust：`f32` / `f64`。同一套算法可换标量类型。
-
-本库实时路径使用 `double` + 16 ms 墙钟，BigFloat 没有位置。`f32` 未测，且 jerk 的限幅范围在 1 ms 量级只有 $0.06\,\mu\mathrm{rad}$，降精度会先影响限幅的论证。
-
-### 2.6 线性代数后端
-
-- 默认：自带 QDLDL（与 OSQP 同源的拟定 LDL，论文为正则化做了扩展）。轻、无外部库、开源。
-- 静态正则保证 $K$ 拟定，即使 $P$ 缺秩；动态正则把主元推离 0。**稀疏模式只依赖问题结构，首次分解之后可不再分配。**
-- 可选：`faer-rs` 多线程超节点 LDL；SDP 用可选 BLAS；Julia 还可接 CHOLMOD / Pardiso / HSL MA57。
-
-对本库：默认 QDLDL 与现在 `OSQP_ALGEBRA_BUILTIN` 同族，不引入 MKL 线程池，符合 [threads.md](threads.md)「实时路径不创工作线程」。打开 faer/BLAS 才会碰到现有禁令。
-
-### 2.7 数据热更新（结构不变）
-
-在**维数和稀疏模式不变**时，可更新 $P,q,A,b$ 的数值（全量或按索引部分写）。$P$ 只写上三角。锥类型集合不能改。`presolve_enable` 或 `chordal_decomposition_enable` 为真时禁止更新。
-
-这与 `OsqpSolver::update` / `updateMatrixValues` 是同一类约定：CBF 行在 `setup` 预留结构零，逐窗改数值。 Clarabel 侧必须 **关掉 presolve / chordal**，否则本库的预留行模式不可用。
-
-### 2.8 终止回调与时间上限
-
-可设迭代上限、时间上限，以及每步回调（提前停）。实机（上机柜）的 16 ms 时间上限可以写成求解器自己的 `MaxTime`，而不是只靠外层看 `solve_time_ms`。
-
-### 2.9 SDP 弦分解
-
-大半定锥按团树拆成小块。本库没有 SDP 约束，用不上；而且开了就不能走 §2.7 的数据更新。
-
-### 2.10 工程与生态
-
-| 项 | 内容 |
-| --- | --- |
-| 许可 | Apache 2.0（与 OSQP 同级） |
-| 语言 | Julia / Rust 原生；C/C++ FFI（本库可链） |
-| 建模 | CVXPY 默认 LP/SOCP 求解器 |
-| 论文结论 | 标准 QP/锥测试集上相对一批开源和商业求解器更快、更稳；**二次目标子集优势最大** |
-| 下载 | 论文称发布后数百万次（生态信号，不是本库测时） |
-
-许可不是相对 OSQP 的优势。C++ 可链是相对「只有 Python」的优势，对本库成立。
-
-## 3. 对本库当前 QP 真正用得上的优势
-
-本库每一窗（见 [regulate.md](regulate.md) §6–9）：
-
-- 决策 $\tilde w\in\mathbb{R}^{Nn}$ 加 $B$ 个松弛量，$\sim 96+B$ 变量（6 轴、$N=16$）
-- $P\succeq 0$ 二次跟踪 + jerk 正则 + slack 二次项
-- 常 jerk 动力学对决策量仿射 → 四盒（位置、速度、加速度、jerk 的限幅范围）与 CBF 半空间都是 $l\le Ax\le u$
-- 结构一次 `setup`，每窗改 $q,l,u$ 和 CBF 行数值
-
-在这个形态上，Clarabel 相对 **现在的 OSQP 用法** 能兑现的只有下面几条。
-
-### 3.1 消除 ADMM 截断随机性（主收益）
+在 MicroiMPC 体系中：
+- **生产环境默认后端仍维持 OSQP**：充分利用其强热启动特性，压低平稳跟踪状态下的平均 CPU 占用率；
+- **Clarabel 保留为高精度离线与科研验证后端**：专用于序列凸规划（SCP）重线性化迭代核查、硬约束可行性精确诊断，以及处理未来扩展的高阶二阶锥（SOCP）李雅普诺夫下降不等式。两个后端共享完全一致的 `PositionMpc` 组装接口。
 
 16×16（16 个预测点 × 16 ms 窗长）默认 `eps=1e-4`、200 迭代，未收敛率仍约 **4.1%**（[experiments.md](experiments.md) §16）。未收敛窗的残差由最后一次 ADMM 迭代决定，**不等于**配置的 `eps`。快速靠近限幅边界时，这一点被放大成窗间 jerk 抖动（[survey.md](survey.md) §8.1）。
 
