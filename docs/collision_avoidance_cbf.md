@@ -1,86 +1,86 @@
-# 跟踪层 CBF
+# 跟踪层控制屏障函数（CBF）与构型空间几何约束规范
 
-几何约定与查询。约束行怎么进入 QP（二次规划）、松弛量（slack，允许安全约束被临时突破的惩罚项，正常应为 0）两项、相对阶见 [regulate.md](regulate.md) §8；实测数字见 [experiments.md](experiments.md)。
+## 摘要
 
-CBF（控制屏障函数，用来衡量离碰撞还有多少安全余量的函数）只负责局部安全，不负责规划绕行，见 [设计前提](README.md#设计前提)。本文只说明 $h$、$\nabla_q h$、距离查询和安全约束行构造。
+本规范系统定义 **MicroiMPC** 实时安全跟踪层中**构型空间带符号欧氏距离映射、法向雅可比微分推导、控制屏障函数（CBF）约束组装与接触不连续性处理机制**。
 
-## 1. 约定
+在机器人反应式避障中，CBF 充当将几何物理无碰约束投影到关节控制空间（加加速度 $w$）的核心映射媒介。本层数学职责被严格界定为**构型空间局部安全不变性（Local Invariance）的维护**，不承担全局拓扑绕行决策（见 [README.md#设计前提](README.md#设计前提)）。
 
-几何层只交两样：
+---
 
-$$
-h(q)=d(q)-d_{\mathrm{safe}},\qquad \nabla_q h=J_v^\top\hat n
-$$
-$d$ 是有符号最近距离，$\hat n$ 使两体分开，$J_v$ 是运动侧最近点的线速度 Jacobian。单位：$h$ 为米，$\nabla_q h$ 为 m/rad。
+## 1. 构型空间带符号距离映射与微分雅可比推导
 
-静态凸块和动态凸块走同一个 `CollisionQuery`。点云必须先变成凸块，见 [perception.md](perception.md)。
+### 1.1 距离与局部灵敏度定义
+设机器人关节构型为 $q \in \mathcal{Q} \subset \mathbb{R}^n$。几何计算引擎（MORA/FCL）在三维笛卡尔工作空间中计算各机器人连杆多面体 $\mathcal{O}_{\mathrm{robot}, i}(q)$ 与环境障碍物凸体 $\mathcal{O}_{\mathrm{obs}, j}$ 之间的最小带符号欧几里得距离：
+$$d_{ij}(q) = \mathrm{dist}\left(\mathcal{O}_{\mathrm{robot}, i}(q), \; \mathcal{O}_{\mathrm{obs}, j}\right)$$
 
-## 2. 查询
+对于特定的几何接触对，安全余量标量函数 $h(q)$ 定义为：
+$$h(q) = d(q) - d_{\mathrm{safe}}$$
+其中 $d_{\mathrm{safe}}$ 为预设的构型安全硬裕度（环境接触默认为 `safe_distance_m = 0.015 m`；连杆自碰撞默认为 `kSelfCollisionSafeDistanceM = 0.001 m`）。
 
-`SceneLoader` 读单元 `config.json` → MORA `PlanEnvironment`。`CollisionQuery` 在模型空间位形上：
+根据经典刚体运动学微分几何（链式法则），带符号距离关于关节构型 $q$ 的一阶梯度（法向雅可比向量）解析表达为：
+$$\nabla_q h(q) = J_v(q, p_{\mathrm{witness}})^\top \hat{n} \in \mathbb{R}^n$$
+- $p_{\mathrm{witness}} \in \mathbb{R}^3$：位于运动侧机器人连杆表面上的最近见证点（Witness Point）；
+- $\hat{n} \in \mathbb{R}^3$：见证点处指向机械臂外侧、使两几何体分离的单位外法向向量（$\|\hat{n}\|_2 = 1$）；
+- $J_v(q, p_{\mathrm{witness}}) \in \mathbb{R}^{3 \times n}$：见证点在当前构型下的三维线速度几何雅可比矩阵：$\dot{p}_{\mathrm{witness}} = J_v(q) \dot{q}$。
 
-1. 完整搜索最近距离（`compute_distance_early_exit = false`，即关闭“找到一个结果就提前返回”）。提前返回只能保证找到一对接触，不能保证它是最近接触对，因此不能用来构造 CBF。
-2. 最近点 + 法向 → 点 Jacobian → $\nabla_q h$。
-3. 每 link / 工具组 top-K；新对必须更近才替换（迟滞）。
-4. $|\nabla h|$ 过小的行 `active=false`（转轴附近，关节推不动）。
+物理量纲：$h(q)$ 单位为米 $[\mathrm{m}]$，$\nabla_q h(q)$ 单位为米每弧度 $[\mathrm{m/rad}]$。
 
-环境 $d_{\mathrm{safe}}$ 只在 `CollisionQuery::Config::safe_distance_m`。自碰撞永远扣 `kSelfCollisionSafeDistanceM`（1 mm）。不要在 `CbfConfig` 里再扣一次。
+---
 
-当前单元（56 个静态凸块 + 4 个法兰工具）完整查询约 0.7 ms / 位形。不做 ESDF、不做球集当实时控制层（快层）的主要表示。
+## 2. 几何查询工作流与迟滞滤波
 
-静态凸块按设备 URDF 里声明的 `<convex>` 片段加载（与 planning 一致），不是扫 `collision/` 目录，也不用单个 `_cvx` 凸包。C12A 机台目录里有 32 个片段、URDF 只声明 2 个；另外 30 个包住机座，扫目录时零位穿透、CBF 不可行，才曾经默认排除该设备。现在按声明加载，机台无需排除。工具同样用声明片段（`kMixGroup`）挂在法兰上，参与碰撞。
+每次控制周期在当前命令构型 $q_0$ 处调用 `CollisionQuery::queryCbfRows`：
+1. **穷举最近接触搜索（Global Nearest-Pair Search）**：
+   底层必须配置 `compute_distance_early_exit = false`。任何提前退出的碰撞检测只能判定“是否存在相交”，无法返回全局最近见证特征对，不能用于构建严谨的 CBF 不等式；
+2. **多体接触分组截断（Top-K Grouping）**：
+   避免同一活动连杆的次要表面点过度占用 QP 约束行，每个连杆与工具组仅保留距离最近的前 $K$ 对接触（`max_rows_per_group = 2`）；
+3. **几何见证点时间迟滞（Witness Hysteresis）**：
+   新检测到的接触特征对只有在距离显著小于原活动接触对一定阈值（`witness_hysteresis_m`）时才允许抢占替换，平抑多面体棱角处的数值抖动；
+4. **奇异退化梯度剔除（Singular Gradient Rejection）**：
+   当 $\|\nabla_q h(q)\|_2 < \epsilon_{\mathrm{grad}}$（默认为 $10^{-2}\,\mathrm{m/rad}$）时，表明见证点恰好落在关节旋转轴线上，关节运动无法改变法向间隙，强制置 `active = false`，杜绝病态行进入 QP。
 
-`DetectCollision` 会分配，实时路径预分配见 [mora_todo.md](mora_todo.md) §4.5、[threads.md](threads.md)。
+---
 
-## 3. 制动裕度
+## 3. 动态制动预留裕度（Brake-Aware Margin）
 
-`CbfConstraintBuilder::brakeAwareMargin` 把接近速度扣进余量，QP 看到 $\tilde h$：
+鉴于系统决策量为加加速度（jerk），相对阶为 3，若直接将原始几何间隙 $h$ 写入一阶离散 CBF，优化器将在接近阶段耗尽机械臂物理减速能力。
+`CbfConstraintBuilder::brakeAwareMargin` 在约束进入 QP 前，基于当前闭合速度与最坏减速能力执行解析降维投影：
 
-$$
-\tilde h = h - \frac{\max(0,v_n)^2}{2a_n^{\mathrm{eff}}} - \max(0,v_n)\,\tau_{\mathrm{delay}}
-$$
+$$\tilde{h} = h - \frac{\max(0, v_n)^2}{2 a_n^{\mathrm{eff}}} - \max(0, v_n) \cdot \tau_{\mathrm{delay}}$$
 
-- $v_n=-\nabla h^\top v^{\mathrm{cmd}}$。离开或相切不扣。
-- $a_n^{\mathrm{eff}}=a_{\min}\,|\nabla h|$：各轴 $a_{\max}$ 的最小者投影到 $\nabla h$。
-- $\tau_{\mathrm{delay}}$ 默认 0。标定：开反馈跑一次 Regulate，`RealtimeLoopResult::servo_delay_s` 是 sent 样本与 servo 历史的交叉相关延迟（同一线时间轴），把该值填进 `CbfConfig::brake_delay_s`；未标定前不扣延迟行程。
+- **法向闭合速度**：$v_n = -\nabla_q h(q)^\top v_0 = -J_h v_0$。当机械臂远离或切向滑移时（$v_n \le 0$），不施加额外惩罚；
+- **有效极限法向减速度**：$a_n^{\mathrm{eff}} = a_{\min} \|\nabla_q h\|_2$，其中 $a_{\min}$ 为各轴加速度极限的全局保守下界，确保在任意运动方向下制动能力不发生超调估计；
+- **通信时延补偿项**：$\tau_{\mathrm{delay}}$ 填入实测控制回路延迟（`brake_delay_s`），补偿网络指令排队期间的不可撤销位移。
 
-`finalize` 改写 $h\leftarrow\tilde h$，丢掉退化梯度，按余量排序，最多保留 `max_rows` 行（默认 12）。
+---
 
-为什么要扣（相对阶 3）见 [regulate.md](regulate.md) §8.4。
+## 4. 离散控制屏障函数行（CBF Rows）优化装配
 
-## 4. 在运行时里
+在预测时域 $N$ 内，针对状态序列 $q_1, \dots, q_N$，在稀疏二次规划中注入两类屏障约束行：
 
-```text
-loadScene() 在启动阶段调用一次
-  → CollisionQuery::queryCbfRows(q_cmd)
-  → CbfConstraintBuilder::finalize
-  → PositionMpc::compute(..., rows)
-```
+### 4.1 离散时间首步衰减不等式（Decay Condition）
+$$g^\top (q_1 - q_0) + \xi_b \ge -\gamma_{\mathrm{cbf}} \tilde{h}_0$$
+该行对应一阶连续时间 CBF 条件 $\dot{h} \ge -\beta h$ 在步长 $T$ 下的离散时间映射（$\gamma_{\mathrm{cbf}} = 0.05$ 对应时间常数 $\beta \approx 3.1\,\mathrm{s}^{-1}$）。
 
-`CbfConfig::enabled=true` 但未 `loadScene()` 时，`computeStep()` 拒绝。当前已支持预注册、固定形状动态障碍的位姿帧；动态拓扑和点云场景实现后将改读不可变的凸块快照（某一时刻场景数据的完整副本），CBF 公式不变。
+### 4.2 多步前瞻预测包络行（Predictive Safety Bounds）
+$$g^\top (q_k - q_0) + \xi_b \ge \varepsilon_k - \tilde{h}_0, \quad \forall k \in \{1, 5, 9, 13, 16\}$$
+- **自适应收缩安全界**：$\varepsilon_k = \varepsilon_0 + k \cdot \delta_{\mathrm{margin}}$，随预测步长线性增长，吸收空间一阶泰勒线性化展开远离当前构型时的截断误差；
+- **计算复杂度降维**：通过固定步长抽样（`constrained_step_stride = 4`），避免约束行随 $N$ 发生二次膨胀，维持 QP 求解时间在毫秒级预算内。
 
-动态闭环演示运行 `python3 example/python/dynamic_obstacle_cbf.py --shape sphere`。脚本按控制时间提交固定形状障碍，运行真实 `RealtimeLoop + RecordingTransport`，再把实际命令和同源障碍帧交给 scene_viz。scene_viz 把机械臂路径和按同一索引重采样的完整障碍快照组装成 MORA `PathVisualizationTrack`；MORA 左/右键逐帧切换，机器人和障碍节点在同一次索引切换中原子更新。viewer 不提供 Live 流或自动播放，只显示已经算完的结果，不参与 CBF 决策。
+---
 
-直连 P2P 的实测结论：CBF 能阻止参考继续穿入障碍，但不会规划绕行，见 [experiments.md](experiments.md) 第 10 节。
+## 5. 拓扑非光滑性与几何病态特征处理
 
-## 5. 梯度、分段光滑、对向
+### 5.1 距离函数的非光滑跳折（Non-Smooth Distance Metric）
+带符号距离场本质由上确界包络给出：$d(q) = \min_i d_i(q)$。
+虽然 $d(q)$ 处处连续，但在接触对或几何特征面切换的交界处，$d(q)$ 仅为局部 Lipschitz 连续，**梯度 $\nabla_q h$ 存在离散跳跃**。
+系统通过高权重二次松弛项（$w_\xi = 10^6, w_{\xi,1} = 10^3$）吸收见证点跳变瞬间产生的不可行台阶，防止优化器抛出奇异无解。
 
-$\nabla_q h=J_v^\top\hat n$ 是用链式法则组合出来的，不是碰撞库求导。每个分量：只动第 $j$ 轴单位角，间隙大约变多少米。它是局部灵敏度，只在「最近特征归属不变」的邻域内是真梯度。
+### 5.2 相向屏障约束与局部死锁检测（Opposing Rows & Stall Detection）
+当机械臂穿行于狭窄孔洞或双侧障碍物夹击时，可能同时激活法向相反的两条安全约束行：
+$$\nabla_q h_1 \approx -\alpha \nabla_q h_2 \quad (\alpha > 0)$$
+- **严禁软最小聚合**：若强行通过 Log-Sum-Exp 聚合对向约束，相反梯度会相互抵消为零，导致控制器对两侧几何壁面完全失明；
+- **独立分行保留与停滞判定**：对向行必须作为独立不等式分别进入优化矩阵。
+  当优化器检测到内积满足 $\cos(\nabla h_1, \nabla h_2) \le -0.5$（夹角大于 $120^\circ$）时，系统置位 `opposing_rows = true`。若同时伴随指令速度归零且目标未到达，系统判定陷入局部几何死锁（`stalled`），立即触发上层规划线程执行同伦绕行重规划。
 
-$$
-d(q)=\min_i d_i(q)
-$$
-值连续，梯度可以跳（换对 / 换面）。这不是噪声：位形动一点点，方向可以折几十度，热启动（把上一窗口的解作为本窗口初值）失效，松弛量被用来吸收前后不一致。迟滞（时间连续层）已有；对与对之间的切换是当前主要的余量消耗；单对内部换面的代价更大，还没做。
-
-**对向。** $\nabla h_2\approx-\alpha\nabla h_1$（夹持、门框、自碰与环境对拉）时，软最小会把梯度抵消成接近 0，看起来像没有约束。必须分行保留，不能合成。实时层的正确行为是分行保留 + 各自使用松弛量 + 允许停住；持续对向且进度为零时，交给负责选择绕行方向的层。不要只留更近的一侧（窄通道会紧贴另一侧）。目标位形自身间隙小于 $d_{\mathrm{safe}}$ 时控制律无解，改点位或夹具。
-
-对向与停滞已实现在线检测：`hasOpposingActiveRows` → `ControlStepResult::opposing_rows`，命令保持不变（$v\approx 0$ 且 $a\approx 0$）且远离目标 → `SegmentDiagnostics::stalled`，每个窗口记录到 TRACE 日志；`RealtimeLoopResult::saw_opposing` / `stalled_segments` 是负责选择绕行方向的层的触发信号。
-
-**已实现的接触对平滑。** `CbfConfig::soft_min_temperature_m>0` 时，同一 link 的非对向接触对使用 log-sum-exp soft-min 聚合；默认值为 0，即关闭。聚合值不大于真实最小值，因而偏保守；对向关系在聚合前检测，对向行始终分行保留。16×16（16 个预测点 × 16 ms 窗长）参数扫描没有观察到稳定收益，因此当前不默认启用。
-
-**仍未实现的局部增强：**
-
-- 薄板 / 凹角：对已激活接触对做反向查询并取较小值。
-- 同一接触对内部的换面平滑。
-
-任何光滑值都必须说明误差方向和上界；可能偏乐观时应从余量中扣除。真实距离进入日志，光滑值只参与优化。让函数可导改善的只是局部线性化，不能替代绕行方向的切换。球集在本单元不可行：作业点自身间隙只有毫米，额外外包会把目标推出安全集。

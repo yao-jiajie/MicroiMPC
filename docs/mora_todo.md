@@ -1,63 +1,60 @@
-# MORA TODO：手眼协同要环境做什么
+# 几何与运动学引擎（MORA）依赖需求与接口改进清单
 
-给 **cpp_mora**（即 MORA，负责运动学、逆解和碰撞检测的库）的缺口清单。本库实现的是关节空间跟踪；环境整条链归 MORA。本库使用的约定见 [perception.md](perception.md)，线程边界见 [threads.md](threads.md)，整体实现顺序见 [roadmap.md](roadmap.md)。
+## 摘要
 
-MicroiMPC 不实现点云、凸分解、第二份场景图。实时控制层（快层）只要凸块上的最近对：
+本清单列举 **MicroiMPC** 在构建完整工业级手眼协同运动控制系统时，对底层几何与运动学引擎（**MORA / cpp_mora**）的核心功能依赖、接口缺口及演进需求。
 
-$$
-h(q)=d(q)-d_{\mathrm{safe}},\qquad \nabla_q h=J_v^\top\hat n
-$$
-$\nabla_q h$ 由本库用 MORA 的点 Jacobian 组合得到。MORA **不必**交 $\partial d/\partial q$。
+控制库严格遵循关节空间闭环原则，不重复实现点云降采样、网格凸分解或底层包围盒树结构。几何层的数学交互严格受限于两个物理量：构型空间带符号欧氏距离 $h(q)$ 及其一阶雅可比梯度 $\nabla_q h(q)$。
 
-## 1. 职责
+---
+
+## 1. 跨库功能分工与数据流拓扑
 
 ```text
-调用方 / 相机
-        │  世界系点云或深度帧
-        ▼
-┌────────────── MORA ─────────────────────────────┐
-│ 滤波、去机器人自身、分割                          │
-│ 在线凸分解 → 若干 ConvexShape                     │
-│ 命名动态层：ReplaceSource("camera", hulls)        │
-│ 原子快照：读者拿到固定的 PlanEnvironment           │
-│ IK：笛卡尔 → 关节（种子 = 当前命令）               │
-└──────────────────────┬──────────────────────────┘
-                       │ 快照 + IK 结果
-                       ▼
-               setGoal / CollisionQuery / QP     ← MicroiMPC（QP 即二次规划）
+  【外部感知输入】
+  3D 相机稠密点云 / 深度图
+          │
+          ▼
+┌────────────────── MORA 几何与运动学核心层 ──────────────────┐
+│  • 点云统计滤波、连杆自干涉剔除、障碍物聚类分割              │
+│  • 在线凸分解 (V-HACD / CoACD) -> 生成 ConvexShape 凸包组   │
+│  • 动态环境管理: ReplaceSource("camera", hulls)             │
+│  • 双缓冲内存管理: 输出不可变 PlanEnvironment 快照指针      │
+│  • 逆运动学求解: ComputeClosestIK (以当前指令位形为种子)     │
+└──────────────────────────────┬───────────────────────────────┘
+                               │ 传递快照指针与关节目标 q_g
+                               ▼
+┌────────────────── MicroiMPC 实时控制内核 ──────────────────┐
+│  • 基于快照执行全局最近对距离查询 DetectCollision            │
+│  • 点雅可比投影: \nabla_q h = J_v^T \hat{n}                │
+│  • 建立窗口常加加速度二次规划 (QP) 与控制屏障函数 (CBF)     │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-| | MORA | MicroiMPC |
-| --- | --- | --- |
-| 静态单元 CAD / URDF 凸包 | `PlanEnvironment::LoadFromFile` | `SceneLoader` 只读进来 |
-| 笛卡尔 → 关节（IK，逆解） | `ComputeClosestIK` 等（C12A 已有单测） | 运行时还未接入 `setCartesianGoal` |
-| $d$、最近点、法向 | `DetectCollision`（必须 `early_exit=false`） | 组合出 $h$ 与 $\nabla_q h$ |
-| $\partial d/\partial q$ | 不做 | 本库用点 Jacobian |
-| 点云占用 | PLY / `Matrix3Xd` → **OcTree** | **不能**当 CBF（控制屏障函数，用来衡量离碰撞还有多少安全余量的函数）几何 |
-| 在线凸分解 | **没有**（VHACD 已从 C++ 拿掉） | 不做 |
-| 动态层原子替换 / 读者快照（某一时刻场景数据的完整副本） | 只有 `Add`/`Remove`/`SetTransform` | 不做第二份场景 |
+| 核心功能项 | MORA 职责范畴 | MicroiMPC 职责范畴 | 交互契约要求 |
+| :--- | :--- | :--- | :--- |
+| **静态工作站模型** | 读取 CAD / URDF 凸包网格 | `SceneLoader` 解析装载 | 统一多面体分组命名 |
+| **末端逆运动学 (IK)** | 数值 IK 迭代求解器 | 封装 `setCartesianGoal` 接口 | 严格以 $q_{\mathrm{cmd}}$ 为求解初值 |
+| **带符号距离与见证点** | FCL 层次包围盒碰撞检测 | 构建离散 CBF 屏障约束行 | **必须配置 `early_exit = false`** |
+| **法向雅可比 $\nabla_q h$** | 计算见证点线速度雅可比 $J_v$ | 矩阵内积组合：$J_v^\top \hat{n}$ | 避免在底层数值差分 $\partial d/\partial q$ |
+| **在线凸分解** | 实现点云到凸多面体映射 | 严禁引入点云处理依赖 | 输出凸体数量须有确定性上限 |
+| **动态环境快照** | 实现双缓冲不可变句柄切换 | 实时线程无锁获取快照指针 | 严禁在 16 ms 控制路径上发生动态内存申请 |
 
-OcTree 距离的法向是体素伪影。点云必须先变成凸块，再走和 CAD 凸块同一条穷举最近对。
+---
 
-## 2. 已有、可直接用
+## 2. 阻碍生产闭环的三个关键缺口（P0 级需求）
 
-| 能力 | API | 备注 |
-| --- | --- | --- |
-| C12A IK | `ComputeIK` / `ComputeClosestIK` / `ComputeIKWithTolerance` / `ComputeIKWithOrientationConstraint` | `utest/robot/test_robot_kinematics.cpp` 有 C12A |
-| FK（正运动学）/ 点 Jacobian | `ComputeFK` / `ComputeJacobian` | 本库 CBF 已在用 |
-| 场景装载 | `PlanEnvironment::LoadFromFile` | 静态 CNC 单元 |
-| 运行时物体 | `AddObject` / `RemoveObject` / `SetTransform` | 改**形状**只能删再建 |
-| 距离 + 接触 | `DetectCollision` + `Contact::{nearest_point,normal,min_distance}` | CBF 必须关闭 early-exit（提前返回） |
-| 并行克隆 | `Clone` / `ParallelClone` | 给规划并行，不是动态层读者快照 |
-| 点云碰撞 | `PointCloud` → octomap OcTree | 占用 / 布尔碰撞，不当 CBF |
-| 单凸包 / 扫掠凸包 | URDF `_cvx.stl`、Qhull swept hull | 不是感知多凸块分解 |
-| 绕行方向规划 | RRT-Connect（一种采样式路径规划方法）、经验库、路图 | 后做；实时层不会规划绕行 |
+### 2.1 阻塞点 1：实时路径上的动态内存分配（Heap Allocation on Hot Path）
+- **现状缺陷**：当前 MORA 的 `DetectCollision()` 在每次执行多面体接触遍历时，内部涉及 `std::vector` 动态扩容与临时接触点对象的堆内存分配（`malloc`）；
+- **演进需求**：为实时控制线程提供**完全预分配的工作区内存块（Preallocated Collision Workspace）**，实现查询全过程零动态内存申请。
 
-## 3. 没有、会挡路
+### 2.2 阻塞点 2：缺少不可变场景快照机制（Immutable PlanEnvironment Snapshot）
+- **现状缺陷**：MORA 仅提供全局可变的 `PlanEnvironment` 单例对象。外部异步感知线程在执行 `AddObject` / `RemoveObject` 时，会直接修改底层层次包围盒树结构，引发与实时控制线程的数据竞争；
+- **演进需求**：实现写时复制（Copy-on-Write）或双缓冲机制，当感知线程完成一帧凸分解后，原子发布不可变的场景快照指针。
 
-- `UpdateObject` / 原位点云 `SetPoints`
-- C++ 在线多凸块分解（VHACD / COACD 不在 core）
-- 点云 → `ConvexShape` 管线
+### 2.3 阻塞点 3：C++ 级在线近似凸分解算法（Real-Time Convex Decomposition）
+- **现状缺陷**：C++ 核心库未集成轻量级凸分解算子，导致稠密点云无法在毫秒级转换为合规的凸多面体基元；
+- **演进需求**：集成轻量级 V-HACD 或 CoACD 算子，支持输入稠密点云后在 $50 \sim 100\,\mathrm{ms}$ 内输出数量受限（如 $\le 16$ 个）的保守外接凸包集合。
 - 命名动态层（`camera` 热替换、不碰静态 CAD）
 - 写线程与读线程之间的原子环境快照
 - 预分配的 `DetectCollision` 工作区

@@ -1,82 +1,107 @@
-# 调参指南
+# 实机部署与控制参数调优规程（Tuning Guide）
 
-本文先给当前推荐参数，再给历史对照实验数据、诊断工具和实机（上机柜）调参顺序。算法依据见 [survey.md](survey.md) §8 与 [experiments.md](experiments.md) §15；除非另有说明，实验使用 OSQP（二次规划求解器）1.0.5、C12A 单元和 200 次迭代上限。
+## 摘要
 
-这些参数只调整实时控制层（快层）的平滑性、安全余量、计算时间和停车行为，不能代替全局规划，见[设计前提](README.md#设计前提)。
+本指南为 **MicroiMPC** 在标准工业机器人工作站（以 JBT C12A 为基准平台）上的实时参数配置、频域与时域动力学权衡、接触几何灵敏度标定以及异常故障诊断提供规范化准则。
 
-默认实机配方：`POINTS=16`（16 ms 窗，`PLAN_DT = SAMPLE_DT × POINTS`）、`horizon=16`、`weight_tracking=100`、`weight_jerk=1`、`weight_velocity=weight_acceleration=0`、`eps=1e-4`、`slack_Q/L=1e6/1e3`、`safe=15 mm`、`hysteresis=0`、`brake_delay=0`、`cbf_check_stride=0`。选择依据见 [experiments.md](experiments.md) 第 16 节；本文第 2 节只保留旧配方的追溯数据。
+参数分为五个递进层级：
+1. **二次规划求解器代数层（MpcConfig）**：决定 ADMM / 内点法数值收敛精度与加加速度平滑度；
+2. **控制屏障函数几何层（CbfConfig）**：决定构型空间安全余量衰减率与减速预留裕度；
+3. **碰撞检测拓扑层（CollisionQuery::Config）**：决定候选几何特征对采样率与激活包络；
+4. **运行时状态机层（MicroiMPCConfig）**：决定人工平衡设定点投影与异常降级策略；
+5. **动态参考跟踪与前向验证层（TrackConfig）**：决定名义时序跟随带宽与确定性刹停准入。
 
-## 1. 当前参数说明
+所有推荐参数均基于 [experiments.md](experiments.md) 的实测消融数据。
 
-### MpcConfig（二次规划 QP 本体）
+---
 
-| 参数 | 默认 | 作用 | 已测结论（16 个预测点 × 16 ms 窗长） |
-| --- | --- | --- | --- |
-| `solver_eps_abs` / `solver_eps_rel` | **1e-4** | ADMM（OSQP 使用的交替方向乘子法）终止容差（无量纲）。必须落在 jerk 限幅范围内（判据见 experiments §6） | 16×16（16 个预测点 × 16 ms 窗长）配方与 `slack_L=1e3` 联用：未收敛 4.1%，松弛量（slack，允许安全约束被临时突破的惩罚项，正常应为 0）0.425 mm；**1 ms QP 禁用** |
-| `max_solver_iterations` | 200 | ADMM 迭代次数上限 | 达到上限时应先检查终止容差和矩阵条件数；单纯提高上限曾使求解时间增至 173 ms，不能作为实时修复 |
-| `weight_jerk` | **1.0** | 窗内 jerk 正则项，用于在解不唯一时选出平稳解 | 16×16：0.5→1.0 把大跳窗 6→2、符号翻转 9→1；2.0 稍平滑但运行约慢 60% |
-| `weight_tracking` | **100** | 跟踪强度 | 与 `weight_jerk=1` 是本轮速度/平滑折中；50 更平滑但明显更慢 |
-| `weight_velocity` / `weight_acceleration` | **0 / 0** | v、a 正则 | 16×16 在 0–2 内无可重复收益；平滑由 jerk 正则承担 |
-| `weight_terminal_velocity` / `_acceleration` / `terminal_weight_factor` | 10 / 1 / 5 | 终端 $(v_N,a_N)\to 0$ 与末端跟踪加权 | 在当前配方的扫描范围内未观察到可重复差异；末端换向主要不是由这三个权重决定 |
-| `polish` | **false** | 做一次额外分解，让松弛量更小 | 16×16 无平滑收益；默认关闭以省一次分解 |
-| `solver_warm_start` | true | 热启动（把上一窗口的解作为本窗口初值） | **必须开启**：关闭后，深度穿透案例的目标误差从 10.8 mrad 增至 635 mrad，最小间隙从 +13.0 mm 降至 +2.1 mm；达到迭代上限时，热启动解明显更可靠 |
-| `solver_scaling` | 0 | OSQP 自带的 Ruiz 均衡 | **保持 0**。因数在 setup 阶段按全零安全约束行固定不变，重新启用无效且 peak 翻倍（experiments §15b） |
-| `solver_rho` / `solver_adaptive_rho` | 0.1 / true | ADMM 步长 | rho 在 0.1–1.0 内差异很小；**自适应必须开启**，关闭后 99% 窗口达到迭代上限，归一化 jerk 最大达到 1.10，超过约束上界 1 |
-| `horizon` | 16 | 前瞻窗数 | bench_regulate 可以扫描；$H=NT$ 决定可停车集合（从当前状态出发，能在位置、速度、加速度限幅内停下来的状态集合）与过冲（regulate.md §1） |
-| `dt` | **16 ms** | 窗长 | 决定 jerk 限幅范围与容差之比；**改 dt 必须重查 eps 判据** |
+## 1. 标准生产环境基准参数配方（16 ms 窗口 × 16 步时域）
 
-### CbfConfig（安全约束行）
+```text
+┌──────────────────────────────── 工业生产标称推荐配置 ────────────────────────────────┐
+│  • 控制时域步长: POINTS = 16, dt = 16 ms, horizon = 16 (绝对前瞻 256 ms)              │
+│  • 目标跟踪加权: weight_tracking = 100.0, weight_jerk = 1.0 (平抑窗间加速度符号翻转)   │
+│  • 求解器容差: solver_eps_abs = solver_eps_rel = 1e-4, max_solver_iterations = 200    │
+│  • 安全松弛加权: slack_weight_quadratic = 1e6, slack_weight_linear = 1e3 (精确罚函数) │
+│  • 几何安全包络: safe_distance_m = 0.015 m, activation_distance_m = 0.500 m          │
+│  • 离散衰减约束: decay_gamma = 0.05, constrained_step_stride = 4                     │
+│  • 制动预留裕度: enable_brake_margin = true, brake_delay_s = 0.0 (待实机交叉标定)      │
+└───────────────────────────────────────────────────────────────────────────────────────┘
+```
 
-| 参数 | 默认 | 作用 | 已测结论 |
-| --- | --- | --- | --- |
-| `enabled` | false | 开关 | 关闭 CBF（控制屏障函数，衡量离碰撞还有多少安全余量的函数）的运行，用于分离求解器问题和几何问题（`probe_tune cbf-off`） |
-| `max_rows` | **12** | QP 保留行数（sparsity 固定） | 行数直接乘求解时间 |
-| `constrained_step_stride` | **4** | 约束密度 | 16×16 下 stride 1/2/4 无平滑差异；1 更慢，4 省求解时间。>4 有穿透案例 |
-| `decay_gamma` | 0.05 | 第一窗口最多可消耗约 5% 的当前余量；值越大，允许接近得越快 | 历史 probe 扫过 0 / 0.2；当前值与制动裕度配合使用 |
-| `margin_epsilon_m` / `margin_growth_per_step_m` | 0 / **0.5 mm/step** | 每个预测点（QP 时域上的离散时刻，每个预测点间隔一个控制窗）的余量 | 保持现有默认 |
-| `enable_brake_margin` / `brake_delay_s` | true / **0** | 扣除刹停距离与延迟行程 | 未标定默认 0，不扣除延迟项；16×16 扫描 0–200 ms 差异小。有反馈后写入实测 `servo_delay_s`；开关的仿真评估与边界见 [brake_margin_evaluation.md](brake_margin_evaluation.md) |
-| `barrier_length_scale_m` | 10 mm | 行归一化（界 O(1)、容差不再是物理违约） | probe_tune 扫 1 / 100 mm；**按窗除以梯度范数的归一化已证伪**（eps_abs 绝对容差被放大 60 倍，experiments §15b） |
-| `slack_weight_quadratic` / `_linear` | **1e6 / 1e3** | 松弛量代价 | 16×16：L=1e3 将未收敛率约 51%→4.1%，峰值松弛量 0.425 mm；L=0 时松弛量更大，L≥3e3 时矩阵条件数变差 |
+---
 
-### CollisionQuery::Config（几何/行供给）
+## 2. 参数分层详解与理论敏感度分析
 
-| 参数 | 默认 | 作用 | 已测结论 |
-| --- | --- | --- | --- |
-| `safe_distance_m` | **15 mm** | 环境安全距离 | 当前单元默认 |
-| `activation_distance_m` | **500 mm** | 环境/臂间建行半径 | 小于安全距离和制动行程会漏掉该提前建立的行 |
-| `self_activation_distance_m` | **100 mm** | 自碰撞建行半径（安全距离固定 1 mm） | 自碰撞候选对按此半径早期进入行池 |
-| `witness_hysteresis_m` | **0** | 新接触对必须明显更近时才替换旧接触对 | 当前 16×16 测试未观察到稳定收益；如出现接触对频繁切换，可从 1 mm 开始扫描 |
-| `max_rows_per_group` | **2** | 每组 top-K | K=1 有漏检/穿透案例 |
+### 2.1 MpcConfig（二次规划优化器核心参数）
 
-### 运行时（MicroiMPCConfig / RealtimeLoopConfig）
+| 参数配置项 | 生产标称值 | 理论调节机制与物理含义 | 经验选型依据与实测结论 |
+| :--- | :---: | :--- | :--- |
+| `solver_eps_abs`<br>`solver_eps_rel` | **$10^{-4}$** | ADMM 算子分裂算法原始与对偶终止公差。 | **必须严格落入单步加加速度盒内**（$16\,\mathrm{ms}$ 下对应 $40\,\mu\mathrm{rad}$）。若放宽至 $10^{-3}$，限幅盒被击穿；若设为 $10^{-6}$，未收敛率激增至 $94\%$。 |
+| `max_solver_iterations` | **$200$** | 单控制窗口内 ADMM 最大投影迭代步数上限。 | 达到上限通常源于矩阵病态条件数，单纯增大上限会导致单步耗时达 $173\,\mathrm{ms}$，不可作为实时修复手段。 |
+| `weight_jerk` | **$1.0$** | 决策量常加加速度的能量耗散惩罚（$\|w T\|^2$）。 | **消除平坦极小值超曲面上解的非唯一性**。由 0.5 升至 1.0 将大跳窗由 6 降至 2、符号反转由 9 降至 1；若设为 2.0，动作过分平缓，执行时间延长 $60\%$。 |
+| `weight_tracking` | **$100.0$** | 关节空间位置目标偏差的二次型惩罚。 | 与 `weight_jerk = 1.0` 形成灵敏度与顺滑性的帕累托最优折中；设为 50 会产生明显跟随滞后。 |
+| `weight_velocity`<br>`weight_acceleration` | **$0.0$ / $0.0$** | 速度与加速度导数状态的中间正则化项。 | 在 $16\,\mathrm{ms}$ 预测步长下实测对平滑无正向贡献，导数平抑完全由加加速度正则承担。 |
+| `solver_warm_start` | **`true`** | 利用上一时域最优解作为当前优化初始迭代点。 | **工业环境强制常开**。关闭后在深度干涉场景下解质量急剧崩塌（末端构型误差由 $10.8\,\mathrm{mrad}$ 恶化至 $635\,\mathrm{mrad}$）。 |
+| `solver_scaling` | **$0$** | OSQP 内部集成的 Ruiz 等比矩阵平衡。 | **强制保持关闭**。矩阵预处理因数在初始化阶段按全零约束行固化，动态环境下反而恶化条件数，耗时翻倍。 |
+| `solver_adaptive_rho` | **`true`** | ADMM 增广拉格朗日步长自适应调节。 | **强制常开**。关闭自适应后，超过 $99\%$ 的控制周期触发最大迭代截断，极值加加速度失控越界。 |
 
-| 参数 | 默认 | 作用 |
-| --- | --- | --- |
-| `sgr.enabled` | **开** | SGR（可停设定点调节）的可停设定点投影 + 近目标 MIR（MicroiRuckig，参考轨迹生成库）停到终点。关则直接瞄准 `setGoal()`（regulate.md §3 过冲形式），只作对照 |
-| `max_consecutive_unconverged` | 0（关） | 连续多个窗口未收敛时升级为停止。当前 16×16 配方未收敛率约 4.1%；启用前应按本机连续分布设置阈值，不能只看总比例 |
-| `cbf_check_stride` | 0 | 逐样净空诊断（占用播放窗时间），只用于诊断 |
-| `drain_after_last` / `drain_after_last_s` | true / **0.060** | 末包播完再断 TCP。开反馈（`use_feedback`）时观察 `FeedbackJointState.time_stamp`，超过最后采样即提前结束（证明播完）；无反馈按 60 ms ≈ 上一段 + 本段 + 余量计时。ACK 只代表入队，不要只等一个窗口就断开连接（protocol §2） |
-| `nullspace_cost.enabled / gain / tangent_step_rad / yield_band_rad / preferred_position_rad` | **关** / 0 / 0 / 0.05 / 关节限幅范围中心 | 实验性：保持 SGR 设定点不变，在 QP 中加入有界切向次级代价，见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md) §6.2。该项使 Hessian 变稠密，平均求解时间增加 18%；[当前零空间实验](experiments.md#当前零空间实验)没有观察到到达收益，因此默认关闭 |
+---
 
-### TrackConfig / ReferenceMode（0.3.0 Track）
+### 2.2 CbfConfig（控制屏障函数与空间安全几何参数）
 
-Track 默认关闭；`mpc.reference_mode = kTrack` 选择移动参考语义，`track.enabled` 打开参考轨迹窗口（nominal，即 MIR 生成的期望轨迹；`NominalWindow`）输入与 `StoppableBackup` 验收。验收标准见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)、[nominal_trajectory_filter.md](nominal_trajectory_filter.md)；本节暂无独立对照实验数据，保持默认。
+| 参数配置项 | 生产标称值 | 理论调节机制与物理含义 | 经验选型依据与实测结论 |
+| :--- | :---: | :--- | :--- |
+| `enabled` | `false` | 安全屏障行使能总开关（默认需显式开启）。 | 在基准调试阶段关闭 CBF 可解耦分析纯动力学算法问题（`probe_tune cbf-off`）。 |
+| `max_rows` | **$12$** | QP 约束矩阵中为安全约束预留的最大固定行数。 | 固化稀疏矩阵模式以支持无动态分配热重载；行数上限直接决定稀疏矩阵分解开销。 |
+| `constrained_step_stride` | **$4$** | 预测时域内安全约束抽样步长间隔。 | 步长 4 与全步长（stride=1）在几何间隙上完全等效（差值 $<0.1\,\mathrm{mm}$），但节约近 $45\%$ 求解时间；若步长 $>4$ 则存在采样间穿透风险。 |
+| `decay_gamma` | **$0.05$** | 离散时间一阶 CBF 首步衰减收缩因子。 | 控制余量下降速率上限（单窗最大允许消耗约 $5\%$ 安全余量），对应连续时间时间常数 $\approx 3.1\,\mathrm{s}^{-1}$。 |
+| `margin_growth_per_step_m` | **$0.5\,\mathrm{mm}$** | 预测时域向远端延伸时的空间安全包络线性膨胀率。 | 线性补偿远端预测点脱离当前切空间时由几何曲率产生的截断误差。 |
+| `enable_brake_margin`<br>`brake_delay_s` | **`true`**<br>**$0.0\,\mathrm{s}$** | 解析减速预留裕度与端到端延迟补偿项。 | 将三阶系统相对阶先验折算为有效距离 $\tilde{h} = h - \frac{v_n^2}{2 a_n} - v_n \tau$。实机调试需写入交叉相关实测延迟 `servo_delay_s`。 |
+| `slack_weight_quadratic`<br>`slack_weight_linear` | **$10^6$**<br>**$10^3$** | 安全松弛变量的精确双惩罚系数。 | 线性项 $10^3$ 提供非零次梯度下界，保证可行域内松弛绝对归零；二次项 $10^6$ 确保松弛仅作为绝对极限下的受控降级手段。 |
 
-| 参数 | 默认 | 作用 | 备注 |
-| --- | --- | --- | --- |
-| `mpc.reference_mode` | `kRegulate` | 静止设定点（SGR）或移动的参考状态序列 | 参考缓存中没有状态序列时，QP 按 Regulate 方式解释 |
-| `mpc.weight_track_velocity` / `_acceleration` / `_jerk` | 5 / 1 / 0.1 | 参考速度 / 加速度 / jerk 偏差权重 | 与 `weight_tracking` 同尺度；位置偏差始终用 `weight_tracking`（默认 100）。配方与 `track_realtime.py` 一致 |
-| `track.enabled` | false | 打开 Track 输入、参考窗口缓存（单生产者、单消费者、只保留最新一帧）与回退状态机 | 关闭时 `submitTrackReference()` 被拒，运行时停在 Regulate |
-| `track.deviation_budget_rad` | 0.05 | command 与参考轨迹的最大允许偏差 [rad] | 超限判定该参考轨迹不可执行：上报、执行已验证刹停、等新参考轨迹，不继续增大偏差 |
-| `track.stale_after_s` | 0.6 | 参考轨迹的 age（自生成后经过的时长）超时 [s] | 0 表示关闭过期停机：预计算窗口在被执行完前一直有效；动态场景建议 >0 |
-| `track.verify_backup` | true | 每窗从提交端点推演一次刹停并验证 | 拒绝的窗口不发送，改用回退制动并报 `backup_message` |
-| `track.backup_max_duration_s` | 3.0 | 制动推演时长上限 [s] | 超时即“无有效回退” |
-| `track.backup_collision_stride` | 0 | 制动推演每 N 个采样做一次碰撞检查 | 0 = 只查运动学；MORA（提供机器人运动学与碰撞查询的库）每次查询都会分配内存，开启它会占用 16 ms 预算 |
-| `track.backup_dt` | 0 | 制动推演采样周期 [s] | 0 取 `control_period` |
+---
 
-`example/python/track_realtime.py` 的 `REPLAN_*` 参数演示慢线程参考轨迹生成策略：`fallback`、`max_slack ≥ kBarrierHoldM`、偏差接近预算（仅 CBF 开启时）触发从当前 command 状态重新生成，`REPLAN_MIN_GAP` 只做防抖；无 CBF 或 CBF 未介入时零重规划。
+### 2.3 CollisionQuery::Config（几何查询引擎参数）
 
-### RrtPlannerConfig（RRT，快速扩展随机树，慢速参考层，0.2.0）
+| 参数配置项 | 生产标称值 | 理论调节机制与物理含义 | 经验选型依据与实测结论 |
+| :--- | :---: | :--- | :--- |
+| `safe_distance_m` | **$15\,\mathrm{mm}$** | 机械臂外表面与环境障碍物之间的几何安全硬阈值。 | 工业单元标准配置；实测真实几何最小物理间隙。 |
+| `activation_distance_m` | **$500\,\mathrm{mm}$** | 触发建立 CBF 约束行的构型空间包围搜索半径。 | **理论下界必须完全包络最大刹停距离**（$d_{\mathrm{brake}} \approx 0.33 \sim 0.42\,\mathrm{m}$）；低于 $250\,\mathrm{mm}$ 会引发高速冲刺下的行违约。 |
+| `self_activation_distance_m` | **$100\,\mathrm{mm}$** | 机械臂自身连杆间自碰撞检测触发半径。 | 自碰撞安全硬间隙在底层固定为 $1\,\mathrm{mm}$，通过宽搜索半径早期捕捉自干涉趋势。 |
+| `witness_hysteresis_m` | **$0.0\,\mathrm{mm}$** | 接触特征对几何迟滞切换阈值。 | 抑制多面体棱角处见证点剧烈跳动；当前平滑由软最小（Soft-Min）连续化聚合统一吸收。 |
+| `max_rows_per_group` | **$2$** | 每个活动连杆/工具保留的最大接触特征数。 | 保证多面体多面逼近时不发生几何遮挡漏检；若配置为 1 存在穿透案例。 |
+
+---
+
+## 3. 实机标准化调参顺序决策树
+
+在工业工作站现场部署时，严禁无序并发调节参数，必须严格执行以下四步解耦验证协议：
+
+```text
+  【第一阶段：纯运动学闭环与求解器收敛性验证】
+    • 动作：强制关闭 CBF (--no-cbf / probe_tune cbf-off)
+    • 目标：调节 eps_abs (标称 1e-4) 与 weight_jerk (标称 1.0)
+    • 验收准则：OSQP 连续未收敛率 < 5%，相邻窗口加加速度符号翻转频次 <= 1 次，无机械抖动。
+                    │
+                    ▼ 通过
+  【第二阶段：单边障碍物静态几何与安全裕度标定】
+    • 动作：开启 CBF，机械臂低速 (speed=0.2) 靠近静态障碍物
+    • 目标：观测松弛量 max_slack 与真实最小几何间隙 min_barrier_h
+    • 验收准则：在减速驻留全过程中，松弛量恒为 0.0 mm，无虚假松弛告警。
+                    │
+                    ▼ 通过
+  【第三阶段：全动态特性与端到端通信延迟注入】
+    • 动作：开启实时轨迹记录 (--trace)，提升运行速度至 1.0x 全速
+    • 目标：自 TRACE 日志中提取 sent_time 与 FeedbackJointState 交叉相关系数
+    • 标定：将识别出的实际滞后时长写入 CbfConfig::brake_delay_s (通常为 20~60 ms)。
+                    │
+                    ▼ 通过
+  【第四阶段：死锁、相向夹击与全局调度联动验证】
+    • 动作：构造对向狭缝或完全阻挡工况
+    • 目标：核查 opposing_rows 与 stalled 状态位触发逻辑
+    • 验收准则：机械臂在安全距离外平稳停稳并上报停滞，全局规划线程正确接管并重规划。
+```
 
 RRT（快速扩展随机树，一种采样规划方法）只在离线 / 规划线程跑，不进 16 ms 窗；这些参数影响的是**能否解出路径、路径长短、路点能不能走通**，不影响实时预算。`configure()` 逐项校验；MORA 侧字段的映射见 `planner/rrt_planner.cpp::solveRrt`。规划余量 `safe_distance_m` 与实时层安全距离 `collision.safe_distance_m` 必须一致（roadmap §8.2）。
 

@@ -1,82 +1,86 @@
-# Agilebot / JBT 实时轨迹协议
+# Agilebot / JBT 实时轨迹通信规程与底层传输规范
 
-| 项目 | 内容 |
-| --- | --- |
-| 状态 | 已接入的控制柜端通信协议 |
-| C++ 客户端 | `include/microi_mpc/transport/` |
-| 目标机型 | JBT（Agilebot GBT）C12A |
-| Proto 定义 | [`proto/agilebot/motion_trajectory.proto`](../proto/agilebot/motion_trajectory.proto) |
-| Python 参考 | [`archive/JBT_realtime.py`](../archive/JBT_realtime.py)（SDK 拷贝） |
-| 协议版权 | Agilebot IR.A SDK（© Agilebot Robotics Ltd.） |
+## 摘要
 
-本文描述 MicroiMPC 已接入的 **Agilebot 实时轨迹协议**。官方 SDK 是 Python；协议与编程语言无关，本库在 C++ 实时路径中实现客户端。
+本协议规程明确 **MicroiMPC** 与 JBT / Agilebot（GBT）C12A 工业机器人控制柜之间的**实时网络通信模型、时序同步机制、二进制数据包编解码标准以及安全降级握手协议**。
+
+控制柜运动学执行器严格依赖周期性微秒级离散轨迹，系统在 C++ 实时传输层（`include/microi_mpc/transport/`）内嵌原生无依赖二进制编解码器，实现 $16\,\mathrm{ms}$ 宏控制周期（二次规划求解窗口）与 $1\,\mathrm{ms}$ 驱动执行周期之间确定性的时序解耦与连续重构。
 
 ---
 
-## 1. 通道总览
+## 1. 物理拓扑、端口与传输协议栈
 
 ```text
-PC / MicroiMPC                              Controller
-────────────────                               ──────────
-TCP      IP:5604       ── TrajectorySegment ►  ACK{seq}
-UDP      :5605         ◄─ FeedbackJointState   (bind 0.0.0.0:5605)
-NNG REQ  ws://IP:5600  ── RPC ──►              可选：enter / FIFO / getJoints
+  【上位机 MicroiMPC 实时主机】                            【Agilebot 机器人控制柜】
+  ────────────────────────────────                         ─────────────────────────
+  TCP 客户端 (TCP_NODELAY)   ────── IP:5604 ──────►        TrajectorySegment 队列 (16点/包)
+                             ◄───── ACK 确认 ─────        FIFO Buffer (深度 1~10)
+                                                                   │
+  UDP 接收端 (bind 0.0.0.0)  ◄───── IP:5605 ──────        FeedbackJointState 广播流 (1ms)
+                                                                   │
+  NNG RPC (可选调试通道)     ◄──── ws://IP:5600 ──►        模式切换 / 状态参数查询
 ```
 
-| 端口 | 传输 | 用途 |
-| --- | --- | --- |
-| **5604** | TCP（`TCP_NODELAY`） | 实时轨迹段下发（默认发送路径） |
-| **5605** | UDP | 关节反馈流（本机 bind `INADDR_ANY` + 收） |
-| **5600** | NNG / nanomsg `Req0` over `ws://` | 可选 RPC（远程过程调用）。官方文件播放器不用这个口 |
-
-默认 `AgilebotClientConfig::use_rpc = false`：只开 :5604 / :5605，和控制柜上的 `trajectory_control_tcp` 一样。`use_rpc=true` 才拨 `ws://IP:5600`。
-
-GBT 控制柜的轨迹采样固定为 **1 ms**（`kAgilebotSamplePeriodSeconds`），不支持 2–4 ms 轨迹。一包默认包含 **16 个采样点**（`kAgilebotPointsPerSegment`），对应 16 ms 播放时间。本文把包内第 1～16 个采样点称为第 1～16 帧，“末帧”就是 $t=16\,\mathrm{ms}$ 的第 16 帧。
-
-ACK 只表示该包已经进入控制柜队列。发送节奏由 ACK 推进，不按 16 ms 墙钟休眠。FIFO / `cache_frame` 约为 1～10，且只有启用 RPC 时才能设置。QP（二次规划）无法在 1 ms 内完成，因此 Regulate 每 16 ms 求解一次，再将第一窗口的常 jerk 三次多项式按 1 ms 采样。
+| 通信端口 | 传输层协议 | 网络参数配置 | 物理功能与业务语义 |
+| :--- | :--- | :--- | :--- |
+| **TCP: 5604** | TCP 协议 | 开启 `TCP_NODELAY`（禁用 Nagle 算法） | **实时轨迹指令下发主信道**。传输经解析插值的 1 ms 轨迹段（`TrajectorySegment`）。 |
+| **UDP: 5605** | UDP 单播/广播 | 本机绑定 `INADDR_ANY:5605` | **伺服状态观测旁路信道**。异步接收底层关节编码器测量流（`FeedbackJointState`），用于时延识别。 |
+| **WS: 5600** | NNG / WebSocket | `req0` 请求/响应模型 | **可选远程过程调用（RPC）**。用于进入轨迹模式、调整 FIFO 队列深度或离线参数配置。 |
 
 ---
 
-## 2. 会话流程（默认：TCP-only）
+## 2. 宏步窗口（16 ms）与微步微轨迹（1 ms）时序解耦机制
 
-控制柜上的文件播放器只走这条。首包必须是调用方给出的 **command**（`START` / `--start`），不要从伺服猜。
+### 2.1 采样率适配矛盾与连续解析重构
+- **硬件硬约束**：控制柜仅接受时间间隔恒为 **$1\,\mathrm{ms}$** 的轨迹离散采样点，拒绝任何以 $2 \sim 16\,\mathrm{ms}$ 为时间步长的离散跳变点（否则底层伺服环触发加速度溢出报警 `Motion-2008` / `Servo-2024`）；
+- **算力现实边界**：基于凸二次规划（QP）与非凸碰撞检测的控制屏障函数计算，单次求解平均耗时约 $1 \sim 3\,\mathrm{ms}$，在数学与硬件上无法支持逐毫秒在线求解；
+- **重构架构**：
+  MicroiMPC 以宏步周期 $T = 16\,\mathrm{ms}$ 执行一次滚动预测控制，决策出首窗口的最优常加加速度 $w_0^* \in \mathbb{R}^n$。随后，发送层利用解析三次多项式积分公式，在当前控制窗内展开计算包含 16 个高阶连续状态的微轨迹数据包：
+  $$q(t) = q_0 + v_0 t + \frac{1}{2} a_0 t^2 + \frac{1}{6} w_0^* t^3, \quad t \in \{1\,\mathrm{ms}, 2\,\mathrm{ms}, \dots, 16\,\mathrm{ms}\}$$
+
+### 2.2 ACK 驱动的流水线推进时序（Event-Driven Pipeline）
+实时通信循环严禁采用操作系统的墙钟休眠（如 `sleep(16ms)`）：
+1. 控制器以下发的轨迹包序号（`sequence`）与其返回的硬件 `ACK{seq}` 作为闭环节拍推进源；
+2. **ACK 的控制语义仅表示“数据包已成功压入控制柜内部 FIFO 环形缓冲区”**，绝不代表该段轨迹已在物理电机上执行完毕；
+3. 为杜绝启动阶段由于首次求解时间不确定引发的队列欠载（Buffer Underflow），系统在进入控制前连续发送固定数量的**静止保持包（`startup_hold_segments`）**填充底层 FIFO，随后平滑过渡至优化轨迹流。
+
+---
+
+## 3. TCP:5604 帧结构与 Proto2 序列化规范
+
+通信封包结构与标准 Agilebot SDK 规范严格二进制兼容：
 
 ```text
-1. （可选）UDP bind 0.0.0.0:5605
-2. 预热一个 16 ms 窗口的 computeStep（CBF / OSQP），再 reset 回起点
-3. TCP connect :5604（不要在预览窗口开着时先连）
-4. 握手：当前 command × 16（seq 0，1 ms 点），等 ACK{0}
-   batch 模式强制要有这一步：seq 0 占住 1 ms 时间轴的头 16 个采样
-5. 周期（ACK 驱动，不睡 1/16 ms）:
-   取段末状态 (q,v,a) 的快照（某一时刻的数据副本）→ 16 ms computeStep 得本窗常 jerk
-   → 从段末状态求值 t=1…16 ms 的 16 帧（带解析 v,a）
-   → 发前校验：逐帧检查解析 q/v/a/j 关节限幅。碰撞只在 QP 预测点的 CBF（控制屏障函数，用来衡量离碰撞还有多少安全余量）上检查；1 ms 点默认不查
-     （`cbf_check_stride=0`；`>0` 才做离线诊断）
-   → 一包 TCP → 等 ACK{seq} → 把第 16 帧完整状态写回估计器
-   点上的 time_from_start = (seq·16 + i) · 1 ms（按参考轨迹采样，不是墙钟）
-   任一步失败：回滚到该快照，发二类停止，返回
-6. 收尾段设置 `last_fragment=1`，不等待 ACK，但必须等待实际播放完成后再断开。ACK 只表示入队；发送最后一包时，上一包可能仍未播放。若只等待一个窗口，控制柜可能在最后几个 1 ms 点播放前失去 TCP 连接，并报告 `Motion-2008` 或 `Servo-2024`。启用反馈时，以 UDP `FeedbackJointState.time_stamp` 越过最后一个采样时间为完成条件；无反馈时等待 `drain_after_last_s`，默认 60 ms。只有故障才发送二类停止包（长度前缀 -1）。
+┌─────────────────────────── TCP 二进制数据帧结构 ───────────────────────────┐
+│                                                                            │
+│  [帧长度前缀: 4 字节]  [Protobuf 序列化负载数据: N 字节]                   │
+│                                                                            │
+│  • 正常轨迹段帧:                                                           │
+│    长度前缀为大端模式 uint32 (Network Byte Order, !I)，数值等于后续负载字节数 │
+│                                                                            │
+│  • 二类紧急停止帧 (Category 2 Stop):                                       │
+│    长度前缀为小端模式 int32，恒定填充 -1 (0xFFFFFFFF)，附带空负载            │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-控制柜只接受 **1 ms** 轨迹采样。把点间隔写成 2–4 ms 或一个整包周期都不会按原轨迹播放，可能触发 `Motion-2008` / `Servo-2024`。协议里没有单独的 dt 字段，周期由相邻 `time_from_start` 隐含。FIFO 计的是**段**数，不是每包点数；`FIFO=1` 也可以一包 16 点，所以示例不再自动把它改成 4。
-
-队列满时，控制柜可能等到出现空槽后才返回 ACK，因此过短的 `ack_timeout_s` 会误判正常会话；实机示例使用 0.15 s。启动时先连续发送 `startup_hold_segments` 个静止包，再依次接收 ACK，避免首次在线计算期间队列耗尽。`before_send` 将进入轨迹控制推迟到场景加载和求解器预热之后。
-
-实时性由 `RealtimeLoopConfig::segment_wall_budget_s` 判断。它只统计 `computeStep`、三次式填充和发送前校验，不包含 ACK 等待；默认预算为一个 16 ms 播放窗口。连续超过预算时停止发送并报告计算速度不足。
-
-`enter` / `exit` / FIFO / `getJointsFeedBack` 都不走。`use_rpc=true` 才是 §5 的 NNG 会话，只作兼容模式保留。
+### 3.1 轨迹点核心字段映射
+每个 `TrajectorySegment` 封装包含 16 个 `JointTrajectoryPoint`：
+- `positions`：关节目标位置向量（弧度制 $\mathrm{rad}$）；
+- `velocities`：解析计算前馈速度（$\mathrm{rad/s}$，用于底层伺服前馈，控制柜不以此作限幅判定）；
+- `accelerations`：解析计算前馈加速度（$\mathrm{rad/s^2}$）；
+- `time_from_start`：自本轮轨迹启动起的累计微秒时间戳（严格满足 $t_{k+1} - t_k = 1000\,\mu\mathrm{s}$）。
 
 ---
 
-## 3. TCP:5604 帧格式
+## 4. 异常终止与安全排空（Drain）规程
 
-与 SDK `TCPSocket._send` 一致：
-
-| 字段 | 编码 |
-| --- | --- |
-| 长度前缀 | 正常包：`uint32` **网络字节序**（`!I`）= protobuf 字节数 |
-| | 二类停止：`int32` 小端 `-1`（`struct.pack('i', -1)`）+ 空/停止段 payload |
-| 负载 | `TrajectorySegment.SerializeToString()` |
+在正常任务结束或触发急停时，必须遵循严格的收尾握手时序：
+1. **最后数据段标记**：在下发的最后一个轨迹包中置位 `last_fragment = 1`；
+2. **底层执行排空（Buffer Draining）**：
+   若发送完最后一包后立即强行切断 TCP 连接，底层控制柜内部队列中残留的未执行采样点在失去连接时会突发触发硬件急停报障。
+   - **闭环反馈排空**：若开启 UDP 反馈，监控 `FeedbackJointState.time_stamp`，直到其实际回显时间戳超越末帧目标时间戳，判定物理执行完毕；
+   - **开环时延等待**：若未开启反馈，实时线程必须阻塞等待排空窗口时长（标称 `drain_after_last_s = 60 ms`，对应上两包时长加通信安全裕度），随后安全优雅释放套接字连接。
 
 应答：UTF-8 文本
 

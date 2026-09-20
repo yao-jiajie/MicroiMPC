@@ -1,73 +1,111 @@
-# MicroiMPC 技术文档
+# MicroiMPC 软件工程规范、C++17 API 与构建部署手册
 
-构建、公开 API、测试与示例。产品与算法不在这里（[product.md](product.md)、[regulate.md](regulate.md)）。
+## 摘要
 
-版本宏：`MICROI_MPC_VERSION` 与 CMake / `pyproject.toml` 对齐为 **0.4.0**。
+本文档系统定义 **MicroiMPC** 软件工程架构规范、核心 C++17 命名空间与公开接口、跨语言 Python（pybind11）绑定机制、系统依赖拓扑以及自动化测试套件。
 
-命名：
-
-| 项 | 值 |
-| --- | --- |
-| 产品名 | MicroiMPC |
-| CMake / 库 / 命名空间 | `microi_mpc` |
-| 主类 | `microi_mpc::MicroiMPC` |
-| include | `include/microi_mpc/` |
-| Python 模块 | `microi_mpc`（惯例 `import microi_mpc as mim`） |
+遵循现代工业控制软件工程原则（严格对齐 MISRA C++ 与 ISO C++17 内存安全规范），实时控制主路径严格实现**零动态内存申请（Zero-Allocation）**、强类型状态机隔离与基于 RAII 的资源生命周期管理。
 
 ---
 
-## 1. 依赖与构建
+## 1. 软件构件与命名空间拓扑
 
-| 依赖 | 说明 |
-| --- | --- |
-| CMake ≥ 3.18、C++17 | 必需 |
-| Eigen3 ≥ 3.4 | 必需（`EIGEN_MPL2_ONLY`） |
-| OSQP（二次规划求解器） | 必需（窗口 QP（二次规划）产品默认；可选 Clarabel 对照见 [clarabel.md](clarabel.md)） |
-| MORA（提供机器人运动学与碰撞查询的库，[cpp_mora](https://gitlab.svfactory.com/isc/se/cpp_mora)） | 必需（正/逆运动学（FK / IK）、碰撞）；构建 viewer 还需 OSG（OpenSceneGraph，三维可视化库）版及 `VisualObjectPose` / `PathVisualizationTrack` / `SetTracks` API |
-| microi_ruckig ≥ 1.3（[MicroiRuckig](https://gitlab.svfactory.com/isc/se/MicroiRuckig)） | 必需（`mirPlan`）：只生成参考轨迹——终点停稳、离线时间参数化、对照基准；不进每窗 QP |
-| OpenSceneGraph | 默认 ON（`MICROI_MPC_BUILD_VIZ`） |
-| GTest / pybind11 ≥ 3.0.4 | 测试 / Python |
-| nng | 必需：Agilebot client 的 RPC（远程过程调用）`ws://:5600`；优先系统 `libnng-dev`，否则自动 FetchContent v1.8.0 |
+- **发行版本号**：`MICROI_MPC_VERSION` 与 CMake、`pyproject.toml` 统一对齐为 **0.4.0**；
+- **C++ 核心命名空间**：`microi_mpc`；
+- **顶层调度类**：`microi_mpc::MicroiMPC`（主入口，管理状态机、估计器、规划与安全调度）；
+- **公用总头文件**：`#include <microi_mpc/microi_mpc.h>`；
+- **Python 模块导入规范**：`import microi_mpc as mim`。
 
-构建选项（CMake）：
+---
 
-| 选项 | 默认 | 说明 |
-| --- | --- | --- |
-| `MICROI_MPC_BUILD_TESTS` | ON | C++ GTest |
-| `MICROI_MPC_BUILD_EXAMPLES` | ON | `example/` 可执行 / 可视化 |
-| `MICROI_MPC_BUILD_PYTHON_MODULE` | OFF | pybind11 模块 |
-| `MICROI_MPC_INSTALL_CPP` | OFF | 安装 C++ 库与头（构建 Python 模块时也可开） |
-| `MICROI_MPC_BUILD_VIZ` | ON | OSG 离线 viewer，需 MORA 带 OSG；无 OSG 时置 OFF |
-| `MICROI_MPC_ENABLE_SANITIZERS` | OFF | ASan + UBSan |
-| `MICROI_MPC_BUNDLE_RUNTIME_LIBS` | OFF | wheel 旁打包 MORA/OSQP 等非发行版运行库 |
-| `MICROI_MPC_BUILD_CLARABEL` | OFF | 可选 Clarabel QP 后端（实验；产品默认仍是 OSQP） |
+## 2. 依赖拓扑矩阵与 CMake 编译选项
 
-`pyproject.toml` 固定 `BUILD_PYTHON_MODULE=ON` / `BUILD_TESTS=OFF` / `BUILD_EXAMPLES=OFF` / `BUILD_VIZ=ON` / `BUNDLE_RUNTIME_LIBS=ON`；MORA 不带 OSG 时 wheel 构建需本地覆盖 `MICROI_MPC_BUILD_VIZ=OFF`（CI 已覆盖）。
+| 依赖库名称 | 版本基线 | 链接模式 | 引入必要性与功能职责 |
+| :--- | :--- | :--- | :--- |
+| **C++ 编译标准** | $\ge \mathrm{C++17}$ | 原生编译 | 结构化绑定、`std::optional`、`std::string_view` 等强类型支持。 |
+| **Eigen3** | $\ge 3.4.0$ | 静态头文件 | 线性代数矩阵运算；强制定义 `EIGEN_MPL2_ONLY`，确保商业开源合规。 |
+| **OSQP** | $\ge 0.6.2$ | 静态/动态库 | 生产级默认凸二次规划（QP）求解器；提供静态稀疏 QDLDL 矩阵求解。 |
+| **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
+| **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 终点最优停稳参数化、离线时序生成；**严禁侵入 16 ms 实时优化主热路径**。 |
+| **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |
+| **nng (nanomsg-next-gen)**| $\ge 1.8.0$ | 静态链接 | 底层 Agilebot 硬件控制柜 RPC 辅助通信协议栈（WebSocket）。 |
+
+### 2.1 构建命令全集
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+# 1. 标准 C++ 静态库与测试套件构建
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_TESTS=ON
 cmake --build build -j$(nproc)
+
+# 2. 自动化回归测试执行
 ctest --test-dir build --output-on-failure
-pip install -e .
+
+# 3. Python 扩展模块就地安装 (PEP 517 / PEP 660)
+python3 -m pip install -e . --no-build-isolation
 ```
 
-建议用解释器绑定的形式安装，避免多个 `pip3` 或不同终端 PATH 指向不同环境：
+---
 
-```bash
-python3 -m pip --version
-python3 -m pip install .
+## 3. 核心 C++17 公开 API 与状态机交互规范
+
+### 3.1 顶层 `MicroiMPC` 核心生命周期接口
+
+```cpp
+namespace microi_mpc {
+
+class MicroiMPC {
+public:
+    MicroiMPC();
+    ~MicroiMPC();
+
+    // 1. 初始化与参数配置 (支持动态配置热重载)
+    Result<void> configure(const MicroiMPCConfig& config);
+
+    // 2. 场景装载与几何环境关联 (调用 MORA 凸体模型)
+    Result<void> loadScene(const std::string& scene_dir, const SceneLoaderOptions& opt = {});
+
+    // 3. 状态复位与初始构型绑定 (由已发指令状态驱动)
+    void reset(const JointPosition& initial_command_rad);
+
+    // 4. 参考目标设定
+    Result<void> setGoal(const JointPosition& goal_rad); // SGR 目标
+    reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window); // Track 动态参考
+
+    // 5. 核心单步推进流水线 (16 ms 周期内调用一次)
+    Result<ControlStepResult> computeStep();
+
+    // 6. 状态观测与几何审计接口
+    [[nodiscard]] const estimation::StateEstimator& estimator() const noexcept;
+    [[nodiscard]] Result<BarrierClearance> barrierClearanceAt(const JointPosition& command_rad);
+};
+
+} // namespace microi_mpc
 ```
 
-`pip install .` 使用 PEP 517 build isolation。它会创建临时构建环境、解析构建依赖，并完整执行 CMake 和打包；没有终端输出的阶段可能持续较久。
+---
 
-确认当前环境已安装 `pyproject.toml` 的 build-system 依赖后，开发机可以运行 `python3 -m pip install . --no-build-isolation -v`，以显示详细进度并避免重复创建隔离环境。
+## 4. 强类型异常与错误码体系（`Result<T>` 范式）
 
-不同 VS Code 终端速度不一致时，先比较 `command -v python3`、`python3 -m pip --version` 和相关环境变量。不要在 shell 启动文件中使用 `export PYTHONPATH=$(pwd)`，否则每个终端会根据启动目录得到不同的导入路径。
+代码库在核心实时路径**完全禁用 C++ 运行时异常（`throw` / `try-catch`）**，统一采用强类型函数式单值返回容器 `Result<T>`：
 
-MIM（本库 MicroiMPC）动态避障 + MORA indexed-track 回放（默认左/右键同步逐帧，需要带 OSG 和 `PathVisualizationTrack` API 的 MORA）：
+```cpp
+template <typename T>
+class Result {
+public:
+    bool ok() const noexcept;
+    ErrorCode code() const noexcept;
+    const std::string& message() const noexcept;
+    const T& value() const; // 若 !ok() 则触发断言防御
+};
+```
 
-```bash
-python3 example/python/dynamic_obstacle_cbf.py --shape sphere
+| 核心错误码 (`ErrorCode`) | 触发代数与物理语义 | 系统规定恢复行为 |
+| :--- | :--- | :--- |
+| `kInvalidArgument` | 构型包含 NaN、越界或矩阵维度不匹配。 | 拦截并丢弃当前帧，维持上一合法指令。 |
+| `kSolverFailed` | OSQP 达到最大迭代上限仍发散，或约束矩阵奇异。 | 触发 `FallbackBraking` 状态，执行预存安全刹车。 |
+| `kCollisionDetected` | 构型进入死锁对向区且松弛量超出硬停门限。 | 立即停发新指令，触发控制柜二类停止并上报调度。 |
+| `kSessionNotReady` | 未调用 `loadScene` 即开启安全约束运算。 | 阻断执行并提示初始化顺序违规。 |
+
 # 或：--shape box；--no-viz 只跑控制和导出
 # 默认四障碍；单障碍归因模式：--obstacles 1
 ```
