@@ -3,20 +3,20 @@
 # Current product gate: one x86_64 Linux .deb plus manylinux wheels for
 # CPython 3.10-3.14. Windows and publishing are out of scope.
 #
-# Jobs must carry docker+linux tags: the isc/se group only publishes Windows
-# and specialty shared runners; Linux Docker executors are the algo-smoke
-# project runners (run_untagged, tags [docker, linux]).
+# The current isc/se Linux runner pool is tagged `isc-se-ubuntu` and does not
+# accept untagged jobs. Keep this aligned with the group runner registration;
+# stale docker+linux tags leave every job pending until GitLab times it out.
 #
 # Both jobs consume cpp_mora's audited manylinux SDK and vcpkg artifacts.
 # ci/setup-internal-deps.sh builds microi_ruckig from its tagged source.
 
 stages:
+  - test
   - package
 
 default:
   tags:
-    - docker
-    - linux
+    - isc-se-ubuntu
   interruptible: true
 
 variables:
@@ -37,11 +37,11 @@ variables:
   before_script:
     - |
       if command -v dnf >/dev/null 2>&1; then
-        dnf install -y ca-certificates curl ninja-build unzip
+        dnf install -y ca-certificates cmake curl gcc gcc-c++ git ninja-build unzip
       elif command -v apt-get >/dev/null 2>&1; then
         bash ./ci/use-domestic-apt-mirror.sh
         apt-get update
-        apt-get install -y --no-install-recommends ca-certificates curl ninja-build python3 unzip
+        apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git ninja-build python3 unzip
       else
         echo "No supported package manager found"
         exit 1
@@ -61,8 +61,10 @@ variables:
       test -f "$MORA_SDK_ROOT/lib/cmake/MORA/MORAConfig.cmake"
       export MORA_SDK_ROOT MORA_VCPKG_ROOT MORA_VCPKG_ARTIFACT_TOOLCHAIN
       export MICROI_MPC_DEPS_PREFIX="$CI_PROJECT_DIR/build-ci/deps"
-      export CMAKE_PREFIX_PATH="$MORA_SDK_ROOT:$MORA_VCPKG_ROOT/x64-linux:$MICROI_MPC_DEPS_PREFIX"
-      export LD_LIBRARY_PATH="$MORA_SDK_ROOT/lib:$MORA_VCPKG_ROOT/x64-linux/lib:$MICROI_MPC_DEPS_PREFIX/lib"
+      # Prefer the explicitly built MIR release over any stale copy bundled in
+      # the MORA vcpkg artifact. manylinux installs project libraries to lib64.
+      export CMAKE_PREFIX_PATH="$MICROI_MPC_DEPS_PREFIX:$MORA_SDK_ROOT:$MORA_VCPKG_ROOT/x64-linux"
+      export LD_LIBRARY_PATH="$MICROI_MPC_DEPS_PREFIX/lib64:$MICROI_MPC_DEPS_PREFIX/lib:$MORA_SDK_ROOT/lib:$MORA_VCPKG_ROOT/x64-linux/lib"
       printf 'export MORA_SDK_ROOT=%q\n' "$MORA_SDK_ROOT" >> build-ci/env
       printf 'export MORA_VCPKG_ROOT=%q\n' "$MORA_VCPKG_ROOT" >> build-ci/env
       printf 'export MORA_VCPKG_ARTIFACT_TOOLCHAIN=%q\n' "$MORA_VCPKG_ARTIFACT_TOOLCHAIN" >> build-ci/env
@@ -71,6 +73,11 @@ variables:
       printf 'export LD_LIBRARY_PATH=%q\n' "$LD_LIBRARY_PATH" >> build-ci/env
       cat build-ci/mora-version.env >> build-ci/env
     - bash ./ci/setup-internal-deps.sh
+    - |
+      # MORA exports its vcpkg include root before dependency target includes.
+      # Keep the bundled MIR headers consistent with the release built above.
+      cp -a "$MICROI_MPC_DEPS_PREFIX/include/microi_ruckig/." \
+        "$MORA_VCPKG_ROOT/x64-linux/include/microi_ruckig/"
 
 package_linux_deb:
   stage: package
@@ -83,6 +90,7 @@ package_linux_deb:
       cmake -S . -B build-deb -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}" \
+        -Dmicroi_ruckig_DIR="${MICROI_MPC_DEPS_PREFIX}/lib64/cmake/microi_ruckig" \
         -DMICROI_MPC_BUILD_TESTS=OFF \
         -DMICROI_MPC_BUILD_EXAMPLES=OFF \
         -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF \
@@ -96,6 +104,8 @@ package_linux_deb:
     expire_in: 1 week
     paths:
       - deb_dist/*.deb
+  rules:
+    - if: '$CI_COMMIT_TAG'
 
 package_linux_wheel:
   stage: package
@@ -123,6 +133,7 @@ package_linux_wheel:
         -Ccmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
         -Ccmake.define.MICROI_MPC_BUILD_TESTS=OFF \
         -Ccmake.define.MICROI_MPC_BUNDLE_RUNTIME_LIBS=OFF \
+        -Ccmake.define.microi_ruckig_DIR="${MICROI_MPC_DEPS_PREFIX}/lib64/cmake/microi_ruckig" \
         -Ccmake.define.CMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}"
       "$PYTHON_BIN" -m auditwheel repair --plat manylinux_2_34_x86_64 \
         "$WHEELHOUSE"/*.whl -w dist
@@ -133,3 +144,44 @@ package_linux_wheel:
     expire_in: 1 week
     paths:
       - dist/*.whl
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+test_cpp_linux:
+  stage: test
+  <<: *manylinux_sdk
+  image: ${MANYLINUX_IMAGE}
+  script:
+    - |
+      set -eu
+      source build-ci/env
+      cmake -S . -B build-tests -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}" \
+        -Dmicroi_ruckig_DIR="${MICROI_MPC_DEPS_PREFIX}/lib64/cmake/microi_ruckig" \
+        -DMICROI_MPC_BUILD_TESTS=ON \
+        -DMICROI_MPC_BUILD_EXAMPLES=OFF \
+        -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF \
+        -DMICROI_MPC_BUILD_VIZ=OFF
+      cmake --build build-tests --parallel
+      ctest --test-dir build-tests --output-on-failure
+
+test_python_linux:
+  stage: test
+  <<: *manylinux_sdk
+  image: ${MANYLINUX_IMAGE}
+  script:
+    - |
+      set -eu
+      source build-ci/env
+      PYTHON_BIN="/opt/python/cp311-cp311/bin/python"
+      test -x "$PYTHON_BIN"
+      "$PYTHON_BIN" -m pip install --upgrade pip pytest
+      "$PYTHON_BIN" -m pip install -e . \
+        -Ccmake.define.MICROI_MPC_BUILD_VIZ=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_TESTS=OFF \
+        -Ccmake.define.MICROI_MPC_BUNDLE_RUNTIME_LIBS=OFF \
+        -Ccmake.define.microi_ruckig_DIR="${MICROI_MPC_DEPS_PREFIX}/lib64/cmake/microi_ruckig" \
+        -Ccmake.define.CMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}"
+      "$PYTHON_BIN" -m pytest tests/python -q
