@@ -77,13 +77,13 @@ SAFE = 0.01  # CBF air gap [m]
 # brake-aware stopping distance, or the first live window is already violated
 # and the QP can only buy slack. Library default 0.15 m; full-speed dual-arm
 # needed 0.5 m. Smaller = late rows; larger = more pairs and slower solves.
-ACTIVATION = 0.15
+ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
-MAX_ROWS_PER_GROUP = 2
+MAX_ROWS_PER_GROUP = 4
 # QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
 # dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 12
+CBF_MAX_ROWS = 24
 EXCLUDE = mim.default_excluded_devices()
 VIZ = True  # dump CSV and open scene_viz
 VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
@@ -129,15 +129,18 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.track.stale_after_s = STALE_S
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
-    cfg.cbf.soft_min_temperature_m = 0.005
+    cfg.cbf.soft_min_temperature_m = 0.00
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.enabled = use_cbf
+    # cfg.cbf.hard_cbf = True
+    # cfg.cbf.decay_full_horizon = True
+    # cfg.cbf.enable_decay_rows = False
+    # cfg.cbf.enable_brake_margin = False
     cfg.collision.safe_distance_m = SAFE
     cfg.collision.activation_distance_m = ACTIVATION
     cfg.collision.max_rows = CBF_MAX_ROWS
     cfg.collision.max_rows_per_group = MAX_ROWS_PER_GROUP
-    cfg.collision.witness_hysteresis_m = 0.0
     stream.configure(cfg)
     if use_cbf:
         info = stream.load_scene(resolve_scene(), exclude=EXCLUDE)

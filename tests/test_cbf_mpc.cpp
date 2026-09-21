@@ -25,6 +25,69 @@ using microi_mpc::test::enabledCbf;
 using microi_mpc::test::trackingConfig;
 using microi_mpc::test::wallOnJoint0;
 
+TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    MpcConfig config;
+    config.dt = 0.016;
+    config.horizon = 16;
+    config.max_solver_iterations = 1;
+    CbfConfig cbf;
+    cbf.enabled = true;
+    cbf.hard_cbf = true;
+    cbf.max_rows = 1;
+    StateEstimator estimator(config.dt);
+    estimator.reset(JointPosition{});
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(32, JointPosition{}));
+    CbfRow row;
+    row.active = true;
+    row.h = -0.1;
+    row.grad[0] = 1.0;
+    PositionMpc mpc(config, limits, cbf);
+    const auto result = mpc.compute(estimator, reference, 0, {row});
+    EXPECT_FALSE(result.ok());
+}
+
+TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
+{
+    for (bool full_decay : {false, true})
+    for (bool safety : {false, true})
+    for (bool decay : {false, true})
+    for (bool safety_obstruction : {false, true})
+    {
+        MpcConfig config;
+        config.dt = 0.016;
+        config.horizon = 4;
+        config.max_solver_iterations = 10000;
+        CbfConfig cbf;
+        cbf.enabled = true;
+        cbf.hard_cbf = true;
+        cbf.max_rows = 1;
+        cbf.enable_safety_rows = safety;
+        cbf.enable_decay_rows = decay;
+        cbf.decay_full_horizon = full_decay;
+        cbf.margin_growth_per_step_m = 0.0;
+        // Separate the row families: safety demands an unreachable margin,
+        // or decay demands recovery while safety permits the current h.
+        cbf.margin_epsilon_m = safety_obstruction ? 1.0 : -1.0;
+        cbf.decay_gamma = 1.0;
+        CbfRow row;
+        row.active = true;
+        row.h = safety_obstruction ? 0.1 : -0.1;
+        row.grad[0] = 1.0;
+        StateEstimator estimator(config.dt);
+        estimator.reset(JointPosition{});
+        ReferenceBuffer reference;
+        reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
+        PositionMpc mpc(config, getJbtC12aDefaultLimits(), cbf);
+        const auto result = mpc.compute(estimator, reference, 0, {row});
+        EXPECT_EQ(result.ok(), !(safety_obstruction ? safety : decay))
+            << "safety=" << safety << " decay=" << decay
+            << " safety_obstruction=" << safety_obstruction;
+    }
+}
+
 namespace
 {
 

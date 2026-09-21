@@ -242,7 +242,8 @@ namespace microi_mpc::mpc
         // 7) slack >= 0 (and pinned to 0 while unused): B
         impl_->row_cbf_safety = 4 * impl_->n_u;
         impl_->row_cbf_decay = impl_->row_cbf_safety + impl_->n_slack * num_steps;
-        impl_->row_slack_bound = impl_->row_cbf_decay + impl_->n_slack;
+        const int decay_steps = cbf.decay_full_horizon ? N : 1;
+        impl_->row_slack_bound = impl_->row_cbf_decay + impl_->n_slack * decay_steps;
         impl_->n_constraints = impl_->row_slack_bound + impl_->n_slack;
 
         const auto n = impl_->n_vars;
@@ -315,12 +316,14 @@ namespace microi_mpc::mpc
             }
 
             // Decay rate over the first window: g' (q_1 - q_0) >= -gamma h_b.
-            const Eigen::Index decay_row = impl_->row_cbf_decay + b;
-            for (size_t j = 0; j < kNumAxes; ++j)
+            for (int k = 1; k <= decay_steps; ++k)
             {
-                a_triplets.emplace_back(decay_row, static_cast<Eigen::Index>(j), 0.0);
+                const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
+                for (int t = 0; t < k; ++t)
+                for (size_t j = 0; j < kNumAxes; ++j)
+                    a_triplets.emplace_back(decay_row, static_cast<Eigen::Index>(t * kNumAxes + j), 0.0);
+                a_triplets.emplace_back(decay_row, slack_col, impl_->slack_scale / impl_->barrier_scale);
             }
-            a_triplets.emplace_back(decay_row, slack_col, impl_->slack_scale / impl_->barrier_scale);
 
             a_triplets.emplace_back(impl_->row_slack_bound + b, slack_col, 1.0);
         }
@@ -359,10 +362,17 @@ namespace microi_mpc::mpc
                     }
                 }
             }
-            const Eigen::Index decay_row = impl_->row_cbf_decay + b;
-            for (size_t j = 0; j < kNumAxes; ++j)
+            for (int k = 1; k <= decay_steps; ++k)
             {
-                record(slots[j], decay_row, static_cast<Eigen::Index>(j), basisAt(1, 0).pos * dt3, 0);
+                const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
+                for (int t = 0; t < k; ++t)
+                for (size_t j = 0; j < kNumAxes; ++j)
+                {
+                    const double previous = t < k - 1 ? basisAt(k - 1, t).pos : 0.0;
+                    record(slots[j], decay_row, static_cast<Eigen::Index>(t * kNumAxes + j),
+                           (basisAt(k, t).pos - (1.0 - cbf.decay_gamma) * previous) * dt3,
+                           cbf.decay_full_horizon ? -1 : 0);
+                }
             }
         }
 
@@ -796,7 +806,8 @@ namespace microi_mpc::mpc
             for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
             {
                 const auto slot = static_cast<size_t>(b);
-                const bool enforced = slot < cbf_rows.size() && cbf_rows[slot].active;
+                const bool enforced = slot < cbf_rows.size() && cbf_rows[slot].active &&
+                                      (impl_->cbf.enable_safety_rows || impl_->cbf.enable_decay_rows);
                 const cbf::CbfRow* row = enforced ? &cbf_rows[slot] : nullptr;
 
                 // The CBF rows are the only ones that mix joints, so this is
@@ -868,7 +879,7 @@ namespace microi_mpc::mpc
                 for (Eigen::Index s = 0; s < num_steps; ++s)
                 {
                     const Eigen::Index qp_row = impl_->row_cbf_safety + b * num_steps + s;
-                    if (!enforced)
+                    if (!enforced || !impl_->cbf.enable_safety_rows)
                     {
                         impl_->l[qp_row] = -kInf;
                         impl_->u[qp_row] = kInf;
@@ -885,8 +896,11 @@ namespace microi_mpc::mpc
                     impl_->u[qp_row] = kInf;
                 }
 
-                const Eigen::Index decay_row = impl_->row_cbf_decay + b;
-                if (!enforced)
+                const int decay_steps = impl_->cbf.decay_full_horizon ? N : 1;
+                for (int k = 1; k <= decay_steps; ++k)
+                {
+                const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
+                if (!enforced || !impl_->cbf.enable_decay_rows)
                 {
                     impl_->l[decay_row] = -kInf;
                 }
@@ -895,19 +909,29 @@ namespace microi_mpc::mpc
                     const double* grad = nullptr;
                     const double* anchor = nullptr;
                     double h = 0.0;
-                    stepData(0, &grad, &h, &anchor);
+                    if (impl_->cbf.decay_full_horizon)
+                    {
+                        grad = row->grad.data();
+                        h = row->h;
+                    }
+                    else stepData(0, &grad, &h, &anchor);
                     impl_->l[decay_row] =
-                        (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, 1)) /
+                        (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, k)
+                         + (1.0 - impl_->cbf.decay_gamma) * freeResponse(grad, k - 1)) /
                         impl_->barrier_scale;
                 }
                 impl_->u[decay_row] = kInf;
+                }
 
                 // Slack is non-negative when the row is live and pinned to zero
                 // otherwise, so a parked row cannot buy freedom for the others.
+                // When hard_cbf is enabled, slack is locked to zero, making CBF an absolute hard constraint.
                 const Eigen::Index bound_row = impl_->row_slack_bound + b;
                 impl_->l[bound_row] = 0.0;
-                impl_->u[bound_row] = enforced ? kInf : 0.0;
-                impl_->q[impl_->n_u + b] = enforced ? impl_->cbf.slack_weight_linear * impl_->slack_scale : 0.0;
+                impl_->u[bound_row] = (enforced && !impl_->cbf.hard_cbf) ? kInf : 0.0;
+                impl_->q[impl_->n_u + b] = (enforced && !impl_->cbf.hard_cbf)
+                                               ? impl_->cbf.slack_weight_linear * impl_->slack_scale
+                                               : 0.0;
 
                 if (enforced)
                 {
@@ -1010,7 +1034,39 @@ namespace microi_mpc::mpc
         out.n_w_outside = static_cast<int>((w_block.cwiseAbs().array() > 1.0).count());
 
         Eigen::VectorXd w_tilde = solution;
+        double raw_hard_violation = 0.0;
+        if (impl_->cbfEnabled() && impl_->cbf.hard_cbf)
+        {
+            const Eigen::VectorXd raw_ax = impl_->A * w_tilde;
+            for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
+            {
+                raw_hard_violation = std::max(raw_hard_violation, impl_->l[r] - raw_ax[r]);
+            }
+            raw_hard_violation = std::max(0.0, raw_hard_violation * impl_->barrier_scale);
+        }
         w_tilde.head(impl_->n_u) = w_tilde.head(impl_->n_u).cwiseMax(-1.0).cwiseMin(1.0);
+
+        // A capped ADMM iterate is not necessarily feasible. In hard mode
+        // evaluate the plan actually returned (including jerk projection),
+        // with slack exactly zero, rather than trusting a status or penalty.
+        if (impl_->cbfEnabled() && impl_->cbf.hard_cbf)
+        {
+            w_tilde.tail(impl_->n_slack).setZero();
+            constexpr double kHardBarrierToleranceM = 1e-5;
+            const Eigen::VectorXd ax = impl_->A * w_tilde;
+            for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
+            {
+                if (!std::isfinite(ax[r]) ||
+                    (impl_->l[r] - ax[r]) * impl_->barrier_scale > kHardBarrierToleranceM)
+                {
+                    return Result<MpcOutput>::failure(
+                        ErrorCode::kSolverFailed,
+                        "hard CBF rejected projected QP plan: raw residual=" + std::to_string(raw_hard_violation * 1000.0) +
+                            " mm, projected residual=" +
+                            std::to_string(std::max(0.0, (impl_->l[r] - ax[r]) * impl_->barrier_scale) * 1000.0) + " mm");
+                }
+            }
+        }
 
         // The first window's jerk is the whole plan for that window -- the
         // sender plays out the cubic it defines.

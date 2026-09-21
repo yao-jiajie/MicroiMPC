@@ -2,6 +2,18 @@
 
 ## 摘要
 
+后置 jerk filter 已移除（C++ 配置、Python 绑定、低通/slew 逻辑和历史状态）。
+运行时使用 MPC 返回的 jerk 计算解析状态，避免滤波改变已验证动作。
+
+2026-09-21 hard-CBF 审计：`PositionMpc` 对 jerk 裁剪后的预测方案置零 slack 并复核
+CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 capped iterate。
+这不是持续可行性保证。
+实验及原始 QP 独立可行性检查见 [hard_cbf_no_softmin_probe.md](hard_cbf_no_softmin_probe.md)。
+`CbfConfig::enable_safety_rows` / `enable_decay_rows` 现已通过 C++ 和 Python
+独立控制两类约束，默认均开启，供消融实验使用。
+默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
+500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
+
 本路线图系统梳理 **MicroiMPC** 核心控制内核、动态参考执行架构、几何安全接口与底层传输栈的**开发进展、版本基线、待决需求与演进技术路径**。
 
 详细算法推导见 [regulate.md](regulate.md)，环境与逆运动学扩展依赖见 [mora_todo.md](mora_todo.md)，实机通信规程见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md)。
