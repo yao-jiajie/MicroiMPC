@@ -11,6 +11,7 @@
 # ci/setup-internal-deps.sh builds microi_ruckig from its tagged source.
 
 stages:
+  - test
   - package
 
 default:
@@ -36,11 +37,11 @@ variables:
   before_script:
     - |
       if command -v dnf >/dev/null 2>&1; then
-        dnf install -y ca-certificates cmake curl ninja-build unzip
+        dnf install -y ca-certificates cmake curl gcc gcc-c++ ninja-build unzip
       elif command -v apt-get >/dev/null 2>&1; then
         bash ./ci/use-domestic-apt-mirror.sh
         apt-get update
-        apt-get install -y --no-install-recommends ca-certificates cmake curl ninja-build python3 unzip
+        apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl ninja-build python3 unzip
       else
         echo "No supported package manager found"
         exit 1
@@ -95,6 +96,8 @@ package_linux_deb:
     expire_in: 1 week
     paths:
       - deb_dist/*.deb
+  rules:
+    - if: '$CI_COMMIT_TAG'
 
 package_linux_wheel:
   stage: package
@@ -132,3 +135,42 @@ package_linux_wheel:
     expire_in: 1 week
     paths:
       - dist/*.whl
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+test_cpp_linux:
+  stage: test
+  <<: *manylinux_sdk
+  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:22.04
+  script:
+    - |
+      set -eu
+      source build-ci/env
+      cmake -S . -B build-tests -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}" \
+        -DMICROI_MPC_BUILD_TESTS=ON \
+        -DMICROI_MPC_BUILD_EXAMPLES=OFF \
+        -DMICROI_MPC_BUILD_PYTHON_MODULE=OFF \
+        -DMICROI_MPC_BUILD_VIZ=OFF
+      cmake --build build-tests --parallel
+      ctest --test-dir build-tests --output-on-failure
+
+test_python_linux:
+  stage: test
+  <<: *manylinux_sdk
+  image: ${MANYLINUX_IMAGE}
+  script:
+    - |
+      set -eu
+      source build-ci/env
+      PYTHON_BIN="/opt/python/cp311-cp311/bin/python"
+      test -x "$PYTHON_BIN"
+      "$PYTHON_BIN" -m pip install --upgrade pip pytest
+      "$PYTHON_BIN" -m pip install -e . \
+        -Ccmake.define.MICROI_MPC_BUILD_VIZ=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_EXAMPLES=OFF \
+        -Ccmake.define.MICROI_MPC_BUILD_TESTS=OFF \
+        -Ccmake.define.MICROI_MPC_BUNDLE_RUNTIME_LIBS=OFF \
+        -Ccmake.define.CMAKE_TOOLCHAIN_FILE="${MORA_VCPKG_ARTIFACT_TOOLCHAIN}"
+      "$PYTHON_BIN" -m pytest tests/python -q
