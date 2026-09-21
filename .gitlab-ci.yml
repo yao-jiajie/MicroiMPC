@@ -61,8 +61,10 @@ variables:
       test -f "$MORA_SDK_ROOT/lib/cmake/MORA/MORAConfig.cmake"
       export MORA_SDK_ROOT MORA_VCPKG_ROOT MORA_VCPKG_ARTIFACT_TOOLCHAIN
       export MICROI_MPC_DEPS_PREFIX="$CI_PROJECT_DIR/build-ci/deps"
-      export CMAKE_PREFIX_PATH="$MORA_SDK_ROOT:$MORA_VCPKG_ROOT/x64-linux:$MICROI_MPC_DEPS_PREFIX"
-      export LD_LIBRARY_PATH="$MORA_SDK_ROOT/lib:$MORA_VCPKG_ROOT/x64-linux/lib:$MICROI_MPC_DEPS_PREFIX/lib"
+      # Prefer the explicitly built MIR release over any stale copy bundled in
+      # the MORA vcpkg artifact. manylinux installs project libraries to lib64.
+      export CMAKE_PREFIX_PATH="$MICROI_MPC_DEPS_PREFIX:$MORA_SDK_ROOT:$MORA_VCPKG_ROOT/x64-linux"
+      export LD_LIBRARY_PATH="$MICROI_MPC_DEPS_PREFIX/lib64:$MICROI_MPC_DEPS_PREFIX/lib:$MORA_SDK_ROOT/lib:$MORA_VCPKG_ROOT/x64-linux/lib"
       printf 'export MORA_SDK_ROOT=%q\n' "$MORA_SDK_ROOT" >> build-ci/env
       printf 'export MORA_VCPKG_ROOT=%q\n' "$MORA_VCPKG_ROOT" >> build-ci/env
       printf 'export MORA_VCPKG_ARTIFACT_TOOLCHAIN=%q\n' "$MORA_VCPKG_ARTIFACT_TOOLCHAIN" >> build-ci/env
@@ -141,7 +143,7 @@ package_linux_wheel:
 test_cpp_linux:
   stage: test
   <<: *manylinux_sdk
-  image: hub.micro-i.com.cn:9443/eastwind/ubuntu:22.04
+  image: ${MANYLINUX_IMAGE}
   script:
     - |
       set -eu
