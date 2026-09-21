@@ -33,6 +33,7 @@
    - [survey.md](survey.md) — 控制体系方法论选型：对比纯 MPC、速度级 CLF-CBF、序列凸化与当前窗口 MPC-CBF 方案；前沿理论对照与顺滑性机理分析。
    - [regulate.md](regulate.md) — 可停目标镇定（SGR）理论正文：相空间可停车集合、人工平衡点投影、常加加速度参数化及相对阶处理。
    - [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 动态参考跟踪（Track）与确定性安全回退（Fallback）的理论与状态机规范。
+   - [target_tracking.md](target_tracking.md) — 当前目标闭环：`updateTarget()`、内部 MIR 参考工作线程、prepare/commit 与 MPCSolver 迁移。
 
 3. **安全理论深度专题与求解器**：
    - [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md) — 三阶高相对阶屏障函数（HOCBF）几何瓶颈、硬约束 CBF-MPC 递归可行性理论与双臂 N=1 实验机理分析。
@@ -57,7 +58,7 @@
 | **高阶安全与几何约束**| [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)<br>[collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 相对阶 3 理论推导、递归可行性（Recursive Feasibility）、终端不变集、接触对连续性 |
 | **优化计算与求解器** | [qp_form_report.md](qp_form_report.md)<br>[clarabel.md](clarabel.md)<br>[scp_pipeline.md](scp_pipeline.md) | 稀疏二次规划重构、内点法（IPM）与 ADMM 对比、序列凸化逐点重新线性化 |
 | **实测验证与性能审计**| [experiments.md](experiments.md)<br>[n1_dual_arm_experiments.md](n1_dual_arm_experiments.md)<br>[brake_margin_evaluation.md](brake_margin_evaluation.md) | 完整实验消融记录、N=1 单步控制破坏性测试、离线仿真下减速裕度承重边界 |
-| **系统架构与接口规程**| [product.md](product.md)<br>[technical.md](technical.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) | 跨库职责划分、C++17 接口抽象、实时线程安全性、16 ms/1 ms 混合周期传输时序 |
+| **系统架构与接口规程**| [product.md](product.md)<br>[technical.md](technical.md)<br>[target_tracking.md](target_tracking.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) | 跨库职责划分、C++17 接口抽象、目标更新与参考闭环、实时线程安全性、16 ms/1 ms 混合周期传输时序 |
 | **感知与外部环境集成**| [perception.md](perception.md)<br>[mora_todo.md](mora_todo.md) | MORA 碰撞环境接入约定、动态拓扑快照机制、逆运动学求解器要求 |
 | **工程调参手册** | [tuning.md](tuning.md)<br>[roadmap.md](roadmap.md) | 推荐参数配方、现象诊断决策树、开发里程碑审计 |
 

@@ -25,30 +25,16 @@ namespace microi_mpc::reference
     void ReferenceBuffer::setStateReference(std::shared_ptr<const std::vector<NominalState>> states)
     {
         state_window_ = std::move(states);
-        rebuildPositionWindow();
-    }
-
-    void ReferenceBuffer::rebuildPositionWindow()
-    {
-        if (state_window_ == nullptr)
-        {
-            window_.clear();
-            return;
-        }
-        window_.resize(state_window_->size());
-        for (size_t i = 0; i < state_window_->size(); ++i)
-        {
-            window_[i] = (*state_window_)[i].position;
-        }
+        window_.clear();
     }
 
     bool ReferenceBuffer::get(size_t index, JointPosition& out) const noexcept
     {
-        if (index >= window_.size())
+        if (index >= size())
         {
             return false;
         }
-        out = window_[index];
+        out = state_window_ != nullptr ? (*state_window_)[index].position : window_[index];
         return true;
     }
 
@@ -62,8 +48,11 @@ namespace microi_mpc::reference
         return true;
     }
 
-    size_t ReferenceBuffer::size() const noexcept { return window_.size(); }
+    size_t ReferenceBuffer::size() const noexcept
+    {
+        return state_window_ != nullptr ? state_window_->size() : window_.size();
+    }
 
-    bool ReferenceBuffer::empty() const noexcept { return window_.empty(); }
+    bool ReferenceBuffer::empty() const noexcept { return size() == 0; }
 
 }  // namespace microi_mpc::reference

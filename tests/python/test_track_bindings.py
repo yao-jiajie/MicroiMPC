@@ -10,6 +10,22 @@ from __future__ import annotations
 import microi_mpc as mim
 
 
+def test_internal_target_tracking_and_solver_name() -> None:
+    assert hasattr(mim, "MPCSolver")
+    assert not hasattr(mim, "PositionMpc")
+    for strategy in (mim.ReferenceStrategy.REGULATE, mim.ReferenceStrategy.MIR):
+        cfg = mim.MicroiMPCConfig()
+        cfg.reference_strategy = strategy
+        stream = mim.MicroiMPC()
+        stream.configure(cfg)
+        stream.reset([0.0] * 6)
+        stream.update_target([0.1, 0, 0, 0, 0, 0])
+        for _ in range(100):
+            step = stream.compute_step()
+            assert step.target_sequence == 1
+        assert abs(stream.command_position()[0] - 0.1) < 0.02
+
+
 def track_config() -> mim.MicroiMPCConfig:
     dt = 0.016
     cfg = mim.MicroiMPCConfig()
@@ -65,25 +81,26 @@ def test_track_closed_loop_from_a_mir_window() -> None:
     assert diag.rejected() == 0
 
 
-def test_legacy_track_switches_still_resolve_track() -> None:
-    """Phase C: the old switches keep working; reference_policy is the new knob."""
+def test_reference_policy_is_the_only_runtime_selector() -> None:
+    """The lower-level QP mode cannot override the runtime policy."""
     start = [0.0] * 9
     goal = [0.0] * 9
     goal[0] = 0.2
     source = mim.MirNominalSource(mim.get_jbt_c12a_default_limits())
     window = source.plan_to_goal(start, start, start, goal, 1)
 
-    # track.enabled alone (mpc.reference_mode left at REGULATE).
+    # Policy alone enables moving references.
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = 0.016
     cfg.mpc.dt = 0.016
-    cfg.track.enabled = True
+    cfg.reference_policy = mim.ReferencePolicy.PSF
+    assert not hasattr(cfg.track, "enabled")
     mpc = mim.MicroiMPC()
     mpc.configure(cfg)
     mpc.reset(start)
     assert mpc.submit_track_reference(window) == 0
 
-    # mpc.reference_mode alone (track.enabled left False).
+    # The lower-level mode alone does not enable the mailbox.
     cfg2 = mim.MicroiMPCConfig()
     cfg2.control_period = 0.016
     cfg2.mpc.dt = 0.016
@@ -91,7 +108,7 @@ def test_legacy_track_switches_still_resolve_track() -> None:
     mpc2 = mim.MicroiMPC()
     mpc2.configure(cfg2)
     mpc2.reset(start)
-    assert mpc2.submit_track_reference(window) == 0
+    assert mpc2.submit_track_reference(window) == int(mim.ReferenceRejectReason.TRACK_DISABLED)
 
 
 def test_track_rejects_a_bad_window() -> None:

@@ -85,23 +85,18 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
-        // Reference-strategy resolution: MicroiMPCConfig::reference_policy is
-        // authoritative, but a legacy config that selects Track through
-        // track.enabled or mpc.reference_mode is still honored (either switch
-        // resolves to Track) so 0.3.0 callers keep working. The resolved
-        // policy is written back into both legacy fields, so a contradictory
-        // combination cannot reach the QP or the Track input.
+        // The runtime policy is the sole input; derive the lower-level QP mode.
         MicroiMPCConfig config = requested;
-        const bool legacy_track = config.track.enabled || config.mpc.reference_mode == mpc::ReferenceMode::kPSF;
-        if (config.reference_policy != ReferencePolicy::kPSF && legacy_track)
-        {
-            MIM_LOG_WARN(
-                "MicroiMPC: TrackConfig::enabled / MpcConfig::reference_mode are deprecated; set "
-                "MicroiMPCConfig::reference_policy = ReferencePolicy::kPSF");
+        if (config.reference_strategy == reference::ReferenceStrategy::kMir)
             config.reference_policy = ReferencePolicy::kPSF;
-        }
+        else if (config.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
+            config.reference_policy = ReferencePolicy::kPSF;
+        if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
+            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
+            config.mir.look_ahead_cycles < 1 ||
+            (config.mir.window_frames != 0 && config.mir.window_frames < static_cast<size_t>(std::max(1, config.mpc.horizon)) + 1)))
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid MIR reference configuration");
         const bool track_enabled = config.reference_policy == ReferencePolicy::kPSF;
-        config.track.enabled = track_enabled;
         config.mpc.reference_mode = track_enabled ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
         if (config.cbf.enabled && config.cbf.max_rows <= 0)
@@ -140,7 +135,7 @@ namespace microi_mpc
                 return checked;
             }
         }
-        if (config.track.enabled)
+        if (track_enabled)
         {
             if (!(config.track.stale_after_s >= 0.0) || !std::isfinite(config.track.stale_after_s))
             {
@@ -164,6 +159,13 @@ namespace microi_mpc
         config_ = config;
         config_.control_period = dt;
         config_.mpc.dt = dt;
+        target_generator_ = std::make_unique<reference::TargetReferenceGenerator>(
+            model_.jointLimit(), dt, config_.reference_strategy == reference::ReferenceStrategy::kMir
+                ? std::optional<reference::MirTrackingConfig>(config_.mir) : std::nullopt);
+        command_sequence_ = 0;
+        applied_target_sequence_ = 0;
+        internal_window_sequence_ = 0;
+        pending_step_ = false;
         estimator_ = estimation::StateEstimator(dt);
         safety_ = std::make_unique<safety::SafetyLimiter>(model_.jointLimit(), dt);
         mpc_.reset();
@@ -174,9 +176,8 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
 
-        // Moving-reference input and the brake rollout contract. One clock for
-        // both: the backup samples at the same period the QP fills.
-        if (config_.track.enabled)
+        // Moving-reference input is available only under the PSF policy.
+        if (track_enabled && config_.reference_strategy != reference::ReferenceStrategy::kMir)
         {
             track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit());
         }
@@ -198,6 +199,11 @@ namespace microi_mpc
 
         if (has_goal_)
         {
+            if (config_.reference_strategy == reference::ReferenceStrategy::kMir)
+            {
+                target_generator_->request(commandSnapshot());
+                return updateTarget(goal_);
+            }
             if (auto installed = installRegulateReference(); !installed)
             {
                 return installed;
@@ -294,6 +300,15 @@ namespace microi_mpc
     void MicroiMPC::reset(const JointPosition& initial_command_rad)
     {
         estimator_.reset(initial_command_rad);
+        ++command_sequence_;
+        pending_step_ = false;
+        applied_target_sequence_ = 0;
+        internal_window_sequence_ = 0;
+        if (target_generator_)
+        {
+            target_generator_->resetSource();
+            target_generator_->request(commandSnapshot());
+        }
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         opposing_rows_ = false;
         goal_status_ = Result<void>::success();
@@ -320,6 +335,16 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::setGoal(const JointPosition& goal_rad)
     {
+        if (isConfigured() && config_.reference_strategy == reference::ReferenceStrategy::kMir)
+            return updateTarget(goal_rad);
+        if (isConfigured() && config_.reference_policy == ReferencePolicy::kRegulate && target_generator_)
+        {
+            if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_rad) >= 0)
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                    robot_model::positionBoxMessage("Regulate goal is outside the position box", model_.jointLimit(), goal_rad));
+            auto updated = updateTarget(goal_rad);
+            if (!updated) return updated;
+        }
         if (!isConfigured())
         {
             goal_ = goal_rad;
@@ -352,14 +377,14 @@ namespace microi_mpc
     void MicroiMPC::rebuildMpc()
     {
         mpc_ =
-            std::make_unique<mpc::PositionMpc>(config_.mpc, model_.jointLimit(), config_.cbf, config_.nullspace_cost);
+            std::make_unique<mpc::MPCSolver>(config_.mpc, model_.jointLimit(), config_.cbf, config_.nullspace_cost);
     }
 
     Result<void> MicroiMPC::installRegulateReference()
     {
         // No timed reference. The index stays at 0 because there is no time
         // axis to walk; filling the whole horizon (not one frame) is required
-        // because PositionMpc holds q0 on a missing frame. With SGR on, the
+        // because MPCSolver holds q0 on a missing frame. With SGR on, the
         // window tracks a rest-reachable clip of the goal; with it off, the
         // raw setGoal().
         if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_) >= 0)
@@ -383,7 +408,6 @@ namespace microi_mpc
 
     void MicroiMPC::installRestSetpointReference(const JointPosition& q_s)
     {
-        regulate_setpoint_ = q_s;
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         if (config_.mpc.reference_mode == mpc::ReferenceMode::kPSF)
         {
@@ -645,12 +669,114 @@ namespace microi_mpc
 
     Result<ControlStepResult> MicroiMPC::computeStep()
     {
+        auto step = prepareStep(true);
+        if (!step) return step;
+        auto committed = commitStep(step.value);
+        if (!committed) return Result<ControlStepResult>::failure(committed.code, committed.message);
+        return step;
+    }
+
+    reference::CommandSnapshot MicroiMPC::commandSnapshot() const
+    {
+        return {estimator_.commandPosition(), estimator_.commandVelocity(), estimator_.commandAcceleration(),
+                command_sequence_, command_sequence_ * config_.control_period};
+    }
+
+    Result<void> MicroiMPC::updateTarget(const JointPosition& q, const JointPosition& v, const JointPosition& a)
+    {
+        reference::TargetUpdate target;
+        target.position = q;
+        target.velocity = v;
+        target.acceleration = a;
+        return updateTarget(target);
+    }
+
+    Result<void> MicroiMPC::updateTarget(const reference::TargetUpdate& target)
+    {
+        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow ||
+            (config_.reference_policy == ReferencePolicy::kPSF && config_.reference_strategy != reference::ReferenceStrategy::kMir))
+            return Result<void>::failure(ErrorCode::kSessionNotReady, "configure a target reference strategy first");
+        return target_generator_->update(target);
+    }
+
+    Result<void> MicroiMPC::warmupReference()
+    {
+        return refreshTargetReference(true);
+    }
+
+    Result<void> MicroiMPC::refreshTargetReference(bool wait)
+    {
+        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow ||
+            (config_.reference_policy == ReferencePolicy::kPSF && config_.reference_strategy != reference::ReferenceStrategy::kMir))
+            return Result<void>::success();
+        auto target = target_generator_->target();
+        if (!target) return Result<void>::success();
+        goal_ = target->position;
+        has_goal_ = true;
+        if (config_.reference_strategy == reference::ReferenceStrategy::kRegulate)
+        {
+            applied_target_sequence_ = target->sequence;
+            reference_policy_ = ReferencePolicy::kRegulate;
+            if (auto installed = installRegulateReference(); !installed)
+                return installed;
+            return Result<void>::success();
+        }
+        const auto snapshot = commandSnapshot();
+        auto produced = target_generator_->reference(snapshot, wait);
+        if (!produced) return Result<void>::failure(produced.code, produced.message);
+        const auto& ref = produced.value;
+        if (ref.window && ref.target_sequence == target->sequence && ref.seed_command_sequence <= command_sequence_ &&
+            ref.window->sequence != internal_window_sequence_)
+        {
+            installTrackReference(ref.window);
+            track_index_ = static_cast<size_t>(command_sequence_ - ref.seed_command_sequence);
+            internal_window_sequence_ = ref.window->sequence;
+            applied_target_sequence_ = ref.target_sequence;
+            seed_command_sequence_ = ref.seed_command_sequence;
+        }
+        else if (applied_target_sequence_ != target->sequence && !wait)
+        {
+            // A superseded target's trajectory is not a reference for the new target.
+            has_track_reference_ = false;
+            track_landing_ = true;
+            has_hold_anchor_ = false;
+            installHoldReference();
+            reference_policy_ = ReferencePolicy::kPSF;
+        }
+        target_generator_->request(snapshot);
+        return Result<void>::success();
+    }
+
+    Result<void> MicroiMPC::commitStep(const ControlStepResult& step)
+    {
+        if (!pending_step_ || step.command_sequence != command_sequence_ ||
+            step.command_rad != pending_result_.command_rad || step.jerk != pending_result_.jerk ||
+            step.velocity != pending_result_.velocity || step.acceleration != pending_result_.acceleration)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "stale or modified prepared step");
+        estimator_.setCommandState(step.command_rad, step.velocity, step.acceleration);
+        if (reference_policy_ == ReferencePolicy::kPSF && !track_landing_) ++track_index_;
+        ++command_sequence_;
+        pending_step_ = false;
+        last_reference_age_s_ = step.reference_age_s;
+        last_reference_deviation_rad_ = step.nominal_error_rad;
+        last_reference_sequence_ = step.reference_sequence;
+        last_max_slack_ = step.max_slack;
+        if (target_generator_) target_generator_->request(commandSnapshot());
+        return Result<void>::success();
+    }
+
+    Result<ControlStepResult> MicroiMPC::prepareStep(bool wait_for_reference)
+    {
+        pending_step_ = false;
         if (!isConfigured())
         {
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
                                                       "call configure() before computeStep()");
         }
-        if (!has_goal_ && !has_track_reference_ && track_mailbox_ == nullptr)
+        if (auto refreshed = refreshTargetReference(wait_for_reference); !refreshed)
+            return Result<ControlStepResult>::failure(refreshed.code, refreshed.message);
+        if (!has_goal_ && !has_track_reference_ && track_mailbox_ == nullptr &&
+            config_.reference_strategy != reference::ReferenceStrategy::kMir)
         {
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
                                                       "computeStep() requires setGoal() or a track reference");
@@ -694,6 +820,7 @@ namespace microi_mpc
                 if (config_.track.stale_after_s > 0.0 && age > config_.track.stale_after_s)
                 {
                     // Stale reference: hold current position
+                    track_landing_ = true;
                     installHoldReference();
                 }
                 else if (track_index_ + static_cast<size_t>(horizon) > reference_.size())
@@ -772,7 +899,11 @@ namespace microi_mpc
             }
         }
 
-        auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);
+        // The QP output is a guide target: SafetyLimiter projects the command
+        // into the kinematic boxes. The committed derivatives stay the cubic's
+        // analytic end state; a projected position is not re-integrated into
+        // v / a (known coherence gap, execution-chain follow-up).
+        const auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);
         if (!safety_->isSanityValid(safe_cmd))
         {
             return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, "command sanity check failed");
@@ -802,14 +933,14 @@ namespace microi_mpc
         JointPosition a_end{};
         cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
                       v_end, a_end);
-        estimator_.setCommandState(safe_cmd, v_end, a_end);
-
-        if (reference_policy_ == ReferencePolicy::kPSF && !track_landing_)
-        {
-            ++track_index_;
-        }
 
         ControlStepResult out;
+        out.velocity = v_end;
+        out.acceleration = a_end;
+        out.command_sequence = command_sequence_;
+        out.target_sequence = applied_target_sequence_;
+        out.seed_command_sequence = seed_command_sequence_;
+        static_cast<void>(reference_.get(std::min(reference_index + 1, reference_.size() ? reference_.size() - 1 : 0), out.nominal_position));
         out.command_rad = safe_cmd;
         out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;
@@ -832,15 +963,10 @@ namespace microi_mpc
         out.nominal_error_rad = nominal_error;
         out.reference_sequence = has_track_reference_ ? track_sequence_ : 0;
         out.reference_age_s = has_track_reference_ ? (reference::steadyNowSeconds() - track_source_time_s_) : 0.0;
-        last_reference_age_s_ = out.reference_age_s;
-        last_reference_deviation_rad_ = nominal_error;
-        last_reference_sequence_ = out.reference_sequence;
-        last_max_slack_ = out.max_slack;
+        pending_result_ = out;
+        pending_step_ = true;
 
         return Result<ControlStepResult>::success(std::move(out));
-        last_max_slack_ = mpc_out.value.max_slack;
-        last_reference_sequence_ = out.reference_sequence;
-        return Result<ControlStepResult>::success(out);
     }
 
 }  // namespace microi_mpc

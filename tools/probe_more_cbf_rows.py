@@ -67,7 +67,6 @@ def run_trace(
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = horizon
-    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -77,7 +76,7 @@ def run_trace(
     if max_iterations is not None:
         cfg.mpc.max_solver_iterations = max_iterations
 
-    cfg.track.enabled = True
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

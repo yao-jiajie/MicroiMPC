@@ -5,14 +5,14 @@
 
 #include "microi_mpc/constants.h"
 #include "microi_mpc/estimation/state_estimator.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 
@@ -42,7 +42,7 @@ namespace
 // command is that cubic evaluated at the end of the window: j T^3 / 6, not the
 // j T^3 a third finite difference of a fictitious profile used to give. On a
 // 32 ms window that is 546 urad.
-TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
+TEST(MPCSolverTest, FirstStepFromRestIsTheJerkBoxCubic)
 {
     const auto limits = getJbtC12aDefaultLimits();
     const double jerk_step = limits.jerk_max[0] * kDt * kDt * kDt / 6.0;
@@ -57,7 +57,7 @@ TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
         config.max_solver_iterations = max_iterations;
         config.solver_eps_abs = eps;
         config.solver_eps_rel = eps;
-        PositionMpc mpc(config, limits);
+        MPCSolver mpc(config, limits);
         StateEstimator est(config.dt);
         est.reset({0, 0, 0, 0, 0, 0, 0, 0, 0});
         auto result = mpc.compute(est, ref, 0);
@@ -84,7 +84,7 @@ TEST(PositionMpcTest, FirstStepFromRestIsTheJerkBoxCubic)
 // polish off + a loose residual is the cabinet path: OSQP's x can sit a few
 // percent past |w_tilde| = 1. The decode must still return a box-feasible w
 // because the 1 ms analytic-state gate checks that same decision directly.
-TEST(PositionMpcTest, ClipsAdmmJerkBackToTheBox)
+TEST(MPCSolverTest, ClipsAdmmJerkBackToTheBox)
 {
     const auto limits = getJbtC12aDefaultLimits();
     auto config = shortHorizonConfig();
@@ -93,7 +93,7 @@ TEST(PositionMpcTest, ClipsAdmmJerkBackToTheBox)
     config.solver_eps_abs = 1e-3;
     config.solver_eps_rel = 1e-3;
 
-    PositionMpc mpc(config, limits);
+    MPCSolver mpc(config, limits);
     StateEstimator est(config.dt);
     est.reset({0, 0, 0, 0, 0, 0, 0, 0, 0});
 
@@ -111,12 +111,12 @@ TEST(PositionMpcTest, ClipsAdmmJerkBackToTheBox)
 // Regulate has no timed reference: the whole window sits on one setpoint and
 // the terminal cost wants (v, a) → 0 there. A setpoint the horizon can stop at
 // is reached and held.
-TEST(PositionMpcTest, ReachesAConstantSetpointAndStops)
+TEST(MPCSolverTest, ReachesAConstantSetpointAndStops)
 {
     auto config = shortHorizonConfig();
     config.horizon = 16;
     config.weight_tracking = 50.0;
-    PositionMpc mpc(config, getJbtC12aDefaultLimits());
+    MPCSolver mpc(config, getJbtC12aDefaultLimits());
 
     StateEstimator est(config.dt);
     est.reset({0, 0, 0, 0, 0, 0, 0, 0, 0});

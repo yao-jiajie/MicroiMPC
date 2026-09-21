@@ -15,7 +15,7 @@ namespace microi_mpc::cbf
 
     /// One barrier-function row in joint space: h(q) and ∇_q h.
     ///
-    /// Units: h in meters; grad in m/rad. Ready for PositionMpc CBF constraints
+    /// Units: h in meters; grad in m/rad. Ready for MPCSolver CBF constraints
     /// (A2); CollisionQuery fills these in A0.
     struct CbfRow
     {
@@ -29,7 +29,7 @@ namespace microi_mpc::cbf
         bool active = false;
 
         /// Optional SCP anchors, indexed by the constrained-step ordinal (the
-        /// i-th entry of PositionMpc::constrainedSteps(), i.e. knot k_i).
+        /// i-th entry of MPCSolver::constrainedSteps(), i.e. knot k_i).
         /// When non-empty, step i with step_anchored[i] != 0 is constrained by
         /// its own h(q_k_i) + grad(q_k_i)'(q - q_k_i) >= eps instead of the
         /// single q0-anchored (h, grad) above, with `step_anchor[i]` the

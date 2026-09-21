@@ -171,7 +171,7 @@ config/                  scene.json + scene.local.json.example
 | 方法 | 说明 |
 | --- | --- |
 | `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF；dual 版本组合成单个 12 轴模型（命令轴 0-5 左臂、6-11 右臂） |
-| `configure(config)` | 建 MPC（模型预测控制）/ Safety / Estimator；CBF（控制屏障函数，衡量离碰撞还有多少安全余量的函数）行容量在此固定；由 `config.reference_policy` 统一决定 QP 的参考量解释方式与 PSF 输入（旧 `track.enabled` / `mpc.reference_mode` 仍兼容解析） |
+| `configure(config)` | 建 MPC（模型预测控制）/ Safety / Estimator；CBF 行容量在此固定；`config.reference_policy` 是唯一运行时策略入口，单向派生 QP 的 `mpc.reference_mode` 与 PSF 输入；`TrackConfig::enabled` 已删除 |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 PSF 参考状态 |
 | `setGoal(q_rad)` | 关节目标；超出关节限幅就拒绝；选择 Regulate 参考策略 |
@@ -199,11 +199,14 @@ auto& r = step.value;  // r.reference_policy / r.active_cbf
                        // r.max_slack / r.nominal_error_rad / r.reference_age_s
 ```
 
-PSF（默认关，`cfg.reference_policy = ReferencePolicy::kPSF`）：
+目标驱动 PSF 使用 `reference_strategy = reference::ReferenceStrategy::kMir`
+和 `updateTarget()`，详见 [target_tracking.md](target_tracking.md)。
+低层外部窗口接口（默认关，`cfg.reference_policy = ReferencePolicy::kPSF`）：
 
 ```cpp
 cfg.reference_policy = microi_mpc::ReferencePolicy::kPSF;
-cfg.track.stale_after_s = 0.6;        // 0 = 预计算窗口一直有效
+cfg.track.stale_after_s = 0.0;        // 默认 0：参考走完前一直有效
+                                      // >0 才监视必须逐窗刷新的生产者
 stream.configure(cfg);
 
 reference::MirNominalSource source(model.jointLimit(), {.dt = cfg.control_period});
@@ -248,7 +251,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `StateEstimatorTest` | 差分、`setCommandState` |
 | `MirP2p` | 差分可行性、原生 PVA |
 | `SafetyLimiterTest` | 四盒（位置、速度、加速度、jerk 的限幅范围，即盒子约束）求交 |
-| `PositionMpcTest` / `CbfMpcTest` | QP 与安全约束行 |
+| `MPCSolverTest` / `CbfMpcTest` | QP 与安全约束行 |
 | `RegulateSetpointTest` | 可停车区间与目标投影 |
 | `NominalReferenceTest` | 参考校验与序号/时间推进 |
 | `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kPSF`、运行时参考策略与无状态安全滤波 |

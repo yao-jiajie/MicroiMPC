@@ -7,7 +7,7 @@
 
 #include "microi_mpc/cbf/cbf_constraint_builder.h"
 #include "microi_mpc/constants.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/safety/safety_limiter.h"
 
@@ -16,7 +16,7 @@ using microi_mpc::cbf::CbfConfig;
 using microi_mpc::cbf::CbfRow;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
@@ -76,7 +76,7 @@ int main(int argc, char **argv)
     }
 
     const auto limits = getJbtC12aDefaultLimits();
-    PositionMpc mpc(cfg, limits, cbf);
+    MPCSolver mpc(cfg, limits, cbf);
     SafetyLimiter safety(limits, dt);
     StateEstimator est(dt);
     est.reset(JointPosition{});

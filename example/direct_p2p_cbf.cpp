@@ -35,7 +35,7 @@
 #include "microi_mpc/collision/collision_query.h"
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
@@ -50,7 +50,7 @@ using microi_mpc::collision::CollisionQuery;
 using microi_mpc::collision::SceneLoader;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
@@ -162,7 +162,7 @@ namespace
         CbfConfig cbf_used = cbf;
         cbf_used.enabled = use_cbf;
 
-        PositionMpc mpc(mpc_config, limits, cbf_used);
+        MPCSolver mpc(mpc_config, limits, cbf_used);
         SafetyLimiter safety(limits, kDt);
         StateEstimator estimator(kDt);
         estimator.reset(start);

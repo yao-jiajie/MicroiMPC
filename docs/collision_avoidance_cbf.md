@@ -23,7 +23,7 @@ cfg.cbf.enable_decay_rows = False # 首步距离衰减行
 未来速度对应制动裕度的重新计算，不保证递归可行。当前实验未跑通且高精度
 预算远超 16 ms；见 `hard_cbf_no_softmin_probe.md`，不要作为默认配方。
 
-`hard_cbf=true` 将 slack 锁零；`PositionMpc` 还对 jerk 盒裁剪后的预测方案
+`hard_cbf=true` 将 slack 锁零；`MPCSolver` 还对 jerk 盒裁剪后的预测方案
 重新验算全部 CBF safety / decay 行，slack 按零处理，物理残差超过 10 μm
 返回求解失败。不能仅凭 OSQP 返回了迭代值就宣称硬约束成立。
 后置 runtime jerk filter 已移除，避免在此检查之后修改 jerk。

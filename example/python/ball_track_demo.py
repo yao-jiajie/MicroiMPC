@@ -236,7 +236,7 @@ def world_tcp(fk: ArmFk, q, base) -> np.ndarray:
 ARM_NAMES = ("left", "right")
 
 
-def make_track_arm(index: int, cbf: bool) -> mim.MicroiMPC:
+def make_track_arm(index: int, cbf: bool, mode: str = MODE, external: bool = False) -> mim.MicroiMPC:
     """One 6-axis Track instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(common.ARM_URDF))
@@ -246,22 +246,16 @@ def make_track_arm(index: int, cbf: bool) -> mim.MicroiMPC:
         True,
         safe_distance_m=SAFE,
     )
+    cfg.reference_strategy = (mim.ReferenceStrategy.EXTERNAL_WINDOW if external else mim.ReferenceStrategy.MIR)
+    reactiveness, optimized = mode_config(mode)
+    cfg.mir.mode = (mim.MirTrackingMode.PREDICTIVE_OPTIMIZED if optimized else
+                    mim.MirTrackingMode.PREDICTIVE_FAST if reactiveness else mim.MirTrackingMode.DIRECT)
+    cfg.mir.window_frames = WINDOW_FRAMES
+    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
     mpc.reset(ARM_START)
     return mpc
-
-
-def make_realtime_source(mpc: mim.MicroiMPC, mode: str) -> mim.MirRealtimeSource:
-    reactiveness, optimized = mode_config(mode)
-    src_cfg = mim.MirRealtimeSourceConfig()
-    src_cfg.dt = DT
-    src_cfg.speed_scale = 1.0
-    src_cfg.max_frames = WINDOW_FRAMES
-    src_cfg.look_ahead_cycles = LOOK_AHEAD_CYCLES
-    src_cfg.reactiveness = reactiveness
-    src_cfg.optimized = optimized
-    return mim.MirRealtimeSource(mpc.joint_limit(), src_cfg)
 
 
 def make_python_window(duration_s: float, spec: dict) -> mim.NominalWindow:
@@ -297,11 +291,9 @@ def run(
     mode: str = MODE,
     python_window: bool = False,
 ):
-    arms = [make_track_arm(i, cbf) for i in range(2)]
+    arms = [make_track_arm(i, cbf, mode, python_window) for i in range(2)]
     measurer = make_track_arm(0, True)
     fk = ArmFk(common.ARM_URDF)
-    sources: list[mim.MirRealtimeSource | None] = [None, None]
-    sequences = [0, 0]
 
     if python_window:
         for i in range(2):
@@ -310,8 +302,6 @@ def run(
                 "submit python window %s:" % ARM_NAMES[i],
                 mim.ReferenceRejectReason(arms[i].submit_track_reference(window)),
             )
-    else:
-        sources = [make_realtime_source(arms[i], mode) for i in range(2)]
 
     packets = int(round(duration_s / DT)) + 120
     log = {
@@ -332,23 +322,15 @@ def run(
     }
 
     for k in range(packets):
-        if sources[0] is not None and k % SLOW_TICK_PACKETS == 0:
+        if not python_window:
             t = k * DT + BALL_LEAD_S
             for i in range(2):
                 ball = ball_state(t, BALLS[i])
-                q_cmd = np.asarray(arms[i].command_position())[:AXES]
-                v_cmd = np.asarray(arms[i].command_velocity())[:AXES]
-                a_cmd = np.asarray(arms[i].command_acceleration())[:AXES]
-                sequences[i] += 1
                 try:
-                    window = sources[i].track_to(
+                    arms[i].update_target(
                         ball[0].tolist(),
                         ball[1].tolist(),
                         ball[2].tolist(),
-                        q_cmd.tolist(),
-                        v_cmd.tolist(),
-                        a_cmd.tolist(),
-                        sequences[i],
                     )
                 except Exception as exc:
                     print(
@@ -356,16 +338,6 @@ def run(
                         % (ARM_NAMES[i], k, exc)
                     )
                     return log
-                rejected = arms[i].submit_track_reference(window)
-                if rejected != int(mim.ReferenceRejectReason.NONE):
-                    print(
-                        "window rejected on %s at packet %d: %s"
-                        % (
-                            ARM_NAMES[i],
-                            k,
-                            mim.ReferenceRejectReason(rejected),
-                        )
-                    )
                 log["mir_calls"][i] += 1
 
         lead = [predicted_partner_q(arms[i]) for i in range(2)]

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "microi_mpc/cbf/cbf_config.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "test_support.h"
@@ -15,7 +15,7 @@ using microi_mpc::cbf::CbfRow;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
 using microi_mpc::mpc::NullspaceCostConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::test::enabledCbf;
@@ -61,7 +61,7 @@ namespace
 
     OneStep stepOnce(const NullspaceCostConfig& ns_cost, double target_rad, double wall_at_zero)
     {
-        PositionMpc mpc(trackingConfig(), getJbtC12aDefaultLimits(), enabledCbf(), ns_cost);
+        MPCSolver mpc(trackingConfig(), getJbtC12aDefaultLimits(), enabledCbf(), ns_cost);
         const auto reference = lockedReference(target_rad);
         StateEstimator estimator(kDt);
         estimator.reset(JointPosition{});
@@ -112,7 +112,7 @@ TEST(NullspaceCost, MovesAlongTheWallNullspaceWithoutBuyingSlack)
 /// command toward the preferred position.
 TEST(NullspaceCost, NoActiveRowLeavesTheSolveUntouched)
 {
-    PositionMpc mpc(trackingConfig(), getJbtC12aDefaultLimits(), enabledCbf(), enabledCost());
+    MPCSolver mpc(trackingConfig(), getJbtC12aDefaultLimits(), enabledCbf(), enabledCost());
     const auto reference = lockedReference(0.02);
     StateEstimator estimator(kDt);
     estimator.reset(JointPosition{});

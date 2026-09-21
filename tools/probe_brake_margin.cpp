@@ -4,7 +4,7 @@
 // margin change anything, or is satisfying the discrete CBF inequality enough
 // when no delay is charged? Two experiments, both in-process:
 //
-//   synthetic  one-axis wall h = wall - q0, closed loop through PositionMpc +
+//   synthetic  one-axis wall h = wall - q0, closed loop through MPCSolver +
 //              SafetyLimiter + analytic cubic end state. Sweeps speed_scale;
 //              the wall sits inside the stopping distance so the margin has
 //              something to do. Reports penetration, slack and how deep the
@@ -33,7 +33,7 @@
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
 #include "microi_mpc/estimation/state_estimator.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
@@ -44,7 +44,7 @@ using microi_mpc::cbf::CbfConfig;
 using microi_mpc::cbf::CbfRow;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
@@ -151,7 +151,7 @@ namespace
         SyntheticStats out;
         const auto limit = scaledLimit(speed);
         const double a_min = limit.acceleration_max[0];
-        PositionMpc mpc(productMpc(), limit, productCbf(brake_margin));
+        MPCSolver mpc(productMpc(), limit, productCbf(brake_margin));
         microi_mpc::cbf::CbfConstraintBuilder row_builder(productCbf(brake_margin), limit);
         SafetyLimiter safety(limit, kDt);
         StateEstimator est(kDt);
@@ -259,7 +259,7 @@ namespace
         const double a_min = limit.acceleration_max[0];
         MpcConfig cfg = productMpc();
         cfg.reference_mode = microi_mpc::mpc::ReferenceMode::kPSF;
-        PositionMpc mpc(cfg, limit, productCbf(brake_margin));
+        MPCSolver mpc(cfg, limit, productCbf(brake_margin));
         microi_mpc::cbf::CbfConstraintBuilder row_builder(productCbf(brake_margin), limit);
         SafetyLimiter safety(limit, kDt);
         StateEstimator est(kDt);

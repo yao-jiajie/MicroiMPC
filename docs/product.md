@@ -111,7 +111,7 @@ $$h(q) = d(q) - d_{\mathrm{safe}}, \quad \nabla_q h(q) = J_v(q)^\top \hat{n}$$
 │  • 碰撞安全建模 (CollisionQuery & CbfConstraintBuilder)：                    │
 │    - 提取最近对，构建离散控制屏障函数 (CBF) 约束                             │
 │    - 引入基于当前接近速度的刹车距离预留机制 (Brake-Aware Margin)            │
-│  • 优化求解内核 (PositionMpc & OsqpSolver / Clarabel)：                      │
+│  • 优化求解内核 (MPCSolver & OsqpSolver / Clarabel)：                      │
 │    - 建立 16 步预测时域常加加速度二次规划                                   │
 │    - 软约束松弛机制与极值截断防护                                           │
 │  • 安全防护网 (SafetyLimiter)：逐轴物理极限求交与硬安全区间投影              │

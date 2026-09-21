@@ -148,7 +148,7 @@ def test_mpc_stops_the_command_at_the_wall():
     limits = mim.get_jbt_c12a_default_limits()
     wall = 0.05
 
-    mpc = mim.PositionMpc(tracking_config(), limits, enabled_cbf())
+    mpc = mim.MPCSolver(tracking_config(), limits, enabled_cbf())
     builder = mim.CbfConstraintBuilder(enabled_cbf(), limits)
     safety = mim.SafetyLimiter(limits, DT)
     estimator = mim.StateEstimator(DT)
@@ -176,7 +176,7 @@ def test_mpc_stops_the_command_at_the_wall():
 
 def test_mpc_without_rows_tracks_straight_through():
     limits = mim.get_jbt_c12a_default_limits()
-    mpc = mim.PositionMpc(tracking_config(), limits)
+    mpc = mim.MPCSolver(tracking_config(), limits)
     estimator = mim.StateEstimator(DT)
     estimator.reset([0.0] * 6)
 

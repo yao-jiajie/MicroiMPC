@@ -1,4 +1,4 @@
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
@@ -110,7 +110,7 @@ namespace microi_mpc::mpc
 
     }  // namespace
 
-    struct PositionMpc::Impl
+    struct MPCSolver::Impl
     {
         MpcConfig config;
         robot_model::JointLimit limit;
@@ -203,7 +203,7 @@ namespace microi_mpc::mpc
         [[nodiscard]] bool cbfEnabled() const noexcept { return n_slack > 0 && !constrained_steps.empty(); }
     };
 
-    PositionMpc::PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf,
+    MPCSolver::MPCSolver(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf,
                              NullspaceCostConfig nullspace_cost)
         : impl_(std::make_unique<Impl>())
     {
@@ -531,11 +531,11 @@ namespace microi_mpc::mpc
         }
     }
 
-    PositionMpc::~PositionMpc() = default;
+    MPCSolver::~MPCSolver() = default;
 
-    const std::vector<int>& PositionMpc::constrainedSteps() const noexcept { return impl_->constrained_steps; }
+    const std::vector<int>& MPCSolver::constrainedSteps() const noexcept { return impl_->constrained_steps; }
 
-    Result<MpcOutput> PositionMpc::compute(const estimation::StateEstimator& estimator,
+    Result<MpcOutput> MPCSolver::compute(const estimation::StateEstimator& estimator,
                                            const reference::ReferenceBuffer& reference, size_t reference_start_index,
                                            const std::vector<cbf::CbfRow>& cbf_rows)
     {

@@ -141,7 +141,7 @@
 
 | MicroiMPC | Agilebot |
 | --- | --- |
-| `PositionMpc` → 16 ms 窗口常 jerk | 求值为 16 个 1 ms `position_list` + 解析 `velocity/acceleration_list` |
+| `MPCSolver` → 16 ms 窗口常 jerk | 求值为 16 个 1 ms `position_list` + 解析 `velocity/acceleration_list` |
 | `StateEstimator` command | 实际发出的第 16 帧完整状态（`setCommandState`） |
 | `StateEstimator` servo | UDP `FeedbackJointState`（`getJointsFeedBack` 仅 `use_rpc`） |
 | `transport::AgilebotRealtimeClient` | 本协议的 C++ 客户端 |

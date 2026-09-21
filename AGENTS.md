@@ -29,6 +29,15 @@ Engineering style (layout, naming, docs) follows **MicroiRuckig (MIR)**.
 
 ## Current Phase
 
+Target-driven runtime: `updateTarget(q,v,a)` publishes the latest target.
+`ReferenceStrategy::{kRegulate,kMir,kExternalWindow}` selects generation;
+MIR runs on an owned C++ reference worker, not in the QP or send hot path.
+Offline `computeStep()` waits for a current reference and commits; cabinet
+`RealtimeLoop` warms up then polls via `prepareStep(false)` and commits only
+after send success. The sender no longer overrides QP output with MIR landing.
+`PositionMpc` is now `mpc::MPCSolver` (`mpc/mpc_solver.h`). See
+`docs/target_tracking.md`; this supersedes older landing/caller-side MIR notes below.
+
 Implemented: estimator, safety, OSQP window jerk MPC, `computeStep()`,
 tracking-layer CBF, offline `WorkspacePlanner` (line or refuse),
 `AgilebotRealtimeClient` + `RealtimeLoop` (16×1 ms / packet, 16 ms QP,
@@ -199,7 +208,7 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
   last command state in, sampled window out), `trajectory_csv`
   (offline CSV playback used by examples/tools)
-- `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
+- `mpc/`: `MPCSolver` + `OsqpSolver` (decision = per-window constant jerk;
   `ReferenceMode::{Regulate, PSF}` selects rest terminal vs nominal-state
   tracking). Optional Clarabel backend (`QpBackend`, off by default).
   Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the

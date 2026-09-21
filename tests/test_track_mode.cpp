@@ -9,7 +9,7 @@
 #include "microi_mpc/cbf/cbf_row.h"
 #include "microi_mpc/constants.h"
 #include "microi_mpc/estimation/state_estimator.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/reference_buffer.h"
@@ -19,13 +19,45 @@
 using microi_mpc::JointPosition;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::mpc::ReferenceMode;
 using microi_mpc::reference::MirPlanOptions;
 using microi_mpc::reference::mirPlanStates;
 using microi_mpc::reference::NominalState;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
+
+TEST(ReferenceBuffer, SwitchingStorageKeepsPositionAndStateReadsConsistent)
+{
+    ReferenceBuffer buffer;
+    JointPosition q{};
+    q[0] = 0.2;
+    buffer.setSetpoint(q, 4);
+    auto states = std::make_shared<std::vector<NominalState>>(2);
+    (*states)[1].position[0] = 0.7;
+    buffer.setStateReference(states);
+    states.reset();  // The buffer owns the shared state samples.
+    EXPECT_EQ(buffer.size(), 2u);
+    JointPosition position{};
+    NominalState state{};
+    ASSERT_TRUE(buffer.get(1, position));
+    ASSERT_TRUE(buffer.getState(1, state));
+    EXPECT_EQ(position, state.position);
+    EXPECT_DOUBLE_EQ(position[0], 0.7);
+    EXPECT_FALSE(buffer.get(2, position));
+    buffer.setSetpoint(q, 3);
+    EXPECT_FALSE(buffer.hasStateReference());
+    EXPECT_FALSE(buffer.getState(0, state));
+    ASSERT_TRUE(buffer.get(2, position));
+    EXPECT_EQ(position, q);
+    buffer.setStateReference(std::shared_ptr<const std::vector<NominalState>>{});
+    EXPECT_TRUE(buffer.empty());
+    EXPECT_FALSE(buffer.get(0, position));
+    buffer.setReference({q});
+    EXPECT_EQ(buffer.size(), 1u);
+    ASSERT_TRUE(buffer.get(0, position));
+    EXPECT_EQ(position, q);
+}
 
 namespace
 {
@@ -84,7 +116,7 @@ namespace
         size_t steps = 0;
     };
 
-    WalkResult walk(PositionMpc& mpc, ReferenceBuffer& ref, const JointPosition& start, size_t window_count)
+    WalkResult walk(MPCSolver& mpc, ReferenceBuffer& ref, const JointPosition& start, size_t window_count)
     {
         constexpr int horizon = 16;  // trackConfig()
         StateEstimator est(kDt);
@@ -163,7 +195,7 @@ namespace
     }
 
     template <typename RowFn>
-    CbfWalkResult walkWithRows(PositionMpc& mpc, ReferenceBuffer& ref, const JointPosition& start, RowFn make_row,
+    CbfWalkResult walkWithRows(MPCSolver& mpc, ReferenceBuffer& ref, const JointPosition& start, RowFn make_row,
                                size_t window_count)
     {
         constexpr int horizon = 16;  // trackConfig()
@@ -212,7 +244,7 @@ namespace
 
     /// Walk to the goal band, holding the last reference frame once the window
     /// is exhausted the way the runtime does.
-    size_t walkToSettle(PositionMpc& mpc, ReferenceBuffer& ref, const JointPosition& start, const JointPosition& goal,
+    size_t walkToSettle(MPCSolver& mpc, ReferenceBuffer& ref, const JointPosition& start, const JointPosition& goal,
                         size_t max_steps)
     {
         StateEstimator est(kDt);
@@ -261,7 +293,7 @@ TEST(TrackMode, FollowsMovingReferenceWithoutBrakingEveryWindow)
     ref.setStateReference(states);
     ASSERT_TRUE(ref.hasStateReference());
 
-    PositionMpc mpc(trackConfig(), limit);
+    MPCSolver mpc(trackConfig(), limit);
     const auto result = walk(mpc, ref, start, 64);
 
     // The window must actually carry motion: the whole point of Track is that
@@ -284,7 +316,7 @@ TEST(TrackMode, SlowerReferenceTracksWithinBudget)
     ReferenceBuffer ref;
     ref.setStateReference(states);
 
-    PositionMpc mpc(trackConfig(), limit);
+    MPCSolver mpc(trackConfig(), limit);
     const auto result = walk(mpc, ref, start, 200);
     EXPECT_LT(result.max_tracking_error, 0.05);
     EXPECT_NEAR(result.final_position[0], goal[0], 0.01);
@@ -314,7 +346,7 @@ TEST(TrackMode, OpenSpaceArrivalRegressionGuard)
 
     ReferenceBuffer ref;
     ref.setStateReference(states);
-    PositionMpc mpc(trackConfig(), limit);
+    MPCSolver mpc(trackConfig(), limit);
     const size_t settle_steps = walkToSettle(mpc, ref, start, goal, 2000);
     const double settle_s = static_cast<double>(settle_steps) * kDt;
 
@@ -347,9 +379,9 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
     // following, so the budget pass condition pins the validated recipe.
     auto config = trackConfig();
     config.weight_track_jerk = 1.0;
-    PositionMpc mpc(config, limit, trackCbfConfig());
-    const auto result = walkWithRows(
-        mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
+    MPCSolver mpc(config, limit, trackCbfConfig());
+    const auto result =
+        walkWithRows(mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
 
     std::cout << "[          ] grazing: final [" << result.final_position[0] << ", " << result.final_position[1]
               << "], worst h " << result.worst_h << " m, max deviation " << result.max_tracking_error
@@ -377,7 +409,7 @@ TEST(TrackModeCbf, BlockedReferenceStopsAtTheBarrierWithGrowingDeviation)
 
     ReferenceBuffer ref;
     ref.setStateReference(states);
-    PositionMpc mpc(trackConfig(), limit, trackCbfConfig());
+    MPCSolver mpc(trackConfig(), limit, trackCbfConfig());
     const double wall_at_zero = 0.01;
     const auto result = walkWithRows(
         mpc, ref, start, [&](const JointPosition& q) { return microi_mpc::test::wallOnJoint0(wall_at_zero, q[0]); },

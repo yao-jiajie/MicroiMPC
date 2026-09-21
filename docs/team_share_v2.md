@@ -129,7 +129,7 @@ QP 每次只看这条运动的一段，但这段里的状态来自一个已经�
 ### 4.2 代码中的代价到底变了什么
 
 令 $T$ 为一个 QP 窗口周期，$w_i$ 为物理 jerk 决策。省略归一化实现细节，
-当前 `PositionMpc` 的 Track 代价可写成：
+当前 `MPCSolver` 的 Track 代价可写成：
 
 $$
 \begin{aligned}
@@ -262,6 +262,10 @@ MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责
 
 ## 7. 无状态 PSF：没有后备制动门，也没有执行状态机
 
+> 目标闭环更新：参考生成现可由 MIM 的内部 MIR 工作线程承担，外部只需
+> `update_target(q,v,a)`，见 [target_tracking.md](target_tracking.md)。
+> 下文的外部窗口接口保留为低层入口；“无状态”仅指没有 backup 执行状态机。
+
 0.3.0 的 `StoppableBackup` 每窗备刹推演、`FallbackBraking` / `Held` 执行状态机与
 偏差预算回退都已删除（见 [roadmap.md](roadmap.md) 的 PSF 重构记录）。现在的
 `computeStep()` 是一个**无状态预测安全滤波器**：
@@ -269,8 +273,8 @@ MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责
 - 上层每窗（或按需）从最后已发 command 状态提交名义窗口；
 - QP 把 CBF 行与四阶限幅盒作为硬约束求解，命令可以偏离名义参考（`active_cbf` 报告
   屏障行是否激活，`nominal_error_rad` 只作诊断）；
-- 没有参考（或 `stale_after_s > 0` 且过期）时，运行时把当前 command 投影到可停的
-  保持设定点；
+- 没有参考（或显式设置 `stale_after_s > 0` 且过期；默认 0 不启用该检查）时，
+  运行时把当前 command 投影到可停的保持设定点；
 - 参考走完是正常结束：落在窗口末端并继续收敛到该端点。
 
 `max_slack` 仍必须监控：QP 购买屏障松弛量意味着当前名义与几何约束冲突，调用方应
@@ -292,7 +296,7 @@ MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责
 | `MirRealtimeSource` | 从目标 q/v/a 和 command q/v/a 生成移动跟随窗口 | 不保证任意目标机动都跟得上 |
 | `ReferenceValidator` | 检查结构、状态盒、采样一致性与版本时间前进 | 不证明轨迹从当前执行状态可精确接续 |
 | `NominalReferenceMailbox` | 只保留最新一帧的窗口缓存（单生产者、单消费者） | 不负责自动重规划 |
-| `PositionMpc` + CBF | 用参考状态作性能目标，执行局部约束优化 | 不负责全局到达 |
+| `MPCSolver` + CBF | 用参考状态作性能目标，执行局部约束优化 | 不负责全局到达 |
 | `RealtimeLoop` | 填充、检查、发送，并维护实际已发状态接续 | 不把伺服位置当命令起点 |
 
 参考源由调用方慢线程驱动。可以一次生成整段，也可以周期性刷新；
@@ -318,9 +322,14 @@ $$
 - `ReferencePolicy::{Regulate, PSF}`：调节静止目标，还是用 MPC-CBF 作为预测安全
   滤波器跟踪状态参考。
 
+配置只通过 `MicroiMPCConfig::reference_policy` 选择上述策略。运行时单向推导
+底层 `MpcConfig::reference_mode`，不再兼容反向选择；`TrackConfig::enabled` 已删除。
+参考缓冲区直接从 `NominalState` 读取位置，不再维护相同窗口的位置副本。
+
 `ExecutionState` / `ControlMode` 已删除。是否在跟踪由 `reference_policy` 与
 `nominal_error_rad` / `reference_age_s` 诊断表达；是否被 CBF 修正由 `active_cbf`
-表达。参考自然走到尾部进入 landing 是正常结束；过期（启用 `stale_after_s` 时）
+表达。参考自然走到尾部进入 landing 是正常结束；过期（仅当显式启用
+`stale_after_s > 0`，默认 0 不启用）
 或窗口不合法时保持当前位置。
 
 ## 9. 怎么读实验，才能回答“为什么没过冲”
@@ -361,7 +370,7 @@ demo 的表现。不把这些数字重复列成“Track 无过冲”的证据。
 | --- | --- |
 | Regulate 设定点与 hold 投影 | `src/runtime/microi_mpc.cpp`：`installRegulateReference()`、`installHoldReference()` |
 | PSF 尾部 landing 与参考保持判定 | 同文件：`computeStep()` |
-| Track 代价与终端处理 | `src/mpc/position_mpc.cpp` |
+| Track 代价与终端处理 | `src/mpc/mpc_solver.cpp` |
 | 参考轨迹源与参考验证 | `include/microi_mpc/reference/`、`src/reference/` |
 | 1 ms 发送与实际命令接续 | `src/runtime/realtime_loop.cpp` |
 

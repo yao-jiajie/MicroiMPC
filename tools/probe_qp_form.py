@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Audit of the non-CBF engineering choices in the PositionMpc window QP.
+"""Audit of the non-CBF engineering choices in the MPCSolver window QP.
 
-This tool re-implements the PositionMpc assembly (src/mpc/position_mpc.cpp) in
+This tool re-implements the MPCSolver assembly (src/mpc/mpc_solver.cpp) in
 Python over OSQP 1.0.5, adds switches for the choices the library hard-codes,
 validates the replica against the C++ binding, and runs the A/B experiments
 behind docs/qp_form_report.md.
 
 Experiments:
-  validate   replica vs microi_mpc.PositionMpc (Regulate, no CBF rows)
+  validate   replica vs microi_mpc.MPCSolver (Regulate, no CBF rows)
   scaling    variable normalization x row scaling: iterations / time / accuracy
   chord      position+velocity chord margins: 1 ms box violations vs settle cost
   warmstart  OSQP warm start on/off over a closed-loop P2P
@@ -106,7 +106,7 @@ def pulse(t_after: float, width: float) -> tuple[float, float, float]:
 
 
 class WindowQp:
-    """Replica of PositionMpc.compute() for Regulate / Track, no CBF rows."""
+    """Replica of MPCSolver.compute() for Regulate / Track, no CBF rows."""
 
     def __init__(self, config: dict, limit: dict, variant: dict):
         self.cfg = config
@@ -403,7 +403,7 @@ def cmd_validate(args) -> dict:
         mcfg.dt = DT
         mcfg.weight_tracking = 100.0
         mcfg.weight_jerk = 1.0
-        mpc = mim.PositionMpc(mcfg, mlim, mim.CbfConfig())
+        mpc = mim.MPCSolver(mcfg, mlim, mim.CbfConfig())
         est = mim.StateEstimator(DT)
         est.set_command_state(x0[0].tolist(), x0[1].tolist(), x0[2].tolist())
         ref = mim.ReferenceBuffer()

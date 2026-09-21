@@ -15,7 +15,7 @@ namespace microi_mpc::cbf
     /// safe_distance_m; self-collision always deducts 1 mm.
     struct CbfConfig
     {
-        /// Off by default: a default-constructed PositionMpc must solve the
+        /// Off by default: MPCSolver must solve the
         /// plain Regulate QP, with no slack variable and no reserved row.
         bool enabled = false;
 
@@ -85,7 +85,7 @@ namespace microi_mpc::cbf
         int scp_iterations = 1;
 
         /// Re-anchor every `scp_stride`-th constrained step (counted over
-        /// PositionMpc::constrainedSteps(), like constrained_step_stride
+        /// MPCSolver::constrainedSteps(), like constrained_step_stride
         /// counts knots). The last constrained step is always re-anchored.
         /// 1 re-anchors every constrained knot; 5 on a 5-knot horizon
         /// re-anchors only the first and last. Skipped steps keep the q0
@@ -105,7 +105,7 @@ namespace microi_mpc::cbf
         double soft_min_temperature_m = 0.0;
 
         /// Rows reserved in the QP. Fixes the sparsity structure, so it cannot
-        /// change after PositionMpc is constructed. Extra geometry rows beyond
+        /// change after MPCSolver is constructed. Extra geometry rows beyond
         /// this are dropped by the builder, closest-first.
         int max_rows = 12;
 

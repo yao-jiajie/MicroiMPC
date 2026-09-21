@@ -5,7 +5,7 @@
 后置 jerk filter 已移除（C++ 配置、Python 绑定、低通/slew 逻辑和历史状态）。
 运行时使用 MPC 返回的 jerk 计算解析状态，避免滤波改变已验证动作。
 
-2026-09-21 hard-CBF 审计：`PositionMpc` 对 jerk 裁剪后的预测方案置零 slack 并复核
+2026-09-21 hard-CBF 审计：`MPCSolver` 对 jerk 裁剪后的预测方案置零 slack 并复核
 CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 capped iterate。
 这不是持续可行性保证。
 实验及原始 QP 独立可行性检查见 [hard_cbf_no_softmin_probe.md](hard_cbf_no_softmin_probe.md)。
@@ -13,6 +13,16 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 独立控制两类约束，默认均开启，供消融实验使用。
 默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
 500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
+
+**目标闭环（2026-09）**：新增 `updateTarget()` 与内部 MIR 参考工作线程，
+新应用以 `reference_strategy` 选择 Regulate/MIR；`PositionMpc` 更名为 `MPCSolver`。
+发送路径拆为 prepare/commit，移除发送层独立 MIR landing 覆盖。
+接口、并发边界和迁移见 [target_tracking.md](target_tracking.md)。
+
+**冗余清理（2026-09，以下为该轮记录）**：运行时仅以 `reference_policy` 选择策略，删除
+`TrackConfig::enabled`，不再从 `mpc.reference_mode` 反推策略；独立 QP 仍保留
+`ReferenceMode`。`ReferenceBuffer` 的位置读取直接复用状态样本，不再复制位置数组。
+清除不可达返回代码及只写的设定点缓存。参考游标、hold / landing 与发送语义保持原有实现。
 
 **PSF 无状态重构（2026-09）**：`ExecutionState` 执行状态机、`ControlMode` 兼容视图、
 每窗 `StoppableBackup` 备刹校验、`TrackConfig` 的 deviation / backup 系列字段，
@@ -60,7 +70,7 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 | :--- | :--- | :--- |
 | `StateEstimator` | `estimation/` | 跟踪已发解析指令 $(q, v, a)$，为每轮 QP 提供无相移初值；闭环时延交叉相关估计。 |
 | `regulateSetpoint`| `reference/` | 基于加加速度极限计算相空间可停车区间 $[\underline{d}, \overline{d}]$，完成目标人工平衡点投影。 |
-| `PositionMpc` | `mpc/` | 组装稀疏矩阵，决策变量为分段常加加速度 $w_k$；内嵌变量非量纲化与行平衡缩放。 |
+| `MPCSolver` | `mpc/` | 组装稀疏矩阵，决策变量为分段常加加速度 $w_k$；内嵌变量非量纲化与行平衡缩放。 |
 | `SafetyLimiter` | `safety/` | 物理位置、速度、加速度与加加速度四阶限幅盒在单步离散时间上的解析交集投影。 |
 | `CollisionQuery` | `collision/` | 层次包围盒碰撞检测，提取最近接触特征对 $(h, \nabla_q h)$；见证点时间迟滞滤波。 |
 | `MicroiMPC` | `runtime/` | 统一顶层调度器，无状态预测安全滤波：`ReferencePolicy` 选择参考来源，安全由 CBF 行与限幅盒承担。 |

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "microi_mpc/cbf/cbf_constraint_builder.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/safety/safety_limiter.h"
 #include "test_support.h"
@@ -17,7 +17,7 @@ using microi_mpc::cbf::CbfRow;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
 using microi_mpc::mpc::MpcOutput;
-using microi_mpc::mpc::PositionMpc;
+using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
@@ -44,7 +44,7 @@ TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
     row.active = true;
     row.h = -0.1;
     row.grad[0] = 1.0;
-    PositionMpc mpc(config, limits, cbf);
+    MPCSolver mpc(config, limits, cbf);
     const auto result = mpc.compute(estimator, reference, 0, {row});
     EXPECT_FALSE(result.ok());
 }
@@ -80,7 +80,7 @@ TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
                     estimator.reset(JointPosition{});
                     ReferenceBuffer reference;
                     reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
-                    PositionMpc mpc(config, getJbtC12aDefaultLimits(), cbf);
+                    MPCSolver mpc(config, getJbtC12aDefaultLimits(), cbf);
                     const auto result = mpc.compute(estimator, reference, 0, {row});
                     EXPECT_EQ(result.ok(), !(safety_obstruction ? safety : decay))
                         << "safety=" << safety << " decay=" << decay << " safety_obstruction=" << safety_obstruction;
@@ -146,7 +146,7 @@ namespace
 
     /// Closed loop: MPC -> SafetyLimiter -> estimator, re-evaluating the barrier
     /// against the command actually issued each step.
-    RunLog runLoop(PositionMpc& mpc, const ReferenceBuffer& reference, size_t steps, double wall_at_zero, bool with_cbf)
+    RunLog runLoop(MPCSolver& mpc, const ReferenceBuffer& reference, size_t steps, double wall_at_zero, bool with_cbf)
     {
         const auto limits = getJbtC12aDefaultLimits();
         SafetyLimiter safety(limits, kDt);
@@ -221,10 +221,10 @@ TEST(CbfMpcTest, DisabledCbfIsBitIdenticalToTheTwoArgumentConstructor)
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.4, 1.6);
 
-    PositionMpc baseline(trackingConfig(), limits);
+    MPCSolver baseline(trackingConfig(), limits);
     CbfConfig off = enabledCbf();
     off.enabled = false;
-    PositionMpc reserved(trackingConfig(), limits, off);
+    MPCSolver reserved(trackingConfig(), limits, off);
 
     EXPECT_TRUE(baseline.constrainedSteps().empty());
     EXPECT_TRUE(reserved.constrainedSteps().empty());
@@ -244,8 +244,8 @@ TEST(CbfMpcTest, ParkedRowsDoNotSteerTheSolution)
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.4, 2.4);
 
-    PositionMpc plain(trackingConfig(), limits);
-    PositionMpc parked(trackingConfig(), limits, enabledCbf());
+    MPCSolver plain(trackingConfig(), limits);
+    MPCSolver parked(trackingConfig(), limits, enabledCbf());
     ASSERT_EQ(parked.constrainedSteps().size(), 16u);
 
     const auto a = runLoop(plain, reference, framesFor(2.0), 0.0, false);
@@ -351,7 +351,7 @@ TEST(CbfMpcTest, SoftMinLoopStopsBeforeTwoWallsWithOneRow)
 
     CbfConfig cbf = enabledCbf();
     cbf.soft_min_temperature_m = 0.002;
-    PositionMpc mpc(trackingConfig(), limits, cbf);
+    MPCSolver mpc(trackingConfig(), limits, cbf);
     SafetyLimiter safety(limits, kDt);
     StateEstimator estimator(kDt);
     estimator.reset(JointPosition{});
@@ -393,10 +393,10 @@ TEST(CbfMpcTest, ActiveRowStopsTheCommandAtTheWall)
     const auto reference = rampReference(0.4, 2.56);
     constexpr double kWall = 0.05;
 
-    PositionMpc guarded(trackingConfig(), limits, enabledCbf());
+    MPCSolver guarded(trackingConfig(), limits, enabledCbf());
     const auto guarded_run = runLoop(guarded, reference, framesFor(2.0), kWall, true);
 
-    PositionMpc unguarded(trackingConfig(), limits, enabledCbf());
+    MPCSolver unguarded(trackingConfig(), limits, enabledCbf());
     const auto free_run = runLoop(unguarded, reference, framesFor(2.0), kWall, false);
 
     // Unguarded, the reference is tracked straight through: 350 mm past the wall.
@@ -441,10 +441,10 @@ TEST(CbfMpcTest, RemovingTheObstacleRestoresPureTracking)
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.4, 2.56);
 
-    PositionMpc guarded(trackingConfig(), limits, enabledCbf());
+    MPCSolver guarded(trackingConfig(), limits, enabledCbf());
     const auto without_rows = runLoop(guarded, reference, framesFor(2.0), 0.0, false);
 
-    PositionMpc plain(trackingConfig(), limits);
+    MPCSolver plain(trackingConfig(), limits);
     const auto baseline = runLoop(plain, reference, framesFor(2.0), 0.0, false);
 
     EXPECT_NEAR(without_rows.final_command[0], 0.4, 1e-4);
@@ -459,7 +459,7 @@ TEST(CbfMpcTest, InfeasibleBarrierReportsSlackInsteadOfFailing)
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.0, 0.32);
 
-    PositionMpc mpc(trackingConfig(), limits, enabledCbf());
+    MPCSolver mpc(trackingConfig(), limits, enabledCbf());
     StateEstimator estimator(kDt);
     estimator.reset(JointPosition{});
 
@@ -486,7 +486,7 @@ TEST(CbfMpcTest, StrideKeepsTheLastConstrainedStep)
     const auto limits = getJbtC12aDefaultLimits();
     CbfConfig cfg = enabledCbf();
     cfg.constrained_step_stride = 4;
-    PositionMpc mpc(trackingConfig(), limits, cfg);
+    MPCSolver mpc(trackingConfig(), limits, cfg);
 
     const std::vector<int> expected{1, 5, 9, 13, 16};
     EXPECT_EQ(mpc.constrainedSteps(), expected);
@@ -497,7 +497,7 @@ TEST(CbfMpcTest, ConstrainedStepsCanBeCappedBelowTheHorizon)
     const auto limits = getJbtC12aDefaultLimits();
     CbfConfig cfg = enabledCbf();
     cfg.constrained_steps = 4;
-    PositionMpc mpc(trackingConfig(), limits, cfg);
+    MPCSolver mpc(trackingConfig(), limits, cfg);
 
     const std::vector<int> expected{1, 2, 3, 4};
     EXPECT_EQ(mpc.constrainedSteps(), expected);

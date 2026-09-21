@@ -4,13 +4,13 @@
 Unlike regulate_realtime.py, the fast layer is never handed a rest goal. It
 runs the Track / PSF path end to end:
 
-1. At every step (16 ms packet), `MirRealtimeSource` plans a fresh nominal
-   window (q / v / a / j) from the arm's current command state toward the goal.
+1. update_target() publishes the target; the C++ MIR worker refreshes nominal
+   windows from the last committed command state, even without new targets.
 2. The reference mode is selectable:
    - `direct`: direct Ruckig behavior (reactiveness = 0.0)
    - `optimize-fast`: fast realtime signal tracking (reactiveness = 1.0, Fast mode)
    - `optimize`: optimized prediction time search (reactiveness = 1.0, Optimized mode)
-3. `submit_track_reference()` offers the fresh window to the fast layer.
+3. Reference generation and installation are internal to MicroiMPC.
 4. `computeStep()` runs the window MPC-CBF as a Predictive Safety Filter (PSF):
    it follows the nominal when clear and provides bounded orthogonal deviation
    when guarding CBF barrier rows (`active_cbf` reports the active row).
@@ -21,7 +21,7 @@ runs the Track / PSF path end to end:
     python3 example/python/track_realtime.py --mode optimize-fast
     python3 example/python/track_realtime.py --mode optimize
 
-Python only configures and coordinates reference production; the control loop stays in C++.
+This is offline stepping. The cabinet's 1 ms send loop stays in C++.
 """
 
 from __future__ import annotations
@@ -51,7 +51,6 @@ MAX_S = 30.0  # give up after this many seconds of playback
 MODE = "direct"  # "direct", "optimize-fast", or "optimize"
 WINDOW_FRAMES = 32  # nominal window samples produced per step
 LOOK_AHEAD_CYCLES = 1
-REACTIVENESS = 1.0  # used for optimize-fast / optimize
 STALE_S = 0.0  # 0 = fresh nominal each step; >0 holds position if producer stops
 CBF = True  # needs the in-tree scene; run with --no-cbf to skip
 SAFE = 0.02  # CBF air gap [m]
@@ -82,18 +81,6 @@ HORIZON = 16
 MODES = ("direct", "optimize-fast", "optimize")
 
 
-def mode_config(mode: str) -> tuple[float, bool]:
-    """Return `(reactiveness, optimized)` for the selected reference mode."""
-    if mode == "direct":
-        # Direct Ruckig behavior (reactiveness = 0.0)
-        return 0.0, False
-    if mode in ("optimize-fast", "fast"):
-        return REACTIVENESS, False
-    if mode == "optimize":
-        return REACTIVENESS, True
-    raise ValueError(f"unknown mode: {mode}; choose from {MODES}")
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
@@ -109,27 +96,21 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def make_realtime_source(limit: mim.JointLimit, mode: str) -> mim.MirRealtimeSource:
-    reactiveness, optimized = mode_config(mode)
-    src_cfg = mim.MirRealtimeSourceConfig()
-    src_cfg.dt = PLAN_DT
-    src_cfg.speed_scale = 1.0
-    src_cfg.max_frames = WINDOW_FRAMES
-    src_cfg.look_ahead_cycles = LOOK_AHEAD_CYCLES
-    src_cfg.reactiveness = reactiveness
-    src_cfg.optimized = optimized
-    return mim.MirRealtimeSource(limit, src_cfg)
-
-
-def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
+def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = HORIZON
-    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.MIR
+    cfg.mir.mode = {
+        "direct": mim.MirTrackingMode.DIRECT,
+        "optimize-fast": mim.MirTrackingMode.PREDICTIVE_FAST,
+        "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+    }[mode]
+    cfg.mir.window_frames = WINDOW_FRAMES
+    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -138,7 +119,6 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
-    cfg.track.enabled = True
     cfg.track.stale_after_s = STALE_S
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
@@ -294,8 +274,8 @@ def main() -> int:
         print("no scene configured; running without CBF", file=sys.stderr)
         use_cbf = False
 
-    stream = make_stream(start, use_cbf)
-    source = make_realtime_source(stream.joint_limit(), args.mode)
+    stream = make_stream(start, use_cbf, args.mode)
+    stream.update_target(goal)
 
     print(f"PSF Track mode: {args.mode}")
 
@@ -306,49 +286,9 @@ def main() -> int:
     slacks: list[float] = []
     active_cbf: list[int] = []
     pack = 0
-    sequence = 1
-    zero_vel = np.zeros(AXES)
-    zero_acc = np.zeros(AXES)
 
     max_steps = int(round(MAX_S / PLAN_DT))
     for plan_step in range(max_steps):
-        # 1. Nominal reference generation (PSF): MIR generates fresh nominal window from command state toward goal
-        q_cmd = arr(stream.command_position())[:AXES]
-        v_cmd = arr(stream.command_velocity())[:AXES]
-        a_cmd = arr(stream.command_acceleration())[:AXES]
-
-        win = source.track_to(
-            goal,
-            zero_vel,
-            zero_acc,
-            q_cmd,
-            v_cmd,
-            a_cmd,
-            sequence,
-        )
-        submitted = stream.submit_track_reference(win)
-        if submitted != int(mim.ReferenceRejectReason.NONE):
-            if pack == 0:
-                print(
-                    f"first window rejected: {mim.ReferenceRejectReason(submitted)}",
-                    file=sys.stderr,
-                )
-                return 1
-            if pack % 25 == 0:
-                print(
-                    f"packet {pack:4d} nominal rejected: {mim.ReferenceRejectReason(submitted)}",
-                    file=sys.stderr,
-                )
-        sequence += 1
-
-        # Record nominal reference position for this step (first lookahead knot in nominal window)
-        if len(win.samples) > 1:
-            nominal_series.append(arr(win.samples[1].position)[:AXES])
-        elif len(win.samples) > 0:
-            nominal_series.append(arr(win.samples[0].position)[:AXES])
-        else:
-            nominal_series.append(goal.copy())
-
         before = (
             stream.command_position(),
             stream.command_velocity(),
@@ -356,6 +296,7 @@ def main() -> int:
         )
         # 2. Predictive Safety Filter (PSF): MPC-CBF filters nominal against constraints & CBF barriers
         result = stream.compute_step()
+        nominal_series.append(arr(result.nominal_position)[:AXES])
 
         fill = fill_window(before, result.jerk, POINTS)
         for i in range(POINTS):
@@ -384,7 +325,6 @@ def main() -> int:
         ):
             break
 
-    diag = stream.track_reference_diagnostics()
     final = arr(stream.command_position())[:AXES]
     error_mrad = float(np.max(np.abs(final - goal))) * 1000.0
     print()
@@ -397,10 +337,7 @@ def main() -> int:
         f"max nominal error={max(nominal_errors) * 1000.0:.1f} mrad  "
         f"max slack={max(slacks) * 1000.0:.3f} mm"
     )
-    print(
-        f"ref    submitted={diag.submitted} accepted={diag.accepted} dropped={diag.dropped} "
-        f"applied={diag.applied} rejected={diag.rejected()}"
-    )
+    print(f"target sequence={result.target_sequence} seed command={result.seed_command_sequence}")
 
     if VIZ and not args.no_viz:
         commands_arr = np.asarray(commands, dtype=float)
