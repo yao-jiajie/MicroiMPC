@@ -108,6 +108,38 @@ namespace
     };
 }  // namespace
 
+TEST(RealtimeLoop, MirTargetUsesPreparedCubicAndCommitsOnlyAfterSend)
+{
+    auto config = batchConfig();
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kMir;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    JointPosition goal{};
+    goal[0] = 0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    class InspectTransport final : public RecordingTransport
+    {
+       public:
+        MicroiMPC* stream = nullptr;
+        JointPosition previous{};
+        bool saw_motion = false;
+        microi_mpc::Result<void> sendSegment(const std::vector<microi_mpc::transport::RealtimeCommand>& points) override
+        {
+            EXPECT_LT(microi_mpc::jointMaxAbsDiff(stream->estimator().commandPosition(), previous), 1e-12);
+            previous = points.back().position;
+            saw_motion = saw_motion || std::abs(previous[0]) > 1e-8;
+            return RecordingTransport::sendSegment(points);
+        }
+    } bus;
+    bus.stream = &stream;
+    RealtimeLoop loop;
+    auto result = loop.run(stream, bus, dryBatchLoop(0.16, false));
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_TRUE(bus.saw_motion);
+    EXPECT_NEAR(stream.estimator().commandPosition()[0], bus.previous[0], 1e-12);
+}
+
 TEST(RealtimeLoop, HandshakeIsTheCurrentCommandNotAJump)
 {
     // The default weight_jerk damps the landing enough that the segment

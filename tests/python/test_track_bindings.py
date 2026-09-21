@@ -10,6 +10,22 @@ from __future__ import annotations
 import microi_mpc as mim
 
 
+def test_internal_target_tracking_and_solver_name() -> None:
+    assert hasattr(mim, "MPCSolver")
+    assert not hasattr(mim, "PositionMpc")
+    for strategy in (mim.ReferenceStrategy.REGULATE, mim.ReferenceStrategy.MIR):
+        cfg = mim.MicroiMPCConfig()
+        cfg.reference_strategy = strategy
+        stream = mim.MicroiMPC()
+        stream.configure(cfg)
+        stream.reset([0.0] * 6)
+        stream.update_target([0.1, 0, 0, 0, 0, 0])
+        for _ in range(100):
+            step = stream.compute_step()
+            assert step.target_sequence == 1
+        assert abs(stream.command_position()[0] - 0.1) < 0.02
+
+
 def track_config() -> mim.MicroiMPCConfig:
     dt = 0.016
     cfg = mim.MicroiMPCConfig()

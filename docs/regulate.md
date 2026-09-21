@@ -216,7 +216,7 @@ configure(cfg)
 | ------------------------------------------ | ----------------------------- |
 | `src/reference/regulate_setpoint.cpp` | 可停区间与$q^\star$ |
 | `include/microi_mpc/mpc/mpc_config.h` | 权重与求解器容差 |
-| `src/mpc/position_mpc.cpp` | 基函数、$P,A$、按限幅范围裁剪、CBF 行 |
+| `src/mpc/mpc_solver.cpp` | 基函数、$P,A$、按限幅范围裁剪、CBF 行 |
 | `src/mpc/osqp_solver.cpp` | setup / update / solve |
 | `src/cbf/cbf_constraint_builder.cpp` | 制动裕度、截行 |
 | `src/runtime/microi_mpc.cpp` | `setGoal` / `computeStep` |

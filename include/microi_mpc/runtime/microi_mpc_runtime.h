@@ -21,9 +21,10 @@
 #include "microi_mpc/error.h"
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/mpc/mpc_config.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/reference_buffer.h"
+#include "microi_mpc/reference/target_reference.h"
 #include "microi_mpc/robot_model/robot_model_adapter.h"
 #include "microi_mpc/safety/safety_limiter.h"
 #include "microi_mpc/types.h"
@@ -80,6 +81,10 @@ namespace microi_mpc
     /// plus `RealtimeLoop`, not this struct.
     struct MicroiMPCConfig
     {
+        /// Target-driven reference generation. ExternalWindow is the advanced
+        /// sampled-reference API; ordinary callers only use updateTarget().
+        reference::ReferenceStrategy reference_strategy = reference::ReferenceStrategy::kRegulate;
+        reference::MirTrackingConfig mir;
         /// Control period [s] for the estimator, the limiter and the QP plant.
         /// 0 defers to mpc.dt. configure() normalizes both fields to the one
         /// value actually used, so the three consumers cannot drift apart.
@@ -108,6 +113,11 @@ namespace microi_mpc
     /// One control step result (offline or inside RealtimeLoop).
     struct ControlStepResult
     {
+        JointPosition velocity{}, acceleration{};
+        JointPosition nominal_position{};
+        std::uint64_t command_sequence = 0;
+        std::uint64_t target_sequence = 0;
+        std::uint64_t seed_command_sequence = 0;
         JointPosition command_rad{};
         /// Constant jerk of the window the command ends; see mpc::MpcOutput.
         JointPosition jerk{};
@@ -228,6 +238,19 @@ namespace microi_mpc
         /// rest state reference, so both modes share one QP path.
         [[nodiscard]] Result<void> setGoal(const JointPosition& goal_rad);
 
+        /// Thread-safe latest target update. No MIR/QP/scene work on the caller.
+        /// Regulate uses position only; MIR also uses target velocity/acceleration.
+        [[nodiscard]] Result<void> updateTarget(const reference::TargetUpdate& target);
+        [[nodiscard]] Result<void> updateTarget(const JointPosition& position,
+                                               const JointPosition& velocity = {},
+                                               const JointPosition& acceleration = {});
+
+        /// Prepare without committing. wait_for_reference is for offline/startup
+        /// only. RealtimeLoop polls the internal worker after startup.
+        [[nodiscard]] Result<ControlStepResult> prepareStep(bool wait_for_reference = true);
+        [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
+        [[nodiscard]] Result<void> warmupReference();
+
         /// Slow thread: offer one moving reference window (0.3.0 Track).
         /// Validated against the robot limit and the previous accepted
         /// sequence / source time; the newest window wins, older pending
@@ -302,6 +325,8 @@ namespace microi_mpc
         void installTrackReference(const std::shared_ptr<const reference::NominalWindow>& window);
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
+        reference::CommandSnapshot commandSnapshot() const;
+        [[nodiscard]] Result<void> refreshTargetReference(bool wait);
         /// SCP pass: re-query geometry at each constrained knot of `plan` and
         /// attach per-step (h, grad, anchor) to the active rows. Returns how
         /// many (row, step) pairs were refreshed; 0 means nothing changed.
@@ -314,7 +339,7 @@ namespace microi_mpc
         robot_model::RobotModelAdapter model_;
         estimation::StateEstimator estimator_;
         reference::ReferenceBuffer reference_;
-        std::unique_ptr<mpc::PositionMpc> mpc_;
+        std::unique_ptr<mpc::MPCSolver> mpc_;
         std::unique_ptr<safety::SafetyLimiter> safety_;
         cbf::CbfConstraintBuilder cbf_builder_{};
         std::vector<cbf::CbfRow> cbf_rows_;
@@ -356,6 +381,13 @@ namespace microi_mpc
         double last_max_slack_ = 0.0;
         std::uint64_t last_reference_sequence_ = 0;
         std::string scene_dir_;
+        std::unique_ptr<reference::TargetReferenceGenerator> target_generator_;
+        std::uint64_t command_sequence_ = 0;
+        std::uint64_t applied_target_sequence_ = 0;
+        std::uint64_t seed_command_sequence_ = 0;
+        std::uint64_t internal_window_sequence_ = 0;
+        bool pending_step_ = false;
+        ControlStepResult pending_result_{};
     };
 
 }  // namespace microi_mpc

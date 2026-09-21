@@ -54,7 +54,7 @@ def limits(mpc):
 
 
 def one_step_intervals(s, lim):
-    """Exact N=1 hard-row intervals, including PositionMpc chord margins."""
+    """Exact N=1 hard-row intervals, including MPCSolver chord margins."""
     q, v, a = s
     qlo, qhi, vm, am, jm = lim
     dt = common.DT

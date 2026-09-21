@@ -12,7 +12,7 @@
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/logger.h"
 #include "microi_mpc/mpc/mpc_config.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/rrt_walk.h"
 #include "microi_mpc/planner/workspace_planner.h"

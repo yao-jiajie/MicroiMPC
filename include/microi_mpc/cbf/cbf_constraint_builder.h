@@ -18,7 +18,7 @@
 namespace microi_mpc::cbf
 {
 
-    /// Turns raw (h, grad h) pairs into the rows PositionMpc enforces:
+    /// Turns raw (h, grad h) pairs into the rows MPCSolver enforces:
     ///
     ///   1. charges the braking distance and the delay travel against h, so the
     ///      horizon does not have to be long enough to stop on its own (§4.4);

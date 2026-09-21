@@ -204,7 +204,7 @@ PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
 
 当前实现每窗只在 q0 查一次几何，得到一对 `(h, g)`，所有受约束预测点
 （QP 时域上的离散时刻，每个预测点间隔一个控制窗）共用
-`h_k ≈ h0 + g'(q_k − q0)`（`position_mpc.cpp` 8.x 节）。SCP 实验在第一次
+`h_k ≈ h0 + g'(q_k − q0)`（`mpc_solver.cpp` 8.x 节）。SCP 实验在第一次
 求解后按解预测受约束预测点 `q_s`，逐点查询 MORA、为该步重锚
 `(h_s, g_s, q_s)` 后再解一次，最多 `CbfConfig::scp_iterations` 次；重锚
 **不必每个预测点都做**：`CbfConfig::scp_stride` 控制每隔几个受约束步重锚

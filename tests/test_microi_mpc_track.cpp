@@ -25,6 +25,61 @@ using microi_mpc::reference::NominalWindow;
 using microi_mpc::reference::ReferenceRejectReason;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 
+TEST(TargetTracking, MirRefreshesFromCommittedCommandWithoutExternalWindows)
+{
+    MicroiMPCConfig config;
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kMir;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    JointPosition goal{};
+    goal[0] = 0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    for (int i = 0; i < 100; ++i)
+    {
+        const auto before = stream.estimator().commandPosition();
+        auto step = stream.prepareStep();
+        ASSERT_TRUE(step) << step.message;
+        EXPECT_EQ(stream.estimator().commandPosition(), before);
+        EXPECT_EQ(step.value.seed_command_sequence, step.value.command_sequence);
+        EXPECT_EQ(step.value.target_sequence, 1u);
+        ASSERT_TRUE(stream.commitStep(step.value));
+        EXPECT_FALSE(stream.commitStep(step.value));
+    }
+    EXPECT_NEAR(stream.estimator().commandPosition()[0], goal[0], 0.01);
+    goal[0] = -0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    auto retargeted = stream.computeStep();
+    ASSERT_TRUE(retargeted) << retargeted.message;
+    EXPECT_EQ(retargeted.value.target_sequence, 2u);
+}
+
+TEST(TargetTracking, RegulateLatestTargetAndInvalidUpdatePreserveCommand)
+{
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure({}));
+    stream.reset({});
+    JointPosition goal{};
+    goal[0] = 0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    goal[0] = -0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    auto first = stream.prepareStep();
+    ASSERT_TRUE(first) << first.message;
+    EXPECT_EQ(first.value.target_sequence, 2u);
+    EXPECT_DOUBLE_EQ(stream.estimator().commandPosition()[0], 0.0);
+    auto modified = first.value;
+    modified.command_rad[0] += 0.01;
+    EXPECT_FALSE(stream.commitStep(modified));
+    ASSERT_TRUE(stream.commitStep(first.value));
+    goal[0] = 1000.0;
+    EXPECT_FALSE(stream.updateTarget(goal));
+    auto next = stream.computeStep();
+    ASSERT_TRUE(next) << next.message;
+    EXPECT_EQ(next.value.target_sequence, 2u);
+    EXPECT_LT(next.value.command_rad[0], 0.0);
+}
+
 namespace
 {
 

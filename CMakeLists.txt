@@ -251,7 +251,8 @@ set(MICROI_MPC_SOURCES
     src/reference/nominal_reference.cpp
     src/reference/nominal_source.cpp
     src/reference/mir_realtime_source.cpp
-    src/mpc/position_mpc.cpp
+    src/reference/target_reference.cpp
+    src/mpc/mpc_solver.cpp
     src/mpc/osqp_solver.cpp
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp

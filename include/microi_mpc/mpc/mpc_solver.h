@@ -84,15 +84,15 @@ namespace microi_mpc::mpc
     /// QP sparsity structure cannot change afterwards. With max_rows == 0 no
     /// slack variable and no barrier row exists at all, and the QP is the
     /// plain Regulate problem.
-    class PositionMpc
+     class MPCSolver
     {
        public:
-        PositionMpc(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf = {},
+        MPCSolver(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf = {},
                     NullspaceCostConfig nullspace_cost = {});
-        ~PositionMpc();
+        ~MPCSolver();
 
-        PositionMpc(const PositionMpc&) = delete;
-        PositionMpc& operator=(const PositionMpc&) = delete;
+        MPCSolver(const MPCSolver&) = delete;
+        MPCSolver& operator=(const MPCSolver&) = delete;
 
         /// Compute next command position given current state and reference.
         ///

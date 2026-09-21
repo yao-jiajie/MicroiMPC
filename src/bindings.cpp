@@ -25,7 +25,7 @@
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/microi_mpc.h"
 #include "microi_mpc/mpc/mpc_config.h"
-#include "microi_mpc/mpc/position_mpc.h"
+#include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "microi_mpc/reference/mir_p2p.h"
@@ -360,7 +360,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("reference_mode", &microi_mpc::mpc::MpcConfig::reference_mode,
                        "REGULATE (default) or TRACK. Derived by configure() "
                        "from MicroiMPCConfig.reference_policy; kept for "
-                       "direct PositionMpc use.")
+                       "direct MPCSolver use.")
         .def_readwrite("weight_track_velocity", &microi_mpc::mpc::MpcConfig::weight_track_velocity,
                        "Track-mode deviation weight on (v - v_ref) * T.")
         .def_readwrite("weight_track_acceleration", &microi_mpc::mpc::MpcConfig::weight_track_acceleration,
@@ -442,8 +442,25 @@ PYBIND11_MODULE(microi_mpc, m)
                        "Reference age [s] above which PSF holds. "
                        "0 disables the stale stop.");
 
+    py::enum_<microi_mpc::reference::ReferenceStrategy>(m, "ReferenceStrategy")
+        .value("REGULATE", microi_mpc::reference::ReferenceStrategy::kRegulate)
+        .value("MIR", microi_mpc::reference::ReferenceStrategy::kMir)
+        .value("EXTERNAL_WINDOW", microi_mpc::reference::ReferenceStrategy::kExternalWindow);
+    py::enum_<microi_mpc::reference::MirTrackingMode>(m, "MirTrackingMode")
+        .value("DIRECT", microi_mpc::reference::MirTrackingMode::kDirect)
+        .value("PREDICTIVE_FAST", microi_mpc::reference::MirTrackingMode::kPredictiveFast)
+        .value("PREDICTIVE_OPTIMIZED", microi_mpc::reference::MirTrackingMode::kPredictiveOptimized);
+    py::class_<microi_mpc::reference::MirTrackingConfig>(m, "MirTrackingConfig")
+        .def(py::init<>())
+        .def_readwrite("mode", &microi_mpc::reference::MirTrackingConfig::mode)
+        .def_readwrite("speed_scale", &microi_mpc::reference::MirTrackingConfig::speed_scale)
+        .def_readwrite("window_frames", &microi_mpc::reference::MirTrackingConfig::window_frames)
+        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirTrackingConfig::look_ahead_cycles);
+
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
+        .def_readwrite("reference_strategy", &microi_mpc::MicroiMPCConfig::reference_strategy)
+        .def_readwrite("mir", &microi_mpc::MicroiMPCConfig::mir)
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
         .def_readwrite("sgr", &microi_mpc::MicroiMPCConfig::sgr)
         .def_readwrite("reference_policy", &microi_mpc::MicroiMPCConfig::reference_policy,
@@ -533,6 +550,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("reference_sequence", &microi_mpc::RuntimeStatus::reference_sequence);
 
     py::class_<microi_mpc::ControlStepResult>(m, "ControlStepResult")
+        .def_property_readonly("nominal_position", [](const microi_mpc::ControlStepResult& self) { return fromJointPosition(self.nominal_position); })
+        .def_readonly("target_sequence", &microi_mpc::ControlStepResult::target_sequence)
+        .def_readonly("seed_command_sequence", &microi_mpc::ControlStepResult::seed_command_sequence)
         .def_property_readonly("command_rad", [](const microi_mpc::ControlStepResult& self)
                                { return fromJointPosition(self.command_rad); })
         .def_property_readonly(
@@ -735,6 +755,20 @@ PYBIND11_MODULE(microi_mpc, m)
             "Name a joint goal [rad].\n\n"
             "Raises if the goal is unusable, leaving the previous setpoint "
             "in place.")
+        .def("update_target", [](microi_mpc::MicroiMPC& self, const py::object& q,
+                                 const py::object& v, const py::object& a,
+                                 std::uint64_t sequence, double observation_time_s) {
+            microi_mpc::reference::TargetUpdate target;
+            target.position = toJointPosition(q);
+            if (!v.is_none()) target.velocity = toJointPosition(v);
+            if (!a.is_none()) target.acceleration = toJointPosition(a);
+            target.sequence = sequence;
+            target.observation_time_s = observation_time_s;
+            checkResult(self.updateTarget(target));
+        }, py::arg("position"), py::arg("velocity") = py::none(),
+           py::arg("acceleration") = py::none(), py::arg("sequence") = 0,
+           py::arg("observation_time_s") = 0.0,
+           "Publish the latest joint target. Reference generation is owned by C++.")
         .def(
             "submit_track_reference",
             [](microi_mpc::MicroiMPC& self, microi_mpc::reference::NominalWindow window)
@@ -1064,7 +1098,7 @@ PYBIND11_MODULE(microi_mpc, m)
             py::arg("estimator"), py::arg("rows"),
             "Charge the braking distance against h, drop rows the joints "
             "cannot steer, and keep the closest max_rows. Returns the kept "
-            "rows; feed exactly these to PositionMpc.compute().");
+            "rows; feed exactly these to MPCSolver.compute().");
 
     py::class_<microi_mpc::mpc::MpcOutput>(m, "MpcOutput")
         .def_property_readonly(
@@ -1090,21 +1124,21 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("max_w0_tilde", &microi_mpc::mpc::MpcOutput::max_w0_tilde)
         .def_readonly("n_w_outside", &microi_mpc::mpc::MpcOutput::n_w_outside);
 
-    py::class_<microi_mpc::mpc::PositionMpc>(m, "PositionMpc")
+    py::class_<microi_mpc::mpc::MPCSolver>(m, "MPCSolver")
         .def(py::init<microi_mpc::mpc::MpcConfig, microi_mpc::robot_model::JointLimit, microi_mpc::cbf::CbfConfig>(),
              py::arg("config"), py::arg("limit"), py::arg("cbf") = microi_mpc::cbf::CbfConfig{},
              "CBF rows are reserved here, at CbfConfig::max_rows, because the "
              "QP sparsity cannot change afterwards.")
         .def(
             "compute",
-            [](microi_mpc::mpc::PositionMpc& self, const microi_mpc::estimation::StateEstimator& estimator,
+            [](microi_mpc::mpc::MPCSolver& self, const microi_mpc::estimation::StateEstimator& estimator,
                const microi_mpc::reference::ReferenceBuffer& reference, size_t reference_start_index,
                const std::vector<microi_mpc::cbf::CbfRow>& rows)
             { return unwrapResult(self.compute(estimator, reference, reference_start_index, rows)); },
             py::arg("estimator"), py::arg("reference"), py::arg("reference_start_index"),
             py::arg("cbf_rows") = std::vector<microi_mpc::cbf::CbfRow>{}, py::call_guard<py::gil_scoped_release>(),
             "Rows must already have been through CbfConstraintBuilder.finalize().")
-        .def("constrained_steps", &microi_mpc::mpc::PositionMpc::constrainedSteps);
+        .def("constrained_steps", &microi_mpc::mpc::MPCSolver::constrainedSteps);
 
     py::class_<microi_mpc::collision::SceneDevice>(m, "SceneDevice")
         .def_readonly("id", &microi_mpc::collision::SceneDevice::id)

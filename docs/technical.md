@@ -199,7 +199,9 @@ auto& r = step.value;  // r.reference_policy / r.active_cbf
                        // r.max_slack / r.nominal_error_rad / r.reference_age_s
 ```
 
-PSF（默认关，`cfg.reference_policy = ReferencePolicy::kPSF`）：
+目标驱动 PSF 使用 `reference_strategy = reference::ReferenceStrategy::kMir`
+和 `updateTarget()`，详见 [target_tracking.md](target_tracking.md)。
+低层外部窗口接口（默认关，`cfg.reference_policy = ReferencePolicy::kPSF`）：
 
 ```cpp
 cfg.reference_policy = microi_mpc::ReferencePolicy::kPSF;
@@ -249,7 +251,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `StateEstimatorTest` | 差分、`setCommandState` |
 | `MirP2p` | 差分可行性、原生 PVA |
 | `SafetyLimiterTest` | 四盒（位置、速度、加速度、jerk 的限幅范围，即盒子约束）求交 |
-| `PositionMpcTest` / `CbfMpcTest` | QP 与安全约束行 |
+| `MPCSolverTest` / `CbfMpcTest` | QP 与安全约束行 |
 | `RegulateSetpointTest` | 可停车区间与目标投影 |
 | `NominalReferenceTest` | 参考校验与序号/时间推进 |
 | `TrackModeTest` / `MicroiMpcTrackTest` | `ReferenceMode::kPSF`、运行时参考策略与无状态安全滤波 |

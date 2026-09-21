@@ -326,6 +326,9 @@ namespace microi_mpc
         const bool batch = n > 1;
         const double sample_dt = batch ? config.sample_period_s : config.period_s;
         const double segment_dt = sample_dt * static_cast<double>(n);
+        if (std::abs(segment_dt - stream.config().control_period) > 1e-12)
+            return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,
+                                                       "send segment period must match the MPC control period");
         const double work_budget_s = (config.segment_wall_budget_s > 0.0) ? config.segment_wall_budget_s : segment_dt;
         const bool gate = batch && config.verify_micro_trajectory;
         const bool gate_cbf = gate && stream.cbfEnabled() && config.cbf_check_stride > 0;
@@ -336,10 +339,8 @@ namespace microi_mpc
         RealtimeLoopResult out;
         out.final_command_rad = stream.estimator().commandPosition();
         std::uint32_t seq = 0;
-        // One-shot MIR landing trajectory (poly-fill endgame); played out
-        // window by window instead of re-aiming, cursor tracks progress.
-        Frames landing;
-        size_t landing_cursor = 0;
+        if (auto ready = stream.warmupReference(); !ready)
+            return Result<RealtimeLoopResult>::failure(ready.code, ready.message);
 
         if (config.before_send)
         {
@@ -421,7 +422,7 @@ namespace microi_mpc
             const CommandState before = snapshotCommand(stream);
 
             const auto solve_start = Clock::now();
-            auto step = stream.computeStep();
+            auto step = stream.prepareStep(false);
             diag.solve_ms = elapsedMs(solve_start);
             if (!step)
             {
@@ -464,77 +465,9 @@ namespace microi_mpc
             if (batch)
             {
                 const auto plan_start = Clock::now();
-                // Near the goal the per-window cubic hunts: its one
-                // coefficient bang-bangs between the jerk clamps around the
-                // setpoint. Hand the endgame to MIR instead, planned ONCE and
-                // played out without re-aiming.
-                //
-                // The axis with the most travel left is the one that sets the
-                // duration -- MIR synchronizes the others to it -- so it is
-                // also the one whose handover moment matters. Testing every
-                // axis instead would wait for whichever locks last, and by
-                // then the QP has been braking the long axis against a
-                // horizon-limited terminal cost, which is slower than the stop
-                // MIR plans.
-                if (landing.empty() && stream.hasGoal() && stream.config().sgr.enabled)
-                {
-                    const auto& limit_ref = stream.model().jointLimit();
-                    const double horizon_s = regulateHorizonSeconds(stream.config());
-                    size_t lead = 0;
-                    double worst = -1.0;
-                    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-                    {
-                        const double d = std::abs(stream.goal()[j] - before.q[j]);
-                        if (d > worst)
-                        {
-                            worst = d;
-                            lead = j;
-                        }
-                    }
-                    const auto reach = reference::restReachableInterval(before.v[lead], limit_ref.velocity_max[lead],
-                                                                        limit_ref.acceleration_max[lead],
-                                                                        limit_ref.jerk_max[lead], horizon_s);
-                    const double d_lead = stream.goal()[lead] - before.q[lead];
-                    const bool reachable = reach.can_stop && d_lead >= reach.lo && d_lead <= reach.hi;
-                    if (reachable)
-                    {
-                        reference::MirPlanOptions opt;
-                        opt.dt = sample_dt;
-                        opt.speed_scale = 1.0;
-                        opt.start_velocity = before.v;
-                        opt.start_acceleration = before.a;
-                        auto land = reference::mirPlanStates({before.q, stream.goal()}, limit_ref, opt);
-                        if (land && land.value.size() > 1)
-                        {
-                            landing.assign(land.value.begin() + 1, land.value.end());
-                            landing_cursor = 0;
-                        }
-                        // On a plan failure the cubic fill keeps tracking the
-                        // guide target and the trigger fires again next window.
-                    }
-                }
-
-                if (!landing.empty() && landing_cursor < landing.size())
-                {
-                    frames.reserve(static_cast<size_t>(n));
-                    for (int i = 0; i < n; ++i)
-                    {
-                        const size_t idx = std::min(landing_cursor + static_cast<size_t>(i), landing.size() - 1);
-                        frames.push_back(landing[idx]);
-                        frames.back().time_s = static_cast<double>(i + 1) * sample_dt;
-                        // Past the profile end the goal is held at rest.
-                        if (idx + 1 == landing.size())
-                        {
-                            frames.back().velocity = JointPosition{};
-                            frames.back().acceleration = JointPosition{};
-                        }
-                    }
-                    landing_cursor += static_cast<size_t>(n);
-                }
-                else
-                {
-                    frames = fillSegment(before, step.value.jerk, n, sample_dt);
-                }
+                // Fill exactly the filtered cubic, without a sender-side
+                // reference/landing override.
+                frames = fillSegment(before, step.value.jerk, n, sample_dt);
                 diag.plan_ms = elapsedMs(plan_start);
 
                 const auto gate_start = Clock::now();
@@ -584,8 +517,8 @@ namespace microi_mpc
             {
                 transport::RealtimeCommand cmd;
                 cmd.position = step.value.command_rad;
-                cmd.velocity = stream.estimator().commandVelocity();
-                cmd.acceleration = stream.estimator().commandAcceleration();
+                cmd.velocity = step.value.velocity;
+                cmd.acceleration = step.value.acceleration;
                 points.push_back(cmd);
             }
 
@@ -623,10 +556,10 @@ namespace microi_mpc
 
             // The segment is on the wire, so its last sample is now the only
             // state the next window may start from.
-            if (batch)
+            if (auto committed = stream.commitStep(step.value); !committed)
             {
-                stream.estimator().setCommandState(frames.back().position, frames.back().velocity,
-                                                   frames.back().acceleration);
+                static_cast<void>(transport.sendStop());
+                return Result<RealtimeLoopResult>::failure(committed.code, committed.message);
             }
 
             const double cycle_ms = elapsedMs(cycle_start);
