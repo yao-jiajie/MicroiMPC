@@ -36,6 +36,7 @@
 
 3. **安全理论深度专题与求解器**：
    - [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md) — 三阶高相对阶屏障函数（HOCBF）几何瓶颈、硬约束 CBF-MPC 递归可行性理论与双臂 N=1 实验机理分析。
+   - [hocbf_psf_hard_cbf_jerk_filter_report.md](hocbf_psf_hard_cbf_jerk_filter_report.md) — HOCBF 预测安全滤波（PSF）路线、硬约束 CBF 机制与加加速度（Jerk）滤波模式实测研究报告。
    - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 构型空间带符号距离、法向雅可比投影与离散时间安全约束构建。
    - [clarabel.md](clarabel.md) / [scp_pipeline.md](scp_pipeline.md) / [qp_form_report.md](qp_form_report.md) — 二次规划求解器特性（OSQP vs Clarabel）、序列凸规划（SCP）重线性化与优化问题条件数审计。
 

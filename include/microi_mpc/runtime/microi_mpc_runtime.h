@@ -514,7 +514,6 @@ namespace microi_mpc
         double last_reference_deviation_rad_ = 0.0;
         double last_max_slack_ = 0.0;
         std::uint64_t last_reference_sequence_ = 0;
-
         std::string scene_dir_;
     };
 

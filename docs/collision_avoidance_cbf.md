@@ -2,6 +2,34 @@
 
 ## 摘要
 
+### Hard-CBF 数值接受条件（2026-09-21）
+
+CBF 两类约束可独立开关（C++ / Python 同名，默认均为 `true`）：
+
+```python
+cfg.cbf.enabled = True
+cfg.cbf.enable_safety_rows = True  # 预测节点安全距离行
+cfg.cbf.enable_decay_rows = False # 首步距离衰减行
+```
+
+在 `configure(cfg)` 之前设置。开关同时适用于 soft/hard 模式；关闭时将对应
+行上下界停用，不改变 QP 稀疏结构。两者都关闭时不施加这两类 CBF 约束，
+`active_cbf_rows` 为零，但 `cbf.enabled=True` 时仍会进行几何查询及预处理。
+`enable_brake_margin` 独立控制送入剩余约束的距离裕度，关闭 decay 不会关闭它。
+
+实验开关 `decay_full_horizon=True`（默认 False）将衰减扩展到全部相邻预测节点：
+`h_hat[k] >= (1-gamma)*h_hat[k-1]`。它使用窗口起点的同一 `(h, grad)`，
+不随 safety SCP 的逐节点锚点变化，且不受 safety stride 影响。它不包含
+未来速度对应制动裕度的重新计算，不保证递归可行。当前实验未跑通且高精度
+预算远超 16 ms；见 `hard_cbf_no_softmin_probe.md`，不要作为默认配方。
+
+`hard_cbf=true` 将 slack 锁零；`PositionMpc` 还对 jerk 盒裁剪后的预测方案
+重新验算全部 CBF safety / decay 行，slack 按零处理，物理残差超过 10 μm
+返回求解失败。不能仅凭 OSQP 返回了迭代值就宣称硬约束成立。
+后置 runtime jerk filter 已移除，避免在此检查之后修改 jerk。
+此检查不提供递归可行性或真实几何连续时间保证。当前首步衰减条件存在下一窗不可行的实测反例，详见
+[独立 QP 可行域审计](hard_cbf_no_softmin_probe.md)。
+
 本规范系统定义 **MicroiMPC** 实时安全跟踪层中**构型空间带符号欧氏距离映射、法向雅可比微分推导、控制屏障函数（CBF）约束组装与接触不连续性处理机制**。
 
 在机器人反应式避障中，CBF 充当将几何物理无碰约束投影到关节控制空间（加加速度 $w$）的核心映射媒介。本层数学职责被严格界定为**构型空间局部安全不变性（Local Invariance）的维护**，不承担全局拓扑绕行决策（见 [README.md#设计前提](README.md#设计前提)）。
@@ -83,4 +111,3 @@ $$\nabla_q h_1 \approx -\alpha \nabla_q h_2 \quad (\alpha > 0)$$
 - **严禁软最小聚合**：若强行通过 Log-Sum-Exp 聚合对向约束，相反梯度会相互抵消为零，导致控制器对两侧几何壁面完全失明；
 - **独立分行保留与停滞判定**：对向行必须作为独立不等式分别进入优化矩阵。
   当优化器检测到内积满足 $\cos(\nabla h_1, \nabla h_2) \le -0.5$（夹角大于 $120^\circ$）时，系统置位 `opposing_rows = true`。若同时伴随指令速度归零且目标未到达，系统判定陷入局部几何死锁（`stalled`），立即触发上层规划线程执行同伦绕行重规划。
-

@@ -95,6 +95,15 @@ def push_analytic_state(estimator: mim.StateEstimator, cmd, out: mim.MpcOutput) 
 
 def test_config_roundtrip():
     cfg = mim.MicroiMPCConfig()
+    assert cfg.cbf.enable_safety_rows
+    assert cfg.cbf.enable_decay_rows
+    assert not cfg.cbf.decay_full_horizon
+    cfg.cbf.decay_full_horizon = True
+    assert cfg.cbf.decay_full_horizon
+    cfg.cbf.enable_safety_rows = False
+    cfg.cbf.enable_decay_rows = False
+    assert not cfg.cbf.enable_safety_rows
+    assert not cfg.cbf.enable_decay_rows
     cfg.cbf.enabled = True
     cfg.cbf.max_rows = 4
     assert cfg.cbf.enabled

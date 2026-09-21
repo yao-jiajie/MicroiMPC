@@ -19,6 +19,18 @@ namespace microi_mpc::cbf
         /// plain Regulate QP, with no slack variable and no reserved row.
         bool enabled = false;
 
+        /// Enforce the predicted-knot clearance inequalities. Disabling parks
+        /// their bounds without changing the reserved QP sparsity.
+        bool enable_safety_rows = true;
+
+        /// Enforce the first-window discrete decay inequality independently
+        /// of the predicted safety rows. Both switches default to on.
+        bool enable_decay_rows = true;
+
+        /// Experimental: enforce decay between every adjacent prediction knot
+        /// using the window-start (h, grad) anchor, independent of safety SCP.
+        bool decay_full_horizon = false;
+
         /// Discrete decay rate: h(q_{k+1}) >= (1 - gamma) h(q_k). Roughly
         /// gamma ~ beta * dt for a continuous-time rate beta, so 0.05 at 8 ms is
         /// a 160 ms time constant. Only the k = 0 row is enforced.
@@ -43,6 +55,10 @@ namespace microi_mpc::cbf
         /// On the 16 ms x 16 recipe, 1e3 reduced capped solves from about 51%
         /// to 4.1% while peak slack stayed below the 1 mm hold threshold.
         double slack_weight_linear = 1.0e3;
+
+        /// Treat CBF rows as strictly hard constraints: locks slack bounds to 0
+        /// (xi == 0), disallowing any constraint relaxation in the QP.
+        bool hard_cbf = false;
 
         /// Prediction steps that get a safety row, counted from k = 1.
         /// 0 means the whole horizon.
