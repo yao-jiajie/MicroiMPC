@@ -1,4 +1,4 @@
-"""0.3.0 Track bindings: moving reference window, mailbox and mode machine.
+"""PSF bindings: moving reference window, mailbox and safe filtering loop.
 
 The C++ side is covered in tests/test_microi_mpc_track.cpp,
 tests/test_track_mode.cpp and tests/test_nominal_reference.cpp; here the
@@ -17,11 +17,10 @@ def track_config() -> mim.MicroiMPCConfig:
     cfg.mpc.dt = dt
     cfg.mpc.horizon = 16
     cfg.mpc.weight_tracking = 100.0
-    cfg.reference_policy = mim.ReferencePolicy.TRACK
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.mpc.max_solver_iterations = 4000
     cfg.mpc.solver_eps_abs = 1e-8
     cfg.mpc.solver_eps_rel = 1e-8
-    cfg.track.backup_dt = dt
     return cfg
 
 
@@ -41,30 +40,23 @@ def test_track_closed_loop_from_a_mir_window() -> None:
     mpc = mim.MicroiMPC()
     mpc.configure(track_config())
     mpc.reset(start)
-    # Nothing has been accepted yet: the default Regulate policy holds, which
-    # the compat view still reports as REGULATE.
+    # Nothing has been accepted yet: the default Regulate policy holds.
     assert mpc.reference_policy() == mim.ReferencePolicy.REGULATE
-    assert mpc.execution_state() == mim.ExecutionState.HELD
-    assert mpc.control_mode() == mim.ControlMode.REGULATE
 
     assert mpc.submit_track_reference(window) == 0
 
-    saw_track = False
+    saw_psf = False
     for _ in range(120):
         step = mpc.compute_step()
-        saw_track = saw_track or step.reference_policy == mim.ReferencePolicy.TRACK
-        assert step.execution_state in (mim.ExecutionState.FOLLOWING, mim.ExecutionState.DEVIATING)
-        assert step.backup_valid
+        saw_psf = saw_psf or step.reference_policy == mim.ReferencePolicy.PSF
 
-    assert saw_track
+    assert saw_psf
     assert abs(mpc.command_position()[0] - goal[0]) < 0.01
     assert abs(mpc.command_velocity()[0]) < 0.02
-    assert mpc.reference_policy() == mim.ReferencePolicy.TRACK
+    assert mpc.reference_policy() == mim.ReferencePolicy.PSF
 
     status = mpc.runtime_status()
-    assert status.reference_policy == mim.ReferencePolicy.TRACK
-    assert status.execution_state in (mim.ExecutionState.FOLLOWING, mim.ExecutionState.DEVIATING)
-    assert status.backup_valid
+    assert status.reference_policy == mim.ReferencePolicy.PSF
     assert status.reference_sequence == 7
 
     diag = mpc.track_reference_diagnostics()
@@ -95,7 +87,7 @@ def test_legacy_track_switches_still_resolve_track() -> None:
     cfg2 = mim.MicroiMPCConfig()
     cfg2.control_period = 0.016
     cfg2.mpc.dt = 0.016
-    cfg2.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg2.mpc.reference_mode = mim.ReferenceMode.PSF
     mpc2 = mim.MicroiMPC()
     mpc2.configure(cfg2)
     mpc2.reset(start)
@@ -113,7 +105,7 @@ def test_track_rejects_a_bad_window() -> None:
     # No samples at all.
     assert mpc.submit_track_reference(bad) == int(mim.ReferenceRejectReason.EMPTY)
 
-    # Track disabled: the same submission is refused before any validation.
+    # PSF disabled: the same submission is refused before any validation.
     plain = mim.MicroiMPC()
     plain_cfg = mim.MicroiMPCConfig()
     plain_cfg.control_period = 0.016

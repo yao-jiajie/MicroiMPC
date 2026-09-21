@@ -234,6 +234,6 @@ configure(cfg)
 
 ## 14. 0.3.0 Track 与 SGR 的关系
 
-0.2.0 的 Regulate 是 0.3.0 Track 的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。Track 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪参考轨迹（nominal，即 MIR 生成的期望轨迹）而不是强制 $(v_N,a_N)\to0$；CBF 行、四个限幅范围、松弛量、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, Track}`）。`Fallback` 回到 SGR 的静止语义，并优先执行已验证的 `StoppableBackup` 制动推演，没有可用推演时才用可停车的保持设定点。
+0.2.0 的 Regulate 是 0.3.0 Track（现名 PSF，预测安全滤波）的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。PSF 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪参考轨迹（nominal，即 MIR 生成的期望轨迹）而不是强制 $(v_N,a_N)\to0$；CBF 行、四个限幅范围、松弛量、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, PSF}`）。参考失效（缺失或 `stale_after_s` 过期）时，运行时用 SGR 的可停车保持设定点把当前 command 停在原地；`StoppableBackup` 与 `Fallback` 执行状态已在 PSF 重构中删除。
 
-安全边界不因 Track 变化：CBF 只约束预测 command，参考轨迹只进代价；`max_slack` 阈值、发送校验和二类停止不变。参考的准入检查、参考窗口缓存、最迟窗口进度与每窗回退验证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。
+安全边界不因 Track 变化：CBF 只约束预测 command，参考轨迹只进代价；`max_slack` 阈值、发送校验和二类停止不变。参考的准入检查与参考窗口缓存见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。

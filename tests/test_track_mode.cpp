@@ -39,7 +39,7 @@ namespace
         config.horizon = 16;
         config.dt = kDt;
         config.weight_tracking = 100.0;
-        config.reference_mode = ReferenceMode::kTrack;
+        config.reference_mode = ReferenceMode::kPSF;
         config.weight_track_velocity = 5.0;
         config.weight_track_acceleration = 1.0;
         config.weight_track_jerk = 0.1;
@@ -356,16 +356,16 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
               << " rad, max slack " << result.max_slack * 1000.0 << " mm\n";
     EXPECT_NEAR(result.final_position[0], goal[0], 0.02);
     EXPECT_NEAR(result.final_position[1], goal[1], 0.02);
-    // No penetration and the command stays inside the Track deviation budget.
-    // Slack is the QP relaxing a *predicted* row; the runtime keys on the
-    // deviation, so it is reported here but not the pass condition.
+    // No penetration and the command stays close to the nominal. Slack is the
+    // QP relaxing a *predicted* row; the runtime reports the deviation as a
+    // diagnostic only, so it is reported here but not the pass condition.
     EXPECT_GE(result.worst_h, 0.0);
     EXPECT_LT(result.max_tracking_error, 0.05);
 }
 
 // 0.3.0 acceptance: a wall that blocks the whole move keeps the command within
-// the engineering stop line and leaves a standing deviation -- the runtime's
-// Fallback signal.
+// the engineering stop line and leaves a standing deviation -- the runtime
+// reports it as a diagnostic while the CBF holds the barrier.
 TEST(TrackModeCbf, BlockedReferenceStopsAtTheBarrierWithGrowingDeviation)
 {
     const auto limit = getJbtC12aDefaultLimits();
@@ -389,7 +389,7 @@ TEST(TrackModeCbf, BlockedReferenceStopsAtTheBarrierWithGrowingDeviation)
     EXPECT_LE(result.final_position[0], wall_at_zero + microi_mpc::constants::kBarrierHoldM);
     EXPECT_GE(result.worst_h, -microi_mpc::constants::kBarrierHoldM);
     EXPECT_LT(result.max_slack, microi_mpc::constants::kBarrierHoldM);
-    // The nominal runs on toward 0.4 rad; that standing gap is what the runtime
-    // turns into its deviation-budget Fallback.
+    // The nominal runs on toward 0.4 rad; the runtime reports this standing
+    // gap as nominal deviation while the CBF keeps holding the barrier.
     EXPECT_GT(result.max_tracking_error, 0.2);
 }

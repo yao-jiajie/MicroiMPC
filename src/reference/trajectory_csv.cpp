@@ -28,8 +28,7 @@ namespace microi_mpc::reference
         void writeRow(std::ostream &out, const MirFrame &frame, size_t dof)
         {
             writeNumber(out, frame.time_s);
-            const JointPosition *blocks[] = {&frame.position, &frame.velocity, &frame.acceleration,
-                                             &frame.jerk};
+            const JointPosition *blocks[] = {&frame.position, &frame.velocity, &frame.acceleration, &frame.jerk};
             for (const auto *block : blocks)
             {
                 for (size_t j = 0; j < dof; ++j)

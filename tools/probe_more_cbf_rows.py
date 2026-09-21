@@ -21,13 +21,27 @@ PLAN_DT = 0.016
 AXES = 6
 SAFE_DISTANCE = 0.01
 
-def run_trace(max_rows: int, max_rows_per_group: int, act_dist: float,
-              brake_margin=True, decay_gamma=0.05, failure_callback=None,
-              before_step_callback=None, after_step_callback=None,
-              max_iterations=None, horizon=16, speed=SPEED, full_decay=False,
-              row_switches=(True, True), solver_eps=1e-4):
+
+def run_trace(
+    max_rows: int,
+    max_rows_per_group: int,
+    act_dist: float,
+    brake_margin=True,
+    decay_gamma=0.05,
+    failure_callback=None,
+    before_step_callback=None,
+    after_step_callback=None,
+    max_iterations=None,
+    horizon=16,
+    speed=SPEED,
+    full_decay=False,
+    row_switches=(True, True),
+    solver_eps=1e-4,
+):
     print(f"\n=======================================================")
-    print(f"Tracing: max_rows={max_rows}, max_rows_per_group={max_rows_per_group}, act_dist={act_dist*1000:.0f}mm")
+    print(
+        f"Tracing: max_rows={max_rows}, max_rows_per_group={max_rows_per_group}, act_dist={act_dist*1000:.0f}mm"
+    )
     print(f"=======================================================")
 
     mpc = mim.MicroiMPC()
@@ -35,7 +49,7 @@ def run_trace(max_rows: int, max_rows_per_group: int, act_dist: float,
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.TRACK
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = act_dist
     cfg.collision.max_rows = max_rows
@@ -53,7 +67,7 @@ def run_trace(max_rows: int, max_rows_per_group: int, act_dist: float,
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = horizon
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -64,8 +78,6 @@ def run_trace(max_rows: int, max_rows_per_group: int, act_dist: float,
         cfg.mpc.max_solver_iterations = max_iterations
 
     cfg.track.enabled = True
-    cfg.track.verify_backup = False
-    cfg.track.deviation_budget_rad = 10.0
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)
@@ -99,19 +111,27 @@ def run_trace(max_rows: int, max_rows_per_group: int, act_dist: float,
         q_cur = np.asarray(mpc.command_position())[:AXES]
         v_cur = np.asarray(mpc.command_velocity())[:AXES]
         a_cur = np.asarray(mpc.command_acceleration())[:AXES]
-        if (np.max(np.abs(q_cur - GOAL)) < 1e-3
-                and np.max(np.abs(v_cur)) < 1e-3
-                and np.max(np.abs(a_cur)) < 1e-2):
+        if (
+            np.max(np.abs(q_cur - GOAL)) < 1e-3
+            and np.max(np.abs(v_cur)) < 1e-3
+            and np.max(np.abs(a_cur)) < 1e-2
+        ):
             return "converged", packet_idx
         if packet_idx % 5 == 0 or packet_idx in (17, 18, 19, 20):
-            print(f"  pkt {packet_idx:2d} (t={t_now:.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
-                  f"rows={step.active_cbf_rows}, v5={v_cur[4]:+6.2f}rad/s")
+            print(
+                f"  pkt {packet_idx:2d} (t={t_now:.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
+                f"rows={step.active_cbf_rows}, v5={v_cur[4]:+6.2f}rad/s"
+            )
     print("  Reached 250-window limit without convergence.")
     return "window_limit", 250
+
 
 if __name__ == "__main__":
     for distance in (0.15, 0.50, 0.80):
         for total, per_group in ((12, 2), (24, 4), (48, 8)):
             status, packet = run_trace(total, per_group, distance)
-            print(f"RESULT softmin=off distance={distance} rows={total} "
-                  f"per_group={per_group} status={status} packet={packet}", flush=True)
+            print(
+                f"RESULT softmin=off distance={distance} rows={total} "
+                f"per_group={per_group} status={status} packet={packet}",
+                flush=True,
+            )

@@ -17,14 +17,19 @@ PLAN_DT = 0.016
 AXES = 6
 SAFE_DISTANCE = 0.01
 
-def test_activation_distance(act_dist: float, hard_cbf: bool, replan_every: bool = False):
-    print(f"\n---> Testing act_dist={act_dist*1000:.0f}mm, hard_cbf={hard_cbf}, replan_every={replan_every}")
+
+def test_activation_distance(
+    act_dist: float, hard_cbf: bool, replan_every: bool = False
+):
+    print(
+        f"\n---> Testing act_dist={act_dist*1000:.0f}mm, hard_cbf={hard_cbf}, replan_every={replan_every}"
+    )
     mpc = mim.MicroiMPC()
     mpc.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.TRACK
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = act_dist
     cfg.collision.max_rows = 12
@@ -41,15 +46,13 @@ def test_activation_distance(act_dist: float, hard_cbf: bool, replan_every: bool
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
     cfg.track.enabled = True
-    cfg.track.verify_backup = False
-    cfg.track.deviation_budget_rad = 10.0
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)
@@ -80,14 +83,16 @@ def test_activation_distance(act_dist: float, hard_cbf: bool, replan_every: bool
             step = mpc.compute_step()
         except Exception as exc:
             print(f"  FAILED at packet {packet_idx} (t={t_now:.3f}s): {exc}")
-            return False, packet_idx, step.min_barrier_h if 'step' in locals() else None
+            return False, packet_idx, step.min_barrier_h if "step" in locals() else None
 
         err = np.max(np.abs(np.array(mpc.command_position()[:AXES]) - np.array(GOAL)))
         vel = np.max(np.abs(np.array(mpc.command_velocity()[:AXES])))
 
         if packet_idx % 25 == 0 or step.min_barrier_h < 0.03:
-            print(f"  pkt {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
-                  f"slack={step.max_slack*1000:6.2f}mm, rows={step.active_cbf_rows}, err={err:6.4f}, |v|={vel:6.4f}")
+            print(
+                f"  pkt {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
+                f"slack={step.max_slack*1000:6.2f}mm, rows={step.active_cbf_rows}, err={err:6.4f}, |v|={vel:6.4f}"
+            )
 
         if err < 0.005 and vel < 0.01 and packet_idx > 30:
             print(f"  SUCCESS reached goal at packet {packet_idx} ({t_now:.3f}s)!")
@@ -95,6 +100,7 @@ def test_activation_distance(act_dist: float, hard_cbf: bool, replan_every: bool
 
     print(f"  Finished 250 packets without settling.")
     return True, 250, step.min_barrier_h
+
 
 if __name__ == "__main__":
     for act in [0.15, 0.30, 0.50, 0.80]:

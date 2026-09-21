@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Dual-arm ball tracking with a MicroiRuckig realtime reference.
 
-Each arm runs its own 6-axis Track instance and chases its own ball. The
+Each arm runs its own 6-axis PSF instance and chases its own ball. The
 moving reference is produced by MIR itself (`MirRealtimeSource`): the slow
 loop resubmits one sampled window every few control windows; the fast layer
-(Track + CBF + StoppableBackup) walks it. Partner pose is refreshed once per
+(PSF + CBF) walks it. Partner pose is refreshed once per
 window so each CBF sees the other arm as live geometry.
 
 The balls are the FK of two independent joint-space signals (a small URDF
@@ -71,7 +71,6 @@ BALLS = (
 )
 ENVELOPE_S = 1.0  # smooth start so the ball begins at rest
 DURATION_S = 10.0
-DEVIATION_BUDGET_RAD = 0.05  # moving reference lags ~v*dt; keep the budget above it
 SLOW_TICK_PACKETS = 8  # resubmit a MIR window every 128 ms
 BALL_LEAD_S = 0.20  # phase lead that cancels the follower's ~0.2 s lag
 LEAD_WINDOWS = 1.0  # partner-pose prediction, in control windows
@@ -91,12 +90,6 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "ball_track")
 
 DT = common.DT
 AXES = common.AXES
-STATE_NAMES = {
-    int(mim.ExecutionState.FOLLOWING): "Following",
-    int(mim.ExecutionState.DEVIATING): "Deviating",
-    int(mim.ExecutionState.FALLBACK_BRAKING): "FallbackBraking",
-    int(mim.ExecutionState.HELD): "Held",
-}
 
 
 def mode_config(mode: str) -> tuple[float, bool]:
@@ -251,7 +244,6 @@ def make_track_arm(index: int, cbf: bool) -> mim.MicroiMPC:
     cfg = common.base_config(
         cbf,
         True,
-        deviation_budget_rad=DEVIATION_BUDGET_RAD,
         safe_distance_m=SAFE,
     )
     mpc.configure(cfg)
@@ -394,7 +386,7 @@ def run(
             log["q_ball"][i].append(ball_q.copy())
             log["p_cmd"][i].append(p_cmd)
             log["p_ball"][i].append(p_ball)
-            log["states"][i].append(int(steps[i].execution_state))
+            log["states"][i].append(int(steps[i].active_cbf))
             log["slack"][i].append(steps[i].max_slack)
             log["nominal_error"][i].append(steps[i].nominal_error_rad)
             if (
@@ -430,18 +422,7 @@ def _arm_metrics(log, arm: int) -> dict:
         "tcp_max": float(tcp_error.max()),
         "tcp_mean": float(tcp_error.mean()),
         "slack_max": float(max(log["slack"][arm])),
-        "fallback": int(
-            np.count_nonzero(
-                np.isin(
-                    states,
-                    (
-                        int(mim.ExecutionState.FALLBACK_BRAKING),
-                        int(mim.ExecutionState.HELD),
-                    ),
-                )
-            )
-        ),
-        "states": sorted({STATE_NAMES.get(int(s), str(s)) for s in states}),
+        "cbf_active": int(np.count_nonzero(states)),
         "tcp_error": tcp_error,
         "joint_error": joint_error,
     }
@@ -508,8 +489,8 @@ def summarize(log) -> None:
             % (arm["joint_max"], arm["joint_mean"], arm["tcp_max"], arm["tcp_mean"])
         )
         print(
-            "       max slack=%.2f mm | fallback packets=%d | states=%s"
-            % (arm["slack_max"] * 1000.0, arm["fallback"], arm["states"])
+            "       max slack=%.2f mm | CBF-active packets=%d"
+            % (arm["slack_max"] * 1000.0, arm["cbf_active"])
         )
     gap = (
         "n/a"
@@ -569,11 +550,9 @@ def report(log, cbf: bool) -> None:
     axes[0].set_ylabel("j1 [rad]")
     axes[1].set_ylabel("TCP error [mm]")
     axes[2].set_ylabel("joint error [mrad]")
-    axes[3].set_yticks(
-        range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"]
-    )
+    axes[3].set_yticks([0, 1], labels=["clear", "CBF"])
     axes[3].set_xlabel("time [s]")
-    axes[3].set_ylabel("state")
+    axes[3].set_ylabel("active CBF")
     for ax in axes:
         ax.legend(fontsize=8)
         ax.grid(True, alpha=0.3)
@@ -691,9 +670,9 @@ def compare(logs, plot: bool = True) -> None:
                 )
             )
     print(
-        "jointMax in mrad, solveP99 in ms (both QPs), fallback packets=%s"
+        "jointMax in mrad, solveP99 in ms (both QPs), CBF-active packets=%s"
         % {
-            mode: {arm["name"]: arm["fallback"] for arm in rows[mode]["arms"]}
+            mode: {arm["name"]: arm["cbf_active"] for arm in rows[mode]["arms"]}
             for mode in MODES
         }
     )

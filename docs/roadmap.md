@@ -14,6 +14,14 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
 500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
 
+**PSF 无状态重构（2026-09）**：`ExecutionState` 执行状态机、`ControlMode` 兼容视图、
+每窗 `StoppableBackup` 备刹校验、`TrackConfig` 的 deviation / backup 系列字段，
+以及由此派生的 `FallbackBraking` / `Held` 轮转与重接续守卫全部删除。`computeStep()`
+现在是无状态预测安全滤波器：CBF 行 + 四阶限幅盒是安全边界，`active_cbf` /
+`nominal_error_rad` / `reference_age_s` 是纯诊断，参考缺失或过期时用 SGR 可停车
+保持设定点停在当前 command。下文 §9 中依赖备刹协议与状态机的段落是 0.3.0 的
+历史实施记录，不再是当前架构。
+
 本路线图系统梳理 **MicroiMPC** 核心控制内核、动态参考执行架构、几何安全接口与底层传输栈的**开发进展、版本基线、待决需求与演进技术路径**。
 
 详细算法推导见 [regulate.md](regulate.md)，环境与逆运动学扩展依赖见 [mora_todo.md](mora_todo.md)，实机通信规程见 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md)。
@@ -25,8 +33,8 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 系统遵循分层架构设计，支持两套正交的参考策略：
 1. **静态目标控制（SGR: Stoppable-Goal Regulation）**：
    通过 `setGoal(q_g)` 设定远端目标，每个控制宏步（$16\,\mathrm{ms}$）基于关节加加速度物理饱和界，将设定点非线性投影至相空间可停车集合，预测时域末端强制收敛至静止状态 $(v_N, a_N) \to (0, 0)$；
-2. **动态连续轨迹跟踪（Track）**：
-   通过 `MirNominalSource`（静态参考）或 `MirRealtimeSource`（动态目标跟随）在慢速线程生成包含 $(q, v, a, j)$ 全状态时序的参考轨迹窗口（`NominalWindow`），由无锁单生产者-单消费者缓存输入。时域末端允许保持非零巡航速度，每控制步通过前向推演验证器（`StoppableBackup`）实施确定性刹停验证；
+2. **动态参考预测安全滤波（PSF）**：
+   通过 `MirNominalSource`（静态参考）或 `MirRealtimeSource`（动态目标跟随）在慢速线程生成包含 $(q, v, a, j)$ 全状态时序的参考轨迹窗口（`NominalWindow`），由无锁单生产者-单消费者缓存输入。时域末端允许保持非零巡航速度，参考只进 QP 代价，安全由 CBF 行与四阶限幅盒保证；
 3. **安全执行与求解内核**：
    两种模式共用同一套预测时域常加加速度二次规划（QP），在当前构型处计算带符号欧氏距离并构造离散控制屏障函数（CBF）约束行；底层发送层通过解析三次多项式重采样，向 Agilebot 控制柜稳定下发 $1\,\mathrm{ms}$ 连续轨迹流。
 
@@ -39,7 +47,7 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 | **预测控制求解器** | • 窗口常 jerk 稀疏二次规划 + OSQP 求解器<br>• 可选 Clarabel 原对偶内点法后端（`QpBackend::kClarabel`） | • 基于自适应步长的实时 SQP 求解器 |
 | **点目标镇定** | • SGR 相空间可停车集合解析投影算子<br>• 终局时间最优收尾停稳协议（MIR 状态接续） | • 笛卡尔空间直接目标输入封装（`setCartesianGoal`） |
 | **几何安全屏障** | • 构型空间离散时间一阶 CBF 不等式<br>• 基于极限减速度投影的动态制动预留裕度（Brake Margin）<br>• 序列凸规划（SCP）多步重锚点迭代机制 | • 三阶高阶屏障函数（HOCBF）代数约束<br>• 显式终端可停车集合硬约束消除软松弛 |
-| **动态轨迹跟踪** | • 0.3.0 Track 模式与确定性前向刹停推演（`StoppableBackup`）<br>• 0.4.0 `MirRealtimeSource` 实时信号跟踪源 | • 弧长几何路径参数化与动态进度调度（RMPCC / `Yielding`）<br>• 跨同伦分支的在线路径自适应更新 |
+| **动态参考滤波** | • Track / PSF 模式与 `MirRealtimeSource` 实时信号跟踪源<br>• 无状态预测安全滤波（CBF 行 + 限幅盒） | • 弧长几何路径参数化与动态进度调度（RMPCC / `Yielding`）<br>• 跨同伦分支的在线路径自适应更新 |
 | **全局路径规划** | • 离线 `WorkspacePlanner`（工作空间直线阻断评估）<br>• 离线 `RrtPlanner`（基于 MORA 场景克隆的 RRT-Connect）<br>• 路点顺行步进控制器（`walkViaChain`） | • 异步常驻在线规划守护线程<br>• 基于停滞信号（`stalled`）的动态自主同伦重规划触发 |
 | **硬件协议与传输** | • Agilebot C12A 原生二进制无依赖编解码器（TCP:5604）<br>• UDP:5605 实时伺服状态观测旁路与自适应时延估计<br>• 16 ms 宏步至 1 ms 微步的解析三次多项式保真插值 | • 双控制柜硬件时钟硬同步规程 |
 | **环境与感知接入**| • 最多 4 个预注册、固定形状动态障碍物位姿单槽覆盖写缓存 | • 3D 点云在线滤波、快速凸分解与不可变快照原子替换 |
@@ -55,7 +63,7 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 | `PositionMpc` | `mpc/` | 组装稀疏矩阵，决策变量为分段常加加速度 $w_k$；内嵌变量非量纲化与行平衡缩放。 |
 | `SafetyLimiter` | `safety/` | 物理位置、速度、加速度与加加速度四阶限幅盒在单步离散时间上的解析交集投影。 |
 | `CollisionQuery` | `collision/` | 层次包围盒碰撞检测，提取最近接触特征对 $(h, \nabla_q h)$；见证点时间迟滞滤波。 |
-| `MicroiMPC` | `runtime/` | 统一顶层调度器，正交维护参考策略 `ReferencePolicy` 与安全状态 `ExecutionState`。 |
+| `MicroiMPC` | `runtime/` | 统一顶层调度器，无状态预测安全滤波：`ReferencePolicy` 选择参考来源，安全由 CBF 行与限幅盒承担。 |
 | `RealtimeLoop` | `runtime/` | 16 ms 宏周期驱动、三次多项式展开、逐毫秒限幅校验与 TCP ACK 流水线管理。 |
 
 
@@ -92,7 +100,7 @@ ctest --test-dir build --output-on-failure
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选实机流程）；`USE_RRT=False` 保留直达 Regulate |
-| `python example/python/track_realtime.py` | 0.3.0 Track：`MirNominalSource` 参考轨迹窗口 → 缓存 → MPC-CBF 内核跟走，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
+| `python example/python/track_realtime.py` | PSF：每窗由 `MirRealtimeSource` 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ 最新窗缓存 → MPC-CBF 滤波，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
@@ -454,14 +462,14 @@ RealtimeLoop 1 ms command 位置流（不变）
 - trajectory sequence、source time 与 age、只保留最新一帧的参考窗口缓存、从 command 状态重新接续、过期/切换失败进 `Fallback`（`stale_after_s = 0` 关闭过期停机）；参考走完在末端停到终点并继续跟踪到收敛，不回退。
 - 接受窗口后才推进 nominal 时间（允许重定时的参考）；绑定外部时钟的参考不能固定不变，失跟按有效性与回退约定处理。
 - 诊断：nominal deviation、progress、rejoin、fallback 计数、`backup_message`。
-- 验收：切换与恢复过程无命令跳变；参考过期不产生未经验证的发送；偏离超预算判定该参考轨迹不可执行，上报并停车，不继续拉大偏离；参考耗尽后 command 收敛到其末端位置。
+- 验收：切换与恢复过程无命令跳变；参考过期不产生未经验证的发送；偏离只作诊断上报，不触发回退；参考耗尽后 command 收敛到其末端位置。
 
 ### 9.6 验收标准
 
 | 场景 | 通过条件 |
 | --- | --- |
 | 空旷直达 | 到达时间接近 MIR 基线（差 < 5%）；最小净空不受影响；无新抖动 |
-| 擦边通过 | 安全约束激活后命令有界偏离参考轨迹，无穿透，偏离在预算内 |
+| 擦边通过 | 安全约束激活后命令有界偏离参考轨迹，无穿透，偏离有界 |
 | 完全阻挡 | `Fallback` 刹停并保持，上报 `blocked` / `stalled`；不生成隐式路点 |
 | 动态障碍移开 | 新参考轨迹通过回退验证后恢复；恢复过程无命令跳变 |
 | 参考轨迹失效注入 | 参考轨迹失败 / 过期 当窗进 `Fallback`，无未过滤命令下发 |

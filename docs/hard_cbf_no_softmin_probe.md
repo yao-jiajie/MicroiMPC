@@ -36,8 +36,8 @@ monotonically improve these runs.
 
 This script calls `plan_to_goal` before the loop, not every packet.
 `tools/test_every_window_replan.py` is a separate per-window-replan probe.
-`example/python/track_realtime.py` instead uses event-triggered reference
-replacement after its initial plan.
+`example/python/track_realtime.py` instead resubmits a fresh
+`MirRealtimeSource` window from the command state every packet (PSF).
 
 Track minimizes nominal position, velocity, acceleration and jerk errors.
 An exactly representable, feasible nominal starting at the actual state

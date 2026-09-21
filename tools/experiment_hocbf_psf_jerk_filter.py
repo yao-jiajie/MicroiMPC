@@ -106,7 +106,7 @@ def build_mpc(
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -114,9 +114,6 @@ def build_mpc(
     cfg.mpc.qp_backend = qp_backend
 
     cfg.track.enabled = True
-    cfg.track.verify_backup = False  # Isolate pure QP behavior without fallback brake veto
-    cfg.track.backup_dt = PLAN_DT
-    cfg.track.deviation_budget_rad = 10.0  # Open wide so it doesn't trigger fallback braking prematurely
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

@@ -34,7 +34,6 @@ add_executable(
     test_mir_p2p.cpp
     test_regulate_setpoint.cpp
     test_nominal_reference.cpp
-    test_stoppable_backup.cpp
     test_track_mode.cpp
     test_microi_mpc_track.cpp
     test_nullspace_cost.cpp

@@ -24,7 +24,11 @@
 
 > **关键理论洞见**：
 > **“当前状态存在一条物理可行的刹停轨迹”，在数学上绝对不等于“机械臂能够在预设的任务目标点前停住”**。
-> `StoppableBackup` 验证的是**构型空间几何无碰撞与执行器物理有界性**；即使机械臂已冲过任务目标 $q_g$，只要未发生碰撞且未超出力矩极值，后备验证依然判定安全。因此，**目标无超调绝不能归功于后备制动验证，而是由名义前馈信号的高阶自洽性保证的**。
+> 备刹验证检查的是**构型空间几何无碰撞与执行器物理有界性**；即使机械臂已冲过任务目标 $q_g$，只要未发生碰撞且未超出力矩极值，后备验证依然判定安全。因此，**目标无超调绝不能归功于后备制动验证，而是由名义前馈信号的高阶自洽性保证的**。
+>
+> **实现注记（PSF 重构后）**：层级 3 的备刹校验器 `StoppableBackup` 与执行状态机
+> 已从代码中删除。当前 PSF 是无状态安全滤波：安全边界由 QP 的 CBF 行与四阶限幅盒
+> 承担，参考失效/过期时保持当前位置。层级 3 在这里只保留为理论对照。
 
 ---
 
@@ -256,36 +260,27 @@ MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责
 不能把“QP 求解成功”写成连续时间全路径碰撞安全证明。明显升高的
 `max_slack` 必须报告并停止或重新选目标，不能只看最终是否到达。
 
-## 7. StoppableBackup：保护退路，不负责目标前不超调
+## 7. 无状态 PSF：没有后备制动门，也没有执行状态机
 
-Track 允许窗口末端继续带速度。于是每次准备接受一个候选窗口时，还要问：
+0.3.0 的 `StoppableBackup` 每窗备刹推演、`FallbackBraking` / `Held` 执行状态机与
+偏差预算回退都已删除（见 [roadmap.md](roadmap.md) 的 PSF 重构记录）。现在的
+`computeStep()` 是一个**无状态预测安全滤波器**：
 
-> 如果下一次参考失效，从这个候选末端出发，还能生成一条合格的制动轨迹吗？
+- 上层每窗（或按需）从最后已发 command 状态提交名义窗口；
+- QP 把 CBF 行与四阶限幅盒作为硬约束求解，命令可以偏离名义参考（`active_cbf` 报告
+  屏障行是否激活，`nominal_error_rad` 只作诊断）；
+- 没有参考（或 `stale_after_s > 0` 且过期）时，运行时把当前 command 投影到可停的
+  保持设定点；
+- 参考走完是正常结束：落在窗口末端并继续收敛到该端点。
 
-在 `verify_backup=true` 时，`computeStep()` 根据 QP 候选位置及 jerk 推出的
-三次式末端 v/a 调用 `planBackup()`。制动轨迹由 MIR 生成，并检查状态限幅范围、
-终止静止和时长等条件。候选备刹无效时，同一步切换到 fallback 参考重新求解。
+`max_slack` 仍必须监控：QP 购买屏障松弛量意味着当前名义与几何约束冲突，调用方应
+更换目标、减速或重规划，而不是继续加力。
 
-需要区分三个边界：
+### 重接续不需要守卫
 
-1. **备刹停点不必等于任务目标。** 因而检查通过不是目标不超调的证明。
-2. **默认 `backup_collision_stride=0`，不做备刹几何采样检查。**
-   开启该选项后也是离散采样检查，不能直接提升为连续路径无碰撞证明。
-3. **当前 fallback 不是简单播放一条缓存的备刹命令。**
-   `enterFallbackBraking()` 从当时的 command 状态重新调用 `planBackup()`，
-   把制动样本装成参考，再由 QP 跟踪；若没有有效制动计划，则进入 hold。
-
-因此应把它叫作工程上的制动可用性检查与回退机制，不把它扩大成完整的递归
-可行性或形式化安全定理。
-
-### 偏差预算是另一件事
-
-`deviation_budget_rad` 管的是实际候选位置与参考位置的偏差。当前代码先提交
-这一窗的 command 状态，再判断超预算并进入 fallback，下一窗开始制动；
-它不是在提交前把误差硬限制到预算以内。landing 阶段不使用这个超预算回退判断。
-
-所以默认 0.05 rad 是策略触发阈值，不是所有命令样本都满足的硬误差上界。
-超预算说明当前执行偏离了参考约定，不足以证明某条路径或某个绕行路线类别（从障碍哪一侧绕过去这种离散选择）全局不可行。
+`rejoin_tolerance_rad` 与重接续拒绝计数已随状态机删除：MIR 从 command 状态生成的
+窗口首样本始终落在 command 上，所谓“回退后接不上”的场景不再存在。外部脚本窗口若
+起点离当前 command 很远，QP 也只会在限幅盒与 CBF 约束内平滑地拉过去，不会跳变。
 
 ## 8. 把原理放回实际执行链
 
@@ -298,7 +293,6 @@ Track 允许窗口末端继续带速度。于是每次准备接受一个候选�
 | `ReferenceValidator` | 检查结构、状态盒、采样一致性与版本时间前进 | 不证明轨迹从当前执行状态可精确接续 |
 | `NominalReferenceMailbox` | 只保留最新一帧的窗口缓存（单生产者、单消费者） | 不负责自动重规划 |
 | `PositionMpc` + CBF | 用参考状态作性能目标，执行局部约束优化 | 不负责全局到达 |
-| `StoppableBackup` | 检查制动计划，支持失败回退 | 不保证停在任务目标前 |
 | `RealtimeLoop` | 填充、检查、发送，并维护实际已发状态接续 | 不把伺服位置当命令起点 |
 
 参考源由调用方慢线程驱动。可以一次生成整段，也可以周期性刷新；
@@ -319,13 +313,15 @@ $$
 这里常 jerk 是当前执行参数化；GBT 的协议要求是固定 1 ms 轨迹采样，
 不是协议禁止其他满足发送要求的轨迹形状。
 
-运行状态用两组概念读：
+运行状态只有一个维度：
 
-- `ReferencePolicy::{Regulate, Track}`：希望调节静止目标，还是跟踪状态参考；
-- `ExecutionState::{Following, Deviating, FallbackBraking, Held}`：目前如何执行。
+- `ReferencePolicy::{Regulate, PSF}`：调节静止目标，还是用 MPC-CBF 作为预测安全
+  滤波器跟踪状态参考。
 
-Fallback 是执行状态，不是第三种参考策略。参考自然走到尾部进入 landing
-是正常结束；过期（启用超时检查时）、备刹无效、超偏差预算则进入相应回退路径。
+`ExecutionState` / `ControlMode` 已删除。是否在跟踪由 `reference_policy` 与
+`nominal_error_rad` / `reference_age_s` 诊断表达；是否被 CBF 修正由 `active_cbf`
+表达。参考自然走到尾部进入 landing 是正常结束；过期（启用 `stale_after_s` 时）
+或窗口不合法时保持当前位置。
 
 ## 9. 怎么读实验，才能回答“为什么没过冲”
 
@@ -336,8 +332,8 @@ Fallback 是执行状态，不是第三种参考策略。参考自然走到尾�
 | 是否提前减速？ | 参考轨迹与 command 的 q/v/a/j，以及参考减速开始时刻 |
 | 是否靠末端投影完成停车？ | `track_landing_` 切换时刻、`sgr.enabled`、尾部参考 |
 | 是滞后还是超前？ | 有符号跟踪误差；固定目标单轴运动还要看是否越过目标 |
-| 是否因障碍改变运动？ | 激活 CBF 行、间隙、`max_slack`、执行状态 |
-| 是否已经进入回退而非正常跟踪？ | `backup_valid`、偏差、`FallbackBraking` / `Held` |
+| 是否因障碍改变运动？ | `active_cbf`、间隙、`max_slack`、`nominal_error_rad` |
+| 是否在跟踪参考？ | `reference_policy`、`nominal_error_rad`、`reference_age_s` |
 
 对于固定目标，到达时间较长并不能证明“从未超调”；对于往复移动目标，
 一个 TCP（工具中心点）误差模长也不能区分滞后、超前或侧向避障。
@@ -364,8 +360,7 @@ demo 的表现。不把这些数字重复列成“Track 无过冲”的证据。
 | 想核对什么 | 入口 |
 | --- | --- |
 | Regulate 设定点与 hold 投影 | `src/runtime/microi_mpc.cpp`：`installRegulateReference()`、`installHoldReference()` |
-| Track 尾部 landing、候选验收与偏差触发顺序 | 同文件：`computeStep()` |
-| fallback 如何生成并装载参考 | 同文件：`enterFallbackBraking()`、`planBackup()` |
+| PSF 尾部 landing 与参考保持判定 | 同文件：`computeStep()` |
 | Track 代价与终端处理 | `src/mpc/position_mpc.cpp` |
 | 参考轨迹源与参考验证 | `include/microi_mpc/reference/`、`src/reference/` |
 | 1 ms 发送与实际命令接续 | `src/runtime/realtime_loop.cpp` |

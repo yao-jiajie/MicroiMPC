@@ -2,7 +2,12 @@
 
 ## 摘要
 
-本技术规范阐明 **MicroiMPC** 在连续运动控制中的双层解耦架构方案——**在线参考轨迹生成（MIR）与模型预测控制屏障函数（MPC-CBF）安全滤波器**的理论展开与工程实现规范（学术体系对应预测安全滤波 Predictive Safety Filter, PSF，代码对应 `ReferencePolicy::kTrack` 模式）。
+本技术规范阐明 **MicroiMPC** 在连续运动控制中的双层解耦架构方案——**在线参考轨迹生成（MIR）与模型预测控制屏障函数（MPC-CBF）安全滤波器**的理论展开与工程实现规范（学术体系对应预测安全滤波 Predictive Safety Filter, PSF，代码对应 `ReferencePolicy::kPSF` 模式）。
+
+> **PSF 重构注记（现行为）**：运行时已退化为无状态滤波——没有 `ExecutionState`
+> 状态机、没有 `ControlMode`、没有每窗 `StoppableBackup` 备刹门与偏差预算回退。
+> CBF 行与四阶限幅盒是安全边界；参考失效/过期时保持当前 command。下文 §3/§4 中
+> 依托备刹推演与状态转移的历史设计仅作理论对照。
 
 理论依据见 [survey.md](survey.md) §8.2 与 Wabersich & Zeilinger (*Automatica* 2021)；系统状态机与接口契约以 [roadmap.md](roadmap.md) §9 及 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) 为准。
 
@@ -80,15 +85,15 @@ $$x_N = \begin{bmatrix} q_N \\ v_N \\ a_N \end{bmatrix} \in \mathcal{X}_f \subse
 ```text
                ┌────────────────────── [Nominal] ──────────────────────┐
                │  • 无活跃安全约束行（h >= d_activation）             │
-               │  • 实际指令紧密贴合名义轨迹（误差小于预算）           │
+               │  • 实际指令贴合名义轨迹（无活跃屏障行）              │
                └──────────────────────────┬────────────────────────────┘
                                           │ 逼近障碍物，安全约束行激活
                                           ▼
                ┌───────────────────── [Deviating] ─────────────────────┐
                │  • 安全约束处于活动集（Active Set）                   │
-               │  • QP 输出正交安全修正：||q_cmd - q_nom|| <= delta    │
+               │  • QP 输出正交安全修正，指令偏离名义参考              │
                └──────────────────────────┬────────────────────────────┘
-                                          │ 偏离超出预算 / 出现不可行 / 松弛量超限
+                                          │ 出现不可行 / 松弛量超限 / 参考失效
                                           ▼
                ┌───────────────────── [Fallback] ──────────────────────┐
                │  • 终止名义轨迹跟踪，切换至受控不变集刹车逻辑         │

@@ -148,11 +148,11 @@ PYTHONPATH=build-py python3 tools/probe_dual_arm_horizon.py \
 
 # 可以完成原 demo 条件的候选（并非正式推荐配置）
 PYTHONPATH=build-py python3 tools/probe_dual_arm_horizon.py \
-  --gap 1 --deviation 0.01 --dense --output /tmp/opencode/n1_candidate.json
+  --gap 1 --dense --output /tmp/opencode/n1_candidate.json
 
 # 严格停稳，最长 60 秒
 PYTHONPATH=build-py python3 tools/probe_dual_arm_horizon.py \
-  --gap 1 --deviation 0.01 --settle-velocity 0.005 --settle-position 0.005 \
+  --gap 1 --settle-velocity 0.005 --settle-position 0.005 \
   --packets 3750 --dense --output /tmp/opencode/n1_settle.json
 
 # 停止更新参考；N=16 可作相同对照

@@ -135,12 +135,12 @@ $$h(q) = d(q) - d_{\mathrm{safe}}, \quad \nabla_q h(q) = J_v(q)^\top \hat{n}$$
 | :--- | :--- | :--- |
 | **机器人模型层**<br>`RobotModel` | `robot_model/` | 封装 MORA `SpecialRobot` 对象；管理 C12A 标准动力学限幅；维护命令空间与模型空间构型映射（`commandToModel`）。 |
 | **状态估计层**<br>`Estimation` | `estimation/` | 维护实际下发指令的历史时序 $(q, v, a)$，为每轮控制周期提供无相移的解析初值；对外部反馈量进行时延交叉相关分析（`DelayEstimate`）。 |
-| **参考轨迹生成层**<br>`Reference` | `reference/` | 实现相空间人工平衡点投影（`regulateSetpoint`）；封装 MicroiRuckig（MIR）时间参数化；管理动态参考单槽缓存（`NominalReferenceMailbox`）与前向刹停推演（`StoppableBackup`）。 |
+| **参考轨迹生成层**<br>`Reference` | `reference/` | 实现相空间人工平衡点投影（`regulateSetpoint`）；封装 MicroiRuckig（MIR）时间参数化；管理动态参考单槽缓存（`NominalReferenceMailbox`）。 |
 | **几何与屏障层**<br>`Collision / CBF`| `collision/`<br>`cbf/` | 查询最近接触特征对 $(h, \nabla_q h)$；构建离散控制屏障函数行，注入减速预留裕度与步长收缩项；实现软最小（Soft-Min）约束聚合。 |
 | **预测控制内核**<br>`MPC` | `mpc/` | 建立稀疏二次规划（QP），决策量为未来 $N$ 窗的常加加速度 $w_k$；集成 OSQP 算子分裂与 Clarabel 锥内点法求解器。 |
 | **全局规划层**<br>`Planner` | `planner/` | 离线工作空间直线评估器（`WorkspacePlanner`）；封装 MORA 场景克隆环境下的 RRT-Connect 算法（`RrtPlanner`）与路点顺行控制器（`walkViaChain`）。 |
 | **底层安全防护**<br>`Safety` | `safety/` | 实现位置、速度、加速度和加加速度四阶盒约束在单步离散时间上的解析交集投影计算（`SafetyLimiter`）。 |
-| **运行时调度**<br>`Runtime` | `runtime/` | 串联全局状态机的 `MicroiMPC` 顶层类；驱动 16 ms 窗口步进与 1 ms 解析插补的 `RealtimeLoop` 调度器。 |
+| **运行时调度**<br>`Runtime` | `runtime/` | 无状态预测安全滤波的 `MicroiMPC` 顶层类；驱动 16 ms 窗口步进与 1 ms 解析插补的 `RealtimeLoop` 调度器。 |
 | **硬件协议通信**<br>`Transport` | `transport/` | 实现 Agilebot GBT 二进制协议编解码（无需外部依赖的轻量级 proto2 解码器）；管理 TCP/UDP 传输与循环看门狗。 |
 
 ---
