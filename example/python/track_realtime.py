@@ -56,7 +56,6 @@ from mim_demo import (
 # --- edit these ---
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
-DELTA_DEG = 2.0  # j1 offset when GOAL is None
 SPEED = 1  # scale URDF vel/acc/jerk limits, in (0, 1]
 HOLD_S = 0.0  # MIR dwell at the goal, so the window carries a rest tail
 MAX_S = 30.0  # give up after this many seconds of playback
@@ -323,11 +322,7 @@ def main() -> int:
         return 2
 
     start = arr(mim.constants.DEFAULT_C12A_PARK if START is None else START)
-    if GOAL is None:
-        goal = start.copy()
-        goal[0] += mim.deg2rad(DELTA_DEG)
-    else:
-        goal = arr(GOAL)
+    goal = start.copy() if GOAL is None else arr(GOAL)
     use_cbf = CBF and not args.no_cbf
     if use_cbf and not mim.resolve_scene_dir():
         print("no scene configured; running without CBF", file=sys.stderr)

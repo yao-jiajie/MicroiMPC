@@ -21,7 +21,7 @@ the same knobs and diff the dumps; the cabinet-side ACK behaviour is covered
 by `tests/python/test_regulate_realtime_mock.py`.
 
 Bring the cabinet up in three steps, keeping a capture of each: HOLD_S > 0
-with no goal, then a small DELTA_DEG move with CBF = False, then CBF = True.
+with no goal, then a small GOAL move with CBF = False, then CBF = True.
 TRACE prints one line per packet so ACK latency and the packet work budget are
 visible while it runs.
 
@@ -55,7 +55,6 @@ CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 VIZ = True  # dump traces and open scene_viz before sending
 USE_RRT = False  # False keeps the original direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
-DELTA_DEG = 2.0  # j1 offset when GOAL is None
 SPEED = 0.99  # scale vel/acc/jerk, in (0, 1]
 CBF = True
 SGR = True  # False tracks the raw setGoal() (short-horizon overshoot form)
@@ -475,9 +474,7 @@ def resolve_motion(client):
         return start, start.copy(), False, HOLD_S
     if GOAL is not None:
         return start, arr(GOAL), True, MAX_S
-    goal = start.copy()
-    goal[0] += mim.deg2rad(DELTA_DEG)
-    return start, goal, True, MAX_S
+    return start, start.copy(), True, MAX_S
 
 
 def open_client():
