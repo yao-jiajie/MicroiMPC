@@ -433,7 +433,7 @@ namespace microi_mpc
             out.max_slack = std::max(out.max_slack, step.value.max_slack);
             diag.solver_converged = step.value.solver_converged;
             diag.reference_policy = step.value.reference_policy;
-            diag.execution_state = step.value.execution_state;
+            diag.active_cbf = step.value.active_cbf;
             diag.opposing_rows = step.value.opposing_rows;
             if (diag.opposing_rows)
             {

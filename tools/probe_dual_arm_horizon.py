@@ -126,9 +126,7 @@ class Recorder:
                 jerk=j,
                 wall_ms=wall_ms,
                 slack=step.max_slack,
-                backup=step.backup_valid,
-                backup_message=step.backup_message,
-                state=step.execution_state.name,
+                active_cbf=step.active_cbf,
                 converged=step.solver_converged,
                 solve_ms=step.solve_time_ms,
                 iters=step.solver_iterations,
@@ -154,7 +152,6 @@ def main():
         "MIR speed_scale stays 1.0.",
     )
     p.add_argument("--gap", type=int, default=10)
-    p.add_argument("--deviation", type=float, default=0.04)
     p.add_argument(
         "--limit-scale",
         type=float,
@@ -253,7 +250,6 @@ def main():
     common.HORIZON = args.horizon
     common.ACTIVATION_M = args.activation
     common.REPLAN_MIN_GAP = args.gap
-    common.DEVIATION_BUDGET_RAD = args.deviation
     common.SETTLE_VEL = args.settle_velocity
     common.SETTLE_RAD = args.settle_position
     home = list(common.DEFAULT_HOME)
@@ -374,21 +370,9 @@ def main():
     summary["failures"] = [f for r in active for f in r.failures]
     rows = [x for r in active for x in r.rows]
     summary["windows_per_instance"] = [len(r.rows) for r in active]
-    summary["backup_rejections"] = sum(not x["backup"] for x in rows)
-    summary["backup_messages"] = sorted(
-        set(x["backup_message"] for x in rows if x["backup_message"])
-    )
-    summary["states"] = {
-        s: sum(x["state"] == s for x in rows)
-        for s in sorted(set(x["state"] for x in rows))
-    }
+    summary["cbf_active_windows"] = sum(1 for x in rows if x["active_cbf"])
     summary["max_slack_m"] = max((x["slack"] for x in rows), default=0)
     summary["nonconverged_windows"] = sum(not x["converged"] for x in rows)
-    summary["first_backup_rejection"] = (
-        next((i for i, x in enumerate(active[0].rows) if not x["backup"]), None)
-        if active
-        else None
-    )
     summary["first_slack_over_5mm"] = (
         next((i for i, x in enumerate(active[0].rows) if x["slack"] > 0.005), None)
         if active
@@ -444,9 +428,7 @@ def main():
         jm = r.lim[4][: jumps.shape[1]]
         delta = np.diff(jumps, axis=0) / jm
         signs = np.sign(jumps)
-        flips = int(
-            np.sum((signs[1:] * signs[:-1] < 0).any(axis=1))
-        )
+        flips = int(np.sum((signs[1:] * signs[:-1] < 0).any(axis=1)))
         jerk_stats.append(
             dict(
                 axes=int(jumps.shape[1]),
@@ -486,7 +468,7 @@ def main():
             bad = one_step_intervals(x["after"], r.lim)
             if bad and first_bad_end is None:
                 first_bad_end = dict(
-                    window=k, state=x["state"], backup=x["backup"], hard_conflicts=bad
+                    window=k, active_cbf=x["active_cbf"], hard_conflicts=bad
                 )
     summary.update(
         endpoint_mismatch_qva=mismatch.tolist(),

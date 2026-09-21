@@ -153,7 +153,8 @@ namespace
         const double a_min = limit.acceleration_max[0];
         PositionMpc mpc(productMpc(), limit, productCbf(brake_margin));
         microi_mpc::cbf::CbfConstraintBuilder row_builder(productCbf(brake_margin), limit);
-        SafetyLimiter safety(limit, kDt);        StateEstimator est(kDt);
+        SafetyLimiter safety(limit, kDt);
+        StateEstimator est(kDt);
         est.reset(JointPosition{});
 
         const int steps = static_cast<int>(std::lround(2.5 / kDt));
@@ -257,7 +258,7 @@ namespace
         }
         const double a_min = limit.acceleration_max[0];
         MpcConfig cfg = productMpc();
-        cfg.reference_mode = microi_mpc::mpc::ReferenceMode::kTrack;
+        cfg.reference_mode = microi_mpc::mpc::ReferenceMode::kPSF;
         PositionMpc mpc(cfg, limit, productCbf(brake_margin));
         microi_mpc::cbf::CbfConstraintBuilder row_builder(productCbf(brake_margin), limit);
         SafetyLimiter safety(limit, kDt);
@@ -372,7 +373,7 @@ namespace
         double goal_err_mrad = 0.0;
         double final_speed = 0.0;
         bool settled = false;
-        int fallback_windows = 0;
+        int active_cbf_windows = 0;
         // Windows that bought slack while the raw geometry was still clear:
         // the row was born with h_eff < 0, i.e. the activation radius was
         // smaller than the stopping distance the margin charged.
@@ -448,10 +449,9 @@ namespace
             {
                 ++out.born_violated_windows;
             }
-            if (step.value.execution_state == ExecutionState::kFallbackBraking ||
-                step.value.execution_state == ExecutionState::kHeld)
+            if (step.value.active_cbf)
             {
-                ++out.fallback_windows;
+                ++out.active_cbf_windows;
             }
 
             const auto q = stream.estimator().commandPosition();
@@ -508,8 +508,9 @@ int main(int argc, char** argv)
         const double ramp_s = 0.6;
         const double speeds[] = {0.05, 0.1, 0.2, 0.5, 1.0};
 
-        std::printf("== synthetic Regulate: h = %.3f - q0, static target %.1f, cosine ramp %.1f s, activation %.2f m ==\n",
-                    wall, target, ramp_s, kActivationM);
+        std::printf(
+            "== synthetic Regulate: h = %.3f - q0, static target %.1f, cosine ramp %.1f s, activation %.2f m ==\n",
+            wall, target, ramp_s, kActivationM);
         std::printf("%6s %7s %8s %8s %9s %8s %8s %9s %7s %9s %8s %8s\n", "speed", "margin", "windows", "stop_gap",
                     "worst_h", "v_worst", "pen_win", "peak_slack", "slack>1", "brake_over", "not_conv", "peak_ms");
         for (const double speed : speeds)
@@ -538,7 +539,8 @@ int main(int argc, char** argv)
             {
                 for (const bool margin : {true, false})
                 {
-                    const auto s = runSyntheticTrack(wall, target, v_ref, a_scale, margin, false, 0.0, 0.0, kActivationM);
+                    const auto s =
+                        runSyntheticTrack(wall, target, v_ref, a_scale, margin, false, 0.0, 0.0, kActivationM);
                     std::printf("%8.2f %8.2f %7s %8d %9.1f %9.1f %8d %9.2f %7d %9.1f %8.2f %8d\n", v_ref, a_scale,
                                 margin ? "on" : "off", s.windows, s.final_h_mm, s.worst_h_mm, s.penetration_windows,
                                 s.peak_slack_mm, s.slack_over_hold_windows, s.brake_over_h_mm, s.v_near,
@@ -546,10 +548,10 @@ int main(int argc, char** argv)
                 }
             }
         }
-        std::printf("units: stop_gap/worst_h/peak_slack/brake_over in mm; v_near in rad/s; stopping time "
-                    "v_max/a_max = %.2f / %.2f / %.2f s vs horizon %.2f s\n\n",
-                    2.0 / 6.0, 2.0 / 3.0, 2.0 / 1.5,
-                    static_cast<double>(productMpc().horizon) * kDt);
+        std::printf(
+            "units: stop_gap/worst_h/peak_slack/brake_over in mm; v_near in rad/s; stopping time "
+            "v_max/a_max = %.2f / %.2f / %.2f s vs horizon %.2f s\n\n",
+            2.0 / 6.0, 2.0 / 3.0, 2.0 / 1.5, static_cast<double>(productMpc().horizon) * kDt);
 
         const double sudden_gap = 0.10;
         const double sudden_t = 0.5;
@@ -563,8 +565,8 @@ int main(int argc, char** argv)
             {
                 for (const bool margin : {true, false})
                 {
-                    const auto s =
-                        runSyntheticTrack(wall, target, v_ref, a_scale, margin, true, sudden_gap, sudden_t, kActivationM);
+                    const auto s = runSyntheticTrack(wall, target, v_ref, a_scale, margin, true, sudden_gap, sudden_t,
+                                                     kActivationM);
                     std::printf("%8.2f %8.2f %7s %8d %9.1f %9.1f %8d %9.2f %7d %9.1f %8.2f %8d\n", v_ref, a_scale,
                                 margin ? "on" : "off", s.windows, s.final_h_mm, s.worst_h_mm, s.penetration_windows,
                                 s.peak_slack_mm, s.slack_over_hold_windows, s.brake_over_h_mm, s.v_near,
@@ -582,20 +584,21 @@ int main(int argc, char** argv)
             double activation;
             double a_scale;
         } far_cases[] = {{2.5, 0.25}, {0.5, 0.25}, {2.5, 1.0}, {0.5, 1.0}};
-        std::printf("== synthetic Track, wall %.1f rad out, target %.1f, v_ref %.1f; a_scale 0.25 needs %.2f rad "
-                    "to stop (> horizon travel %.2f rad) ==\n",
-                    far_wall, far_target, far_vref, far_vref * far_vref / (2.0 * 1.5), far_vref * 16 * kDt);
-        std::printf("%8s %10s %7s %9s %9s %8s %9s %7s %8s %8s\n", "a_scale", "activ", "margin", "stop_gap",
-                    "worst_h", "pen_win", "peak_slack", "slack>1", "v_near", "not_conv");
+        std::printf(
+            "== synthetic Track, wall %.1f rad out, target %.1f, v_ref %.1f; a_scale 0.25 needs %.2f rad "
+            "to stop (> horizon travel %.2f rad) ==\n",
+            far_wall, far_target, far_vref, far_vref * far_vref / (2.0 * 1.5), far_vref * 16 * kDt);
+        std::printf("%8s %10s %7s %9s %9s %8s %9s %7s %8s %8s\n", "a_scale", "activ", "margin", "stop_gap", "worst_h",
+                    "pen_win", "peak_slack", "slack>1", "v_near", "not_conv");
         for (const auto& c : far_cases)
         {
             for (const bool margin : {true, false})
             {
-                const auto s = runSyntheticTrack(far_wall, far_target, far_vref, c.a_scale, margin, false, 0.0, 0.0,
-                                                 c.activation);
+                const auto s =
+                    runSyntheticTrack(far_wall, far_target, far_vref, c.a_scale, margin, false, 0.0, 0.0, c.activation);
                 std::printf("%8.2f %10.2f %7s %9.1f %9.1f %8d %9.2f %7d %8.2f %8d\n", c.a_scale, c.activation,
-                            margin ? "on" : "off", s.final_h_mm, s.worst_h_mm, s.penetration_windows,
-                            s.peak_slack_mm, s.slack_over_hold_windows, s.v_near, s.not_converged);
+                            margin ? "on" : "off", s.final_h_mm, s.worst_h_mm, s.penetration_windows, s.peak_slack_mm,
+                            s.slack_over_hold_windows, s.v_near, s.not_converged);
             }
         }
         std::printf("units: stop_gap/worst_h/peak_slack in mm; v_near in rad/s\n\n");
@@ -612,9 +615,9 @@ int main(int argc, char** argv)
         {
             const double speeds[] = {0.05, 0.1, 0.4, 1.0};
             std::printf("== C12A park->load deep-through (scene: %s) ==\n", scene_dir.c_str());
-            std::printf("%6s %7s %8s %9s %11s %10s %8s %8s %9s %10s %9s %9s\n", "speed", "margin", "windows",
-                        "min_h", "min_signed", "peak_slack", "slack>1", "active_w", "not_conv", "goal_err",
-                        "fallback", "settled");
+            std::printf("%6s %7s %8s %9s %11s %10s %8s %8s %9s %10s %9s %9s\n", "speed", "margin", "windows", "min_h",
+                        "min_signed", "peak_slack", "slack>1", "active_w", "not_conv", "goal_err", "active_cbf",
+                        "settled");
             for (const double speed : speeds)
             {
                 for (const bool margin : {true, false})
@@ -627,7 +630,7 @@ int main(int argc, char** argv)
                     std::printf("%6.2f %7s %8d %9.1f %11.1f %10.2f %8d %8d %9d %10.1f %9d %9s\n", speed,
                                 margin ? "on" : "off", s.windows, s.min_h_mm, s.min_signed_mm, s.peak_slack_mm,
                                 s.slack_over_hold_windows, s.active_windows, s.not_converged, s.goal_err_mrad,
-                                s.fallback_windows, s.settled ? "yes" : "no");
+                                s.active_cbf_windows, s.settled ? "yes" : "no");
                 }
             }
             std::printf("units: h/slack in mm, goal_err in mrad\n\n");

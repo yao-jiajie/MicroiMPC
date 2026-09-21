@@ -10,8 +10,8 @@
  *
  * MirRealtimeSource wraps that cycle: feed the observed target (q, v, a) and
  * the follower's actual command state, get the next sampled NominalWindow back
- * and submit it through the usual latest-only mailbox. The fast layer (Track +
- * CBF + StoppableBackup) does not change.
+ * and submit it through the usual latest-only mailbox. The fast layer (PSF +
+ * CBF filtering) does not change.
  *
  * Not RT-safe: MIR allocates and solves. Call it on the slow thread and plan
  * from the last command state the fast layer actually sent.

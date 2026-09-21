@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""RRT -> MIR reference -> SCM Track, one pipeline.
+"""RRT -> MIR reference -> PSF filtering, one pipeline.
 
 1. Slow layer: `RrtPlanner` solves the cell scene once for a joint waypoint
    chain (start and goal included).
 2. This is a settled, per-point handover:
    - MIR generates the reference from the actual command state to the next
-     point and the window goes through the latest-only mailbox; SCM Track
-     filters it and every committed window needs a verified `StoppableBackup`;
+     point and the window goes through the latest-only mailbox; the PSF
+     runtime filters it through the CBF rows and box limits;
    - the point counts as reached when the settle rule below holds, then the
      next segment is planned from the state the arm is actually in.
 3. The point counts as reached when, for SETTLE_PACKETS consecutive packets,
        max |q - q_target| <= SETTLE_RAD   and   max |v| <= SETTLE_VEL
    (every point is a rest target; the MIR window ends there at rest). The
    final point uses the stricter SETTLE_GOAL_* bands.
-4. Local correction: when the CBF buys slack, the command drifts toward the
-   deviation budget, or Track falls back, MIR re-times the *same* point from
-   the current state. The target never moves backward.
+4. Local correction: when the CBF buys slack, MIR re-times the *same* point
+   from the current state. The target never moves backward.
 
 Usage:
     pip install -e .
@@ -63,7 +62,6 @@ SETTLE_GOAL_RAD = 0.005  # max |q - goal| [rad], final point
 SETTLE_GOAL_VEL = 0.05  # max |v| [rad/s], final point
 SETTLE_PACKETS = 1  # consecutive packets inside the bands
 SETTLE_MAX_STEPS = 4000  # a point that never settles -> report and stop
-DEVIATION_BUDGET = 0.05  # runtime Track nominal-vs-command budget [rad]
 RRT_SEED = 202  # 0 = new seed every run
 MAX_S = 120.0  # give up after this many seconds of playback
 CBF = True  # needs the in-tree scene; run with --no-cbf to skip
@@ -76,7 +74,6 @@ RRT_MAX_TIME_S = 8.0
 HOLD_S = 0.0
 SETTLE_STEPS_AFTER_GOAL = 16  # extra steps so the landing runs out
 SETTLE_MAX_SLACK_M = 2.0 * mim.constants.BARRIER_HOLD_M  # barrier bought -> stop
-REPLAN_DEVIATION = 0.95  # fraction of DEVIATION_BUDGET that triggers a re-time
 REPLAN_MIN_GAP = 10  # packets between two re-times
 REPLAN_SLACK_M = 2.0 * mim.constants.BARRIER_HOLD_M
 VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
@@ -104,7 +101,7 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.control_period = PLAN_DT
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -114,9 +111,6 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
     cfg.track.enabled = True
-    cfg.track.verify_backup = True
-    cfg.track.backup_dt = PLAN_DT
-    cfg.track.deviation_budget_rad = DEVIATION_BUDGET
     cfg.track.stale_after_s = 0.0  # a precomputed window is valid until walked out
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
@@ -203,17 +197,10 @@ def submit(stream, window, sequence: int) -> bool:
 
 def replan_reason(result, use_cbf: bool) -> str:
     """Why the current point needs a local correction, or "" to keep it."""
-    if result.execution_state in (
-        mim.ExecutionState.FALLBACK_BRAKING,
-        mim.ExecutionState.HELD,
-    ):
-        return "fallback"
     if not use_cbf:
         return ""
     if result.max_slack >= REPLAN_SLACK_M:
         return "slack"
-    if result.nominal_error_rad >= DEVIATION_BUDGET * REPLAN_DEVIATION:
-        return "deviation"
     return ""
 
 
@@ -263,7 +250,7 @@ def launch_scene_viz(reference_csv: str, nominal_csv: str, command_csv: str) -> 
 
 
 def plot_trace(
-    prefix: str, nominal_error, slack, modes, commands, nominal, corrections
+    prefix: str, nominal_error, slack, active_cbf, commands, nominal, corrections
 ) -> None:
     try:
         import matplotlib
@@ -275,18 +262,17 @@ def plot_trace(
         return
     t = np.arange(len(nominal_error), dtype=float) * PLAN_DT
     fig, axes = plt.subplots(3, 1, figsize=(10.5, 7.0), sharex=True)
-    fig.suptitle("RRT -> MIR per point -> SCM Track  error / slack / mode")
+    fig.suptitle("RRT -> MIR per point -> PSF  error / slack / active CBF")
     axes[0].plot(t, np.asarray(nominal_error) * 1000.0, lw=1.0, color="#b45309")
-    axes[0].axhline(DEVIATION_BUDGET * 1000.0, ls=":", lw=0.8, color="#dc2626")
     axes[0].set_ylabel("|cmd - nominal| [mrad]")
     axes[1].plot(t, np.asarray(slack) * 1000.0, lw=1.0, color="#2563eb")
     axes[1].axhline(
         mim.constants.BARRIER_HOLD_M * 1000.0, ls=":", lw=0.8, color="#dc2626"
     )
     axes[1].set_ylabel("CBF slack [mm]")
-    axes[2].plot(t, modes, lw=1.0, drawstyle="steps-post", color="#059669")
-    axes[2].set_yticks([0, 1, 2, 3], labels=["Following", "Deviating", "Braking", "Held"])
-    axes[2].set_ylabel("execution state")
+    axes[2].plot(t, active_cbf, lw=1.0, drawstyle="steps-post", color="#059669")
+    axes[2].set_yticks([0, 1], labels=["clear", "CBF"])
+    axes[2].set_ylabel("active CBF")
     axes[2].set_xlabel("playback time [s]")
     for i, pack in enumerate(corrections):
         for ax in axes:
@@ -379,15 +365,9 @@ def main() -> int:
     nominal_errors: list[float] = []
     slacks: list[float] = []
     barrier_h: list[float] = []
-    modes: list[int] = []
+    active_cbf: list[int] = []
     corrections: list[int] = []
-    correction_counts = {"fallback": 0, "slack": 0, "deviation": 0}
-    mode_names = {
-        mim.ExecutionState.FOLLOWING: 0,
-        mim.ExecutionState.DEVIATING: 1,
-        mim.ExecutionState.FALLBACK_BRAKING: 2,
-        mim.ExecutionState.HELD: 3,
-    }
+    correction_counts = {"slack": 0}
     pack = 0
     via_start_pack = 0
     via_corrections = 0
@@ -395,7 +375,6 @@ def main() -> int:
     settle_count = 0
     post_goal_steps = 0
     last_correction_pack = -REPLAN_MIN_GAP
-    backup_failures = 0
     abort_message = ""
 
     max_steps = max(int(round(MAX_S / PLAN_DT)), 2 * len(planned))
@@ -418,9 +397,7 @@ def main() -> int:
         slacks.append(result.max_slack)
         if np.isfinite(result.min_barrier_h):
             barrier_h.append(result.min_barrier_h)
-        modes.append(mode_names[result.execution_state])
-        if not result.backup_valid:
-            backup_failures += 1
+        active_cbf.append(1 if result.active_cbf else 0)
         pack += 1
         walk = min(max(pack - active_ref_epoch, 0), len(active_ref) - 1)
         nominal_series.append(active_ref[walk])
@@ -506,9 +483,9 @@ def main() -> int:
         if pack % 25 == 0:
             print(
                 f"packet {pack:4d}  t={times[-1]:7.3f}s  via={via_index}  "
-                f"state={result.execution_state.name:<16s}  "
+                f"cbf={int(result.active_cbf)}  "
                 f"err={result.nominal_error_rad * 1000.0:7.3f} mrad  "
-                f"backup={int(result.backup_valid)}  slack={result.max_slack * 1000.0:.3f} mm  "
+                f"slack={result.max_slack * 1000.0:.3f} mm  "
                 f"h={result.min_barrier_h:.4f} m"
             )
 
@@ -525,23 +502,18 @@ def main() -> int:
     if via_steps:
         print(f"settle steps per point={via_steps}")
     print(
-        f"state  following={modes.count(0)} deviating={modes.count(1)} "
-        f"braking={modes.count(2)} held={modes.count(3)}  "
+        f"state  cbf_active={sum(active_cbf)}/{pack}  "
         f"max nominal error={max(nominal_errors) * 1000.0:.1f} mrad  "
         f"max slack={max(slacks) * 1000.0:.3f} mm  min barrier h={min_h * 1000.0:.2f} mm"
     )
     print(
         f"ref    submitted={diag.submitted} accepted={diag.accepted} dropped={diag.dropped} "
-        f"applied={diag.applied} rejected={diag.rejected()}  "
-        f"rejoin_rejected={stream.track_rejoin_rejections()}"
+        f"applied={diag.applied} rejected={diag.rejected()}"
     )
     print(
-        f"mir corrections={len(corrections)}  fallback={correction_counts['fallback']} "
-        f"slack={correction_counts['slack']} deviation={correction_counts['deviation']}  "
+        f"mir corrections={len(corrections)}  slack={correction_counts['slack']}  "
         f"at packets={corrections[:12]}{' ...' if len(corrections) > 12 else ''}"
     )
-    if backup_failures:
-        print(f"backup rejected {backup_failures} window(s)", file=sys.stderr)
     if abort_message:
         print(f"aborted: {abort_message}", file=sys.stderr)
 
@@ -560,7 +532,7 @@ def main() -> int:
             DUMP,
             nominal_errors,
             slacks,
-            modes,
+            active_cbf,
             commands_arr,
             nominal_series,
             corrections,

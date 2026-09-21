@@ -32,7 +32,7 @@ def diagnose():
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.TRACK
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = 0.50
     cfg.collision.max_rows = 12
@@ -49,15 +49,13 @@ def diagnose():
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
     cfg.track.enabled = True
-    cfg.track.verify_backup = False
-    cfg.track.deviation_budget_rad = 10.0
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

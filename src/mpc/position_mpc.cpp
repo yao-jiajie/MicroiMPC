@@ -320,8 +320,8 @@ namespace microi_mpc::mpc
             {
                 const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
                 for (int t = 0; t < k; ++t)
-                for (size_t j = 0; j < kNumAxes; ++j)
-                    a_triplets.emplace_back(decay_row, static_cast<Eigen::Index>(t * kNumAxes + j), 0.0);
+                    for (size_t j = 0; j < kNumAxes; ++j)
+                        a_triplets.emplace_back(decay_row, static_cast<Eigen::Index>(t * kNumAxes + j), 0.0);
                 a_triplets.emplace_back(decay_row, slack_col, impl_->slack_scale / impl_->barrier_scale);
             }
 
@@ -334,8 +334,8 @@ namespace microi_mpc::mpc
         // stores into the value array instead of sparse lookups.
         impl_->grad_slots.assign(static_cast<size_t>(impl_->n_slack),
                                  std::vector<std::vector<Impl::GradSlot>>(kNumAxes));
-        const auto record = [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff,
-                                   int step)
+        const auto record =
+            [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff, int step)
         {
             const int at = valueIndex(impl_->A, row, col);
             if (at < 0)
@@ -366,13 +366,13 @@ namespace microi_mpc::mpc
             {
                 const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
                 for (int t = 0; t < k; ++t)
-                for (size_t j = 0; j < kNumAxes; ++j)
-                {
-                    const double previous = t < k - 1 ? basisAt(k - 1, t).pos : 0.0;
-                    record(slots[j], decay_row, static_cast<Eigen::Index>(t * kNumAxes + j),
-                           (basisAt(k, t).pos - (1.0 - cbf.decay_gamma) * previous) * dt3,
-                           cbf.decay_full_horizon ? -1 : 0);
-                }
+                    for (size_t j = 0; j < kNumAxes; ++j)
+                    {
+                        const double previous = t < k - 1 ? basisAt(k - 1, t).pos : 0.0;
+                        record(slots[j], decay_row, static_cast<Eigen::Index>(t * kNumAxes + j),
+                               (basisAt(k, t).pos - (1.0 - cbf.decay_gamma) * previous) * dt3,
+                               cbf.decay_full_horizon ? -1 : 0);
+                    }
             }
         }
 
@@ -381,7 +381,7 @@ namespace microi_mpc::mpc
         p_triplets.reserve(static_cast<size_t>(n) * 8);
 
         const double wt = config.weight_tracking;
-        const bool track = (config.reference_mode == ReferenceMode::kTrack);
+        const bool track = (config.reference_mode == ReferenceMode::kPSF);
         const double wtr_vel = track ? config.weight_track_velocity : config.weight_velocity;
         const double wtr_acc = track ? config.weight_track_acceleration : config.weight_acceleration;
         const double wj = track ? config.weight_track_jerk : config.weight_jerk;
@@ -564,7 +564,7 @@ namespace microi_mpc::mpc
         // term 2 W (off_k - target) r is what belongs here.
         // Track asks for feedforward only when the reference really carries a
         // state sequence; otherwise the window is Regulate's rest setpoint.
-        const bool track = (impl_->config.reference_mode == ReferenceMode::kTrack) && reference.hasStateReference();
+        const bool track = (impl_->config.reference_mode == ReferenceMode::kPSF) && reference.hasStateReference();
 
         impl_->q.setZero();
         for (int k = 1; k <= N; ++k)
@@ -662,8 +662,8 @@ namespace microi_mpc::mpc
             }();
 
             double beta_eff = 0.0;
-            Eigen::MatrixXd projector = Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(kNumAxes),
-                                                              static_cast<Eigen::Index>(kNumAxes));
+            Eigen::MatrixXd projector =
+                Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(kNumAxes), static_cast<Eigen::Index>(kNumAxes));
             if (enforced_count > 0 && impl_->ns_cost.gain > 0.0 && impl_->ns_cost.tangent_step_rad > 0.0)
             {
                 Eigen::MatrixXd G(static_cast<Eigen::Index>(enforced_count), kNumAxes);
@@ -892,35 +892,37 @@ namespace microi_mpc::mpc
                     const double* anchor = nullptr;
                     double h = 0.0;
                     stepData(s, &grad, &h, &anchor);
-                    impl_->l[qp_row] = (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k)) / impl_->barrier_scale;
+                    impl_->l[qp_row] =
+                        (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k)) / impl_->barrier_scale;
                     impl_->u[qp_row] = kInf;
                 }
 
                 const int decay_steps = impl_->cbf.decay_full_horizon ? N : 1;
                 for (int k = 1; k <= decay_steps; ++k)
                 {
-                const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
-                if (!enforced || !impl_->cbf.enable_decay_rows)
-                {
-                    impl_->l[decay_row] = -kInf;
-                }
-                else
-                {
-                    const double* grad = nullptr;
-                    const double* anchor = nullptr;
-                    double h = 0.0;
-                    if (impl_->cbf.decay_full_horizon)
+                    const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
+                    if (!enforced || !impl_->cbf.enable_decay_rows)
                     {
-                        grad = row->grad.data();
-                        h = row->h;
+                        impl_->l[decay_row] = -kInf;
                     }
-                    else stepData(0, &grad, &h, &anchor);
-                    impl_->l[decay_row] =
-                        (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, k)
-                         + (1.0 - impl_->cbf.decay_gamma) * freeResponse(grad, k - 1)) /
-                        impl_->barrier_scale;
-                }
-                impl_->u[decay_row] = kInf;
+                    else
+                    {
+                        const double* grad = nullptr;
+                        const double* anchor = nullptr;
+                        double h = 0.0;
+                        if (impl_->cbf.decay_full_horizon)
+                        {
+                            grad = row->grad.data();
+                            h = row->h;
+                        }
+                        else
+                            stepData(0, &grad, &h, &anchor);
+                        impl_->l[decay_row] =
+                            (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, k) +
+                             (1.0 - impl_->cbf.decay_gamma) * freeResponse(grad, k - 1)) /
+                            impl_->barrier_scale;
+                    }
+                    impl_->u[decay_row] = kInf;
                 }
 
                 // Slack is non-negative when the row is live and pinned to zero
@@ -929,9 +931,8 @@ namespace microi_mpc::mpc
                 const Eigen::Index bound_row = impl_->row_slack_bound + b;
                 impl_->l[bound_row] = 0.0;
                 impl_->u[bound_row] = (enforced && !impl_->cbf.hard_cbf) ? kInf : 0.0;
-                impl_->q[impl_->n_u + b] = (enforced && !impl_->cbf.hard_cbf)
-                                               ? impl_->cbf.slack_weight_linear * impl_->slack_scale
-                                               : 0.0;
+                impl_->q[impl_->n_u + b] =
+                    (enforced && !impl_->cbf.hard_cbf) ? impl_->cbf.slack_weight_linear * impl_->slack_scale : 0.0;
 
                 if (enforced)
                 {
@@ -961,8 +962,9 @@ namespace microi_mpc::mpc
             solution = std::move(solved.value);
             info = impl_->clarabel.lastSolveInfo();
 #else
-            return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument,
-                                              "MpcConfig::qp_backend is Clarabel but this build has no Clarabel backend");
+            return Result<MpcOutput>::failure(
+                ErrorCode::kInvalidArgument,
+                "MpcConfig::qp_backend is Clarabel but this build has no Clarabel backend");
 #endif
         }
         else
@@ -992,7 +994,8 @@ namespace microi_mpc::mpc
                 {
                     // P changes whenever the nullspace cost rewrote it this cycle,
                     // which also forces the solver to refactorize.
-                    auto mat = impl_->solver.updateMatrixValues(impl_->ns_cost.enabled ? &impl_->P : nullptr, &impl_->A);
+                    auto mat =
+                        impl_->solver.updateMatrixValues(impl_->ns_cost.enabled ? &impl_->P : nullptr, &impl_->A);
                     if (!mat)
                     {
                         return Result<MpcOutput>::failure(mat.code, std::move(mat.message));
@@ -1056,14 +1059,14 @@ namespace microi_mpc::mpc
             const Eigen::VectorXd ax = impl_->A * w_tilde;
             for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
             {
-                if (!std::isfinite(ax[r]) ||
-                    (impl_->l[r] - ax[r]) * impl_->barrier_scale > kHardBarrierToleranceM)
+                if (!std::isfinite(ax[r]) || (impl_->l[r] - ax[r]) * impl_->barrier_scale > kHardBarrierToleranceM)
                 {
                     return Result<MpcOutput>::failure(
                         ErrorCode::kSolverFailed,
-                        "hard CBF rejected projected QP plan: raw residual=" + std::to_string(raw_hard_violation * 1000.0) +
-                            " mm, projected residual=" +
-                            std::to_string(std::max(0.0, (impl_->l[r] - ax[r]) * impl_->barrier_scale) * 1000.0) + " mm");
+                        "hard CBF rejected projected QP plan: raw residual=" +
+                            std::to_string(raw_hard_violation * 1000.0) + " mm, projected residual=" +
+                            std::to_string(std::max(0.0, (impl_->l[r] - ax[r]) * impl_->barrier_scale) * 1000.0) +
+                            " mm");
                 }
             }
         }
@@ -1110,8 +1113,8 @@ namespace microi_mpc::mpc
 
         if (active_rows > 0)
         {
-            out.max_slack = std::max(
-                out.max_slack, (solution.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
+            out.max_slack =
+                std::max(out.max_slack, (solution.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained: h_k = h_0 + g' s_k.

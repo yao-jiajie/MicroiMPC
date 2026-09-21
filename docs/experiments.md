@@ -160,7 +160,7 @@ cmake --build build-clarabel -j$(nproc)
 PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
   --horizon 16 --backend clarabel --output /tmp/clarabel_n16.json
 PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
-  --gap 1 --deviation .01 --backend clarabel --dense --output /tmp/clarabel_n1.json
+  --gap 1 --backend clarabel --dense --output /tmp/clarabel_n1.json
 ```
 
 对照 OSQP 把 `--backend clarabel` 换成 `--backend osqp`（同一构建即可，

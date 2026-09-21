@@ -34,7 +34,6 @@
 #include "microi_mpc/reference/nominal_source.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
-#include "microi_mpc/reference/stoppable_backup.h"
 #include "microi_mpc/reference/trajectory_csv.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/robot_model/joint_limit.h"
@@ -315,13 +314,14 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::enum_<microi_mpc::mpc::ReferenceMode>(m, "ReferenceMode")
         .value("REGULATE", microi_mpc::mpc::ReferenceMode::kRegulate,
-               "Rest setpoint (SGR): static target, terminal (v, a) -> 0.")
-        .value("TRACK", microi_mpc::mpc::ReferenceMode::kTrack,
-               "Moving reference: timed q/v/a/j state sequence, terminal tracks "
-               "the nominal.");
+               "Rest setpoint: the window is a static target, terminal cost forces rest.")
+        .value("PSF", microi_mpc::mpc::ReferenceMode::kPSF,
+               "Predictive Safety Filter (PSF): timed nominal state sequence with q/v/a/j tracking.");
+
     py::enum_<microi_mpc::ReferencePolicy>(m, "ReferencePolicy")
         .value("REGULATE", microi_mpc::ReferencePolicy::kRegulate, "Rest setpoint (SGR): static goal, rest terminal.")
-        .value("TRACK", microi_mpc::ReferencePolicy::kTrack, "Moving nominal reference: timed q/v/a/j state sequence.");
+        .value("PSF", microi_mpc::ReferencePolicy::kPSF,
+               "Predictive Safety Filter (PSF): timed nominal state sequence.");
     py::enum_<microi_mpc::mpc::QpBackend>(m, "QpBackend")
         .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Default: OSQP ADMM with warm start.")
         .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel,
@@ -439,27 +439,12 @@ PYBIND11_MODULE(microi_mpc, m)
     py::class_<microi_mpc::TrackConfig>(m, "TrackConfig")
         .def(py::init<>())
         .def_readwrite("enabled", &microi_mpc::TrackConfig::enabled,
-                       "Enable the moving-reference input (0.3.0 Track). "
+                       "Enable the moving-reference input (PSF). "
                        "Derived by configure() from "
-                       "MicroiMPCConfig.reference_policy; a legacy config that "
-                       "sets it to true selects Track.")
-        .def_readwrite("deviation_budget_rad", &microi_mpc::TrackConfig::deviation_budget_rad,
-                       "Command-vs-reference deviation budget [rad]. Above it the "
-                       "nominal is treated as infeasible and the runtime brakes.")
+                       "MicroiMPCConfig.reference_policy.")
         .def_readwrite("stale_after_s", &microi_mpc::TrackConfig::stale_after_s,
-                       "Reference age [s] above which Track stops and brakes. "
-                       "0 disables the stale stop: a precomputed window stays "
-                       "valid until walked out.")
-        .def_readwrite("verify_backup", &microi_mpc::TrackConfig::verify_backup,
-                       "Plan a brake rollout from every committed window and "
-                       "reject the window when no verified stop exists.")
-        .def_readwrite("backup_max_duration_s", &microi_mpc::TrackConfig::backup_max_duration_s,
-                       "No verified backup when the stop would take longer [s].")
-        .def_readwrite("backup_collision_stride", &microi_mpc::TrackConfig::backup_collision_stride,
-                       "Collision-check the brake rollout every N samples "
-                       "(0 = kinematic checks only; MORA queries are not free).")
-        .def_readwrite("backup_dt", &microi_mpc::TrackConfig::backup_dt,
-                       "Backup rollout sample period [s]; 0 defers to control_period.");
+                       "Reference age [s] above which PSF holds. "
+                       "0 disables the stale stop.");
 
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
@@ -545,22 +530,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def("has_history", &microi_mpc::estimation::StateEstimator::hasHistory)
         .def("control_period", &microi_mpc::estimation::StateEstimator::controlPeriod);
 
-    py::enum_<microi_mpc::ExecutionState>(m, "ExecutionState")
-        .value("FOLLOWING", microi_mpc::ExecutionState::kFollowing, "Executing the reference inside budget.")
-        .value("DEVIATING", microi_mpc::ExecutionState::kDeviating,
-               "Track only: barrier active, deviation inside budget.")
-        .value("FALLBACK_BRAKING", microi_mpc::ExecutionState::kFallbackBraking,
-               "Executing the verified brake continuation.")
-        .value("HELD", microi_mpc::ExecutionState::kHeld, "Holding the current command (no reference walked).");
-    py::enum_<microi_mpc::ControlMode>(m, "ControlMode")
-        .value("REGULATE", microi_mpc::ControlMode::kRegulate, "Compat view: Regulate policy.")
-        .value("TRACK", microi_mpc::ControlMode::kTrack, "Compat view: Track policy, following.")
-        .value("FALLBACK", microi_mpc::ControlMode::kFallback, "Compat view: fallback brake or held rejoin wait.");
-
     py::class_<microi_mpc::RuntimeStatus>(m, "RuntimeStatus")
         .def_readonly("reference_policy", &microi_mpc::RuntimeStatus::reference_policy)
-        .def_readonly("execution_state", &microi_mpc::RuntimeStatus::execution_state)
-        .def_readonly("backup_valid", &microi_mpc::RuntimeStatus::backup_valid)
         .def_readonly("reference_age_s", &microi_mpc::RuntimeStatus::reference_age_s)
         .def_readonly("reference_deviation_rad", &microi_mpc::RuntimeStatus::reference_deviation_rad)
         .def_readonly("max_slack", &microi_mpc::RuntimeStatus::max_slack)
@@ -579,6 +550,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("min_predicted_h", &microi_mpc::ControlStepResult::min_predicted_h)
         .def_readonly("min_barrier_h", &microi_mpc::ControlStepResult::min_barrier_h)
         .def_readonly("active_cbf_rows", &microi_mpc::ControlStepResult::active_cbf_rows)
+        .def_readonly("active_cbf", &microi_mpc::ControlStepResult::active_cbf,
+                      "True if any CBF barrier row was active during the solve.")
         .def_readonly("solver_iterations", &microi_mpc::ControlStepResult::solver_iterations)
         .def_readonly("solver_converged", &microi_mpc::ControlStepResult::solver_converged)
         .def_readonly("solver_status", &microi_mpc::ControlStepResult::solver_status,
@@ -593,18 +566,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("tangent_cost_norm_rad", &microi_mpc::ControlStepResult::tangent_cost_norm_rad)
         .def_readonly("reference_policy", &microi_mpc::ControlStepResult::reference_policy,
                       "Reference strategy after this step.")
-        .def_readonly("execution_state", &microi_mpc::ControlStepResult::execution_state,
-                      "Safety execution state after this step.")
-        .def_readonly("mode", &microi_mpc::ControlStepResult::mode,
-                      "Compat view of (reference_policy, execution_state); see "
-                      "ControlMode. Prefer the two fields above.")
         .def_readonly("nominal_error_rad", &microi_mpc::ControlStepResult::nominal_error_rad,
                       "|command - reference| at the committed endpoint [rad]; 0 in Regulate.")
-        .def_readonly("backup_valid", &microi_mpc::ControlStepResult::backup_valid,
-                      "False when the Track window was rejected and a fallback "
-                      "brake window was sent instead.")
-        .def_readonly("backup_message", &microi_mpc::ControlStepResult::backup_message,
-                      "Why the brake rollout was rejected; empty when it passed.")
         .def_readonly("reference_sequence", &microi_mpc::ControlStepResult::reference_sequence)
         .def_readonly("reference_age_s", &microi_mpc::ControlStepResult::reference_age_s);
 
@@ -787,22 +750,10 @@ PYBIND11_MODULE(microi_mpc, m)
             "newest window wins, older pending windows are dropped and counted.")
         .def("track_reference_diagnostics", &microi_mpc::MicroiMPC::trackReferenceDiagnostics,
              "Mailbox counters for the moving reference.")
-        .def("track_rejoin_rejections", &microi_mpc::MicroiMPC::trackRejoinRejections,
-             "Windows dropped because they could not re-join from the command state.")
         .def("reference_policy", &microi_mpc::MicroiMPC::referencePolicy,
              "Reference strategy currently being executed.")
-        .def("execution_state", &microi_mpc::MicroiMPC::executionState,
-             "Safety execution state of the last committed window.")
         .def("runtime_status", &microi_mpc::MicroiMPC::runtimeStatus,
-             "Combined status: reference policy, execution state and the last "
-             "committed window's diagnostics.")
-        .def(
-            "control_mode",
-            [](const microi_mpc::MicroiMPC& self)
-            { return microi_mpc::controlModeFromPolicy(self.referencePolicy(), self.executionState()); },
-            "Compat view of (reference_policy, execution_state); prefer "
-            "runtime_status(). With a Track policy, FALLBACK covers both the "
-            "brake and the held-waiting-for-rejoin state.")
+             "Combined status: reference policy plus the last committed window's diagnostics.")
         .def(
             "load_scene",
             [](microi_mpc::MicroiMPC& self, const std::string& scene_dir, const std::vector<std::string>& exclude,
@@ -1744,7 +1695,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("stalled", &microi_mpc::SegmentDiagnostics::stalled)
         .def_readonly("solver_converged", &microi_mpc::SegmentDiagnostics::solver_converged)
         .def_readonly("reference_policy", &microi_mpc::SegmentDiagnostics::reference_policy)
-        .def_readonly("execution_state", &microi_mpc::SegmentDiagnostics::execution_state)
+        .def_readonly("active_cbf", &microi_mpc::SegmentDiagnostics::active_cbf)
         .def_property_readonly(
             "first_rad", [](const microi_mpc::SegmentDiagnostics& self) { return fromJointPosition(self.first_rad); })
         .def_property_readonly(

@@ -62,10 +62,9 @@ class Log:
     def __init__(self) -> None:
         self.t: list[float] = []
         self.q: list[list[np.ndarray]] = [[], []]
-        self.states: list[list[int]] = [[], []]
+        self.cbf: list[list[int]] = [[], []]
         self.slack: list[list[float]] = [[], []]
         self.pred_h: list[list[float]] = [[], []]
-        self.backup: list[list[bool]] = [[], []]
         self.clearance: list[float] = []
         self.pair: list[str] = []
         self.solve_ms: list[float] = []
@@ -77,10 +76,9 @@ class Log:
         self.q[0].append(np.asarray(q0))
         self.q[1].append(np.asarray(q1))
         for i, step in enumerate(steps):
-            self.states[i].append(int(step.execution_state))
+            self.cbf[i].append(int(step.active_cbf))
             self.slack[i].append(step.max_slack)
             self.pred_h[i].append(float(step.min_predicted_h))
-            self.backup[i].append(bool(step.backup_valid))
         self.clearance.append(clearance)
         self.pair.append(pair)
         self.solve_ms.append(sum(step.solve_time_ms for step in steps))
@@ -209,21 +207,16 @@ def summarize(log: Log, legs_limit: int, cbf: bool) -> None:
         )
     )
     for i, name in ((0, "left"), (1, "right")):
-        states = np.asarray(log.states[i])
-        deviating = int(np.sum(states == int(mim.ExecutionState.DEVIATING)))
-        braking = int(np.sum(states == int(mim.ExecutionState.FALLBACK_BRAKING)))
+        cbf_active = int(np.sum(np.asarray(log.cbf[i])))
         print(
-            "arm %d %-5s  arrivals=%d/%d  deviating=%d  fallback=%d  max slack=%.2f mm  "
-            "backup failures=%d"
+            "arm %d %-5s  arrivals=%d/%d  cbf-active=%d  max slack=%.2f mm"
             % (
                 i,
                 name,
                 log.legs[i],
                 legs_limit,
-                deviating,
-                braking,
+                cbf_active,
                 max(log.slack[i]) * 1000.0,
-                sum(1 for ok in log.backup[i] if not ok),
             )
         )
 

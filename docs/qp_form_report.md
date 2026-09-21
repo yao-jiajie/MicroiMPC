@@ -140,7 +140,7 @@ Regulate；Track 的代价项只差参考轨迹（nominal）偏差与终端，�
   `--slack-linear/-quadratic`（默认 1e3/1e6）、`--jerk-weight`
   （Track jerk 权重）。SCP 用 `--scp/--scp-stride`。
 - 场景：`dual_arm.py` 12D 统一双臂交叉点对点（P2P）目标，Track，16 ms × N=16，
-  `activation=0.5 m`、`deviation=0.01 rad`、speed=0.25（WIP 的 speed=1.0
+  `activation=0.5 m`、speed=0.25（WIP 的 speed=1.0
   在 baseline 就 22 窗达到迭代上限，不能作为比较工作点）。参考由
   `MirNominalSource` 生成，`--dense` 用第二实例（activation 2 m、
   max_rows 256）在 1 ms 解析采样上复核真实几何。
@@ -152,7 +152,7 @@ Regulate；Track 的代价项只差参考轨迹（nominal）偏差与终端，�
 ```bash
 PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
   --horizon 16 --scp 1 --dense --packets 800 --speed 0.25 \
-  --activation 0.5 --deviation 0.01 --output /tmp/base.json
+  --activation 0.5 --output /tmp/base.json
 # 加 --cbf-stride / --soft-min / --decay-gamma / --margin-growth /
 # --barrier-scale / --slack-linear / --slack-quadratic / --jerk-weight /
 # --scp 2 --scp-stride 5 / --backend clarabel 得到对应列

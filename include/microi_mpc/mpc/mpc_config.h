@@ -18,13 +18,13 @@ namespace microi_mpc::mpc
         /// Rest setpoint (SGR, 0.2.0): the window is a static target and the
         /// terminal cost drives (v_N, a_N) to zero.
         kRegulate = 0,
-        /// Moving reference (Track, 0.3.0): the window is a timed state
+        /// Predictive Safety Filter (PSF): the window is a timed state
         /// sequence with q / v / a / j feedforward. The terminal cost tracks
         /// the nominal state instead of forcing rest. When the reference
         /// buffer holds no state sequence the QP falls back to the Regulate
         /// interpretation; the runtime guarantees this does not happen while
-        /// Track is the configured mode.
-        kTrack
+        /// PSF is the configured mode.
+        kPSF = 1
     };
 
     /// Which solver solves the window QP. OSQP is the product default; the

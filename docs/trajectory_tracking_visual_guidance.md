@@ -2,7 +2,13 @@
 
 ## 1. 架构定位与理论演进
 
-本架构规范阐述 **MicroiMPC 0.3.0** 对连续**运动参考轨迹（Motion Reference）**的跟踪与主动安全过滤机制。相关组件包括：`ReferencePolicy::kTrack`、`ExecutionState::kFallbackBraking`、输入前置验证器 `ReferenceValidator`、前向可达刹停验证器 `StoppableBackup`，以及基于无锁单生产者-单消费者（SPSC）覆盖写的参考窗口缓存（`NominalReferenceMailbox`）。
+本架构规范阐述 **MicroiMPC 0.3.0 / PSF 重构后** 对连续**运动参考轨迹（Motion Reference）**的跟踪与主动安全过滤机制。相关组件包括：`ReferencePolicy::kPSF`、输入前置验证器 `ReferenceValidator`，以及基于无锁单生产者-单消费者（SPSC）覆盖写的参考窗口缓存（`NominalReferenceMailbox`）。
+
+> **PSF 重构注记（现行为）**：`ExecutionState` 状态机、`ControlMode` 兼容视图、
+> 每窗 `StoppableBackup` 备刹校验与偏差预算回退均已删除。`computeStep()` 现在是一个
+> **无状态预测安全滤波器**：CBF 行与四阶限幅盒是安全边界，参考只进性能代价；
+> `active_cbf` / `nominal_error_rad` / `reference_age_s` 是纯诊断输出，参考缺失或
+> 过期时保持在当前 command。本文中依赖旧状态机 / 备刹协议的段落属于历史设计记录。
 
 ### 1.1 从“点镇定”到“连续运动滤波”
 在 0.2.0 版本中，MicroiMPC 的核心假设基于**目标静态性**：上层给出离散的目标点 $q_g$，优化器采用 SGR（相空间可停车目标镇定）在每个时域窗口内将设定点强制拉向静止状态（$(v_N, a_N) \to (0, 0)$）。该机制保证了任意单个离散步内的强收敛性，但对于连续时间动态轨迹（如视觉伺服、动目标跟随）存在内生性冲突：
@@ -88,7 +94,7 @@ $$\mathcal{X}_B(t) = \left\{ x \in \mathcal{X}_{\mathrm{box}} \;\middle|\; \exis
                ┌───────────────────── ReferencePolicy ─────────────────────┐
                │                                                           │
                │   • kRegulate: 设定点相空间投影，末端强制归零             │
-               │   • kTrack: 跟踪连续时间名义状态序列                      │
+               │   • kPSF: 跟踪连续时间名义状态序列                        │
                └─────────────────────────────┬─────────────────────────────┘
                                              │ 正交组合
                                              ▼
@@ -107,8 +113,8 @@ $$\mathcal{X}_B(t) = \left\{ x \in \mathcal{X}_{\mathrm{box}} \;\middle|\; \exis
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **状态转移确定性**：发生异常时，系统进入 `FallbackBraking` 仅属于执行状态切换，`ReferencePolicy` 保持 `Track` 语义不丢失。当环境恢复且上层重新提交满足准入条件的参考轨迹时，系统平滑重入 `Following` 状态；
-- **偏差预算（Deviation Budget）机制**：在 `Deviating` 状态下，实际执行指令 $q_{\mathrm{cmd}}$ 与名义参考 $q_{\mathrm{nom}}$ 之间的范数差被实时监控。若 $\|q_{\mathrm{cmd}} - q_{\mathrm{nom}}\| > \delta_{\mathrm{budget}}$，说明避障偏离已超出规划合理范围，系统自动降级切入 `FallbackBraking`，等待上层全局规划器重规划。
+- **状态转移确定性**：发生异常时，系统进入 `FallbackBraking` 仅属于执行状态切换，`ReferencePolicy` 保持 `PSF` 语义不丢失。当环境恢复且上层重新提交满足准入条件的参考轨迹时，系统平滑重入 `Following` 状态；
+- **偏离不是故障**：`Deviating` 状态下 `q_cmd` 与 `q_nom` 的偏差只作为诊断量（`nominal_error_rad`）上报，不再触发回退。CBF 主动把指令推离名义参考正是滤波层在履职；安全论证来自 CBF 行与已验证的 `StoppableBackup`，而不是跟踪偏差预算。
 
 ---
 
@@ -164,7 +170,7 @@ MIR 不应直接修改 MIM 的 `CommandState`，也不应直接向 RealtimeLoop 
 | NaN/Inf、维度错误、时间倒退、非法版本、越界静止目标 | 拒绝输入并保留原合法参考；原参考失效时走回退 |
 | 声称可直接执行、但 q/v/a/j 不一致或超限的轨迹 | 拒绝，或在调用方明确允许重定时后重新生成；不能静默改变时间约定 |
 | 合法但过激的目标信号，例如突变或反向目标 | 允许 MIR/参考调节器从实际 command 状态生成受限接续，原始信号不直接成为 command |
-| 几何上穿障的参考 | 不声明为安全路径；只有经过 CBF、偏离预算及 backup 验证的候选动作才能执行 |
+| 几何上穿障的参考 | 不声明为安全路径；只有经过 CBF 及 backup 验证的候选动作才能执行 |
 
 Governor 不应再叠一套与 MIR 重复的逐轴 q/v/a/j 限幅器：分别对各导数限幅会破坏状态一致性，低通滤波也不保证 jerk、净空或可停性。Governor 负责输入语义、接续策略和进度预算，MIR 负责生成状态一致的运动学候选；涉及合成轨迹时使用 MIR，而不手写曲线。
 
@@ -208,8 +214,7 @@ $$
 
 - 参考轨迹只决定无障碍时想怎样运动；
 - command 才是 CBF 实际约束的对象；
-- CBF 可以限制速度、改变局部方向或使 command 偏离参考轨迹；
-- 偏离超过预算时进入 Fallback 或请求重规划。
+- CBF 可以限制速度、改变局部方向或使 command 偏离参考轨迹；这种偏离是滤波层在履职，只作诊断上报，不触发回退。
 
 建议的 Track 目标函数为：
 
@@ -341,7 +346,7 @@ $$
 
 ## 9. 运行状态机
 
-实现状态：运行时以正交的 `ReferencePolicy::{Regulate, Track}`（参考策略）与 `ExecutionState::{Following, Deviating, FallbackBraking, Held}`（安全执行状态）表达，加上“参考执行完后在端点停稳并收敛”的 `track_landing_` 子状态；`Fallback` 不再是第三种参考模式，而是保持 Track policy 的执行状态，经只保留最新一帧的参考窗口缓存从 command 状态接续新参考轨迹即本节的 `Rejoin`。`Deviating` 已显式建模（安全约束激活且偏离仍在预算内）；`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作为迁移期兼容压缩视图保留。
+实现状态：运行时以正交的 `ReferencePolicy::{Regulate, PSF}`（参考策略）与 `ExecutionState::{Following, Deviating, FallbackBraking, Held}`（安全执行状态）表达，加上“参考执行完后在端点停稳并收敛”的 `track_landing_` 子状态；`Fallback` 不再是第三种参考模式，而是保持 PSF policy 的执行状态，经只保留最新一帧的参考窗口缓存从 command 状态接续新参考轨迹即本节的 `Rejoin`。`Deviating` 已显式建模（安全约束激活且指令偏离名义参考）；`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作为迁移期兼容压缩视图保留。
 
 ```text
 Idle
@@ -365,7 +370,7 @@ Fallback
 | 条件 | 动作 |
 | --- | --- |
 | CBF 未激活，偏离小 | `Nominal` |
-| CBF 激活，偏离在预算内 | `Deviating` |
+| CBF 激活，指令偏离名义参考 | `Deviating` |
 | 障碍接近但仍可安全减速 | `Yielding` |
 | 松弛量超限、QP 不可行、参考轨迹失效 | `Fallback` |
 | 参考轨迹过期或路径版本无法接续 | `Fallback` |

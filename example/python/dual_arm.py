@@ -8,8 +8,8 @@ One scenario, three execution modes (chosen with --mode):
           forearms through each other mid-path.
   6d      two independent MicroiMPC instances, one per arm. Each tracks its own
           MIR window and sees the partner through set_external_robot_joints();
-          the caller-side runner re-plans on fallback/slack/deviation. Two QPs
-          per window, mutual geometry one window stale.
+          the caller-side runner re-plans on fallback/slack. Two QPs per
+          window, mutual geometry one window stale.
   12d     one MicroiMPC over q = [q_left, q_right]. One 12-axis QP per window;
           an arm-arm CBF row carries the left Jacobian in columns 0-5 and the
           right in columns 6-11, so the yield is decided inside the solve.
@@ -59,7 +59,6 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_dual_arm_mod
 # --- end knobs ---
 
 AXES = common.AXES
-STATE_NAMES = common.STATE_NAMES
 
 
 # --------------------------------------------------------------------------- #
@@ -74,13 +73,12 @@ class Run:
         self.q12: list[np.ndarray] = []
         self.clearance: list[float] = []
         self.pair: list[str] = []
-        self.states: list[int] = []
+        self.cbf: list[int] = []
         self.slack: list[float] = []
         self.replans: list[int] = []
         self.blocked = False
         self.reached = False
         self.min_arm_clearance = float("inf")
-        self.backup_failures = 0
         self.solve_ms: list[float] = []
 
     def push(self, k: int, q12, step, clearance: float, pair: str) -> None:
@@ -88,10 +86,8 @@ class Run:
         self.q12.append(np.asarray(q12))
         self.clearance.append(clearance)
         self.pair.append(pair)
-        self.states.append(int(step.execution_state))
+        self.cbf.append(int(step.active_cbf))
         self.slack.append(step.max_slack)
-        if not step.backup_valid:
-            self.backup_failures += 1
         if "/robot1/" in pair:
             self.min_arm_clearance = min(self.min_arm_clearance, clearance)
 
@@ -99,9 +95,8 @@ class Run:
 class _FakeStep:
     """The straight line has no controller step; keep the log fields uniform."""
 
-    execution_state = mim.ExecutionState.FOLLOWING
+    active_cbf = False
     max_slack = 0.0
-    backup_valid = True
 
 
 def measure12(measurer: mim.MicroiMPC, q12) -> tuple[float, str]:
@@ -146,7 +141,7 @@ def run_6d(cbf: bool, packets: int) -> Run:
         run.q12.append(q12)
         run.clearance.append(runner.log["clearance"][k])
         run.pair.append(runner.log["pair"][k])
-        run.states.append(max(runner.log["states"][0][k], runner.log["states"][1][k]))
+        run.cbf.append(max(runner.log["cbf"][0][k], runner.log["cbf"][1][k]))
         run.slack.append(max(runner.log["slack"][0][k], runner.log["slack"][1][k]))
         run.solve_ms.append(runner.log["solve_ms"][k])
     run.replans = [len(runner.arms[0].replans), len(runner.arms[1].replans)]
@@ -219,13 +214,6 @@ def run_12d(track: bool, cbf: bool, packets: int) -> Run:
                         "blocked at packet %d: slack %.2f mm above the stop line"
                         % (k, last_step.max_slack * 1000)
                     )
-                elif last_step.execution_state in (
-                    mim.ExecutionState.FALLBACK_BRAKING,
-                    mim.ExecutionState.HELD,
-                ):
-                    submit("fallback", k)
-                elif last_step.nominal_error_rad >= common.DEVIATION_BUDGET_RAD:
-                    submit("deviation", k)
         if run.blocked:
             break
         step = mpc.compute_step()
@@ -251,7 +239,7 @@ def summarize(run: Run) -> None:
     finite = [c for c in run.clearance if np.isfinite(c)]
     print(
         "%-9s packets=%3d  min arm-arm=%+.4f m (%s)  reached=%s  final|q-goal|=%.4f  "
-        "max slack=%.2f mm  states=%s"
+        "max slack=%.2f mm  cbf-active=%d"
         % (
             run.label,
             len(run.t),
@@ -260,14 +248,11 @@ def summarize(run: Run) -> None:
             run.reached,
             err,
             max(run.slack) * 1000.0,
-            sorted({STATE_NAMES[s] for s in run.states}),
+            sum(run.cbf),
         )
     )
     if run.replans:
-        print(
-            "          replans=%s  backup failures=%d"
-            % (run.replans, run.backup_failures)
-        )
+        print("          replans=%s" % (run.replans,))
 
 
 def plot_runs(runs: list[Run], no_cbf: bool) -> None:
@@ -304,12 +289,10 @@ def plot_runs(runs: list[Run], no_cbf: bool) -> None:
         axes[row][1].set_ylabel("clearance [mm]")
 
         axes[row][2].plot(
-            t, run.states, lw=1.0, drawstyle="steps-post", color="#7c3aed"
+            t, run.cbf, lw=1.0, drawstyle="steps-post", color="#7c3aed"
         )
-        axes[row][2].set_yticks(
-            range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"]
-        )
-        axes[row][2].set_ylabel("state")
+        axes[row][2].set_yticks([0, 1], labels=["clear", "CBF"])
+        axes[row][2].set_ylabel("active CBF")
         for k in run.replans:
             for ax in axes[row]:
                 ax.axvline(float(k) * common.DT, lw=0.5, color="#9ca3af", alpha=0.6)

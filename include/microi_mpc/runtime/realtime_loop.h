@@ -87,9 +87,9 @@ namespace microi_mpc
         /// QP status was OSQP_SOLVED this window (false also for the
         /// deliberate iteration cap, see mpc::MpcOutput).
         bool solver_converged = false;
-        /// Reference strategy and safety execution state after this window.
+        /// Reference strategy after this window.
         ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
-        ExecutionState execution_state = ExecutionState::kHeld;
+        bool active_cbf = false;
 
         JointPosition first_rad{};
         JointPosition last_rad{};

@@ -20,6 +20,7 @@ AXES = 6
 SAFE_DISTANCE = 0.01
 ACTIVATION_DISTANCE = 0.50
 
+
 def run_every_window_replan(hard_cbf: bool):
     print(f"\n=======================================================")
     print(f"Testing MIR Replan EVERY Window with hard_cbf={hard_cbf}")
@@ -30,7 +31,7 @@ def run_every_window_replan(hard_cbf: bool):
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.TRACK
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = ACTIVATION_DISTANCE
     cfg.collision.max_rows = 12
@@ -47,15 +48,13 @@ def run_every_window_replan(hard_cbf: bool):
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.TRACK
+    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
     cfg.track.enabled = True
-    cfg.track.verify_backup = False
-    cfg.track.deviation_budget_rad = 10.0
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)
@@ -91,12 +90,15 @@ def run_every_window_replan(hard_cbf: bool):
         vel = np.max(np.abs(np.array(mpc.command_velocity()[:AXES])))
 
         if packet_idx % 10 == 0 or step.min_barrier_h < 0.05:
-            print(f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
-                  f"slack={step.max_slack*1000:6.2f}mm, err={err:6.4f}rad, |v|={vel:6.4f}rad/s")
+            print(
+                f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
+                f"slack={step.max_slack*1000:6.2f}mm, err={err:6.4f}rad, |v|={vel:6.4f}rad/s"
+            )
 
         if err < 0.005 and vel < 0.01:
             print(f"  [+] Reached target safely at packet {packet_idx}!")
             return
+
 
 if __name__ == "__main__":
     run_every_window_replan(hard_cbf=False)

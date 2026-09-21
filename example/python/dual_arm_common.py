@@ -39,9 +39,6 @@ SAFE_DISTANCE_M = 0.03
 # stopping distance, or the first active window is born violated and the QP
 # can only buy slack (163 mm at 0.25 m on the full-speed crossing).
 ACTIVATION_M = 0.5
-# Track trip and caller replan share this: error above it is "nominal not
-# executable". Fallback replan covers the same event if the runtime trips first.
-DEVIATION_BUDGET_RAD = 0.01
 REPLAN_SLACK_M = 2.0 * mim.constants.BARRIER_HOLD_M
 REPLAN_MIN_GAP = 1
 # One speed knob: scale C12A URDF v/a/j after the model load. QP, limiter,
@@ -53,12 +50,6 @@ SETTLE_RAD = 0.02
 SETTLE_VEL = 0.05
 
 AXES = mim.constants.NUM_ARM_AXES
-STATE_NAMES = {
-    int(mim.ExecutionState.FOLLOWING): "Following",
-    int(mim.ExecutionState.DEVIATING): "Deviating",
-    int(mim.ExecutionState.FALLBACK_BRAKING): "FallbackBraking",
-    int(mim.ExecutionState.HELD): "Held",
-}
 
 DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 
@@ -73,7 +64,6 @@ def base_config(
     track: bool = False,
     *,
     max_rows: int = 16,
-    deviation_budget_rad: float | None = None,
     safe_distance_m: float = SAFE_DISTANCE_M,
 ) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
@@ -81,17 +71,10 @@ def base_config(
     cfg.mpc.dt = DT
     cfg.mpc.horizon = HORIZON
     if track:
-        cfg.reference_policy = mim.ReferencePolicy.TRACK
+        cfg.reference_policy = mim.ReferencePolicy.PSF
         cfg.track.enabled = True
-        cfg.track.deviation_budget_rad = (
-            DEVIATION_BUDGET_RAD
-            if deviation_budget_rad is None
-            else deviation_budget_rad
-        )
         # Precomputed windows stay valid until walked out; age is not a fault.
         cfg.track.stale_after_s = 0.0
-        cfg.track.verify_backup = True
-        cfg.track.backup_dt = DT
     cfg.cbf.enabled = cbf
     cfg.cbf.max_rows = max_rows
     cfg.cbf.scp_iterations = 1
@@ -215,8 +198,6 @@ class Arm:
         self.last_replan_pack = -REPLAN_MIN_GAP
         self.want_new_window = False
         self.last_result = None
-        self.backup_failures = 0
-        self.first_backup_message = ""
 
     def plan_and_submit(self, goal: list[float], pack: int, reason: str) -> bool:
         self.sequence += 1
@@ -249,15 +230,8 @@ class Arm:
         result = self.last_result
         if result is None:
             return "first"
-        if result.execution_state in (
-            mim.ExecutionState.FALLBACK_BRAKING,
-            mim.ExecutionState.HELD,
-        ):
-            return "fallback"
         if result.max_slack >= REPLAN_SLACK_M:
             return "slack"
-        if result.nominal_error_rad >= DEVIATION_BUDGET_RAD:
-            return "deviation"
         return ""
 
 
@@ -289,10 +263,9 @@ class Runner:
             "v": [[], []],
             "clearance": [],
             "pair": [],
-            "states": [[], []],
+            "cbf": [[], []],
             "slack": [[], []],
             "nominal_error": [[], []],
-            "backup": [[], []],
             "solve_ms": [],
         }
         self.phase_marks: list[tuple[int, str]] = []
@@ -355,16 +328,11 @@ class Runner:
             for i in range(2):
                 arm = self.arms[i]
                 arm.last_result = results[i]
-                if not results[i].backup_valid:
-                    arm.backup_failures += 1
-                    if not arm.first_backup_message:
-                        arm.first_backup_message = results[i].backup_message
                 self.log["q"][i].append(np.asarray(arm.mpc.command_position()))
                 self.log["v"][i].append(np.asarray(arm.mpc.command_velocity()))
-                self.log["states"][i].append(int(results[i].execution_state))
+                self.log["cbf"][i].append(int(results[i].active_cbf))
                 self.log["slack"][i].append(results[i].max_slack)
                 self.log["nominal_error"][i].append(results[i].nominal_error_rad)
-                self.log["backup"][i].append(results[i].backup_valid)
 
             clearance, pair = measure_clearance(
                 self.measurer,

@@ -40,17 +40,17 @@ execution (`Track`): `reference::NominalState` / `NominalWindow` +
 `ReferenceValidator` + latest-only `NominalReferenceMailbox`,
 `NominalSource` / `MirNominalSource` (slow-thread MIR windows from the last
 command state) / `MirRealtimeSource` (MicroiRuckig realtime signal tracking
-for a moving target), `StoppableBackup` (MIR-generated, box-validated brake
-rollout) and the runtime state pair `ReferencePolicy::{Regulate, Track}` ×
-`ExecutionState::{Following, Deviating, FallbackBraking, Held}`
-(`ControlMode` is only a lossy compat view). `Fallback` is an execution
-state, not a third reference policy.
-`Regulate` (SGR) behavior is unchanged; Track allows a nonzero terminal
-velocity but only accepts a window whose committed endpoint still has a
-verified brake. 0.4.0 adds `MirRealtimeSource` (slow-thread MIR realtime
-signal tracking for a moving target), optional Clarabel QP backend
-(`MICROI_MPC_BUILD_CLARABEL`, OSQP remains the product default),
-experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+for a moving target), and the reference strategy pair
+`ReferencePolicy::{Regulate, PSF}`. The runtime is a stateless predictive
+safety filter: `computeStep()` filters the reference through the CBF rows and
+box limits and reports pure diagnostics (`reference_policy`, `active_cbf`,
+`nominal_error_rad`, `backup` is gone). There is no execution state machine
+and no per-window brake veto; when there is no reference (or it is stale) the
+runtime holds the current command.
+`Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
+(slow-thread MIR realtime signal tracking for a moving target), optional
+Clarabel QP backend (`MICROI_MPC_BUILD_CLARABEL`, OSQP remains the product
+default), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
@@ -132,11 +132,11 @@ Reading map: `docs/README.md`.
   never a hand-rolled curve or derivatives reconstructed from position. An
   external sampled `NominalWindow` still has its state sequence consistency
   validated before acceptance. SGR (the `Regulate` mode) has no timed
-   reference: each window is a rest-reachable setpoint. Track accepts a timed
+   reference: each window is a rest-reachable setpoint. PSF accepts a timed
    state reference (`NominalState` / `NominalWindow`, validated by
-   `ReferenceValidator`) but only commits a window when the actual motion to
-   send still has a verified brake (`StoppableBackup`); the nominal is a
-   performance input, never a safety argument. A raised `max_slack` means the
+   `ReferenceValidator`); the nominal is a performance input, never a safety
+   argument. The runtime is a stateless filter: safety is the CBF rows and the
+   box limits, there is no per-window brake veto. A raised `max_slack` means the
    QP is buying the barrier — report it and stop or retarget.
 9. **The QP output is a guide target, not an endpoint**
    On the cabinet batch path `computeStep()` re-aims once per playback window
@@ -145,13 +145,14 @@ Reading map: `docs/README.md`.
    end-acceleration box and the stoppable invariant. After OSQP, clip
    `w / j_max` back to [-1, 1] before fill. Regulate: only when the goal
    enters `restReachableInterval` on every axis is a single MIR landing
-   planned and played out. Track: the applied `NominalWindow` advances one
-   sample per committed window; a stale (only when `stale_after_s > 0`) or
-   over-budget reference switches to `Fallback`, while running out of
-   reference is a normal ending: the runtime lands on the window's endpoint
-   and keeps tracking it until the command converges. `Fallback` executes the
-   verified brake rollout (or a rest-reachable hold when none exists) from the
-   last sent command. The next window starts from the last sample actually
+   planned and played out. PSF: the applied `NominalWindow` advances one
+   sample per committed window; running out of reference is a normal ending:
+   the runtime lands on the window's endpoint and keeps tracking it until the
+   command converges; a stale reference (only when `stale_after_s > 0`)
+   switches to a rest-reachable hold on the current command. Leaving the
+   nominal under an active CBF row is reported through `active_cbf` (the
+   filter working); the deviation (`nominal_error_rad`) is a diagnostic, never
+   a fallback trigger. The next window starts from the last sample actually
    sent (`StateEstimator::setCommandState`). Wire velocity / acceleration are
    the cubic's analytic values (or MIR's on the landing), never a backward
    difference of positions. GBT supports only fixed 1 ms trajectory samples.
@@ -192,24 +193,24 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `setCommandState` writes back a batch segment's real end state),
   `DelayEstimate` (send-path delay tracking used by `RealtimeLoop`)
 - `reference/`: `ReferenceBuffer`, `mirPlan` / `mirPlanStates`,
-  `regulateSetpoint` / `restReachableInterval` (jerk-aware); 0.3.0 moving
+  `regulateSetpoint` / `restReachableInterval` (jerk-aware); moving
   reference: `NominalState` / `NominalWindow`, `ReferenceValidator`,
   `NominalReferenceMailbox`, `NominalSource` / `MirNominalSource`,
   `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
-  last command state in, sampled window out), `StoppableBackup` (verified
-  jerk-limited brake rollout), `trajectory_csv`
+  last command state in, sampled window out), `trajectory_csv`
   (offline CSV playback used by examples/tools)
 - `mpc/`: `PositionMpc` + `OsqpSolver` (decision = per-window constant jerk;
-  `ReferenceMode::{Regulate, Track}` selects rest terminal vs nominal-state
+  `ReferenceMode::{Regulate, PSF}` selects rest terminal vs nominal-state
   tracking). Optional Clarabel backend (`QpBackend`, off by default).
   Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`)
 - `runtime/`: `MicroiMPC` (`configure` / `computeStep`) and `RealtimeLoop`
-  (send path: fill / gates / ACK); `Regulate` (SGR) + 0.3.0 `Track` /
-  `Fallback` with the `NominalReferenceMailbox` and the per-window
-  `StoppableBackup` acceptance check. No planner thread. CBF query is
+  (send path: fill / gates / ACK); `Regulate` (SGR) + `PSF` with the
+  `NominalReferenceMailbox`; the runtime is stateless — no execution state
+  machine, no per-window brake veto (the former `StoppableBackup` was removed).
+  No planner thread. CBF query is
   inside `computeStep()` when `CbfConfig::enabled` (SGR + CBF = SCM).
   Cabinet path: 16 points × 1 ms, one seq, ACK-driven; QP window = that
   packet.
@@ -244,7 +245,7 @@ Python must not run the 1 ms wire loop.
 | Project | Role |
 | --- | --- |
 | cpp_mora (<https://gitlab.svfactory.com/isc/se/cpp_mora>) | Required: kinematics (FK / IK), `SpecialRobot`, collision |
-| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, 0.3.0 Track windows (`MirNominalSource` for a fixed goal) and 0.4.0 `MirRealtimeSource` (moving target signal), both generated on the slow thread from the last command state. Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
+| MicroiRuckig / MIR (<https://gitlab.svfactory.com/isc/se/MicroiRuckig>) | Reference generator only: one-shot terminal landing, offline time parameterization, benchmark baselines, Track windows (`MirNominalSource` for a fixed goal) and `MirRealtimeSource` (moving target signal), both generated on the slow thread from the last command state. Waypoint positions stay frozen; the RRT multi-point pipeline may optimize interior waypoint velocity / acceleration for continuous pass-through. Never inside the per-window QP: MIR does not read obstacles, does not decide CBF satisfaction, and never modifies `CommandState`. |
 | Agilebot C12A URDF | Joint limits (`roboturdfs/Agilebot_GBT_C12A`) |
 
 ## Editing Guidance
@@ -263,10 +264,8 @@ Python must not run the 1 ms wire loop.
 - Define `EIGEN_MPL2_ONLY` when Eigen is introduced.
 - QP path: no MIR replan on the hot path, minimal logging, preallocated
   solver workspace. The cabinet window is budgeted by
-  `RealtimeLoopConfig::segment_wall_budget_s`. The Track `StoppableBackup`
-  rollout does call MIR per accepted window; it runs on the window path and
-  must stay inside that budget (a `MirNominalSource` window is produced on
-  the slow thread).
+  `RealtimeLoopConfig::segment_wall_budget_s` (a `MirNominalSource` window is
+  produced on the slow thread).
 
 ## Build
 
