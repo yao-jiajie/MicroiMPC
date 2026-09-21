@@ -34,7 +34,7 @@ namespace microi_mpc
     /// Reference strategy: where the window's performance reference comes
     /// from. Regulate is SGR (a static joint goal projected to a rest-reachable
     /// setpoint with a rest terminal); PSF (Predictive Safety Filter) executes
-    /// a timed nominal state sequence with a verified brake as the acceptance condition.
+    /// a timed nominal state sequence filtered through the QP constraints.
     enum class ReferencePolicy : std::uint8_t
     {
         /// Rest setpoint (SGR). The 0.2.0 behavior.
@@ -70,12 +70,10 @@ namespace microi_mpc
     /// Predictive Safety Filter (PSF) moving reference configuration.
     struct TrackConfig
     {
-        /// Enable PSF input and QP semantics.
-        bool enabled = false;
-
-        /// Reference age [s] above which the nominal is stale.
-        /// 0 disables stale stop.
-        double stale_after_s = 0.6;
+        /// Reference age [s] above which the nominal is stale. 0 (default)
+        /// keeps the reference valid until it is walked out; set a positive
+        /// value only to watch a producer that must refresh every window.
+        double stale_after_s = 0.0;
     };
 
     /// Runtime configuration. Agilebot I/O is `transport::AgilebotRealtimeClient`
@@ -87,15 +85,8 @@ namespace microi_mpc
         /// value actually used, so the three consumers cannot drift apart.
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         SgrConfig sgr;
-        /// Reference strategy. Authoritative; configure() derives the QP
-        /// interpretation (mpc.reference_mode) and the PSF input
-        /// (track.enabled) from it, so the two legacy switches cannot
-        /// contradict the policy.
-        ///
-        /// Migration: legacy configs that select the PSF path through
-        /// `track.enabled` or `mpc.reference_mode == kPSF` (0.3.0 name:
-        /// `kTrack`) are honored (either switch resolves to PSF) and logged
-        /// once during configure(); set this field instead in new code.
+        /// Sole runtime strategy selector. configure() derives mpc.reference_mode
+        /// and enables the moving-reference mailbox from this policy.
         ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
         TrackConfig track;
         mpc::MpcConfig mpc;
@@ -191,9 +182,8 @@ namespace microi_mpc
         [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a, const std::string& urdf_file_b);
 
         /// Configure period / MPC / CBF and (re)create solver + limiter.
-        /// Resolves the reference strategy (legacy Track switches are folded
-        /// into reference_policy, so the QP interpretation and the Track
-        /// input cannot contradict). CBF row capacity is fixed here; changing
+        /// Derives the QP mode and reference input from reference_policy.
+        /// CBF row capacity is fixed here; changing
         /// CbfConfig::max_rows later needs another configure().
         [[nodiscard]] Result<void> configure(const MicroiMPCConfig& requested);
 
@@ -243,7 +233,7 @@ namespace microi_mpc
         /// sequence / source time; the newest window wins, older pending
         /// windows are dropped and counted. Returns the rejection reason;
         /// nothing touches the QP or MORA here. Needs configure() with
-        /// track.enabled.
+        /// reference_policy == ReferencePolicy::kPSF.
         [[nodiscard]] reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window);
 
         /// Mailbox counters for the moving reference (submitted / accepted /
@@ -348,11 +338,10 @@ namespace microi_mpc
         Result<void> goal_status_ = Result<void>::success();
 
         /// Moving-reference mailbox (PSF). Created by configure() when
-        /// track.enabled; submit() runs on the slow thread, drain() at the top
+        /// reference_policy is PSF; submit() runs on the slow thread, drain() at the top
         /// of computeStep().
         std::unique_ptr<reference::NominalReferenceMailbox> track_mailbox_;
         ReferencePolicy reference_policy_ = ReferencePolicy::kRegulate;
-        JointPosition regulate_setpoint_{};
         bool has_track_reference_ = false;
         std::size_t track_index_ = 0;
         bool track_landing_ = false;

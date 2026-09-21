@@ -14,6 +14,11 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
 500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
 
+**冗余清理（2026-09）**：运行时仅以 `reference_policy` 选择策略，删除
+`TrackConfig::enabled`，不再从 `mpc.reference_mode` 反推策略；独立 QP 仍保留
+`ReferenceMode`。`ReferenceBuffer` 的位置读取直接复用状态样本，不再复制位置数组。
+清除不可达返回代码及只写的设定点缓存。参考游标、hold / landing 与发送语义保持原有实现。
+
 **PSF 无状态重构（2026-09）**：`ExecutionState` 执行状态机、`ControlMode` 兼容视图、
 每窗 `StoppableBackup` 备刹校验、`TrackConfig` 的 deviation / backup 系列字段，
 以及由此派生的 `FallbackBraking` / `Held` 轮转与重接续守卫全部删除。`computeStep()`

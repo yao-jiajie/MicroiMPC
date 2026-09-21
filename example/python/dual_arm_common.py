@@ -72,7 +72,6 @@ def base_config(
     cfg.mpc.horizon = HORIZON
     if track:
         cfg.reference_policy = mim.ReferencePolicy.PSF
-        cfg.track.enabled = True
         # Precomputed windows stay valid until walked out; age is not a fault.
         cfg.track.stale_after_s = 0.0
     cfg.cbf.enabled = cbf

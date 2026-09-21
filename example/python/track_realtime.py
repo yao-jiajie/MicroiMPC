@@ -126,10 +126,9 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = HORIZON
-    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -138,7 +137,6 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
-    cfg.track.enabled = True
     cfg.track.stale_after_s = STALE_S
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3

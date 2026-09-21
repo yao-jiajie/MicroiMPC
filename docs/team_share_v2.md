@@ -269,8 +269,8 @@ MIR 的运动学可行性不是碰撞证明；CBF 也是局部机制，不负责
 - 上层每窗（或按需）从最后已发 command 状态提交名义窗口；
 - QP 把 CBF 行与四阶限幅盒作为硬约束求解，命令可以偏离名义参考（`active_cbf` 报告
   屏障行是否激活，`nominal_error_rad` 只作诊断）；
-- 没有参考（或 `stale_after_s > 0` 且过期）时，运行时把当前 command 投影到可停的
-  保持设定点；
+- 没有参考（或显式设置 `stale_after_s > 0` 且过期；默认 0 不启用该检查）时，
+  运行时把当前 command 投影到可停的保持设定点；
 - 参考走完是正常结束：落在窗口末端并继续收敛到该端点。
 
 `max_slack` 仍必须监控：QP 购买屏障松弛量意味着当前名义与几何约束冲突，调用方应
@@ -318,9 +318,14 @@ $$
 - `ReferencePolicy::{Regulate, PSF}`：调节静止目标，还是用 MPC-CBF 作为预测安全
   滤波器跟踪状态参考。
 
+配置只通过 `MicroiMPCConfig::reference_policy` 选择上述策略。运行时单向推导
+底层 `MpcConfig::reference_mode`，不再兼容反向选择；`TrackConfig::enabled` 已删除。
+参考缓冲区直接从 `NominalState` 读取位置，不再维护相同窗口的位置副本。
+
 `ExecutionState` / `ControlMode` 已删除。是否在跟踪由 `reference_policy` 与
 `nominal_error_rad` / `reference_age_s` 诊断表达；是否被 CBF 修正由 `active_cbf`
-表达。参考自然走到尾部进入 landing 是正常结束；过期（启用 `stale_after_s` 时）
+表达。参考自然走到尾部进入 landing 是正常结束；过期（仅当显式启用
+`stale_after_s > 0`，默认 0 不启用）
 或窗口不合法时保持当前位置。
 
 ## 9. 怎么读实验，才能回答“为什么没过冲”

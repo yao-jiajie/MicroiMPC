@@ -36,15 +36,14 @@ namespace microi_mpc::reference
         /// The solver reads index 0; storage is reused across calls.
         void setSetpoint(const JointPosition& setpoint_rad, size_t window_size);
 
-        /// Track: replace the window with a timed state sequence. The
-        /// position window is filled from the same samples, so consumers that
-        /// only read positions keep working. setSetpoint() / setReference()
+        /// PSF: replace the window with a timed state sequence. Position-only
+        /// reads access the same samples without a duplicate position window.
+        /// setSetpoint() / setReference()
         /// clear the states again.
         void setStateReference(std::vector<NominalState> states);
 
-        /// Track: install a state sequence already owned elsewhere (the
-        /// runtime's reference mailbox). No sample copy; the position window
-        /// still reuses its own storage.
+        /// PSF: install a state sequence already owned elsewhere (the
+        /// runtime's reference mailbox). No sample copy.
         void setStateReference(std::shared_ptr<const std::vector<NominalState>> states);
 
         /// Read frame at absolute index. Returns false if out of range.
@@ -67,8 +66,6 @@ namespace microi_mpc::reference
         [[nodiscard]] bool empty() const noexcept;
 
        private:
-        void rebuildPositionWindow();
-
         std::vector<JointPosition> window_;
         std::shared_ptr<const std::vector<NominalState>> state_window_;
     };

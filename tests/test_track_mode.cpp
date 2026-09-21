@@ -27,6 +27,38 @@ using microi_mpc::reference::NominalState;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 
+TEST(ReferenceBuffer, SwitchingStorageKeepsPositionAndStateReadsConsistent)
+{
+    ReferenceBuffer buffer;
+    JointPosition q{};
+    q[0] = 0.2;
+    buffer.setSetpoint(q, 4);
+    auto states = std::make_shared<std::vector<NominalState>>(2);
+    (*states)[1].position[0] = 0.7;
+    buffer.setStateReference(states);
+    states.reset();  // The buffer owns the shared state samples.
+    EXPECT_EQ(buffer.size(), 2u);
+    JointPosition position{};
+    NominalState state{};
+    ASSERT_TRUE(buffer.get(1, position));
+    ASSERT_TRUE(buffer.getState(1, state));
+    EXPECT_EQ(position, state.position);
+    EXPECT_DOUBLE_EQ(position[0], 0.7);
+    EXPECT_FALSE(buffer.get(2, position));
+    buffer.setSetpoint(q, 3);
+    EXPECT_FALSE(buffer.hasStateReference());
+    EXPECT_FALSE(buffer.getState(0, state));
+    ASSERT_TRUE(buffer.get(2, position));
+    EXPECT_EQ(position, q);
+    buffer.setStateReference(std::shared_ptr<const std::vector<NominalState>>{});
+    EXPECT_TRUE(buffer.empty());
+    EXPECT_FALSE(buffer.get(0, position));
+    buffer.setReference({q});
+    EXPECT_EQ(buffer.size(), 1u);
+    ASSERT_TRUE(buffer.get(0, position));
+    EXPECT_EQ(position, q);
+}
+
 namespace
 {
 
@@ -348,8 +380,8 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
     auto config = trackConfig();
     config.weight_track_jerk = 1.0;
     PositionMpc mpc(config, limit, trackCbfConfig());
-    const auto result = walkWithRows(
-        mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
+    const auto result =
+        walkWithRows(mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
 
     std::cout << "[          ] grazing: final [" << result.final_position[0] << ", " << result.final_position[1]
               << "], worst h " << result.worst_h << " m, max deviation " << result.max_tracking_error

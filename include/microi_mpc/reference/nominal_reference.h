@@ -133,7 +133,7 @@ namespace microi_mpc::reference
         /// q / v / a do not follow from each other within the jerk-implied
         /// finite-difference bound (the window is not a state sequence).
         DerivativeInconsistent,
-        /// The runtime has no Track mailbox (TrackConfig::enabled is false or
+        /// The runtime has no moving-reference mailbox (policy is Regulate or
         /// configure() has not run).
         TrackDisabled,
         Count

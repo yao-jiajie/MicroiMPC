@@ -46,13 +46,12 @@ def test_activation_distance(
 
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.mpc.reference_mode = mim.ReferenceMode.PSF
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
-    cfg.track.enabled = True
+    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

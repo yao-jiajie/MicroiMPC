@@ -69,17 +69,8 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_regulate")
 DUMP_CSV = True  # write output/microi
 
 
-START = [2.43518, 1.5961, -0.94365, 0.693947, -1.15733, -0.56964]
-
-
-GOAL = [
-    1.63518,
-    0.9613,
-    -1.59365,
-    -1.04395,
-    1.64267,
-    -1.56964,
-]
+START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
+GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 
 SAMPLE_DT = (
     mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS

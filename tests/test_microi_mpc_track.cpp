@@ -37,11 +37,10 @@ namespace
         config.mpc.dt = kDt;
         config.mpc.horizon = 16;
         config.mpc.weight_tracking = 100.0;
-        config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kPSF;
+        config.reference_policy = ReferencePolicy::kPSF;
         config.mpc.max_solver_iterations = 4000;
         config.mpc.solver_eps_abs = 1e-8;
         config.mpc.solver_eps_rel = 1e-8;
-        config.track.enabled = true;
         return config;
     }
 
@@ -199,8 +198,10 @@ TEST(MicroiMpcTrack, RejectsBadWindowAndKeepsTracking)
 
 TEST(MicroiMpcTrack, StaleReferenceHoldsPosition)
 {
+    auto config = trackConfig();
+    config.track.stale_after_s = 0.6;  // opt in: a live producer must refresh
     MicroiMPC mpc;
-    ASSERT_TRUE(mpc.configure(trackConfig()).ok());
+    ASSERT_TRUE(mpc.configure(config).ok());
     JointPosition start{};
     JointPosition goal{};
     goal[0] = 0.3;
@@ -264,16 +265,12 @@ TEST(MicroiMpcTrack, FreshWindowReplacesTheWalkFromTheCommandState)
     EXPECT_EQ(step.value.reference_sequence, 2u);
 }
 
-// Phase-C contract: reference_policy is authoritative, the legacy switches
-// still resolve to PSF instead of erroring, and no combination can make the
-// PSF input and the QP interpretation disagree.
-TEST(MicroiMpcTrack, ReferencePolicyAndLegacySwitchesResolveTrack)
+TEST(MicroiMpcTrack, ReferencePolicyOverridesQpModeAndSupportsReconfigure)
 {
-    // reference_policy alone (both legacy switches at their defaults).
+    // Policy enables PSF even when the lower-level mode says Regulate.
     {
         MicroiMPC mpc;
         auto config = trackConfig();
-        config.track.enabled = false;
         config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kRegulate;
         config.reference_policy = ReferencePolicy::kPSF;
         ASSERT_TRUE(mpc.configure(config).ok());
@@ -282,26 +279,31 @@ TEST(MicroiMpcTrack, ReferencePolicyAndLegacySwitchesResolveTrack)
                   ReferenceRejectReason::None);
     }
 
-    // track.enabled alone (reference_mode left at Regulate).
+    // Reusing the normalized config must allow switching back to Regulate.
     {
         MicroiMPC mpc;
         auto config = trackConfig();
-        config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kRegulate;
         ASSERT_TRUE(mpc.configure(config).ok());
+        config = mpc.config();
+        ASSERT_EQ(config.mpc.reference_mode, microi_mpc::mpc::ReferenceMode::kPSF);
+        config.reference_policy = ReferencePolicy::kRegulate;
+        ASSERT_TRUE(mpc.configure(config).ok());
+        EXPECT_EQ(mpc.config().mpc.reference_mode, microi_mpc::mpc::ReferenceMode::kRegulate);
         mpc.reset(JointPosition{});
         EXPECT_EQ(mpc.submitTrackReference(mirWindow(JointPosition{}, JointPosition{}, 1u)),
-                  ReferenceRejectReason::None);
+                  ReferenceRejectReason::TrackDisabled);
     }
 
-    // mpc.reference_mode alone (track.enabled left false).
+    // The lower-level mode cannot enable the runtime mailbox.
     {
         MicroiMPC mpc;
         auto config = trackConfig();
-        config.track.enabled = false;
+        config.reference_policy = ReferencePolicy::kRegulate;
+        config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kPSF;
         ASSERT_TRUE(mpc.configure(config).ok());
         mpc.reset(JointPosition{});
         EXPECT_EQ(mpc.submitTrackReference(mirWindow(JointPosition{}, JointPosition{}, 1u)),
-                  ReferenceRejectReason::None);
+                  ReferenceRejectReason::TrackDisabled);
     }
 
     MicroiMPC regulated;

@@ -85,23 +85,9 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
-        // Reference-strategy resolution: MicroiMPCConfig::reference_policy is
-        // authoritative, but a legacy config that selects Track through
-        // track.enabled or mpc.reference_mode is still honored (either switch
-        // resolves to Track) so 0.3.0 callers keep working. The resolved
-        // policy is written back into both legacy fields, so a contradictory
-        // combination cannot reach the QP or the Track input.
+        // The runtime policy is the sole input; derive the lower-level QP mode.
         MicroiMPCConfig config = requested;
-        const bool legacy_track = config.track.enabled || config.mpc.reference_mode == mpc::ReferenceMode::kPSF;
-        if (config.reference_policy != ReferencePolicy::kPSF && legacy_track)
-        {
-            MIM_LOG_WARN(
-                "MicroiMPC: TrackConfig::enabled / MpcConfig::reference_mode are deprecated; set "
-                "MicroiMPCConfig::reference_policy = ReferencePolicy::kPSF");
-            config.reference_policy = ReferencePolicy::kPSF;
-        }
         const bool track_enabled = config.reference_policy == ReferencePolicy::kPSF;
-        config.track.enabled = track_enabled;
         config.mpc.reference_mode = track_enabled ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
         if (config.cbf.enabled && config.cbf.max_rows <= 0)
@@ -140,7 +126,7 @@ namespace microi_mpc
                 return checked;
             }
         }
-        if (config.track.enabled)
+        if (track_enabled)
         {
             if (!(config.track.stale_after_s >= 0.0) || !std::isfinite(config.track.stale_after_s))
             {
@@ -174,9 +160,8 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
 
-        // Moving-reference input and the brake rollout contract. One clock for
-        // both: the backup samples at the same period the QP fills.
-        if (config_.track.enabled)
+        // Moving-reference input is available only under the PSF policy.
+        if (track_enabled)
         {
             track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit());
         }
@@ -383,7 +368,6 @@ namespace microi_mpc
 
     void MicroiMPC::installRestSetpointReference(const JointPosition& q_s)
     {
-        regulate_setpoint_ = q_s;
         const auto frames = static_cast<size_t>(std::max(1, config_.mpc.horizon));
         if (config_.mpc.reference_mode == mpc::ReferenceMode::kPSF)
         {
@@ -838,9 +822,6 @@ namespace microi_mpc
         last_max_slack_ = out.max_slack;
 
         return Result<ControlStepResult>::success(std::move(out));
-        last_max_slack_ = mpc_out.value.max_slack;
-        last_reference_sequence_ = out.reference_sequence;
-        return Result<ControlStepResult>::success(out);
     }
 
 }  // namespace microi_mpc

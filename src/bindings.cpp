@@ -438,10 +438,6 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::TrackConfig>(m, "TrackConfig")
         .def(py::init<>())
-        .def_readwrite("enabled", &microi_mpc::TrackConfig::enabled,
-                       "Enable the moving-reference input (PSF). "
-                       "Derived by configure() from "
-                       "MicroiMPCConfig.reference_policy.")
         .def_readwrite("stale_after_s", &microi_mpc::TrackConfig::stale_after_s,
                        "Reference age [s] above which PSF holds. "
                        "0 disables the stale stop.");
@@ -452,8 +448,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("sgr", &microi_mpc::MicroiMPCConfig::sgr)
         .def_readwrite("reference_policy", &microi_mpc::MicroiMPCConfig::reference_policy,
                        "Reference strategy (authoritative). configure() derives "
-                       "mpc.reference_mode and track.enabled from it; legacy "
-                       "Track switches are still honored during the migration.")
+                       "mpc.reference_mode and the moving-reference input from it.")
         .def_readwrite("track", &microi_mpc::MicroiMPCConfig::track)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
