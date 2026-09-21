@@ -73,6 +73,11 @@ variables:
       printf 'export LD_LIBRARY_PATH=%q\n' "$LD_LIBRARY_PATH" >> build-ci/env
       cat build-ci/mora-version.env >> build-ci/env
     - bash ./ci/setup-internal-deps.sh
+    - |
+      # MORA exports its vcpkg include root before dependency target includes.
+      # Keep the bundled MIR headers consistent with the release built above.
+      cp -a "$MICROI_MPC_DEPS_PREFIX/include/microi_ruckig/." \
+        "$MORA_VCPKG_ROOT/x64-linux/include/microi_ruckig/"
 
 package_linux_deb:
   stage: package
