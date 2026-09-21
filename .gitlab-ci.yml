@@ -3,9 +3,9 @@
 # Current product gate: one x86_64 Linux .deb plus manylinux wheels for
 # CPython 3.10-3.14. Windows and publishing are out of scope.
 #
-# Jobs must carry docker+linux tags: the isc/se group only publishes Windows
-# and specialty shared runners; Linux Docker executors are the algo-smoke
-# project runners (run_untagged, tags [docker, linux]).
+# The current isc/se Linux runner pool is tagged `isc-se-ubuntu` and does not
+# accept untagged jobs. Keep this aligned with the group runner registration;
+# stale docker+linux tags leave every job pending until GitLab times it out.
 #
 # Both jobs consume cpp_mora's audited manylinux SDK and vcpkg artifacts.
 # ci/setup-internal-deps.sh builds microi_ruckig from its tagged source.
@@ -15,8 +15,7 @@ stages:
 
 default:
   tags:
-    - docker
-    - linux
+    - isc-se-ubuntu
   interruptible: true
 
 variables:
