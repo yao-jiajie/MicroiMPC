@@ -37,11 +37,11 @@ variables:
   before_script:
     - |
       if command -v dnf >/dev/null 2>&1; then
-        dnf install -y ca-certificates cmake curl gcc gcc-c++ ninja-build unzip
+        dnf install -y ca-certificates cmake curl gcc gcc-c++ git ninja-build unzip
       elif command -v apt-get >/dev/null 2>&1; then
         bash ./ci/use-domestic-apt-mirror.sh
         apt-get update
-        apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl ninja-build python3 unzip
+        apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git ninja-build python3 unzip
       else
         echo "No supported package manager found"
         exit 1
