@@ -38,7 +38,10 @@ test = ["pytest"]
 
 [tool.scikit-build]
 build.targets = ["microi_mpc_python"]
-sdist.exclude = [".git", ".vscode", "build", "build-*"]
+# Anchor the build-dir excludes to the repo root: an unanchored "build*" also
+# matches vendored crate files (vendor/*/build.rs, */build/*) and silently
+# truncates the sdist.
+sdist.exclude = [".git", ".vscode", "/build", "/build-*"]
 cmake.version = ">=3.18"
 wheel.packages = []
 wheel.platlib = "."

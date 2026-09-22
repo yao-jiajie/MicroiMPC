@@ -15,6 +15,12 @@ OSQP is built static and pulls QDLDL through `FetchContent`; MIM points
 `FETCHCONTENT_SOURCE_DIR_QDLDL` at `thirdparty/qdldl` so configure never
 downloads anything.
 
+The trees are trimmed to what the build needs: upstream CI configs, docs /
+site, examples and unit-test suites are removed, and Clarabel.cpp's own
+CMakeLists.txt is not used (MIM invokes cargo directly and consumes the
+checked-in headers). Keep `LICENSE`, `README`/`CHANGELOG` and all `src/`
+when re-vendoring.
+
 ## Clarabel (Rust) build
 
 Clarabel is a Rust static library behind a C++ wrapper. The tree ships the

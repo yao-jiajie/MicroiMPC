@@ -14,7 +14,7 @@ node_modules
 *.egg-info
 
 .env
-build*
+/build*/
 !build.sh
 !build_wheel.sh
 cmake-*
