@@ -48,55 +48,22 @@ find_package(Eigen3 3.4 REQUIRED)
 
 # --- Third-party QP solvers --------------------------------------------------
 #
-# OSQP and Clarabel are vendored under thirdparty/ so a fresh clone builds
-# without system packages or network. OSQP is built static (no runtime .so to
-# bundle); Clarabel is a Rust static library built through cargo against the
-# committed vendor/ tree. Set MICROI_MPC_USE_BUNDLED_DEPS=OFF to go back to
-# system packages (find_package(osqp), MICROI_MPC_CLARABEL_DIR).
-option(MICROI_MPC_USE_BUNDLED_DEPS
-       "Build OSQP/Clarabel from the in-tree thirdparty/ trees" ON
-)
-set(_MICROI_MPC_BUNDLED_OSQP "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/osqp")
-set(_MICROI_MPC_BUNDLED_CLARABEL
-    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Clarabel.cpp"
-)
-
-if(MICROI_MPC_USE_BUNDLED_DEPS AND EXISTS "${_MICROI_MPC_BUNDLED_OSQP}/CMakeLists.txt")
-    set(OSQP_BUILD_SHARED_LIB OFF CACHE BOOL "" FORCE)
-    set(OSQP_BUILD_STATIC_LIB ON CACHE BOOL "" FORCE)
-    set(OSQP_BUILD_DEMO_EXE OFF CACHE BOOL "" FORCE)
-    set(OSQP_BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
-    # OSQP pulls QDLDL v0.1.8 with FetchContent; point it at the vendored copy
-    # so configuring never touches the network.
-    set(FETCHCONTENT_SOURCE_DIR_QDLDL
-        "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/qdldl"
-        CACHE PATH "Vendored QDLDL for the bundled OSQP build" FORCE
-    )
-    add_subdirectory("${_MICROI_MPC_BUNDLED_OSQP}" EXCLUDE_FROM_ALL)
-    if(NOT TARGET osqp::osqp)
-        if(TARGET osqpstatic)
-            add_library(osqp::osqp ALIAS osqpstatic)
-        elseif(TARGET osqp)
-            add_library(osqp::osqp ALIAS osqp)
-        else()
-            message(FATAL_ERROR "microi_mpc: bundled osqp built no usable target")
-        endif()
-    endif()
-    message(STATUS "microi_mpc: using bundled OSQP")
-else()
-    find_package(osqp REQUIRED)
-    # vcpkg OSQP 1.0 often exports only osqp::osqpstatic; the official
-    # prefix may export osqp::osqp. Keep one link name.
-    if(NOT TARGET osqp::osqp)
-        if(TARGET osqp::osqpstatic)
-            add_library(osqp::osqp ALIAS osqp::osqpstatic)
-        elseif(TARGET osqp::osqpshared)
-            add_library(osqp::osqp ALIAS osqp::osqpshared)
-        else()
-            message(
-                FATAL_ERROR "microi_mpc: osqp found but no usable imported target"
-            )
-        endif()
+# OSQP comes from the system / vcpkg prefix through find_package, as before.
+# Clarabel is vendored under thirdparty/Clarabel.cpp as a Rust static library
+# built through cargo against the committed vendor/ tree, so the only local
+# requirement is a Rust toolchain (rustc >= 1.70).
+find_package(osqp REQUIRED)
+# vcpkg OSQP 1.0 often exports only osqp::osqpstatic; the official
+# prefix may export osqp::osqp. Keep one link name.
+if(NOT TARGET osqp::osqp)
+    if(TARGET osqp::osqpstatic)
+        add_library(osqp::osqp ALIAS osqp::osqpstatic)
+    elseif(TARGET osqp::osqpshared)
+        add_library(osqp::osqp ALIAS osqp::osqpshared)
+    else()
+        message(
+            FATAL_ERROR "microi_mpc: osqp found but no usable imported target"
+        )
     endif()
 endif()
 find_package(Threads REQUIRED)
@@ -110,22 +77,22 @@ target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 # ships the generated headers and a `cargo vendor` of every locked crate, so
 # building it needs only `cargo build --release --locked` in rust_wrapper/ --
 # no cbindgen, no network. The runtime selects the backend through
-# MpcConfig::qp_backend; both solvers are always compiled in. A system
-# Clarabel.cpp tree still works through MICROI_MPC_CLARABEL_DIR when
-# MICROI_MPC_USE_BUNDLED_DEPS=OFF.
+# MpcConfig::qp_backend; both solvers are always compiled in.
+set(_MICROI_MPC_BUNDLED_CLARABEL
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Clarabel.cpp"
+)
 set(MICROI_MPC_CLARABEL_DIR
     "${_MICROI_MPC_BUNDLED_CLARABEL}"
     CACHE PATH "Clarabel.cpp source tree (with rust_wrapper/ and Clarabel.rs)"
 )
-if(NOT MICROI_MPC_CLARABEL_DIR AND MICROI_MPC_USE_BUNDLED_DEPS)
+if(NOT MICROI_MPC_CLARABEL_DIR)
     set(MICROI_MPC_CLARABEL_DIR "${_MICROI_MPC_BUNDLED_CLARABEL}")
 endif()
 if(NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml")
     message(
         FATAL_ERROR
             "microi_mpc: Clarabel sources not found. Point "
-            "MICROI_MPC_CLARABEL_DIR at a Clarabel.cpp tree with rust_wrapper/, "
-            "or keep MICROI_MPC_USE_BUNDLED_DEPS=ON for the in-tree copy."
+            "MICROI_MPC_CLARABEL_DIR at a Clarabel.cpp tree with rust_wrapper/."
     )
 endif()
 find_program(CARGO_EXECUTABLE cargo)

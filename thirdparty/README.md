@@ -1,22 +1,16 @@
 # Vendored third-party solvers
 
-These trees build into `microi_mpc` so a fresh clone needs no system packages
-and no network. `MICROI_MPC_USE_BUNDLED_DEPS=OFF` switches back to system
-packages (`find_package(osqp)`, `MICROI_MPC_CLARABEL_DIR`).
+This tree builds into `microi_mpc` so a fresh clone needs no network for
+Clarabel. OSQP stays a normal system / vcpkg dependency
+(`find_package(osqp)`).
 
 | Directory | Upstream | Revision |
 | --- | --- | --- |
-| `osqp/` | https://github.com/osqp/osqp | `v1.0.0-22-g1572ae06` |
-| `qdldl/` | https://github.com/osqp/qdldl | `v0.1.8` |
 | `Clarabel.cpp/` | https://github.com/oxfordcontrol/Clarabel.cpp | `v0.11.1` |
 | `Clarabel.cpp/Clarabel.rs/` | https://github.com/oxfordcontrol/Clarabel.rs | `v0.11.1` (`25540f5`) |
 
-OSQP is built static and pulls QDLDL through `FetchContent`; MIM points
-`FETCHCONTENT_SOURCE_DIR_QDLDL` at `thirdparty/qdldl` so configure never
-downloads anything.
-
-The trees are trimmed to what the build needs: upstream CI configs, docs /
-site, examples and unit-test suites are removed, and Clarabel.cpp's own
+The tree is trimmed to what the build needs: upstream CI configs, docs,
+examples and unit-test suites are removed, and Clarabel.cpp's own
 CMakeLists.txt is not used (MIM invokes cargo directly and consumes the
 checked-in headers). Keep `LICENSE`, `README`/`CHANGELOG` and all `src/`
 when re-vendoring.

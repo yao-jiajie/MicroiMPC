@@ -282,10 +282,10 @@ Python must not run the 1 ms wire loop.
 
 ## Build
 
-OSQP, QDLDL and Clarabel are vendored under `thirdparty/` (see
-`thirdparty/README.md`), so the default build needs no system solver packages
-and no network. Clarabel is a required part of the build (rustc >= 1.70);
-`MICROI_MPC_USE_BUNDLED_DEPS=OFF` switches OSQP/Clarabel to system packages.
+OSQP comes from the system / vcpkg prefix (`find_package(osqp)`). Clarabel is
+vendored under `thirdparty/Clarabel.cpp` (see `thirdparty/README.md`) and is a
+required part of the build (rustc >= 1.70); its crate sources are committed,
+so the cargo step needs no network.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
