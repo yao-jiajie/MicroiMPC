@@ -126,7 +126,6 @@ def make_stream(start, goal) -> mim.MicroiMPC:
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16  # × 16 ms = 256 ms lookahead
     cfg.mpc.weight_tracking = 100.0
-    cfg.reference_policy = mim.ReferencePolicy.PSF
     cfg.mpc.weight_acceleration = 0.0
     cfg.mpc.weight_velocity = 0.0
     cfg.mpc.weight_jerk = 0.5

@@ -49,7 +49,7 @@ def run_trace(
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = act_dist
     cfg.collision.max_rows = max_rows
@@ -76,7 +76,7 @@ def run_trace(
     if max_iterations is not None:
         cfg.mpc.max_solver_iterations = max_iterations
 
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

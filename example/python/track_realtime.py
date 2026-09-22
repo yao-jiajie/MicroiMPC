@@ -19,7 +19,7 @@ runs the Track / PSF path end to end:
     pip install -e .
     python3 example/python/track_realtime.py --mode direct [--no-viz] [--no-cbf]
     python3 example/python/track_realtime.py --mode optimize-fast
-    python3 example/python/track_realtime.py --mode optimize
+    python3 example/python/track_realtime.py --mode optimize --plot
 
 This is offline stepping. The cabinet's 1 ms send loop stays in C++.
 """
@@ -46,8 +46,17 @@ from mim_demo import (
 # --- edit these ---
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
+# Known failing pair (benchmark pair 13,
+# tools/benchmark_track_p2p.py --pairs 50 --seed 7, docs/experiments.md §20):
+# both endpoints are barrier-clear, but direct 1x never reaches (the benchmark
+# gives up at 1250 windows / 20 s; this script's 30 s run still ends ~1.87 rad
+# away) and the executed cubic penetrates ~9-10 mm between link3 and the
+# mounted flange tool while the QP buys slack (133 mm peak here).
+# Uncomment to reproduce the failure; it is not a working demo target.
+# START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
+# GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
 SPEED = 1.0  # scale URDF vel/acc/jerk limits, in (0, 1]
-MAX_S = 30.0  # give up after this many seconds of playback
+MAX_S = 20.0  # give up after this many seconds of playback
 MODE = "direct"  # "direct", "optimize-fast", or "optimize"
 WINDOW_FRAMES = 32  # nominal window samples produced per step
 LOOK_AHEAD_CYCLES = 1
@@ -90,6 +99,7 @@ def parse_args() -> argparse.Namespace:
         help="nominal reference generation mode: direct, optimize-fast, or optimize",
     )
     parser.add_argument("--no-viz", action="store_true", help="skip CSV + scene_viz")
+    parser.add_argument("--plot", action="store_true", help="save the matplotlib trace")
     parser.add_argument(
         "--no-cbf", action="store_true", help="run without the scene / CBF"
     )
@@ -126,6 +136,8 @@ def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.enabled = use_cbf
+    # cfg.cbf.scp_iterations = 2
+
     # cfg.cbf.hard_cbf = True
     # cfg.cbf.decay_full_horizon = True
     # cfg.cbf.enable_decay_rows = False
@@ -337,14 +349,11 @@ def main() -> int:
         f"max nominal error={max(nominal_errors) * 1000.0:.1f} mrad  "
         f"max slack={max(slacks) * 1000.0:.3f} mm"
     )
-    print(f"target sequence={result.target_sequence} seed command={result.seed_command_sequence}")
+    print(
+        f"target sequence={result.target_sequence} seed command={result.seed_command_sequence}"
+    )
 
-    if VIZ and not args.no_viz:
-        commands_arr = np.asarray(commands, dtype=float)
-        viz_reference = downsample_for_viz(nominal_series, VIZ_DT, PLAN_DT)[0]
-        viz_command = downsample_for_viz(commands_arr, VIZ_DT, SAMPLE_DT)[0]
-        ref_csv = write_csv(f"{DUMP}_{args.mode}_ref", viz_reference)
-        cmd_csv = write_csv(f"{DUMP}_{args.mode}_cmd", viz_command)
+    if args.plot:
         plot_trace(
             f"{DUMP}_{args.mode}",
             nominal_errors,
@@ -354,6 +363,12 @@ def main() -> int:
             nominal_series,
             pack,
         )
+    if VIZ and not args.no_viz:
+        commands_arr = np.asarray(commands, dtype=float)
+        viz_reference = downsample_for_viz(nominal_series, VIZ_DT, PLAN_DT)[0]
+        viz_command = downsample_for_viz(commands_arr, VIZ_DT, SAMPLE_DT)[0]
+        ref_csv = write_csv(f"{DUMP}_{args.mode}_ref", viz_reference)
+        cmd_csv = write_csv(f"{DUMP}_{args.mode}_cmd", viz_command)
         launch_scene_viz(ref_csv, cmd_csv)
 
     return 0

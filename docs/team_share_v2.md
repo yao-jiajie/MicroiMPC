@@ -322,9 +322,10 @@ $$
 - `ReferencePolicy::{Regulate, PSF}`：调节静止目标，还是用 MPC-CBF 作为预测安全
   滤波器跟踪状态参考。
 
-配置只通过 `MicroiMPCConfig::reference_policy` 选择上述策略。运行时单向推导
-底层 `MpcConfig::reference_mode`，不再兼容反向选择；`TrackConfig::enabled` 已删除。
-参考缓冲区直接从 `NominalState` 读取位置，不再维护相同窗口的位置副本。
+配置只通过 `MicroiMPCConfig::reference_strategy::{Regulate, Mir, ExternalWindow}`
+选择参考来源；运行时单向推导底层 `MpcConfig::reference_mode` 与内部 MIR 工作线程 /
+外部窗口 mailbox。`ReferencePolicy` 只保留为运行态诊断，不再是配置项。
+`TrackConfig::enabled` 已删除，参考缓冲区直接从 `NominalState` 读取位置。
 
 `ExecutionState` / `ControlMode` 已删除。是否在跟踪由 `reference_policy` 与
 `nominal_error_rad` / `reference_age_s` 诊断表达；是否被 CBF 修正由 `active_cbf`

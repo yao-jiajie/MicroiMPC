@@ -55,7 +55,6 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "dual_arm_logistics")
 # --- end knobs ---
 
 AXES = common.AXES
-STATE_NAMES = common.STATE_NAMES
 
 
 class Log:
@@ -115,14 +114,12 @@ def run(
             cbf,
             speed_scale=speed_scale,
             safe_distance_m=arm_arm_safe_m,
-            hold_seconds=0.0,
         ),
         common.Arm(
             1,
             cbf,
             speed_scale=speed_scale,
             safe_distance_m=arm_arm_safe_m,
-            hold_seconds=0.0,
         ),
     ]
     measurer = make_measurer(speed_scale)
@@ -132,8 +129,8 @@ def run(
     log = Log()
 
     for i in (0, 1):
-        arms[i].plan_and_submit(goals[i], 0, "first")
-        log.replans[i].append((0, "first"))
+        arms[i].mpc.update_target(goals[i])
+        log.replans[i].append((0, "target"))
 
     for k in range(packets):
         if all(done):
@@ -147,14 +144,9 @@ def run(
                     done[i] = True
                     continue
                 origin[i], goals[i] = list(goals[i]), list(origin[i])
-                if arms[i].plan_and_submit(goals[i], k, "next-leg"):
-                    log.replans[i].append((k, "next-leg"))
+                arms[i].mpc.update_target(goals[i])
+                log.replans[i].append((k, "target"))
                 continue
-            reason = arms[i].want_replan()
-            if reason and k - arms[i].last_replan_pack >= common.REPLAN_MIN_GAP:
-                if arms[i].plan_and_submit(goals[i], k, reason):
-                    arms[i].want_new_window = False
-                    log.replans[i].append((k, reason))
 
         # Partner pose with a one-window lead. Each QP still treats it as a
         # frozen pose for its whole horizon; while the partner moves that is a
@@ -241,11 +233,9 @@ def report(log: Log, cbf: bool) -> None:
     axes[1].set_ylabel("true arm-arm [mm]")
 
     for i, color in ((0, "#2563eb"), (1, "#dc2626")):
-        axes[2].plot(t, log.states[i], lw=1.0, drawstyle="steps-post", color=color)
-    axes[2].set_yticks(
-        range(len(STATE_NAMES)), labels=["Foll.", "Dev.", "Brake", "Held"]
-    )
-    axes[2].set_ylabel("state")
+        axes[2].plot(t, log.cbf[i], lw=1.0, drawstyle="steps-post", color=color)
+    axes[2].set_yticks((0, 1), labels=["free", "active"])
+    axes[2].set_ylabel("CBF")
     axes[2].set_xlabel("time [s]")
     for ax in axes:
         ax.grid(True, alpha=0.3)
@@ -283,9 +273,9 @@ def main() -> int:
     )
     parser.add_argument("--no-cbf", action="store_true", help="collision baseline")
     parser.add_argument("--no-viz", action="store_true")
-    parser.add_argument("--no-plot", action="store_true")
+    parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
-    common.PLOT = not args.no_plot
+    common.PLOT = args.plot
 
     wall = time.perf_counter()
     log = run(args.legs, args.packets, not args.no_cbf, args.speed, args.arm_arm_safe)
@@ -294,7 +284,7 @@ def main() -> int:
         % (1000.0 * (time.perf_counter() - wall) / max(1, len(log.t)))
     )
     summarize(log, args.legs, not args.no_cbf)
-    if not args.no_plot:
+    if args.plot:
         report(log, not args.no_cbf)
     if not args.no_viz:
         return replay(log)

@@ -112,7 +112,7 @@ def build_mpc(
     cfg.mpc.weight_track_jerk = weight_track_jerk
     cfg.mpc.qp_backend = qp_backend
 
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

@@ -6,24 +6,23 @@ One scenario, three execution modes (chosen with --mode):
   direct  the 12-D straight line q(s) = (1-s) q_start + s q_goal, no controller.
           Both targets are collision-free, but the synchronized line puts the
           forearms through each other mid-path.
-  6d      two independent MicroiMPC instances, one per arm. Each tracks its own
-          MIR window and sees the partner through set_external_robot_joints();
-          the caller-side runner re-plans on fallback/slack. Two QPs per
-          window, mutual geometry one window stale.
+   6d      two independent MicroiMPC instances, one per arm. Each uses its own
+           internal MIR target worker and sees the partner through
+           set_external_robot_joints(); two QPs
+           per window, mutual geometry one window stale.
   12d     one MicroiMPC over q = [q_left, q_right]. One 12-axis QP per window;
           an arm-arm CBF row carries the left Jacobian in columns 0-5 and the
           right in columns 6-11, so the yield is decided inside the solve.
 
-`--reference {track,sgr}` selects MIR windows + mailbox (Track) or rest
-setpoints (SGR) for the 12d mode; the 6d mode always uses the per-arm Track
-coordinator. `--no-cbf` drops the barrier. `--bench` times both architectures
-on the same run. `--viz` splits the 12-D command into two 6-axis CSVs and
-replays it in the MORA OSG viewer.
+The 6d and 12d modes both use the internal MIR target worker plus PSF.
+`--no-cbf` drops the barrier. `--bench` times both architectures
+on the same run. `--no-viz` skips the MORA replay (default on) and `--plot`
+saves the matplotlib traces.
 
 Run:
     pip install -e .
     python3 example/python/dual_arm.py --mode all
-    python3 example/python/dual_arm.py --mode 12d --reference track --viz
+    python3 example/python/dual_arm.py --mode 12d --no-viz
     python3 example/python/dual_arm.py --mode 6d --no-cbf
     python3 example/python/dual_arm.py --bench
 """
@@ -49,10 +48,6 @@ HOME = list(common.DEFAULT_HOME)
 LEFT_GOAL = [1.0, 0.6, -2.0, 0.0, 0.5, 0.0]
 RIGHT_GOAL = [-0.8, 0.3, -1.6, 0.0, 0.5, 0.0]
 # Speed knob: common.SPEED_SCALE scales URDF v/a/j. MIR uses speed_scale=1.0.
-# The 12-D barrier is conservative while one arm yields: the QP can transiently
-# relax ~2 mm of *predicted* slack while the true geometry still clears the air
-# gap. Report and stop above this line, not at 1 mm.
-SLACK_STOP_M = 5.0 * mim.constants.BARRIER_HOLD_M
 PACKETS = 420
 BENCH_PACKETS = 300
 DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_dual_arm_modes")
@@ -75,8 +70,6 @@ class Run:
         self.pair: list[str] = []
         self.cbf: list[int] = []
         self.slack: list[float] = []
-        self.replans: list[int] = []
-        self.blocked = False
         self.reached = False
         self.min_arm_clearance = float("inf")
         self.solve_ms: list[float] = []
@@ -144,7 +137,6 @@ def run_6d(cbf: bool, packets: int) -> Run:
         run.cbf.append(max(runner.log["cbf"][0][k], runner.log["cbf"][1][k]))
         run.slack.append(max(runner.log["slack"][0][k], runner.log["slack"][1][k]))
         run.solve_ms.append(runner.log["solve_ms"][k])
-    run.replans = [len(runner.arms[0].replans), len(runner.arms[1].replans)]
     run.reached = runner.converged(0) and runner.converged(1)
     for pair, clearance in zip(run.pair, run.clearance):
         if "/robot1/" in pair:
@@ -157,67 +149,15 @@ def run_6d(cbf: bool, packets: int) -> Run:
 # --------------------------------------------------------------------------- #
 
 
-def run_12d(track: bool, cbf: bool, packets: int) -> Run:
-    run = Run("12d-track" if track else "12d-sgr")
-    mpc = common.make_dual_arm12(cbf, track)
-    measurer = common.make_dual_arm12(True, False) if not cbf else mpc
+def run_12d(cbf: bool, packets: int) -> Run:
+    run = Run("12d")
+    mpc = common.make_dual_arm12(cbf, mir=True)
+    measurer = common.make_dual_arm12(True, mir=True) if not cbf else mpc
     goal12 = LEFT_GOAL + RIGHT_GOAL
-    source = common.make_source(mpc) if track else None
-    sequence = 0
-    replan_q: list[np.ndarray] = []
-    last_replan = -common.REPLAN_MIN_GAP
-    last_step = None
-
-    def submit(reason: str, k: int) -> None:
-        nonlocal sequence, last_replan
-        sequence += 1
-        window = source.plan_to_goal(
-            mpc.command_position(),
-            mpc.command_velocity(),
-            mpc.command_acceleration(),
-            goal12,
-            sequence,
-        )
-        if mpc.submit_track_reference(window) == int(mim.ReferenceRejectReason.NONE):
-            run.replans.append(k)
-            last_replan = k
-            replan_q.append(np.asarray(mpc.command_position()).copy())
-            if len(run.replans) <= 8:
-                print(
-                    "replan %2d at packet %3d  reason=%s"
-                    % (len(run.replans), k, reason)
-                )
-
-    if track:
-        submit("first", 0)
-    else:
-        mpc.set_goal(goal12)
+    mpc.update_target(goal12)
 
     for k in range(packets):
-        if (
-            track
-            and not run.blocked
-            and last_step is not None
-            and k - last_replan >= common.REPLAN_MIN_GAP
-        ):
-            if len(replan_q) >= 3:
-                progress = float(
-                    np.max(np.abs(np.asarray(mpc.command_position()) - replan_q[-3]))
-                )
-                if progress < 5e-3:
-                    run.blocked = True
-                    print("blocked at packet %d: 12-D planner stalled" % k)
-            if not run.blocked:
-                if last_step.max_slack >= SLACK_STOP_M:
-                    run.blocked = True
-                    print(
-                        "blocked at packet %d: slack %.2f mm above the stop line"
-                        % (k, last_step.max_slack * 1000)
-                    )
-        if run.blocked:
-            break
         step = mpc.compute_step()
-        last_step = step
         clearance, pair = measure12(measurer, mpc.command_position())
         run.push(k, mpc.command_position(), step, clearance, pair)
         run.solve_ms.append(step.solve_time_ms)
@@ -251,8 +191,6 @@ def summarize(run: Run) -> None:
             sum(run.cbf),
         )
     )
-    if run.replans:
-        print("          replans=%s" % (run.replans,))
 
 
 def plot_runs(runs: list[Run], no_cbf: bool) -> None:
@@ -293,9 +231,6 @@ def plot_runs(runs: list[Run], no_cbf: bool) -> None:
         )
         axes[row][2].set_yticks([0, 1], labels=["clear", "CBF"])
         axes[row][2].set_ylabel("active CBF")
-        for k in run.replans:
-            for ax in axes[row]:
-                ax.axvline(float(k) * common.DT, lw=0.5, color="#9ca3af", alpha=0.6)
         for ax in axes[row]:
             ax.grid(True, alpha=0.3)
     for ax in axes[-1]:
@@ -325,7 +260,7 @@ def bench() -> None:
     means = []
     for label, runner in (
         ("6d (two QPs)", lambda: run_6d(True, BENCH_PACKETS)),
-        ("12d (one QP)", lambda: run_12d(True, True, BENCH_PACKETS)),
+        ("12d (one QP)", lambda: run_12d(True, BENCH_PACKETS)),
     ):
         wall_start = time.perf_counter()
         run = runner()
@@ -353,16 +288,15 @@ def bench() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("direct", "6d", "12d", "all"), default="all")
-    parser.add_argument("--reference", choices=("track", "sgr"), default="track")
     parser.add_argument("--no-cbf", action="store_true")
     parser.add_argument("--packets", type=int, default=PACKETS)
     parser.add_argument(
         "--bench", action="store_true", help="time 6d vs 12d on the same run"
     )
-    parser.add_argument("--no-plot", action="store_true")
-    parser.add_argument("--viz", action="store_true")
+    parser.add_argument("--plot", action="store_true")
+    parser.add_argument("--no-viz", action="store_true")
     args = parser.parse_args()
-    common.PLOT = not args.no_plot
+    common.PLOT = args.plot
     if args.bench:
         bench()
         return 0
@@ -375,10 +309,10 @@ def main() -> int:
         elif mode == "6d":
             run = run_6d(not args.no_cbf, args.packets)
         else:
-            run = run_12d(args.reference == "track", not args.no_cbf, args.packets)
+            run = run_12d(not args.no_cbf, args.packets)
         summarize(run)
         runs.append(run)
-        if args.viz:
+        if not args.no_viz:
             replay_in_mora(run)
     if common.PLOT:
         plot_runs(runs, args.no_cbf)

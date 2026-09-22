@@ -6,9 +6,8 @@
   * `SPEED_SCALE` – one knob: scale C12A URDF v/a/j after load, before
     configure. MIR `speed_scale` stays 1.0 so the window uses the same box;
   * `measure_clearance` – arm-arm clearance through a CBF-enabled instance;
-  * `Arm` / `Runner` – the per-arm Track coordinator for `--mode 6d`: MIR
-    windows, latest-only mailbox, event-driven re-planning, partner pose
-    refreshed once per window;
+  * `Arm` / `Runner` – the per-arm PSF runners for `--mode 6d`: each instance
+    owns its MIR target worker, partner pose refreshed once per window;
   * `write_two_track_csv` / `launch_track_replay` – split a 12-D command into
     two 6-axis tracks and open the MORA OSG replay.
 
@@ -39,13 +38,10 @@ SAFE_DISTANCE_M = 0.03
 # stopping distance, or the first active window is born violated and the QP
 # can only buy slack (163 mm at 0.25 m on the full-speed crossing).
 ACTIVATION_M = 0.5
-REPLAN_SLACK_M = 2.0 * mim.constants.BARRIER_HOLD_M
-REPLAN_MIN_GAP = 1
 # One speed knob: scale C12A URDF v/a/j after the model load. QP, limiter,
 # SGR, Track and MIR all share that box. MIR speed_scale stays 1.0 — no
 # second time dilation on top of the already-scaled limits.
-SPEED_SCALE = 1
-HOLD_SECONDS = 0.6
+SPEED_SCALE = 0.4
 SETTLE_RAD = 0.02
 SETTLE_VEL = 0.05
 
@@ -61,7 +57,7 @@ DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 
 def base_config(
     cbf: bool,
-    track: bool = False,
+    mir: bool = False,
     *,
     max_rows: int = 16,
     safe_distance_m: float = SAFE_DISTANCE_M,
@@ -70,13 +66,12 @@ def base_config(
     cfg.control_period = DT
     cfg.mpc.dt = DT
     cfg.mpc.horizon = HORIZON
-    if track:
-        cfg.reference_policy = mim.ReferencePolicy.PSF
-        # Precomputed windows stay valid until walked out; age is not a fault.
-        cfg.track.stale_after_s = 0.0
+    if mir:
+        cfg.reference_strategy = mim.ReferenceStrategy.MIR
     cfg.cbf.enabled = cbf
     cfg.cbf.max_rows = max_rows
-    cfg.cbf.scp_iterations = 1
+    cfg.cbf.scp_iterations = 2
+    cfg.mpc.max_solver_iterations = 2000
     cfg.collision.activation_distance_m = ACTIVATION_M
     cfg.collision.safe_distance_m = safe_distance_m
     # Keep self-collision protection on the library default self radius (5 cm;
@@ -104,7 +99,7 @@ def apply_speed_scale(mpc: mim.MicroiMPC, speed: float | None = None) -> None:
 def make_arm(
     index: int,
     cbf: bool,
-    track: bool = True,
+    mir: bool = False,
     *,
     scene: Path = SCENE,
     urdf: Path = ARM_URDF,
@@ -116,7 +111,7 @@ def make_arm(
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(urdf))
     apply_speed_scale(mpc, speed_scale)
-    mpc.configure(base_config(cbf, track, safe_distance_m=safe_distance_m))
+    mpc.configure(base_config(cbf, mir, safe_distance_m=safe_distance_m))
     mpc.load_scene(str(scene), controlled_arm_index=index)
     mpc.reset(home)
     return mpc
@@ -124,7 +119,7 @@ def make_arm(
 
 def make_dual_arm12(
     cbf: bool,
-    track: bool = False,
+    mir: bool = True,
     *,
     scene: Path = SCENE,
     urdf: Path = ARM_URDF,
@@ -134,23 +129,10 @@ def make_dual_arm12(
     mpc = mim.MicroiMPC()
     mpc.load_dual_arm_model(str(urdf), str(urdf))
     apply_speed_scale(mpc, speed_scale)
-    mpc.configure(base_config(cbf, track, max_rows=24))
+    mpc.configure(base_config(cbf, mir, max_rows=24))
     mpc.load_scene(str(scene), drive_all_arms=True)
     mpc.reset(DEFAULT_HOME + DEFAULT_HOME)
     return mpc
-
-
-def make_source(
-    mpc: mim.MicroiMPC,
-    speed_scale: float = 1.0,
-    hold_seconds: float | None = None,
-) -> mim.MirNominalSource:
-    """MIR windows on the already-scaled URDF box; default speed_scale is 1.0."""
-    cfg = mim.MirNominalSourceConfig()
-    cfg.dt = DT
-    cfg.speed_scale = speed_scale
-    cfg.hold_seconds = HOLD_SECONDS if hold_seconds is None else hold_seconds
-    return mim.MirNominalSource(mpc.joint_limit(), cfg)
 
 
 def measure_clearance(measurer: mim.MicroiMPC, q_left, q_right):
@@ -175,7 +157,7 @@ def settled(mpc: mim.MicroiMPC, goal) -> bool:
 
 
 class Arm:
-    """One Track instance plus its slow-side MIR window source."""
+    """One PSF instance with an internally owned MIR target worker."""
 
     def __init__(
         self,
@@ -184,71 +166,27 @@ class Arm:
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
         safe_distance_m: float = SAFE_DISTANCE_M,
-        hold_seconds: float | None = None,
     ) -> None:
         self.index = index
         self.home = list(home)
-        self.mpc = make_arm(index, cbf, speed_scale=speed_scale, safe_distance_m=safe_distance_m)
-        self.source = make_source(self.mpc, hold_seconds=hold_seconds)
-        self.sequence = 0
-        self.ref_positions = np.zeros((0, AXES))
-        self.ref_epoch = 0
-        self.replans: list[tuple[int, str]] = []
-        self.last_replan_pack = -REPLAN_MIN_GAP
-        self.want_new_window = False
+        self.mpc = make_arm(
+            index,
+            cbf,
+            mir=True,
+            speed_scale=speed_scale,
+            safe_distance_m=safe_distance_m,
+        )
         self.last_result = None
-
-    def plan_and_submit(self, goal: list[float], pack: int, reason: str) -> bool:
-        self.sequence += 1
-        window = self.source.plan_to_goal(
-            self.mpc.command_position(),
-            self.mpc.command_velocity(),
-            self.mpc.command_acceleration(),
-            goal,
-            self.sequence,
-        )
-        submitted = self.mpc.submit_track_reference(window)
-        if submitted != int(mim.ReferenceRejectReason.NONE):
-            print(
-                "arm %d window rejected: %s"
-                % (self.index, mim.ReferenceRejectReason(submitted)),
-                file=sys.stderr,
-            )
-            return False
-        self.ref_positions = np.asarray(
-            [np.asarray(state.position) for state in window.samples]
-        )
-        self.ref_epoch = pack
-        self.replans.append((pack, reason))
-        self.last_replan_pack = pack
-        return True
-
-    def want_replan(self) -> str:
-        if self.want_new_window:
-            return "goal"
-        result = self.last_result
-        if result is None:
-            return "first"
-        if result.max_slack >= REPLAN_SLACK_M:
-            return "slack"
-        return ""
 
 
 class Runner:
-    """Two independent 6-axis instances coordinated from the caller side.
-
-    `slack_stop_m` opts into the documented stop line: when the QP buys that
-    much predicted slack the runner stops re-planning that arm (a deadlock
-    push should not keep feeding windows). None keeps the 0.3.0 policy of
-    treating a slack raise as a re-plan trigger.
-    """
+    """Two independent 6-axis PSF instances using internal MIR target workers."""
 
     def __init__(
         self,
         cbf: bool,
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
-        slack_stop_m: float | None = None,
     ) -> None:
         self.home = list(home)
         self.arms = [Arm(0, cbf, speed_scale, home), Arm(1, cbf, speed_scale, home)]
@@ -269,12 +207,10 @@ class Runner:
         }
         self.phase_marks: list[tuple[int, str]] = []
         self.pack = 0
-        self.slack_stop_m = slack_stop_m
-        self.blocked = False
 
     def set_goal(self, arm: int, goal: list[float]) -> None:
         self.goals[arm] = list(goal)
-        self.arms[arm].want_new_window = True
+        self.arms[arm].mpc.update_target(goal)
 
     def hold(self, arm: int) -> None:
         self.set_goal(arm, list(self.home))
@@ -285,31 +221,6 @@ class Runner:
     def step(self, packets: int, label: str, stop_when_converged: bool = False) -> None:
         self.phase_marks.append((self.pack, label))
         for _ in range(packets):
-            # Event-driven re-plan: fresh MIR window from the actual command
-            # state only when Track reports the current nominal is not
-            # executable (or a phase goal changed).
-            for i, arm in enumerate(self.arms):
-                if self.converged(i):
-                    arm.want_new_window = False
-                    continue
-                reason = arm.want_replan()
-                if not reason:
-                    continue
-                if (
-                    reason == "slack"
-                    and self.slack_stop_m is not None
-                    and arm.last_result.max_slack >= self.slack_stop_m
-                ):
-                    self.blocked = True
-                    continue
-                if (
-                    reason != "goal"
-                    and self.pack - arm.last_replan_pack < REPLAN_MIN_GAP
-                ):
-                    continue
-                if arm.plan_and_submit(self.goals[i], self.pack, reason):
-                    arm.want_new_window = False
-
             # Push the partner's current command into each collision query
             # before solving, then step both instances on the same window.
             q_before = [
@@ -352,7 +263,7 @@ class Runner:
 
 
 def write_two_track_csv(q12, prefix: str) -> tuple[str, str]:
-    """Split a (N, 12) command stream into two 6-axis `--track` CSVs."""
+    """Split a unified command stream into two 6-axis replay CSVs."""
     out_dir = Path(prefix).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -409,5 +320,5 @@ def replay_runner(r: Runner, dump: str) -> int:
     return launch_track_replay(left, right)
 
 
-# The demo script flips this to False for --no-plot.
-PLOT = True
+# The demo script sets this to True for --plot.
+PLOT = False
