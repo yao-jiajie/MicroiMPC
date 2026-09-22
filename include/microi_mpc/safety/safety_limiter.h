@@ -16,7 +16,10 @@ namespace microi_mpc::safety
     /// Projects a desired command position onto joint limits / continuity.
     ///
     /// Velocity, acceleration, and jerk are checked on the command sequence
-    /// using the fixed control period.
+    /// using the fixed control period. Standalone utility for callers and
+    /// tests: the runtime commits the QP's analytic endpoint instead, whose
+    /// bounds already carry the chord and solver margins, because a
+    /// position-only projection would break q / v / a consistency.
     class SafetyLimiter
     {
        public:

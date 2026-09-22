@@ -6,7 +6,9 @@
 
 #include <limits>
 #include <memory>
+#include <string>
 #include <vector>
+#include <Eigen/SparseCore>
 
 #include "microi_mpc/cbf/cbf_config.h"
 #include "microi_mpc/cbf/cbf_row.h"
@@ -19,6 +21,33 @@
 
 namespace microi_mpc::mpc
 {
+    struct QpRowResidual
+    {
+        int row = -1;
+        int axis = -1;
+        int knot = -1;
+        const char* quantity = "";
+        double physical_violation = 0.0;
+        double tolerance = 0.0;
+    };
+
+    /// Offline diagnostic capture; opt-in, allocates only on first rejection.
+    /// Matrices are exactly those passed to the solver (P stores its upper triangle).
+    struct RejectedQpSnapshot
+    {
+        Eigen::SparseMatrix<double> P, A;
+        Eigen::VectorXd q, l, u, raw_solution, output_solution, row_physical_scale;
+        JointPosition initial_position{}, initial_velocity{}, initial_acceleration{}, jerk_scale{};
+        MpcConfig config;
+        robot_model::JointLimit limits;
+        double slack_scale = 1.0;
+        double barrier_scale = 1.0;
+        int status = 0;
+        int iterations = 0;
+        double primal_residual = 0.0;
+        double dual_residual = 0.0;
+        std::string reason;
+    };
 
     /// Position-level MPC output for one control step.
     struct MpcOutput
@@ -37,9 +66,9 @@ namespace microi_mpc::mpc
         bool solver_success = false;
         double solve_time_ms = 0.0;
 
-        /// Largest CBF slack in the solution [m]. Anything above 0 means a
-        /// barrier had to be violated to stay within the kinematic limits, and
-        /// is a genuine alarm: log it, and consider slowing down or stopping.
+        /// Largest CBF slack in the solution [m]. A finite-weight objective can
+        /// buy slack even when a zero-slack solution exists. Report it separately
+        /// from numerical row residuals; acceptance does not prove clearance.
         double max_slack = 0.0;
 
         /// Smallest predicted clearance over the constrained steps [m], using
@@ -49,15 +78,12 @@ namespace microi_mpc::mpc
         /// CBF rows actually enforced this step.
         int active_cbf_rows = 0;
 
-        /// ADMM iterations, and whether they converged. A non-converged solve
-        /// satisfies the CBF rows only approximately, so treat it like slack.
+        /// ADMM iterations and convergence diagnostic, separate from acceptance.
         int solver_iterations = 0;
         bool solver_converged = false;
 
-        /// OSQP status_val, and the primal residual it stopped at. These separate
-        /// the two ways a solve can be untrustworthy -- out of iterations versus
-        /// an empty constraint set -- which need opposite responses: the first is
-        /// a conditioning problem, the second means the state is already lost.
+        /// Solver status and scaled primal residual. Neither alone determines
+        /// physical feasibility; a capped solve is not proof of conditioning issues.
         int solver_status = 0;
         double solver_primal_residual = 0.0;
 
@@ -68,6 +94,8 @@ namespace microi_mpc::mpc
         double max_w0_tilde = 0.0;
         /// Horizon jerk decisions with |w_tilde| > 1 before clamp.
         int n_w_outside = 0;
+        QpRowResidual raw_worst_row;
+        QpRowResidual output_worst_row;
         /// Applied per-window tangent target norm ||d_perp|| [rad] of the
         /// experimental nullspace cost; 0 when it is off or has no active row.
         double tangent_cost_norm_rad = 0.0;
@@ -108,6 +136,11 @@ namespace microi_mpc::mpc
         /// Prediction steps carrying a safety row, counted from the current
         /// command (k = 1 is the first predicted step). Empty when CBF is off.
         [[nodiscard]] const std::vector<int>& constrainedSteps() const noexcept;
+
+        /// Diagnostic/offline use only. Not thread-safe with compute().
+        /// Enabling clears an earlier capture; no file I/O occurs in compute().
+        void captureFirstRejectedQp(bool enabled);
+        [[nodiscard]] const RejectedQpSnapshot* firstRejectedQp() const noexcept;
 
        private:
         struct Impl;

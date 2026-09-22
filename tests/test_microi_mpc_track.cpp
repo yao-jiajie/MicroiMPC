@@ -92,7 +92,7 @@ namespace
         config.mpc.dt = kDt;
         config.mpc.horizon = 16;
         config.mpc.weight_tracking = 100.0;
-        config.reference_policy = ReferencePolicy::kPSF;
+        config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kExternalWindow;
         config.mpc.max_solver_iterations = 4000;
         config.mpc.solver_eps_abs = 1e-8;
         config.mpc.solver_eps_rel = 1e-8;
@@ -320,14 +320,14 @@ TEST(MicroiMpcTrack, FreshWindowReplacesTheWalkFromTheCommandState)
     EXPECT_EQ(step.value.reference_sequence, 2u);
 }
 
-TEST(MicroiMpcTrack, ReferencePolicyOverridesQpModeAndSupportsReconfigure)
+TEST(MicroiMpcTrack, StrategySelectsReferenceInputAndSupportsReconfigure)
 {
-    // Policy enables PSF even when the lower-level mode says Regulate.
+    using microi_mpc::reference::ReferenceStrategy;
+    // ExternalWindow enables the mailbox even when the lower-level mode says Regulate.
     {
         MicroiMPC mpc;
         auto config = trackConfig();
         config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kRegulate;
-        config.reference_policy = ReferencePolicy::kPSF;
         ASSERT_TRUE(mpc.configure(config).ok());
         mpc.reset(JointPosition{});
         EXPECT_EQ(mpc.submitTrackReference(mirWindow(JointPosition{}, JointPosition{}, 1u)),
@@ -341,7 +341,7 @@ TEST(MicroiMpcTrack, ReferencePolicyOverridesQpModeAndSupportsReconfigure)
         ASSERT_TRUE(mpc.configure(config).ok());
         config = mpc.config();
         ASSERT_EQ(config.mpc.reference_mode, microi_mpc::mpc::ReferenceMode::kPSF);
-        config.reference_policy = ReferencePolicy::kRegulate;
+        config.reference_strategy = ReferenceStrategy::kRegulate;
         ASSERT_TRUE(mpc.configure(config).ok());
         EXPECT_EQ(mpc.config().mpc.reference_mode, microi_mpc::mpc::ReferenceMode::kRegulate);
         mpc.reset(JointPosition{});
@@ -353,7 +353,7 @@ TEST(MicroiMpcTrack, ReferencePolicyOverridesQpModeAndSupportsReconfigure)
     {
         MicroiMPC mpc;
         auto config = trackConfig();
-        config.reference_policy = ReferencePolicy::kRegulate;
+        config.reference_strategy = ReferenceStrategy::kRegulate;
         config.mpc.reference_mode = microi_mpc::mpc::ReferenceMode::kPSF;
         ASSERT_TRUE(mpc.configure(config).ok());
         mpc.reset(JointPosition{});

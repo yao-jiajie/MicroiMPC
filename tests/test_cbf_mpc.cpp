@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "microi_mpc/mpc/osqp_solver.h"
 
 #include <algorithm>
 #include <cmath>
@@ -452,9 +453,9 @@ TEST(CbfMpcTest, RemovingTheObstacleRestoresPureTracking)
     EXPECT_EQ(without_rows.max_slack, 0.0);
 }
 
-// A barrier that is already deeply violated cannot be satisfied within the
-// velocity limits, which is exactly what slack is for.
-TEST(CbfMpcTest, InfeasibleBarrierReportsSlackInsteadOfFailing)
+// A barrier may be relaxed by slack, but that does not make a capped iterate
+// with a violated hard kinematic row executable.
+TEST(CbfMpcTest, SoftBarrierDoesNotMaskHardKinematicViolation)
 {
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.0, 0.32);
@@ -471,14 +472,77 @@ TEST(CbfMpcTest, InfeasibleBarrierReportsSlackInsteadOfFailing)
     row.active = true;
     std::vector<CbfRow> rows{row};
 
+    mpc.captureFirstRejectedQp(true);
     auto result = mpc.compute(estimator, reference, 0, rows);
-    ASSERT_TRUE(result.ok()) << result.message;
-    EXPECT_TRUE(result.value.solver_success);
-    EXPECT_GT(result.value.max_slack, 0.0);
-    EXPECT_EQ(result.value.active_cbf_rows, 1);
+    ASSERT_FALSE(result.ok());
+    const auto* snapshot = mpc.firstRejectedQp();
+    ASSERT_NE(snapshot, nullptr);
+    EXPECT_NE(snapshot->reason.find("acceleration_rad_s2"), std::string::npos);
+    EXPECT_GT(snapshot->reason.find("physical_violation"), 0u);
+}
 
-    // It still moves the right way: away from the obstacle.
-    EXPECT_LT(result.value.next_command[0], 0.0);
+TEST(CbfMpcTest, RejectedSoftCandidateRetainsExactProblemForColdReplay)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    MPCSolver mpc(trackingConfig(), limits, enabledCbf());
+    mpc.captureFirstRejectedQp(true);
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+    CbfRow row;
+    row.h = -0.5;
+    row.grad[0] = -1;
+    row.active = true;
+    const auto result = mpc.compute(estimator, rampReference(0.0, 0.32), 0, {row});
+    ASSERT_FALSE(result.ok());
+    const auto* qp = mpc.firstRejectedQp();
+    ASSERT_NE(qp, nullptr);
+    const Eigen::VectorXd ax = qp->A * qp->output_solution;
+    double worst_acceleration = 0;
+    const int n = qp->config.horizon * static_cast<int>(limits.dof);
+    for (int r = 2 * n; r < 3 * n; ++r)
+        worst_acceleration = std::max(worst_acceleration,
+            std::max({0.0, qp->l[r] - ax[r], ax[r] - qp->u[r]}) * qp->row_physical_scale[r]);
+    EXPECT_GT(worst_acceleration, 0.1);
+    microi_mpc::mpc::OsqpSolver replay;
+    microi_mpc::mpc::SolverOptions options;
+    options.max_iterations = 20000;
+    options.eps_abs = options.eps_rel = 1e-9;
+    options.polish = true;
+    replay.setOptions(options);
+    ASSERT_TRUE(replay.setup(qp->P, qp->q, qp->A, qp->l, qp->u).ok());
+    const auto solved = replay.solve();
+    ASSERT_TRUE(solved.ok()) << solved.message;
+    const Eigen::VectorXd replay_ax = qp->A * solved.value;
+    double worst = 0;
+    for (Eigen::Index r = 0; r < replay_ax.size(); ++r)
+        worst = std::max(worst, std::max({0.0, qp->l[r] - replay_ax[r], replay_ax[r] - qp->u[r]}) *
+                                qp->row_physical_scale[r]);
+    EXPECT_LE(worst, 1e-5) << "cold replay status=" << replay.lastSolveInfo().status
+                          << " iterations=" << replay.lastSolveInfo().iterations;
+}
+
+TEST(CbfMpcTest, SoftSlackDiagnosticIncludesPostClipRepair)
+{
+    auto limits = getJbtC12aDefaultLimits();
+    auto cfg = trackingConfig();
+    cfg.max_solver_iterations = 1;
+    MPCSolver mpc(cfg, limits, enabledCbf());
+    StateEstimator estimator(kDt);
+    estimator.reset(JointPosition{});
+    CbfRow row;
+    row.h = 0.001;
+    row.grad[0] = -1.0;
+    row.active = true;
+    const auto result = mpc.compute(estimator, rampReference(0.4, 0.32), 0, {row});
+    if (result.ok())
+    {
+        EXPECT_GE(result.value.max_slack, 0.0);
+        EXPECT_TRUE(result.value.output_worst_row.physical_violation <= result.value.output_worst_row.tolerance);
+    }
+    else
+    {
+        ADD_FAILURE() << result.message;
+    }
 }
 
 TEST(CbfMpcTest, StrideKeepsTheLastConstrainedStep)

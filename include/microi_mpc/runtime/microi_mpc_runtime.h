@@ -32,10 +32,10 @@
 namespace microi_mpc
 {
 
-    /// Reference strategy: where the window's performance reference comes
-    /// from. Regulate is SGR (a static joint goal projected to a rest-reachable
-    /// setpoint with a rest terminal); PSF (Predictive Safety Filter) executes
-    /// a timed nominal state sequence filtered through the QP constraints.
+    /// Runtime view of the applied reference, reported by diagnostics: whether
+    /// the last committed window was a rest setpoint (Regulate / SGR) or a
+    /// timed nominal state sequence (PSF). Configuration selects this through
+    /// reference::ReferenceStrategy, not through this enum.
     enum class ReferencePolicy : std::uint8_t
     {
         /// Rest setpoint (SGR). The 0.2.0 behavior.
@@ -90,9 +90,8 @@ namespace microi_mpc
         /// value actually used, so the three consumers cannot drift apart.
         double control_period = constants::kAgilebotSegmentPeriodSeconds;
         SgrConfig sgr;
-        /// Sole runtime strategy selector. configure() derives mpc.reference_mode
-        /// and enables the moving-reference mailbox from this policy.
-        ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
+        /// Moving-reference windows submitted through submitTrackReference()
+        /// instead of the built-in target generator.
         TrackConfig track;
         mpc::MpcConfig mpc;
         cbf::CbfConfig cbf;
@@ -192,7 +191,8 @@ namespace microi_mpc
         [[nodiscard]] Result<void> loadDualArmModel(const std::string& urdf_file_a, const std::string& urdf_file_b);
 
         /// Configure period / MPC / CBF and (re)create solver + limiter.
-        /// Derives the QP mode and reference input from reference_policy.
+        /// ReferenceStrategy is the sole selector: it derives the QP mode and
+        /// whether the external-window mailbox exists.
         /// CBF row capacity is fixed here; changing
         /// CbfConfig::max_rows later needs another configure().
         [[nodiscard]] Result<void> configure(const MicroiMPCConfig& requested);
@@ -249,14 +249,19 @@ namespace microi_mpc
         /// only. RealtimeLoop polls the internal worker after startup.
         [[nodiscard]] Result<ControlStepResult> prepareStep(bool wait_for_reference = true);
         [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
+
+        /// Offline diagnostics; call after configure(), never concurrently with stepping.
+        void captureFirstRejectedQp(bool enabled) { if (mpc_) mpc_->captureFirstRejectedQp(enabled); }
+        [[nodiscard]] const mpc::RejectedQpSnapshot* firstRejectedQp() const noexcept
+        { return mpc_ ? mpc_->firstRejectedQp() : nullptr; }
         [[nodiscard]] Result<void> warmupReference();
 
-        /// Slow thread: offer one moving reference window (0.3.0 Track).
+        /// Slow thread: offer one moving reference window (low-level entry).
         /// Validated against the robot limit and the previous accepted
         /// sequence / source time; the newest window wins, older pending
         /// windows are dropped and counted. Returns the rejection reason;
         /// nothing touches the QP or MORA here. Needs configure() with
-        /// reference_policy == ReferencePolicy::kPSF.
+        /// reference_strategy == ReferenceStrategy::kExternalWindow.
         [[nodiscard]] reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window);
 
         /// Mailbox counters for the moving reference (submitted / accepted /
@@ -362,10 +367,11 @@ namespace microi_mpc
         /// computeStep() so a stale setpoint is never tracked silently.
         Result<void> goal_status_ = Result<void>::success();
 
-        /// Moving-reference mailbox (PSF). Created by configure() when
-        /// reference_policy is PSF; submit() runs on the slow thread, drain() at the top
-        /// of computeStep().
+        /// Moving-reference mailbox (external sampled windows only). Created by
+        /// configure() for ReferenceStrategy::kExternalWindow; submit() runs on
+        /// the slow thread, drain() at the top of computeStep().
         std::unique_ptr<reference::NominalReferenceMailbox> track_mailbox_;
+        /// Runtime view of the applied reference for diagnostics.
         ReferencePolicy reference_policy_ = ReferencePolicy::kRegulate;
         bool has_track_reference_ = false;
         std::size_t track_index_ = 0;

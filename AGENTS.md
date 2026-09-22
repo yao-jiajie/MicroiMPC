@@ -117,7 +117,8 @@ Reading map: `docs/README.md`.
    Target transport is Agilebot realtime trajectory. Implement the client in-tree
    (C++); do not depend on the Python SDK on the RT path. The controller consumes
    the stream's velocity / acceleration for control only and does **not** validate
-  limits: the 1 ms analytic-state gate and `SafetyLimiter` are this library's
+  limits: the QP knot bounds (with the chord and solver-allowance margins) and
+  the 1 ms analytic-state gate are this library's
    own self-imposed checks, and the committed next window starts from the analytic
    cubic end state, never from a backward difference of sent positions.
 4. **Core is C++ only**
@@ -135,8 +136,10 @@ Reading map: `docs/README.md`.
    snapshot. Do not implement decomp, point-cloud ingest, or a second
    scene graph here. Do not feed OcTree / ESDF into the fast-layer QP.
 8. **Reference feasibility preserves analytic state**
-  The QP decision is jerk, and the limiter and 1 ms send gate check the
-  resulting analytic q / v / a / j state. A synthesized approach goes
+  The QP decision is jerk, and the QP knot bounds (chord margin plus the
+  solver allowance on the acceleration rows) and the 1 ms send gate check the
+  resulting analytic q / v / a / j state. The runtime commits that analytic
+  endpoint as-is; it never repairs a single component. A synthesized approach goes
    through `reference::mirPlan` (`MIR::plan`) or `reference::MirNominalSource`,
   never a hand-rolled curve or derivatives reconstructed from position. An
   external sampled `NominalWindow` still has its state sequence consistency
@@ -214,7 +217,8 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
-  plant interval `v T + a T²/2 ± j T³/6`)
+  plant interval `v T + a T²/2 ± j T³/6`); a standalone utility for callers /
+  tests, not on the runtime commit path (the QP margins do that job)
 - `runtime/`: `MicroiMPC` (`configure` / `computeStep`) and `RealtimeLoop`
   (send path: fill / gates / ACK); `Regulate` (SGR) + `PSF` with the
   `NominalReferenceMailbox`; the runtime is stateless — no execution state

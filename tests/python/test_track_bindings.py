@@ -33,7 +33,7 @@ def track_config() -> mim.MicroiMPCConfig:
     cfg.mpc.dt = dt
     cfg.mpc.horizon = 16
     cfg.mpc.weight_tracking = 100.0
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.mpc.max_solver_iterations = 4000
     cfg.mpc.solver_eps_abs = 1e-8
     cfg.mpc.solver_eps_rel = 1e-8
@@ -81,19 +81,20 @@ def test_track_closed_loop_from_a_mir_window() -> None:
     assert diag.rejected() == 0
 
 
-def test_reference_policy_is_the_only_runtime_selector() -> None:
-    """The lower-level QP mode cannot override the runtime policy."""
+def test_reference_strategy_is_the_only_runtime_selector() -> None:
+    """The lower-level QP mode cannot override the runtime strategy."""
     start = [0.0] * 9
     goal = [0.0] * 9
     goal[0] = 0.2
     source = mim.MirNominalSource(mim.get_jbt_c12a_default_limits())
     window = source.plan_to_goal(start, start, start, goal, 1)
 
-    # Policy alone enables moving references.
+    # ExternalWindow alone enables moving references.
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = 0.016
     cfg.mpc.dt = 0.016
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
+    assert not hasattr(cfg, "reference_policy")
     assert not hasattr(cfg.track, "enabled")
     mpc = mim.MicroiMPC()
     mpc.configure(cfg)

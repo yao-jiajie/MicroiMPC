@@ -358,9 +358,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("weight_terminal_acceleration", &microi_mpc::mpc::MpcConfig::weight_terminal_acceleration)
         .def_readwrite("terminal_weight_factor", &microi_mpc::mpc::MpcConfig::terminal_weight_factor)
         .def_readwrite("reference_mode", &microi_mpc::mpc::MpcConfig::reference_mode,
-                       "REGULATE (default) or TRACK. Derived by configure() "
-                       "from MicroiMPCConfig.reference_policy; kept for "
-                       "direct MPCSolver use.")
+                       "REGULATE (default) or PSF. Derived by configure() from "
+                       "MicroiMPCConfig.reference_strategy; kept for direct "
+                       "MPCSolver use.")
         .def_readwrite("weight_track_velocity", &microi_mpc::mpc::MpcConfig::weight_track_velocity,
                        "Track-mode deviation weight on (v - v_ref) * T.")
         .def_readwrite("weight_track_acceleration", &microi_mpc::mpc::MpcConfig::weight_track_acceleration,
@@ -459,13 +459,12 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
-        .def_readwrite("reference_strategy", &microi_mpc::MicroiMPCConfig::reference_strategy)
+        .def_readwrite("reference_strategy", &microi_mpc::MicroiMPCConfig::reference_strategy,
+                       "Sole runtime strategy selector (REGULATE, MIR, EXTERNAL_WINDOW); "
+                       "configure() derives mpc.reference_mode and the mailbox from it.")
         .def_readwrite("mir", &microi_mpc::MicroiMPCConfig::mir)
         .def_readwrite("control_period", &microi_mpc::MicroiMPCConfig::control_period)
         .def_readwrite("sgr", &microi_mpc::MicroiMPCConfig::sgr)
-        .def_readwrite("reference_policy", &microi_mpc::MicroiMPCConfig::reference_policy,
-                       "Reference strategy (authoritative). configure() derives "
-                       "mpc.reference_mode and the moving-reference input from it.")
         .def_readwrite("track", &microi_mpc::MicroiMPCConfig::track)
         .def_readwrite("mpc", &microi_mpc::MicroiMPCConfig::mpc)
         .def_readwrite("cbf", &microi_mpc::MicroiMPCConfig::cbf)
