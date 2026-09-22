@@ -325,7 +325,7 @@ PYBIND11_MODULE(microi_mpc, m)
     py::enum_<microi_mpc::mpc::QpBackend>(m, "QpBackend")
         .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Default: OSQP ADMM with warm start.")
         .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel,
-               "Experimental one-shot Clarabel IPM (build with MICROI_MPC_BUILD_CLARABEL).");
+               "One-shot Clarabel interior-point backend.");
 
     m.def(
         "error_code_to_string",
@@ -334,15 +334,8 @@ PYBIND11_MODULE(microi_mpc, m)
     m.def("deg2rad", &microi_mpc::deg2rad, py::arg("degrees"));
     m.def("rad2deg", &microi_mpc::rad2deg, py::arg("radians"));
     m.def(
-        "has_clarabel", []() -> bool
-        {
-#ifdef MICROI_MPC_HAS_CLARABEL
-            return true;
-#else
-            return false;
-#endif
-        },
-        "True when this build includes the experimental Clarabel backend.");
+        "has_clarabel", []() -> bool { return true; },
+        "True when this build includes the Clarabel backend (always built).");
 
     py::class_<microi_mpc::mpc::MpcConfig>(m, "MpcConfig")
         .def(py::init<>())
@@ -455,7 +448,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("mode", &microi_mpc::reference::MirTrackingConfig::mode)
         .def_readwrite("speed_scale", &microi_mpc::reference::MirTrackingConfig::speed_scale)
         .def_readwrite("window_frames", &microi_mpc::reference::MirTrackingConfig::window_frames)
-        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirTrackingConfig::look_ahead_cycles);
+        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirTrackingConfig::look_ahead_cycles,
+                       "MIR tracking-module prediction horizon in control cycles. Library default 1.");
 
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
@@ -697,7 +691,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("max_frames", &microi_mpc::reference::MirRealtimeSource::Config::max_frames,
                        "Samples kept per window; 0 keeps all.")
         .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_cycles,
-                       "Prediction horizon in control cycles.")
+                       "MIR tracking-module prediction horizon in control cycles. Library default 1.")
         .def_readwrite("reactiveness", &microi_mpc::reference::MirRealtimeSource::Config::reactiveness,
                        "Prediction scale in [0, 1]; zero is direct Ruckig behavior.")
         .def_readwrite("optimized", &microi_mpc::reference::MirRealtimeSource::Config::optimized,

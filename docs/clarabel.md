@@ -6,7 +6,7 @@
 
 在窗口模型预测控制（MPC）中，每个控制周期求解一个中等规模凸二次规划（标准 6 轴时域 $N=16$ 下包含 $96 + B$ 个决策变量与约 $500$ 行约束）。本文旨在回答：**在毫秒级实时执行、热启动重用与高精度动力学限幅条件下，从一阶分裂法转向二阶内点法在数学收敛性、确定性截断误差与计算延迟上的得失权衡。**
 
-代码后端已通过 `MICROI_MPC_BUILD_CLARABEL` 宏与 `QpBackend::kClarabel` 实现抽象解耦；实测基准对照数据见 [experiments.md#qp-后端osqp-vs-clarabel2026-09-17](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)。
+代码后端已通过 `QpBackend::kClarabel` 运行时选择，两个求解器始终编译进库；实测基准对照数据见 [experiments.md#qp-后端osqp-vs-clarabel2026-09-17](experiments.md#qp-后端osqp-vs-clarabel2026-09-17)。
 
 ---
 
@@ -126,6 +126,24 @@ $w_\xi=10^6$、$w_{\xi,1}=10^3$ 相对跟踪权 $10^2$，Hessian 条件数差几
 以后若把关节速度限幅收成 TCP 速率锥、或把协方差约束写进 QP，SOCP 才变成产品能力。那是改问题，不是换求解器的附赠。
 
 ## 5. 换成 Clarabel 不会自动得到的，以及代价
+
+### 5.0 构建：已作为 thirdparty 进库
+
+Clarabel.cpp（v0.11.1，含 Clarabel.rs 与 `cargo vendor` 的全部 crate）和 OSQP
+（v1.0.0-22，QDLDL v0.1.8 一并 vendored）现在都在仓库 `thirdparty/` 下：
+
+- 默认 `MICROI_MPC_USE_BUNDLED_DEPS=ON`，OSQP 静态构建，QDLDL 走
+  `FETCHCONTENT_SOURCE_DIR_QDLDL` 指到本地，不联网；
+- Clarabel 是必编依赖（需要 rustc >= 1.70），Rust 侧只跑
+  `cargo build --release --locked`，头文件已随树提供，不需要 cbindgen；
+- Rust 依赖已经 `cargo vendor` 到
+  `thirdparty/Clarabel.cpp/rust_wrapper/vendor/`（21 MB，48 个注册表 crate；
+  Cargo.lock 共 50 个 package，含 `clarabel`/`clarabel_c` 两个 path 包），并用
+  `rust_wrapper/.cargo/config.toml` 重定向 `crates-io`；已验证空
+  `CARGO_HOME` + 断网可编译（rustc 1.75，MSRV 1.70）；
+- pip 构建现在默认就带 Clarabel 后端（无需额外 `--config-settings`），
+  `microi_mpc.QpBackend.CLARABEL` 可直接选择；
+- 升级步骤见 `thirdparty/README.md`。
 
 ### 5.1 不是免费加速
 
