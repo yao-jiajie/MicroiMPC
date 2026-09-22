@@ -51,6 +51,25 @@ TEST(MicroiMPCRuntime, StartsWithoutAGoal)
     EXPECT_FALSE(stream.hasGoal());
 }
 
+TEST(MicroiMPCRuntime, RejectedCandidateDoesNotCommitCommandState)
+{
+    MicroiMPC stream;
+    auto cfg = regulateConfig();
+    cfg.mpc.max_solver_iterations = 1;
+    ASSERT_TRUE(stream.configure(cfg));
+    stream.reset({});
+    JointPosition q{}, v{}, a{}, goal{};
+    a[0] = getJbtC12aDefaultLimits().acceleration_max[0] + 1;
+    stream.estimator().setCommandState(q, v, a);
+    goal[0] = 0.1;
+    ASSERT_TRUE(stream.setGoal(goal));
+    stream.captureFirstRejectedQp(true);
+    EXPECT_FALSE(stream.computeStep().ok());
+    EXPECT_EQ(stream.estimator().commandPosition(), q);
+    EXPECT_EQ(stream.estimator().commandVelocity(), v);
+    EXPECT_EQ(stream.estimator().commandAcceleration(), a);
+}
+
 TEST(MicroiMPCRuntime, NullspaceCostRequiresCbfAndAValidBudget)
 {
     MicroiMPC stream;
@@ -470,15 +489,19 @@ TEST(MicroiMPCRuntime, FuzzStepStaysInsideTheBoxes)
             continue;
         }
 
-        const double dt = stream.config().control_period;
         for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
         {
             const double q = step.value.command_rad[j];
             EXPECT_TRUE(std::isfinite(q)) << "NaN command on trial " << trial;
             EXPECT_GE(q, limit.position_min[j] - 1e-9) << "position box violated on trial " << trial;
             EXPECT_LE(q, limit.position_max[j] + 1e-9) << "position box violated on trial " << trial;
-            EXPECT_LE(std::abs(q - q0[j]), limit.velocity_max[j] * dt + 1e-9)
+            // The committed state is the QP endpoint's analytic state, so the
+            // velocity / acceleration boxes are checked directly (the old
+            // average-displacement bound came from the position clamp).
+            EXPECT_LE(std::abs(step.value.velocity[j]), limit.velocity_max[j] * (1.0 + 1e-3) + 1e-9)
                 << "velocity box violated on trial " << trial;
+            EXPECT_LE(std::abs(step.value.acceleration[j]), limit.acceleration_max[j] * (1.0 + 1e-3) + 1e-9)
+                << "acceleration box violated on trial " << trial;
         }
     }
 }

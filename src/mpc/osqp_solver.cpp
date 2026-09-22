@@ -243,8 +243,13 @@ namespace microi_mpc::mpc
                 case OSQP_NON_CVX:
                     return Result<Eigen::VectorXd>::failure(
                         ErrorCode::kSolverFailed, std::string("osqp returned no usable solution: ") + info->status);
-                default:
+                case OSQP_SOLVED:
+                case OSQP_SOLVED_INACCURATE:
+                case OSQP_MAX_ITER_REACHED:
                     break;
+                default:
+                    return Result<Eigen::VectorXd>::failure(ErrorCode::kSolverFailed,
+                        std::string("osqp returned unsupported termination: ") + info->status);
             }
         }
 

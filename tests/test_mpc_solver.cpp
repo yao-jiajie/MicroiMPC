@@ -38,6 +38,33 @@ namespace
 
 }  // namespace
 
+TEST(MPCSolverTest, CapturesFirstRejectedCandidateAndClearsOnDisable)
+{
+    auto config = shortHorizonConfig();
+    config.max_solver_iterations = 1;
+    auto limits = getJbtC12aDefaultLimits();
+    MPCSolver solver(config, limits);
+    solver.captureFirstRejectedQp(true);
+    StateEstimator est(config.dt);
+    JointPosition q{}, v{}, a{};
+    a[0] = limits.acceleration_max[0] + 1;
+    est.setCommandState(q, v, a);
+    ReferenceBuffer ref;
+    ref.setReference(std::vector<JointPosition>(10, q));
+    const auto result = solver.compute(est, ref, 0);
+    EXPECT_FALSE(result.ok());
+    const auto* snapshot = solver.firstRejectedQp();
+    ASSERT_NE(snapshot, nullptr);
+    EXPECT_EQ(snapshot->A.cols(), snapshot->raw_solution.size());
+    EXPECT_EQ(snapshot->A.rows(), snapshot->row_physical_scale.size());
+    EXPECT_DOUBLE_EQ(snapshot->initial_acceleration[0], a[0]);
+    EXPECT_FALSE(snapshot->reason.empty());
+    static_cast<void>(solver.compute(est, ref, 0));
+    EXPECT_EQ(solver.firstRejectedQp(), snapshot);
+    solver.captureFirstRejectedQp(false);
+    EXPECT_EQ(solver.firstRejectedQp(), nullptr);
+}
+
 // The decision variable is the window's constant jerk, so from rest the first
 // command is that cubic evaluated at the end of the window: j T^3 / 6, not the
 // j T^3 a third finite difference of a fictitious profile used to give. On a

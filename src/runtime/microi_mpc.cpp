@@ -6,6 +6,7 @@
 #include "microi_mpc/logger.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
+#include "microi_mpc/safety/analytic_limits.h"
 
 namespace microi_mpc
 {
@@ -85,19 +86,16 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
-        // The runtime policy is the sole input; derive the lower-level QP mode.
+        // The reference strategy is the sole runtime selector; derive the QP
+        // interpretation and the external-window mailbox from it.
         MicroiMPCConfig config = requested;
-        if (config.reference_strategy == reference::ReferenceStrategy::kMir)
-            config.reference_policy = ReferencePolicy::kPSF;
-        else if (config.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
-            config.reference_policy = ReferencePolicy::kPSF;
+        const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
             (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
             config.mir.look_ahead_cycles < 1 ||
             (config.mir.window_frames != 0 && config.mir.window_frames < static_cast<size_t>(std::max(1, config.mpc.horizon)) + 1)))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid MIR reference configuration");
-        const bool track_enabled = config.reference_policy == ReferencePolicy::kPSF;
-        config.mpc.reference_mode = track_enabled ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
+        config.mpc.reference_mode = psf ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
         if (config.cbf.enabled && config.cbf.max_rows <= 0)
         {
@@ -135,7 +133,7 @@ namespace microi_mpc
                 return checked;
             }
         }
-        if (track_enabled)
+        if (config.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
         {
             if (!(config.track.stale_after_s >= 0.0) || !std::isfinite(config.track.stale_after_s))
             {
@@ -176,8 +174,9 @@ namespace microi_mpc
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
 
-        // Moving-reference input is available only under the PSF policy.
-        if (track_enabled && config_.reference_strategy != reference::ReferenceStrategy::kMir)
+        // Moving-reference mailbox: external sampled windows only. The MIR
+        // strategy uses the built-in target generator instead.
+        if (config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
         {
             track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit());
         }
@@ -337,7 +336,7 @@ namespace microi_mpc
     {
         if (isConfigured() && config_.reference_strategy == reference::ReferenceStrategy::kMir)
             return updateTarget(goal_rad);
-        if (isConfigured() && config_.reference_policy == ReferencePolicy::kRegulate && target_generator_)
+        if (isConfigured() && config_.reference_strategy == reference::ReferenceStrategy::kRegulate)
         {
             if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_rad) >= 0)
                 return Result<void>::failure(ErrorCode::kInvalidArgument,
@@ -364,7 +363,7 @@ namespace microi_mpc
             return installed;
         }
         // A named rest goal takes over from a moving reference; the next
-        // accepted submitTrackReference() switches the policy back to Track.
+        // accepted window switches the reported policy back to PSF.
         reference_policy_ = ReferencePolicy::kRegulate;
         has_track_reference_ = false;
         track_index_ = 0;
@@ -693,8 +692,7 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::updateTarget(const reference::TargetUpdate& target)
     {
-        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow ||
-            (config_.reference_policy == ReferencePolicy::kPSF && config_.reference_strategy != reference::ReferenceStrategy::kMir))
+        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
             return Result<void>::failure(ErrorCode::kSessionNotReady, "configure a target reference strategy first");
         return target_generator_->update(target);
     }
@@ -706,8 +704,7 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::refreshTargetReference(bool wait)
     {
-        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow ||
-            (config_.reference_policy == ReferencePolicy::kPSF && config_.reference_strategy != reference::ReferenceStrategy::kMir))
+        if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
             return Result<void>::success();
         auto target = target_generator_->target();
         if (!target) return Result<void>::success();
@@ -899,11 +896,9 @@ namespace microi_mpc
             }
         }
 
-        // The QP output is a guide target: SafetyLimiter projects the command
-        // into the kinematic boxes. The committed derivatives stay the cubic's
-        // analytic end state; a projected position is not re-integrated into
-        // v / a (known coherence gap, execution-chain follow-up).
-        const auto safe_cmd = safety_->clampCommand(estimator_, mpc_out.value.next_command);
+        // Preserve the accepted cubic endpoint. Never repair one component
+        // independently of its analytic derivatives.
+        const auto safe_cmd = mpc_out.value.next_command;
         if (!safety_->isSanityValid(safe_cmd))
         {
             return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, "command sanity check failed");
@@ -933,6 +928,15 @@ namespace microi_mpc
         JointPosition a_end{};
         cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
                       v_end, a_end);
+        // Shared physical acceptance is independent of solver status/eps.
+        const auto segment_check = safety::checkCubicSegment(
+            model_.jointLimit(), estimator_.commandPosition(), estimator_.commandVelocity(),
+            estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt);
+        if (!segment_check.valid)
+        {
+            return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, segment_check.message() +
+                " (status=" + std::to_string(mpc_out.value.solver_status) + ")");
+        }
 
         ControlStepResult out;
         out.velocity = v_end;

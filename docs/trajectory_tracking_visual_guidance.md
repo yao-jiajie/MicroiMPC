@@ -136,7 +136,7 @@ MicroiRuckig（MIR）是基于三阶时间最优轨迹生成算法的独立库�
 
 通过这一隔离边界，系统的动力学最优性（由 MIR 在开环时域保证）与高阶无碰安全性（由 MicroiMPC 在闭环滚动中保证）实现了清晰的数学解耦。
 
-demo：`example/python/ball_track_demo.py` 默认走 `mir-realtime`；两条臂各跑一个 6 轴 Track 实例、各追一个小球。`--mode {ruckig,fast,optimize}` 选慢线程参考（`ruckig` = `reactiveness=0` 的 direct Ruckig 行为，`fast` / `optimize` 走 MIR 的两种 `RealtimeTrackingMode`），`--compare` 用同一对小球信号跑三种并输出分臂指标表与叠加误差图（不变量、数字见 [experiments.md](experiments.md) §19），`--python-window` 保留本地解析窗口作为对照。每窗用 `set_external_robot_joints` 把对臂预测位姿送入 CBF；`--viz` 用 `scene_viz --track 0:... --track 1:... --dynamic` 同步回放两臂轨迹和两个球。
+demo：`example/python/ball_track_demo.py` 默认走 `mir-realtime`；两条臂各跑一个 6 轴 Track 实例、各追一个小球。`--mode {ruckig,fast,optimize}` 选慢线程参考（`ruckig` = `reactiveness=0` 的 direct Ruckig 行为，`fast` / `optimize` 走 MIR 的两种 `RealtimeTrackingMode`），`--compare` 用同一对小球信号跑三种并输出分臂指标表与叠加误差图（不变量、数字见 [experiments.md](experiments.md) §19），`--python-window` 保留本地解析窗口作为对照；绘图改为 `--plot` 显式开启。每窗用 `set_external_robot_joints` 把对臂预测位姿送入 CBF；默认回放用 `scene_viz --track 0:... --track 1:... --dynamic` 同步回放两臂轨迹和两个球。
 
 ### 5.3 MIR 的接入约定
 

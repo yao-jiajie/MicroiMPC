@@ -26,6 +26,7 @@ add_executable(
     microi_mpc_tests
     test_state_estimator.cpp
     test_safety_limiter.cpp
+    test_analytic_limits.cpp
     test_mpc_solver.cpp
     test_osqp_solver.cpp
     test_cbf_mpc.cpp

@@ -17,6 +17,7 @@ PLAN_DT = 0.016
 AXES = 6
 SAFE_DISTANCE = 0.01
 
+
 def diagnose():
     # Setup independent CollisionQuery to inspect rows
     qcfg = mim.CollisionQueryConfig()
@@ -32,7 +33,7 @@ def diagnose():
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = 0.50
     cfg.collision.max_rows = 12
@@ -54,7 +55,7 @@ def diagnose():
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)
@@ -77,7 +78,9 @@ def diagnose():
 
         if packet_idx in (18, 19):
             print(f"\n=================== PACKET {packet_idx} ===================")
-            print(f"  h_raw={step.min_barrier_h*1000:.2f}mm, h_pred={step.min_predicted_h*1000:.2f}mm, slack={step.max_slack*1000:.4f}mm")
+            print(
+                f"  h_raw={step.min_barrier_h*1000:.2f}mm, h_pred={step.min_predicted_h*1000:.2f}mm, slack={step.max_slack*1000:.4f}mm"
+            )
             print(f"  v_cur={v_cur}")
             print(f"  a_cur={a_cur}")
 
@@ -88,10 +91,15 @@ def diagnose():
                 h_dot = float(np.dot(g, v_cur))
                 gnorm = float(np.linalg.norm(g))
                 a_n = 6.0 * gnorm
-                brake_dist = (h_dot**2) / (2.0 * a_n) if h_dot < 0 and a_n > 1e-9 else 0.0
+                brake_dist = (
+                    (h_dot**2) / (2.0 * a_n) if h_dot < 0 and a_n > 1e-9 else 0.0
+                )
                 h_eff = r.h - brake_dist
-                print(f"    row {idx}: link={r.link_index}, h={r.h*1000:6.1f}mm, h_dot={h_dot:6.3f}m/s, "
-                      f"brake_margin={brake_dist*1000:6.1f}mm, h_eff={h_eff*1000:6.1f}mm")
+                print(
+                    f"    row {idx}: link={r.link_index}, h={r.h*1000:6.1f}mm, h_dot={h_dot:6.3f}m/s, "
+                    f"brake_margin={brake_dist*1000:6.1f}mm, h_eff={h_eff*1000:6.1f}mm"
+                )
+
 
 if __name__ == "__main__":
     diagnose()

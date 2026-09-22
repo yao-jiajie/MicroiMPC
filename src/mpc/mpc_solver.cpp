@@ -1,4 +1,6 @@
 #include "microi_mpc/mpc/mpc_solver.h"
+#include "microi_mpc/safety/analytic_limits.h"
+#include <cstdio>
 
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
@@ -56,6 +58,16 @@ namespace microi_mpc::mpc
         {
             return second_derivative_max * T * T / 8.0;
         }
+
+        /// Multiplier on the solver termination tolerance when pulling the
+        /// acceleration rows in. The acceleration row is the shortest-scaled
+        /// kinematic row (physical a = j_max * T * row residual), so an ADMM /
+        /// IPM stop at eps can leak eps * j_max * T into the returned wire
+        /// state. Measurements on the 32 ms recipe showed ~7.5x eps; 10x covers
+        /// it with a negligible physical allowance (1e-3 * 40 * 0.032 =
+        /// 1.3e-3 rad/s^2 for the C12A). Position and velocity rows already
+        /// carry chordMargin, which dwarfs the solver leak.
+        constexpr double kSolverResidualAllowance = 10.0;
 
         Eigen::VectorXd toEigen(const JointPosition& arr, size_t n_axes)
         {
@@ -117,6 +129,8 @@ namespace microi_mpc::mpc
         cbf::CbfConfig cbf;
         OsqpSolver solver;
         bool solver_ready = false;
+        bool capture_rejected = false;
+        std::unique_ptr<RejectedQpSnapshot> rejected;
 #ifdef MICROI_MPC_HAS_CLARABEL
         ClarabelSolver clarabel;
 #endif
@@ -785,11 +799,20 @@ namespace microi_mpc::mpc
                 impl_->l[n + idx] = (-v_lim - vel_off) / vel_gain;
                 impl_->u[n + idx] = (v_lim - vel_off) / vel_gain;
 
-                // Acceleration is linear over the window, so the knots bound it
-                // everywhere without a margin.
+                // Acceleration is linear between knots. This heuristic inset
+                // gives the solver room for residual error; it is not a bound
+                // on OSQP's abs+rel termination test. Acceptance checks the
+                // decoded physical trajectory independently.
+                const double solver_allowance =
+                    kSolverResidualAllowance * std::max(impl_->config.solver_eps_abs, impl_->config.solver_eps_rel);
+                double a_lim = a_max - solver_allowance * j_max * dt;
+                if (!(a_lim > 0.0))
+                {
+                    a_lim = a_max;
+                }
                 const double acc_gain = s * dt;
-                impl_->l[2 * n + idx] = (-a_max - a0[ax]) / acc_gain;
-                impl_->u[2 * n + idx] = (a_max - a0[ax]) / acc_gain;
+                impl_->l[2 * n + idx] = (-a_lim - a0[ax]) / acc_gain;
+                impl_->u[2 * n + idx] = (a_lim - a0[ax]) / acc_gain;
 
                 // Jerk is the variable itself, scaled by its own limit.
                 impl_->l[3 * n + idx] = (j_max > 0.0) ? -1.0 : 0.0;
@@ -1048,6 +1071,168 @@ namespace microi_mpc::mpc
             raw_hard_violation = std::max(0.0, raw_hard_violation * impl_->barrier_scale);
         }
         w_tilde.head(impl_->n_u) = w_tilde.head(impl_->n_u).cwiseMax(-1.0).cwiseMin(1.0);
+        if (impl_->cbfEnabled())
+        {
+            if (impl_->cbf.hard_cbf)
+            {
+                w_tilde.tail(impl_->n_slack).setZero();
+            }
+            else
+            {
+                // Clipping the jerk block changes the CBF left-hand side.
+                // Soft CBF slack is an explicit decision variable, so repair
+                // only that variable to the least non-negative value that
+                // makes the *executed* jerk plan satisfy every live row. This
+                // is not a trajectory fallback and does not alter q/v/a.
+                Eigen::VectorXd ax = impl_->A * w_tilde;
+                for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
+                {
+                    double required = w_tilde[impl_->n_u + b];
+                    for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
+                    {
+                        const Eigen::Index slot = (r - impl_->row_cbf_safety) /
+                            static_cast<Eigen::Index>(impl_->constrained_steps.size());
+                        const Eigen::Index decay_start = impl_->row_cbf_decay;
+                        const Eigen::Index decay_end = impl_->row_slack_bound;
+                        const bool safety_row = slot == b;
+                        const bool decay_row = r >= decay_start && r < decay_end &&
+                            ((r - decay_start) / std::max<Eigen::Index>(1, impl_->cbf.decay_full_horizon ? N : 1)) == b;
+                        if ((safety_row || decay_row) && ax[r] < impl_->l[r])
+                        {
+                            required = std::max(required,
+                                w_tilde[impl_->n_u + b] + (impl_->l[r] - ax[r]) *
+                                    impl_->barrier_scale / impl_->slack_scale);
+                        }
+                    }
+                    w_tilde[impl_->n_u + b] = std::max(0.0, required);
+                }
+            }
+        }
+
+        // Acceptance is independent of OSQP's convergence flag. Recover each
+        // row's physical units rather than compare a global scaled residual.
+        auto rowScale = [&](Eigen::Index r)
+        {
+            if (r < 4 * n)
+            {
+                const auto idx = r % n;
+                const int k = static_cast<int>(idx / impl_->n_axes) + 1;
+                const auto j = static_cast<size_t>(idx % impl_->n_axes);
+                const double s = impl_->jerk_scale[j];
+                if (r < n) return s * dt3 * posRowScale(k);
+                if (r < 2 * n) return s * dt2 * velRowScale(k);
+                if (r < 3 * n) return s * dt;
+                return s;
+            }
+            return r < impl_->row_slack_bound ? impl_->barrier_scale : impl_->slack_scale;
+        };
+        auto checkRows = [&](const Eigen::VectorXd& x)
+        {
+            const Eigen::VectorXd ax = impl_->A * x;
+            QpRowResidual worst;
+            double worst_ratio = -1.0;
+            for (Eigen::Index r = 0; r < ax.size(); ++r)
+            {
+                const double scale = rowScale(r);
+                const double violation = std::isfinite(ax[r])
+                    ? std::max({0.0, impl_->l[r] - ax[r], ax[r] - impl_->u[r]}) * scale
+                    : std::numeric_limits<double>::infinity();
+                double magnitude = 1.0;
+                int axis = -1, knot = -1;
+                const char* quantity = r < impl_->row_slack_bound ? "barrier_m" : "slack_m";
+                if (r < 4 * n)
+                {
+                    axis = static_cast<int>((r % n) % impl_->n_axes);
+                    knot = static_cast<int>((r % n) / impl_->n_axes) + 1;
+                    if (r < n)
+                    {
+                        quantity = "position_rad";
+                        magnitude = std::max(std::abs(impl_->limit.position_min[axis]),
+                                             std::abs(impl_->limit.position_max[axis]));
+                    }
+                    else if (r < 2 * n) { quantity = "velocity_rad_s"; magnitude = impl_->limit.velocity_max[axis]; }
+                    else if (r < 3 * n) { quantity = "acceleration_rad_s2"; magnitude = impl_->limit.acceleration_max[axis]; }
+                    else { quantity = "jerk_rad_s3"; magnitude = impl_->limit.jerk_max[axis]; }
+                }
+                double tolerance = safety::kLimitAbsoluteTolerance + safety::kLimitRelativeTolerance * magnitude;
+                // Rows are inset from the physical box. Spending that inset
+                // is allowed only because the decoded cubic is checked below.
+                if (r < n) tolerance += chordMargin(impl_->limit.acceleration_max[axis], dt);
+                else if (r < 2 * n) tolerance += chordMargin(impl_->limit.jerk_max[axis], dt);
+                else if (r < 3 * n)
+                    tolerance += kSolverResidualAllowance * std::max(impl_->config.solver_eps_abs,
+                        impl_->config.solver_eps_rel) * impl_->limit.jerk_max[axis] * dt;
+                // Preserve the existing hard-CBF physical row tolerance;
+                // this is a linearized-row accuracy contract, not clearance.
+                else if (r >= 4 * n) tolerance = 1e-5;
+                if (violation / tolerance > worst_ratio)
+                {
+                    worst_ratio = violation / tolerance;
+                    worst = {static_cast<int>(r), axis, knot, quantity, violation, tolerance};
+                }
+            }
+            return worst;
+        };
+        out.raw_worst_row = checkRows(solution);
+        out.output_worst_row = checkRows(w_tilde);
+        auto rejectCandidate = [&](const std::string& reason)
+        {
+            if (impl_->capture_rejected && !impl_->rejected)
+            {
+                auto snapshot = std::make_unique<RejectedQpSnapshot>();
+                snapshot->P = impl_->P;
+                snapshot->A = impl_->A;
+                snapshot->q = impl_->q;
+                snapshot->l = impl_->l;
+                snapshot->u = impl_->u;
+                snapshot->raw_solution = solution;
+                snapshot->output_solution = w_tilde;
+                snapshot->row_physical_scale.resize(impl_->A.rows());
+                for (Eigen::Index r = 0; r < impl_->A.rows(); ++r) snapshot->row_physical_scale[r] = rowScale(r);
+                snapshot->initial_position = estimator.commandPosition();
+                snapshot->initial_velocity = estimator.commandVelocity();
+                snapshot->initial_acceleration = estimator.commandAcceleration();
+                snapshot->jerk_scale = impl_->jerk_scale;
+                snapshot->config = impl_->config;
+                snapshot->limits = impl_->limit;
+                snapshot->slack_scale = impl_->slack_scale;
+                snapshot->barrier_scale = impl_->barrier_scale;
+                snapshot->status = info.status;
+                snapshot->iterations = info.iterations;
+                snapshot->primal_residual = info.primal_residual;
+                snapshot->dual_residual = info.dual_residual;
+                snapshot->reason = reason;
+                impl_->rejected = std::move(snapshot);
+            }
+            return Result<MpcOutput>::failure(ErrorCode::kLimitViolation, reason);
+        };
+        if (out.output_worst_row.physical_violation > out.output_worst_row.tolerance)
+        {
+            const auto& r = out.output_worst_row;
+            char message[320];
+            std::snprintf(message, sizeof(message),
+                "QP candidate rejected: row=%d %s axis_index=%d knot=%d physical_violation=%.17g allowance=%.17g status=%d",
+                r.row, r.quantity, r.axis, r.knot, r.physical_violation, r.tolerance, info.status);
+            return rejectCandidate(message);
+        }
+
+        JointPosition segment_q = estimator.commandPosition();
+        JointPosition segment_v = estimator.commandVelocity();
+        JointPosition segment_a = estimator.commandAcceleration();
+        for (int k = 0; k < N; ++k)
+        {
+            JointPosition jerk{};
+            for (size_t j = 0; j < kNumAxes; ++j)
+                jerk[j] = impl_->jerk_scale[j] * w_tilde[static_cast<Eigen::Index>(k * kNumAxes + j)];
+            const auto checked = safety::checkCubicSegment(impl_->limit, segment_q, segment_v, segment_a, jerk, dt);
+            if (!checked.valid) return rejectCandidate("QP segment " + std::to_string(k + 1) + ": " + checked.message());
+            for (size_t j = 0; j < kNumAxes; ++j)
+            {
+                segment_q[j] += segment_v[j] * dt + segment_a[j] * dt2 / 2 + jerk[j] * dt3 / 6;
+                segment_v[j] += segment_a[j] * dt + jerk[j] * dt2 / 2;
+                segment_a[j] += jerk[j] * dt;
+            }
+        }
 
         // A capped ADMM iterate is not necessarily feasible. In hard mode
         // evaluate the plan actually returned (including jerk projection),
@@ -1113,8 +1298,8 @@ namespace microi_mpc::mpc
 
         if (active_rows > 0)
         {
-            out.max_slack =
-                std::max(out.max_slack, (solution.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
+                out.max_slack =
+                    std::max(out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained: h_k = h_0 + g' s_k.
@@ -1151,6 +1336,17 @@ namespace microi_mpc::mpc
         out.solve_time_ms = std::chrono::duration<double, std::milli>(end - start).count();
 
         return Result<MpcOutput>::success(out);
+    }
+
+    void MPCSolver::captureFirstRejectedQp(bool enabled)
+    {
+        impl_->capture_rejected = enabled;
+        impl_->rejected.reset();
+    }
+
+    const RejectedQpSnapshot* MPCSolver::firstRejectedQp() const noexcept
+    {
+        return impl_->rejected.get();
     }
 
 }  // namespace microi_mpc::mpc

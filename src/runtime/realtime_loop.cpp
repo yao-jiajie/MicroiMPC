@@ -12,6 +12,7 @@
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
 #include "microi_mpc/robot_model/joint_limit.h"
+#include "microi_mpc/safety/analytic_limits.h"
 
 namespace microi_mpc
 {
@@ -138,39 +139,17 @@ namespace microi_mpc
         Result<double> gateAnalyticStates(const Frames& frames, const robot_model::JointLimit& limit)
         {
             using Out = Result<double>;
-            constexpr double kRatioTolerance = 1e-9;
             double worst = 0.0;
 
             for (size_t i = 0; i < frames.size(); ++i)
             {
-                const int bad = robot_model::firstOutsideAxis(limit, frames[i].position);
-                if (bad >= 0)
+                const auto checked = safety::checkAnalyticState(limit, frames[i].position, frames[i].velocity,
+                                                                frames[i].acceleration, frames[i].jerk);
+                if (!checked.valid)
                 {
-                    return Out::failure(ErrorCode::kLimitViolation,
-                                        std::isfinite(frames[i].position[bad])
-                                            ? "command position outside its box" + at(i, static_cast<size_t>(bad))
-                                            : "non-finite command position" + at(i, static_cast<size_t>(bad)));
+                    return Out::failure(ErrorCode::kLimitViolation, checked.message() + at(i, checked.axis));
                 }
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
-                {
-                    const double velocity = frames[i].velocity[j];
-                    const double acceleration = frames[i].acceleration[j];
-                    const double jerk = frames[i].jerk[j];
-                    if (!std::isfinite(velocity) || !std::isfinite(acceleration) || !std::isfinite(jerk))
-                    {
-                        return Out::failure(ErrorCode::kLimitViolation, "non-finite analytic command state" + at(i, j));
-                    }
-                    const double rv = std::abs(velocity) / limit.velocity_max[j];
-                    const double ra = std::abs(acceleration) / limit.acceleration_max[j];
-                    const double rj = std::abs(jerk) / limit.jerk_max[j];
-                    worst = std::max({worst, rv, ra, rj});
-                }
-            }
-
-            if (worst > 1.0 + kRatioTolerance)
-            {
-                return Out::failure(ErrorCode::kLimitViolation,
-                                    "analytic wire state exceeds the box by ratio " + std::to_string(worst));
+                worst = std::max(worst, checked.max_derivative_ratio);
             }
             return Out::success(worst);
         }

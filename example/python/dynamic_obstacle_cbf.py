@@ -16,6 +16,7 @@ Usage:
   pip install -e .
     python3 example/python/dynamic_obstacle_cbf.py [--shape box|sphere]
                                                 [--obstacles 1..4] [--no-viz]
+                                                [--plot]
 
 The MORA viewer opens in manual indexed-track mode: Left/Right steps one
 synchronized robot/obstacle frame; Up/Down switches tracks.
@@ -55,7 +56,6 @@ SPEED = 0.4  # limit scaling, same knob as regulate_realtime.py
 SAFE = 0.05  # CBF air gap [m]
 START = [0.2, 1.5, -0.9, 0.0, 0.0, 0.0]  # initial command joints [rad]
 GOAL = [0.0, 1.0, -0.9, 2.0, -1.0, 1.0]  # target command joints [rad]
-PLOT = True
 VIZ = True
 # --- end knobs ---
 
@@ -161,6 +161,7 @@ def main() -> int:
         default=OBSTACLE_COUNT,
     )
     parser.add_argument("--no-viz", action="store_true")
+    parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
     if args.duration <= 0.0:
         parser.error("--duration must be positive")
@@ -178,6 +179,10 @@ def main() -> int:
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_jerk = 0.5
     cfg.mpc.polish = False
+    # The 32 ms window with live CBF rows occasionally stops OSQP at the
+    # default 200-iteration cap with an inaccurate iterate (box leak ~0.3%).
+    # 400 iterations is the value probed in experiments §16 and converges here.
+    cfg.mpc.max_solver_iterations = 400
 
     cfg.cbf.enabled = True
     cfg.cbf.slack_weight_quadratic = 1.0e6
@@ -283,7 +288,7 @@ def main() -> int:
     if dyn_windows == 0:
         print("the arm never saw the obstacle: adjust OBSTACLE_TRAJECTORIES or GOAL")
 
-    if PLOT and rows:
+    if args.plot and rows:
         import matplotlib
 
         matplotlib.use("Agg")

@@ -22,9 +22,7 @@ endif()
 # --- Build options ---
 option(MICROI_MPC_BUILD_TESTS "Build unit tests" ON)
 option(MICROI_MPC_BUILD_EXAMPLES "Build examples" ON)
-option(MICROI_MPC_BUILD_PYTHON_MODULE "Build Python wrapper with pybind11"
-       OFF
-)
+option(MICROI_MPC_BUILD_PYTHON_MODULE "Build Python wrapper with pybind11" OFF)
 option(MICROI_MPC_INSTALL_CPP
        "Install C++ library/headers (also when building Python module)" OFF
 )
@@ -56,7 +54,9 @@ if(NOT TARGET osqp::osqp)
     elseif(TARGET osqp::osqpshared)
         add_library(osqp::osqp ALIAS osqp::osqpshared)
     else()
-        message(FATAL_ERROR "microi_mpc: osqp found but no usable imported target")
+        message(
+            FATAL_ERROR "microi_mpc: osqp found but no usable imported target"
+        )
     endif()
 endif()
 find_package(Threads REQUIRED)
@@ -74,14 +74,18 @@ target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 option(MICROI_MPC_BUILD_CLARABEL "Build the optional Clarabel QP backend" OFF)
 set(MICROI_MPC_CLARABEL_DIR
     ""
-    CACHE PATH "Clarabel.cpp source tree (with rust_wrapper/) for the optional backend"
+    CACHE
+        PATH
+        "Clarabel.cpp source tree (with rust_wrapper/) for the optional backend"
 )
 if(MICROI_MPC_BUILD_CLARABEL)
-    if(NOT MICROI_MPC_CLARABEL_DIR OR NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml")
+    if(NOT MICROI_MPC_CLARABEL_DIR
+       OR NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml"
+    )
         message(
             FATAL_ERROR
-            "microi_mpc: MICROI_MPC_BUILD_CLARABEL=ON needs "
-            "MICROI_MPC_CLARABEL_DIR=<Clarabel.cpp tree with rust_wrapper/>"
+                "microi_mpc: MICROI_MPC_BUILD_CLARABEL=ON needs "
+                "MICROI_MPC_CLARABEL_DIR=<Clarabel.cpp tree with rust_wrapper/>"
         )
     endif()
     find_program(CARGO_EXECUTABLE cargo REQUIRED)
@@ -171,9 +175,8 @@ if(TARGET nng::nng)
 elseif(TARGET nng)
     set(MICROI_MPC_NNG nng)
 else()
-    message(
-        FATAL_ERROR "microi_mpc: nng is required for the Agilebot client "
-                    "(install libnng-dev or allow FetchContent)"
+    message(FATAL_ERROR "microi_mpc: nng is required for the Agilebot client "
+                        "(install libnng-dev or allow FetchContent)"
     )
 endif()
 
@@ -257,6 +260,7 @@ set(MICROI_MPC_SOURCES
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp
     src/safety/safety_limiter.cpp
+    src/safety/analytic_limits.cpp
     src/runtime/microi_mpc.cpp
     src/collision/scene_loader.cpp
     src/collision/collision_query.cpp
@@ -270,8 +274,8 @@ set(MICROI_MPC_SOURCES
     src/runtime/realtime_loop.cpp
 )
 
-set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads
-                            MORA::MORA microi_ruckig::microi_ruckig
+set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads MORA::MORA
+                         microi_ruckig::microi_ruckig
 )
 set(MICROI_MPC_BACKEND_DEFS "")
 if(MICROI_MPC_BUILD_CLARABEL)
@@ -283,29 +287,31 @@ endif()
 # --- Shared library ---
 add_library(microi_mpc_shared SHARED ${MICROI_MPC_SOURCES})
 add_library(microi_mpc::microi_mpc ALIAS microi_mpc_shared)
-target_compile_definitions(microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS})
+target_compile_definitions(
+    microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS}
+)
 target_include_directories(
     microi_mpc_shared
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_link_libraries(
-    microi_mpc_shared PUBLIC ${MICROI_MPC_LINK_LIBS}
-    PRIVATE ${MICROI_MPC_NNG}
+    microi_mpc_shared PUBLIC ${MICROI_MPC_LINK_LIBS} PRIVATE ${MICROI_MPC_NNG}
 )
 set_target_properties(microi_mpc_shared PROPERTIES OUTPUT_NAME microi_mpc)
 
 # --- Static library ---
 add_library(microi_mpc_static STATIC ${MICROI_MPC_SOURCES})
-target_compile_definitions(microi_mpc_static PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS})
+target_compile_definitions(
+    microi_mpc_static PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS}
+)
 target_include_directories(
     microi_mpc_static
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_link_libraries(
-    microi_mpc_static PUBLIC ${MICROI_MPC_LINK_LIBS}
-    PRIVATE ${MICROI_MPC_NNG}
+    microi_mpc_static PUBLIC ${MICROI_MPC_LINK_LIBS} PRIVATE ${MICROI_MPC_NNG}
 )
 set_target_properties(microi_mpc_static PROPERTIES OUTPUT_NAME microi_mpc)
 
@@ -504,10 +510,9 @@ if(NOT MICROI_MPC_BUILD_PYTHON_MODULE OR MICROI_MPC_INSTALL_CPP)
         "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config-version.cmake"
         VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion
     )
-    install(
-        FILES "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config.cmake"
-              "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config-version.cmake"
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/microi_mpc
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config.cmake"
+                  "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config-version.cmake"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/microi_mpc
     )
 endif()
 

@@ -171,17 +171,19 @@ config/                  scene.json + scene.local.json.example
 | 方法 | 说明 |
 | --- | --- |
 | `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF；dual 版本组合成单个 12 轴模型（命令轴 0-5 左臂、6-11 右臂） |
-| `configure(config)` | 建 MPC（模型预测控制）/ Safety / Estimator；CBF 行容量在此固定；`config.reference_policy` 是唯一运行时策略入口，单向派生 QP 的 `mpc.reference_mode` 与 PSF 输入；`TrackConfig::enabled` 已删除 |
+| `configure(config)` | 建 MPC（模型预测控制）/ Safety / Estimator；CBF 行容量在此固定；`config.reference_strategy` 是唯一运行时策略入口，单向派生 QP 的 `mpc.reference_mode`、内部 MIR 工作线程与外部窗口 mailbox |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 PSF 参考状态 |
-| `setGoal(q_rad)` | 关节目标；超出关节限幅就拒绝；选择 Regulate 参考策略 |
+| `setGoal(q_rad)` | 关节目标；超出关节限幅就拒绝；Regulate 策略下等价于 `updateTarget(q)`，ExternalWindow 下保留旧的同步设定点语义 |
+| `updateTarget(q, v, a)` | 最新关节目标；Regulate 用位置，MIR 用完整状态；参考生成在 C++ 内部 |
+| `prepareStep(wait)` / `commitStep(step)` | 准备但不提交 / 发送成功后提交同一解析状态 |
 | `submitTrackReference(window)` | 慢线程提交一窗移动参考轨迹；返回拒绝原因（0 = 接受），只保留最新一帧 |
 | `trackReferenceDiagnostics()` | 参考窗口缓存（单生产者、单消费者、只保留最新一帧）计数 |
 | `referencePolicy()` | 参考策略 `ReferencePolicy::{Regulate, PSF}` |
 | `runtimeStatus()` | 上一提交窗诊断（age / deviation / slack / sequence） |
 | `barrierClearanceAt(q_rad)` / `setExternalRobotJoints(arm_index, q_rad)` | 最近接触对 `(h, 真实距离, pair)` / 每窗刷新多臂场景里其他臂的关节位形 |
 | `pushServoObservation(q_rad)` | 可选反馈 |
-| `computeStep()` | 取走缓存中的最新帧 → 查询 → MPC → 限幅 → pushCommand（无状态预测安全滤波） |
+| `computeStep()` | 取走缓存中的最新帧 → 查询 → MPC → 校验解析末端 → pushCommand（无状态预测安全滤波；不做单分量截断） |
 
 没有 `setCartesianGoal`。笛卡尔先 MORA 逆解再 `setGoal`。没有 `setGoal` 且没有 PSF 参考时 `computeStep()` 返回 `kSessionNotReady`；PSF 配置下未收到参考（或参考过期）时按当前 command 保持。`max_slack` 升高时，由调用方更换目标或停止。
 
@@ -201,10 +203,10 @@ auto& r = step.value;  // r.reference_policy / r.active_cbf
 
 目标驱动 PSF 使用 `reference_strategy = reference::ReferenceStrategy::kMir`
 和 `updateTarget()`，详见 [target_tracking.md](target_tracking.md)。
-低层外部窗口接口（默认关，`cfg.reference_policy = ReferencePolicy::kPSF`）：
+低层外部窗口接口（默认关）：
 
 ```cpp
-cfg.reference_policy = microi_mpc::ReferencePolicy::kPSF;
+cfg.reference_strategy = microi_mpc::reference::ReferenceStrategy::kExternalWindow;
 cfg.track.stale_after_s = 0.0;        // 默认 0：参考走完前一直有效
                                       // >0 才监视必须逐窗刷新的生产者
 stream.configure(cfg);
@@ -224,7 +226,7 @@ stream.submitTrackReference(std::move(window.value));
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；Track / PSF：`ReferenceMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics`；0.4.0：`MirRealtimeSource` / `MirRealtimeSourceConfig`、`QpBackend`（可选 Clarabel）；参考策略：`MicroiMPCConfig.reference_policy`、`ReferencePolicy` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；目标闭环：`ReferenceStrategy` / `MirTrackingMode` / `MirTrackingConfig`、`MicroiMPC.update_target` / `prepare_step` / `commit_step`；低层窗口：`ReferenceMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics`；0.4.0：`MirRealtimeSource` / `MirRealtimeSourceConfig`、`QpBackend`（可选 Clarabel）；诊断：`ReferencePolicy` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
 
 实时环、编解码、套接字都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -264,7 +266,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 实时环的 Python 封装 |
 | `example/python/track_realtime.py` | PSF 演示：每窗 `MirRealtimeSource` 从当前 command 状态生成名义参考（`--mode direct|optimize-fast|optimize`）→ 最新窗缓存 → MPC-CBF 作为预测安全滤波器跟踪，每窗 backup 验证与回退 |
-| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、`--viz`（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
+| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

@@ -39,7 +39,6 @@
 #include "microi_mpc/reference/mir_p2p.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
-#include "microi_mpc/safety/safety_limiter.h"
 #include "scene_dir.h"
 
 using microi_mpc::JointPosition;
@@ -53,7 +52,6 @@ using microi_mpc::mpc::MpcConfig;
 using microi_mpc::mpc::MPCSolver;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
-using microi_mpc::safety::SafetyLimiter;
 
 namespace
 {
@@ -163,7 +161,6 @@ namespace
         cbf_used.enabled = use_cbf;
 
         MPCSolver mpc(mpc_config, limits, cbf_used);
-        SafetyLimiter safety(limits, kDt);
         StateEstimator estimator(kDt);
         estimator.reset(start);
 
@@ -223,11 +220,10 @@ namespace
             result.peak_solve_ms = std::max(result.peak_solve_ms, step.value.solve_time_ms);
             result.unconverged += step.value.solver_converged ? 0 : 1;
 
-            // Commit the cubic's end state, the way the runtime does. A
-            // backward difference of positions lags it by half a window and
-            // the next solve would plan from a state this one never passes
-            // through -- with a 50x tracking weight that feedback error is
-            // enough to stall the whole move on the wrist axes.
+            // Commit the cubic's end state, the way the runtime does: the QP
+            // endpoint and its analytic derivatives. A backward difference of
+            // positions lags it by half a window, and a position-only clamp
+            // would break the q / v / a consistency of the cubic.
             JointPosition v_end{};
             JointPosition a_end{};
             for (size_t j = 0; j < kAxes; ++j)
@@ -237,7 +233,7 @@ namespace
                     estimator.commandVelocity()[j] + estimator.commandAcceleration()[j] * kDt + 0.5 * w * kDt * kDt;
                 a_end[j] = estimator.commandAcceleration()[j] + w * kDt;
             }
-            estimator.setCommandState(safety.clampCommand(estimator, step.value.next_command), v_end, a_end);
+            estimator.setCommandState(step.value.next_command, v_end, a_end);
         }
 
         result.final_command = estimator.commandPosition();

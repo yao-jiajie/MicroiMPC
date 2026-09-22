@@ -39,9 +39,13 @@ PREDICTIVE_FAST、PREDICTIVE_OPTIMIZED 均经过 MPC-CBF，不是 Ruckig 直出�
 窗口耗尽时跟踪端点；`stale_after_s` 默认 0，显式设正值才检查参考年龄。
 CBF 默认允许 slack，参考生成本身不构成递归可行性或连续碰撞安全证明。
 
-已知限制：`computeStep()` 的 command 位置仍经 `SafetyLimiter` 投影到运动学盒，
-而提交的速度/加速度是 QP 三次式的解析末端；位置被投影时 q 与 v/a 不再严格属于
-同一条三次式（改造前的既有行为）。执行链统一修复另做一轮。
+提交的 command 是 QP 三次式的解析末端，不再做单分量截断：
+`MPCSolver` 的位置/速度行带弦裕度、加速度行另扣求解器容差裕度
+（`10 × max(eps_abs, eps_rel) × j_max × dt`），所以合法解落在盒内；
+若求解器泄漏超过盒（例如未收敛的迭代），`computeStep()` 以 `kLimitViolation`
+拒绝而不是修一个分量，发送侧解析门按 1e-3 相对容差复核 1 ms 采样。
+`SafetyLimiter::clampCommand()` 仍作为独立工具保留（测试/绑定），不再在
+运行时提交路径上调用。
 
 ## 低层接口与迁移
 
@@ -49,9 +53,10 @@ CBF 默认允许 slack，参考生成本身不构成递归可行性或连续碰�
 `microi_mpc/mpc/mpc_solver.h`，不保留旧类名。`MpcConfig/MpcOutput` 保留。
 
 预采样轨迹仍可使用 `ReferenceStrategy.EXTERNAL_WINDOW` 和
-`submitTrackReference()`；已有 `reference_policy=PSF` 配置暂保留为旧窗口接口，
-不应与新 `reference_strategy` 混用。新目标应用仅设置 reference_strategy。
-`setGoal()` 保留旧同步 Regulate 行为；MIR 策略下转发至目标更新。
+`submitTrackReference()`，这是低层/离线入口，只保留最新一帧且不参与内部
+目标生成。`MicroiMPCConfig` 不再有 `reference_policy` 字段；该枚举只作为
+`runtime_status()` / `ControlStepResult` 的运行态诊断。
+`setGoal()` 保留旧同步 Regulate 行为；MIR 策略下等价于 `updateTarget(goal)`。
 
 当前离线主示例 `track_realtime.py` 已不再构造 MIR 源或提交窗口。
 其他外部窗口实验脚本仍可通过低层接口运行。硬件启动、停止和连接管理继续使用

@@ -21,7 +21,7 @@ all three:
 
 `--compare` runs all three on the same pair of ball signals.
 
-    python3 example/python/ball_track_demo.py [--viz] [--no-cbf] [--mode fast]
+    python3 example/python/ball_track_demo.py [--no-viz] [--no-cbf] [--mode fast] [--plot]
     python3 example/python/ball_track_demo.py --compare
 """
 
@@ -696,7 +696,7 @@ def compare(logs, plot: bool = True) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--viz", action="store_true", help="open the MORA replay")
+    parser.add_argument("--no-viz", action="store_true", help="skip the MORA replay")
     parser.add_argument(
         "--dump-only",
         action="store_true",
@@ -719,10 +719,10 @@ def main() -> int:
         help="run ruckig / fast / optimize on the same pair of ball signals",
     )
     parser.add_argument("--no-cbf", action="store_true")
-    parser.add_argument("--no-plot", action="store_true")
+    parser.add_argument("--plot", action="store_true", help="save the matplotlib traces")
     parser.add_argument("--duration", type=float, default=DURATION_S)
     args = parser.parse_args()
-    common.PLOT = not args.no_plot
+    common.PLOT = args.plot
 
     use_cbf = not args.no_cbf
     if args.compare:
@@ -737,13 +737,13 @@ def main() -> int:
             print("\n=== %s ===" % mode)
             logs[mode] = run(use_cbf, args.duration, mode)
             summarize(logs[mode])
-        compare(logs, plot=not args.no_plot)
-        if args.viz:
-            for mode in MODES:
-                replay(logs[mode])
-        elif args.dump_only:
+        compare(logs, plot=args.plot)
+        if args.dump_only:
             for mode in MODES:
                 replay(logs[mode], open_viz=False)
+        elif not args.no_viz:
+            for mode in MODES:
+                replay(logs[mode])
         return 0
 
     log = run(
@@ -753,12 +753,12 @@ def main() -> int:
         python_window=args.python_window,
     )
     summarize(log)
-    if not args.no_plot:
+    if args.plot:
         report(log, use_cbf)
-    if args.viz:
-        return replay(log)
     if args.dump_only:
         replay(log, open_viz=False)
+    elif not args.no_viz:
+        return replay(log)
     return 0
 
 

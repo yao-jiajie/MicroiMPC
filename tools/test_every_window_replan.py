@@ -31,7 +31,7 @@ def run_every_window_replan(hard_cbf: bool):
 
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.collision.safe_distance_m = SAFE_DISTANCE
     cfg.collision.activation_distance_m = ACTIVATION_DISTANCE
     cfg.collision.max_rows = 12
@@ -53,7 +53,7 @@ def run_every_window_replan(hard_cbf: bool):
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
 
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.track.stale_after_s = 0.0
 
     mpc.configure(cfg)

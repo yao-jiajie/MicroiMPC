@@ -18,7 +18,7 @@
 
 Usage:
     pip install -e .
-    python3 example/python/rrt_track_pipeline.py [--no-viz] [--no-cbf]
+    python3 example/python/rrt_track_pipeline.py [--no-viz] [--no-cbf] [--plot]
 
 Python only configures and reads diagnostics; RRT, MIR, the QP and the 1 ms
 fill all stay in C++.
@@ -88,6 +88,7 @@ AXES = mim.constants.NUM_ARM_AXES
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--no-viz", action="store_true", help="skip CSV + scene_viz")
+    parser.add_argument("--plot", action="store_true", help="save the matplotlib trace")
     parser.add_argument(
         "--no-cbf", action="store_true", help="run without the scene / CBF"
     )
@@ -101,7 +102,7 @@ def make_stream(start, use_cbf: bool) -> mim.MicroiMPC:
     cfg.control_period = PLAN_DT
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = 16
-    cfg.reference_policy = mim.ReferencePolicy.PSF
+    cfg.reference_strategy = mim.ReferenceStrategy.EXTERNAL_WINDOW
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -516,17 +517,8 @@ def main() -> int:
     if abort_message:
         print(f"aborted: {abort_message}", file=sys.stderr)
 
-    if VIZ and not args.no_viz:
-        commands_arr = np.asarray(commands, dtype=float)
-        viz_nominal = downsample_for_viz(nominal_series, VIZ_DT, PLAN_DT)[0]
-        viz_commands = downsample_for_viz(commands_arr, VIZ_DT, SAMPLE_DT)[0]
-        print(
-            f"viz    RRT {len(vias)} points, MIR {len(viz_nominal)} knots, "
-            f"Track {len(viz_commands)} knots at about {VIZ_DT * 1000.0:.0f} ms"
-        )
-        reference_csv = write_csv(DUMP, "_rrt.csv", vias)
-        nominal_csv = write_csv(DUMP, "_nominal.csv", viz_nominal)
-        command_csv = write_csv(DUMP, "_command.csv", viz_commands)
+    commands_arr = np.asarray(commands, dtype=float)
+    if args.plot:
         plot_trace(
             DUMP,
             nominal_errors,
@@ -536,6 +528,16 @@ def main() -> int:
             nominal_series,
             corrections,
         )
+    if VIZ and not args.no_viz:
+        viz_nominal = downsample_for_viz(nominal_series, VIZ_DT, PLAN_DT)[0]
+        viz_commands = downsample_for_viz(commands_arr, VIZ_DT, SAMPLE_DT)[0]
+        print(
+            f"viz    RRT {len(vias)} points, MIR {len(viz_nominal)} knots, "
+            f"Track {len(viz_commands)} knots at about {VIZ_DT * 1000.0:.0f} ms"
+        )
+        reference_csv = write_csv(DUMP, "_rrt.csv", vias)
+        nominal_csv = write_csv(DUMP, "_nominal.csv", viz_nominal)
+        command_csv = write_csv(DUMP, "_command.csv", viz_commands)
         return launch_scene_viz(reference_csv, nominal_csv, command_csv)
     return 1 if abort_message else 0
 

@@ -2,6 +2,19 @@
 
 ## 摘要
 
+**候选解验收（2026-09-22，开发中）**：新增共享 `safety::checkAnalyticState` /
+`checkCubicSegment`；离线和发送路径统一比较容差，恒 jerk 段检查端点及内部
+q/v 极值。MPC 对原始/裁剪后解计算物理单位行残差，并检查整段预测轨迹。
+候选解验收与 solver 收敛标志分离。当前严格验收暴露了现有 CBF 闭环测试的
+残差问题，尚未完成收敛修复，不能视为已通过全量回归的产品版本。
+C++ 的 `captureFirstRejectedQp(true)` 可在 configure 后启用首个拒绝候选的
+内存快照（诊断用途，有分配，无文件 I/O）；尚未捕获 solver 内部 warm-start
+历史，也未完成同一失败 QP 的重放归因。详见 [candidate_acceptance.md](candidate_acceptance.md)。
+soft CBF 的 post-clip slack 修复已加入：只修复执行 jerk 造成的 barrier 行残差，
+不修复硬 q/v/a/j 行；双臂 6d 默认 200 次迭代仍会因真实硬运动学出盒而拒绝。
+这表示有限迭代候选未通过验收，不表示 soft CBF 使 QP 不可行；只要硬运动学
+约束有可行点，非负无上界 slack 可以满足有限的 CBF 下界。
+
 后置 jerk filter 已移除（C++ 配置、Python 绑定、低通/slew 逻辑和历史状态）。
 运行时使用 MPC 返回的 jerk 计算解析状态，避免滤波改变已验证动作。
 
@@ -14,15 +27,19 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
 500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
 
+**配置入口收敛（2026-09）**：`MicroiMPCConfig` 只保留
+`reference_strategy::{Regulate, Mir, ExternalWindow}` 一个选择器；
+`reference_policy` 退化为 `runtime_status()` / `ControlStepResult` 的运行态诊断，
+不再可配置。`mpc.reference_mode` 与外部窗口 mailbox 均由策略单向派生。
+
 **目标闭环（2026-09）**：新增 `updateTarget()` 与内部 MIR 参考工作线程，
 新应用以 `reference_strategy` 选择 Regulate/MIR；`PositionMpc` 更名为 `MPCSolver`。
 发送路径拆为 prepare/commit，移除发送层独立 MIR landing 覆盖。
 接口、并发边界和迁移见 [target_tracking.md](target_tracking.md)。
 
-**冗余清理（2026-09，以下为该轮记录）**：运行时仅以 `reference_policy` 选择策略，删除
-`TrackConfig::enabled`，不再从 `mpc.reference_mode` 反推策略；独立 QP 仍保留
-`ReferenceMode`。`ReferenceBuffer` 的位置读取直接复用状态样本，不再复制位置数组。
-清除不可达返回代码及只写的设定点缓存。参考游标、hold / landing 与发送语义保持原有实现。
+**冗余清理（2026-09，历史记录）**：删除 `TrackConfig::enabled`，不再从
+`mpc.reference_mode` 反推策略；独立 QP 保留 `ReferenceMode`。`ReferenceBuffer`
+的位置读取直接复用状态样本，不再复制位置数组。清除不可达返回代码及只写的设定点缓存。
 
 **PSF 无状态重构（2026-09）**：`ExecutionState` 执行状态机、`ControlMode` 兼容视图、
 每窗 `StoppableBackup` 备刹校验、`TrackConfig` 的 deviation / backup 系列字段，
@@ -114,9 +131,9 @@ ctest --test-dir build --output-on-failure
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
-| `python example/python/dual_arm.py` | 双臂 P2P 三模式对比：`direct` 12 维直连（中途穿深 −32 mm）/ `6d` 两实例 Track + 事件重规划（到达，+28.7 mm）/ `12d` 统一 12 轴单 QP（到达，+45.4 mm）；`--bench` 计时（12D mean≈6D 两 QP 之和），`--no-cbf`、`--viz` |
+| `python example/python/dual_arm.py` | 双臂 P2P 三模式对比：`direct` 12 维直连（中途穿深 −32 mm）/ `6d` 两实例 Track + 事件重规划（到达，+28.7 mm）/ `12d` 统一 12 轴单 QP（到达，+45.4 mm）；`--bench` 计时（12D mean≈6D 两 QP 之和），`--no-cbf`、`--plot`（回放默认开，`--no-viz` 关闭） |
 | `python example/python/dual_arm_logistics.py` | 双臂物流往返：两实例 Track，同时出发，到达即接下一段 |
-| `python example/python/ball_track_demo.py` | 双臂各追一个小球：两实例 Track + `MirRealtimeSource`；`--mode ruckig|fast|optimize`、`--compare`、`--viz` 同步回放两臂轨迹与两球 |
+| `python example/python/ball_track_demo.py` | 双臂各追一个小球：两实例 Track + `MirRealtimeSource`；`--mode ruckig|fast|optimize`、`--compare`、默认回放两臂轨迹与两球（`--no-viz` 关闭）、`--plot` 保存曲线 |
 
 ## 6. 路线
 
