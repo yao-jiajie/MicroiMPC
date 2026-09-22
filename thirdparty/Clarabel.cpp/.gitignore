@@ -1,29 +1,6 @@
-# Rust wrapper library
-rust_wrapper/target
-rust_wrapper/headers
-rust_wrapper/Cargo.lock
-
-# CMake build directory and other cruft
-build/*
-*.cmake 
-Makefile
-CmakeFiles/*
-
-.*/
-!.vscode/
-!.github
-# MIM ships the lockfile and the cargo vendor config so sdist / fresh-clone
-# builds are reproducible and offline.
-!rust_wrapper/.cargo/
-!rust_wrapper/.cargo/config.toml
-!rust_wrapper/Cargo.lock
-
-CMakePresets.json
-
-# compiled examples, but not source
-examples/cpp/*
-examples/c/*
-!examples/c/*.c
-!examples/cpp/*.cpp
-!examples/c/CMakeLists.txt
-!examples/cpp/CMakeLists.txt
+# MIM vendored tree: keep every source file; only local build outputs are
+# ignored. Root .gitignore's build*/ still matches crate build/ dirs, so the
+# vendor tree is re-included explicitly.
+rust_wrapper/target/
+rust_wrapper/headers/
+!rust_wrapper/vendor/**
