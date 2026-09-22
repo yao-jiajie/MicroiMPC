@@ -41,7 +41,7 @@ def main() -> int:
     scene = mim.resolve_scene_dir()
     if not scene:
         print(
-            "edit config/scene.local.json, or set " "config/scene.local.json",
+            "edit config/scene.local.json, or set config/scene.local.json",
             file=sys.stderr,
         )
         return 1
@@ -54,7 +54,7 @@ def main() -> int:
         return 1
 
     Path(DUMP).parent.mkdir(parents=True, exist_ok=True)
-    pose = ",".join(f"{v:.10g}" for v in START[: mim.constants.NUM_ARM_AXES])
+    pose = ",".join(f"{v:.10g}" for v in START[: len(mim.constants.DEFAULT_C12A_PARK)])
     cmd = [
         str(binary),
         scene,

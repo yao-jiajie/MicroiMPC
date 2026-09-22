@@ -29,6 +29,7 @@ logs
 *.log
 # Vendored Clarabel sources are committed; only the cargo target tree is not.
 thirdparty/Clarabel.cpp/rust_wrapper/target/
+thirdparty/piqp/build*/
 # MicroiRuckig writes here whenever a demo plans a trajectory.
 microi_ruckig_logs
 # Logger default: ./microi_mpc_logs/microi_mpc_YYYY-MM-DD.log

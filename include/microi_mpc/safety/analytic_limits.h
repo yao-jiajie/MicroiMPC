@@ -24,14 +24,13 @@ namespace microi_mpc::safety
         [[nodiscard]] std::string message() const;
     };
 
-    [[nodiscard]] LimitCheck checkAnalyticState(const robot_model::JointLimit& limit,
-                                               const JointPosition& q, const JointPosition& v,
-                                               const JointPosition& a, const JointPosition& jerk) noexcept;
+    [[nodiscard]] LimitCheck checkAnalyticState(const robot_model::JointLimit& limit, const JointPosition& q,
+                                                const JointPosition& v, const JointPosition& a,
+                                                const JointPosition& jerk) noexcept;
 
     /// Checks endpoints and all interior extrema of a constant-jerk segment.
     /// Never modifies the state. This is a kinematic check, not a collision test.
-    [[nodiscard]] LimitCheck checkCubicSegment(const robot_model::JointLimit& limit,
-                                             const JointPosition& q, const JointPosition& v,
-                                             const JointPosition& a, const JointPosition& jerk,
-                                             double duration_s) noexcept;
-}
+    [[nodiscard]] LimitCheck checkCubicSegment(const robot_model::JointLimit& limit, const JointPosition& q,
+                                               const JointPosition& v, const JointPosition& a,
+                                               const JointPosition& jerk, double duration_s) noexcept;
+}  // namespace microi_mpc::safety

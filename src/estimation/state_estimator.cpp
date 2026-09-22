@@ -17,7 +17,7 @@ namespace microi_mpc::estimation
             }
             return out;
         }
-    }
+    }  // namespace
 
     StateEstimator::StateEstimator(double control_period_seconds) : dt_(control_period_seconds) {}
 

@@ -183,8 +183,7 @@ namespace microi_mpc::cbf
         }
     }  // namespace
 
-    std::vector<CbfRow> CbfConstraintBuilder::aggregateSoftMin(const std::vector<CbfRow> &rows,
-                                                               double temperature_m)
+    std::vector<CbfRow> CbfConstraintBuilder::aggregateSoftMin(const std::vector<CbfRow> &rows, double temperature_m)
     {
         if (temperature_m <= 0.0 || rows.size() < 2)
         {

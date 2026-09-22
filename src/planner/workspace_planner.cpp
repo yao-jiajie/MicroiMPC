@@ -102,6 +102,7 @@ namespace microi_mpc::planner
         }
 
         WorkspacePlan out;
+        out.dof = model_.jointLimit().dof;
         out.reference_rad = std::move(reference);
         out.waypoints_rad = waypoints;
         out.min_clearance_m = d.value;

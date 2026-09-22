@@ -248,7 +248,8 @@ namespace microi_mpc::mpc
                 case OSQP_MAX_ITER_REACHED:
                     break;
                 default:
-                    return Result<Eigen::VectorXd>::failure(ErrorCode::kSolverFailed,
+                    return Result<Eigen::VectorXd>::failure(
+                        ErrorCode::kSolverFailed,
                         std::string("osqp returned unsupported termination: ") + info->status);
             }
         }

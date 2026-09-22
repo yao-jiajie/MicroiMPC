@@ -2,6 +2,7 @@
 
 #include "microi_mpc/constants.h"
 #include "microi_mpc/estimation/state_estimator.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::estimation::StateEstimator;
@@ -48,7 +49,7 @@ TEST(StateEstimatorTest, SetCommandStateRoundTripsThroughTheDifferences)
 
     // A batch send plays a micro trajectory the estimator never saw, so this
     // is the only way the true boundary state reaches the next window.
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         EXPECT_NEAR(est.commandPosition()[j], q[j], 1e-12) << "axis " << j;
         EXPECT_NEAR(est.commandVelocity()[j], v[j], 1e-9) << "axis " << j;

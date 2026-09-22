@@ -80,7 +80,7 @@ namespace
     {
         Stats stats;
         auto limit = robot_model::getJbtC12aDefaultLimits();
-        for (size_t axis = 0; axis < constants::kNumArmAxes; ++axis)
+        for (size_t axis = 0; axis < robot_model::kC12aAxes; ++axis)
         {
             limit.velocity_max[axis] *= kSpeed;
             limit.acceleration_max[axis] *= kSpeed;
@@ -174,7 +174,7 @@ namespace
         stats.settled = result.value.settled;
         stats.max_limit_ratio = result.value.max_limit_ratio;
         stats.mean_solve_ms = stats.steps > 0 ? solve_sum / static_cast<double>(stats.steps) : 0.0;
-        for (size_t axis = 0; axis < constants::kNumArmAxes; ++axis)
+        for (size_t axis = 0; axis < robot_model::kC12aAxes; ++axis)
         {
             stats.goal_error_mrad =
                 std::max(stats.goal_error_mrad, std::abs(result.value.final_command_rad[axis] - kGoal[axis]) * 1000.0);
@@ -185,15 +185,14 @@ namespace
         for (size_t first = kPoints; first + kPoints <= sent.size(); first += kPoints)
         {
             JointPosition jerk{};
-            for (size_t axis = 0; axis < constants::kNumArmAxes; ++axis)
+            for (size_t axis = 0; axis < robot_model::kC12aAxes; ++axis)
             {
                 std::vector<double> samples;
                 samples.reserve(kPoints - 1);
                 for (size_t sample = first; sample + 1 < first + kPoints; ++sample)
                 {
-                    samples.push_back(
-                        (sent[sample + 1].acceleration[axis] - sent[sample].acceleration[axis]) /
-                        constants::kAgilebotSamplePeriodSeconds);
+                    samples.push_back((sent[sample + 1].acceleration[axis] - sent[sample].acceleration[axis]) /
+                                      constants::kAgilebotSamplePeriodSeconds);
                 }
                 const auto mid = samples.begin() + static_cast<long>(samples.size() / 2);
                 std::nth_element(samples.begin(), mid, samples.end());
@@ -207,7 +206,7 @@ namespace
         for (size_t window = 1; window < window_jerks.size(); ++window)
         {
             bool jump = false;
-            for (size_t axis = 0; axis < constants::kNumArmAxes; ++axis)
+            for (size_t axis = 0; axis < robot_model::kC12aAxes; ++axis)
             {
                 const double previous = window_jerks[window - 1][axis];
                 const double current = window_jerks[window][axis];

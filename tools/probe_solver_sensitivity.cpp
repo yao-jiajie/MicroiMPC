@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "microi_mpc/constants.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
 
 using microi_mpc::JointPosition;
@@ -27,7 +28,7 @@ namespace
 {
 
     constexpr double kDt = microi_mpc::constants::kDefaultControlPeriodSeconds;
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     constexpr JointPosition kOutside{2.28517646, 1.42961299, -2.49365042, 1.09394666, -0.15733236, -1.56964306};
     constexpr JointPosition kMachineLoad{1.56411421, 0.93841741, -1.41958045, -0.04423401, 1.55078545, -0.02808721};

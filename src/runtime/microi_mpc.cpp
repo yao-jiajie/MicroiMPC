@@ -91,9 +91,9 @@ namespace microi_mpc
         MicroiMPCConfig config = requested;
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
-            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
-            config.mir.look_ahead_cycles < 1 ||
-            (config.mir.window_frames != 0 && config.mir.window_frames < static_cast<size_t>(std::max(1, config.mpc.horizon)) + 1)))
+            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) || config.mir.look_ahead_cycles < 1 ||
+             (config.mir.window_frames != 0 &&
+              config.mir.window_frames < static_cast<size_t>(std::max(1, config.mpc.horizon)) + 1)))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid MIR reference configuration");
         config.mpc.reference_mode = psf ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
@@ -158,8 +158,10 @@ namespace microi_mpc
         config_.control_period = dt;
         config_.mpc.dt = dt;
         target_generator_ = std::make_unique<reference::TargetReferenceGenerator>(
-            model_.jointLimit(), dt, config_.reference_strategy == reference::ReferenceStrategy::kMir
-                ? std::optional<reference::MirTrackingConfig>(config_.mir) : std::nullopt);
+            model_.jointLimit(), dt,
+            config_.reference_strategy == reference::ReferenceStrategy::kMir
+                ? std::optional<reference::MirTrackingConfig>(config_.mir)
+                : std::nullopt);
         command_sequence_ = 0;
         applied_target_sequence_ = 0;
         internal_window_sequence_ = 0;
@@ -339,8 +341,10 @@ namespace microi_mpc
         if (isConfigured() && config_.reference_strategy == reference::ReferenceStrategy::kRegulate)
         {
             if (robot_model::firstOutsideAxis(model_.jointLimit(), goal_rad) >= 0)
-                return Result<void>::failure(ErrorCode::kInvalidArgument,
-                    robot_model::positionBoxMessage("Regulate goal is outside the position box", model_.jointLimit(), goal_rad));
+                return Result<void>::failure(
+                    ErrorCode::kInvalidArgument,
+                    robot_model::positionBoxMessage("Regulate goal is outside the position box", model_.jointLimit(),
+                                                    goal_rad));
             auto updated = updateTarget(goal_rad);
             if (!updated) return updated;
         }
@@ -375,8 +379,7 @@ namespace microi_mpc
 
     void MicroiMPC::rebuildMpc()
     {
-        mpc_ =
-            std::make_unique<mpc::MPCSolver>(config_.mpc, model_.jointLimit(), config_.cbf, config_.nullspace_cost);
+        mpc_ = std::make_unique<mpc::MPCSolver>(config_.mpc, model_.jointLimit(), config_.cbf, config_.nullspace_cost);
     }
 
     Result<void> MicroiMPC::installRegulateReference()
@@ -697,10 +700,7 @@ namespace microi_mpc
         return target_generator_->update(target);
     }
 
-    Result<void> MicroiMPC::warmupReference()
-    {
-        return refreshTargetReference(true);
-    }
+    Result<void> MicroiMPC::warmupReference() { return refreshTargetReference(true); }
 
     Result<void> MicroiMPC::refreshTargetReference(bool wait)
     {
@@ -714,8 +714,7 @@ namespace microi_mpc
         {
             applied_target_sequence_ = target->sequence;
             reference_policy_ = ReferencePolicy::kRegulate;
-            if (auto installed = installRegulateReference(); !installed)
-                return installed;
+            if (auto installed = installRegulateReference(); !installed) return installed;
             return Result<void>::success();
         }
         const auto snapshot = commandSnapshot();
@@ -929,22 +928,25 @@ namespace microi_mpc
         cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
                       v_end, a_end);
         // Shared physical acceptance is independent of solver status/eps.
-        const auto segment_check = safety::checkCubicSegment(
-            model_.jointLimit(), estimator_.commandPosition(), estimator_.commandVelocity(),
-            estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt);
+        const auto segment_check =
+            safety::checkCubicSegment(model_.jointLimit(), estimator_.commandPosition(), estimator_.commandVelocity(),
+                                      estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt);
         if (!segment_check.valid)
         {
-            return Result<ControlStepResult>::failure(ErrorCode::kLimitViolation, segment_check.message() +
-                " (status=" + std::to_string(mpc_out.value.solver_status) + ")");
+            return Result<ControlStepResult>::failure(
+                ErrorCode::kLimitViolation,
+                segment_check.message() + " (status=" + std::to_string(mpc_out.value.solver_status) + ")");
         }
 
         ControlStepResult out;
+        out.dof = model_.jointLimit().dof;
         out.velocity = v_end;
         out.acceleration = a_end;
         out.command_sequence = command_sequence_;
         out.target_sequence = applied_target_sequence_;
         out.seed_command_sequence = seed_command_sequence_;
-        static_cast<void>(reference_.get(std::min(reference_index + 1, reference_.size() ? reference_.size() - 1 : 0), out.nominal_position));
+        static_cast<void>(reference_.get(std::min(reference_index + 1, reference_.size() ? reference_.size() - 1 : 0),
+                                         out.nominal_position));
         out.command_rad = safe_cmd;
         out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;

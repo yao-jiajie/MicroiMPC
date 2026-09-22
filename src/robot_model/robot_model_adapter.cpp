@@ -26,6 +26,10 @@ namespace microi_mpc::robot_model
             mora_robots_.clear();
             mora_robots_.push_back(makeSpecialRobot(urdf_file));
             model_dof_ = mora_robots_.front()->GetDOF();
+            if (joint_limit_.dof != model_dof_)
+            {
+                joint_limit_ = getJbtC12aDefaultLimits();
+            }
             return Result<void>::success();
         }
         catch (const std::exception &e)
@@ -52,10 +56,10 @@ namespace microi_mpc::robot_model
             mora_robots_.push_back(robot_a);
             mora_robots_.push_back(robot_b);
             model_dof_ = dof_a + dof_b;
-            // Keep a caller-provided limit (mixed pair); only upgrade the
-            // default 6-axis box, so setJointLimit() before or after the load
-            // is never overwritten.
-            if (joint_limit_.dof == constants::kNumArmAxes)
+            // Keep a caller-provided limit (mixed pair) when it already
+            // matches the loaded dof; otherwise install the matching default
+            // box, so a stale single-arm limit cannot survive a dual load.
+            if (joint_limit_.dof != model_dof_)
             {
                 joint_limit_ = getJbtC12aDualDefaultLimits();
                 joint_limit_.dof = model_dof_;

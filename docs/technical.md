@@ -24,8 +24,9 @@
 | :--- | :--- | :--- | :--- |
 | **C++ 编译标准** | $\ge \mathrm{C++17}$ | 原生编译 | 结构化绑定、`std::optional`、`std::string_view` 等强类型支持。 |
 | **Eigen3** | $\ge 3.4.0$ | 静态头文件 | 线性代数矩阵运算；强制定义 `EIGEN_MPL2_ONLY`，确保商业开源合规。 |
-| **OSQP** | $\ge 0.6.2$ | 静态/动态库（系统 / vcpkg） | 生产级默认凸二次规划（QP）求解器；`find_package(osqp)`，沿用系统安装。 |
-| **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 可选高精度内点法后端（`MICROI_MPC_BUILD_CLARABEL`，有 `cargo` 时默认 `ON`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
+| **OSQP** | $\ge 0.6.2$ | 静态/动态库（系统 / vcpkg） | 热启动 ADMM 备选后端（`QpBackend::kOsqp`）；`find_package(osqp)`，沿用系统安装。 |
+| **PIQP** | `v0.6.4` | 静态库（thirdparty，header-only + 模板实例化） | `QpBackend::kPiqp`：原生双边行约束（无锥行翻倍）的近端内点法；12d 实测 mean 11.0 / p99 14.8 ms，6d 每 QP 4.2 ms。 |
+| **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 默认高精度内点法后端（`QpBackend::kClarabel`，`solver_eps_abs = 1e-6`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
 | **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
 | **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 终点最优停稳参数化、离线时序生成；**严禁侵入 16 ms 实时优化主热路径**。 |
 | **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |
@@ -157,7 +158,7 @@ config/                  scene.json + scene.local.json.example
 
 ## 3. 常量
 
-`JointPosition` = `std::array<double, 9>`，前 6 为臂轴，单位 rad。
+`JointPosition` = `std::array<double, kMaxAxes>`（12 格存储上界），前 `JointLimit::dof` 格为活动轴，单位 rad。
 
 | 常量 | 值 |
 | --- | --- |
@@ -165,7 +166,7 @@ config/                  scene.json + scene.local.json.example
 | `kAgilebotSamplePeriodSeconds` | 0.001 |
 | `kAgilebotSegmentPeriodSeconds` | 0.016（16 × 1 ms，即 16 个 1 ms 采样点） |
 | `kDefaultMpcHorizon` | 16 |
-| `kNumArmAxes` / `kMaxAxes` | 6 / 9 |
+| `kMaxAxes`（存储容量） / `kC12aAxes` / `kAgilebotAxes` | 12 / 6 / 6 |
 
 ---
 

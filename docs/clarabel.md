@@ -2,7 +2,7 @@
 
 ## 摘要
 
-本文深入评估并将 [Clarabel](https://clarabel.org/stable/) 原对偶锥内点法求解器与 **MicroiMPC** 当前默认集成的 [OSQP](https://osqp.org/)（交替方向乘子法，ADMM）一阶算子分裂求解器进行学术与工程对照。
+本文深入评估并将 [Clarabel](https://clarabel.org/stable/) 原对偶锥内点法求解器与 [OSQP](https://osqp.org/)（交替方向乘子法，ADMM）一阶算子分裂求解器进行学术与工程对照。**当前产品默认已切换为 Clarabel**（`solver_eps_abs = 1e-6`）；OSQP 保留为热启动对照后端。
 
 在窗口模型预测控制（MPC）中，每个控制周期求解一个中等规模凸二次规划（标准 6 轴时域 $N=16$ 下包含 $96 + B$ 个决策变量与约 $500$ 行约束）。本文旨在回答：**在毫秒级实时执行、热启动重用与高精度动力学限幅条件下，从一阶分裂法转向二阶内点法在数学收敛性、确定性截断误差与计算延迟上的得失权衡。**
 
@@ -64,8 +64,9 @@
 ## 4. 架构集成结论
 
 在 MicroiMPC 体系中：
-- **生产环境默认后端仍维持 OSQP**：充分利用其强热启动特性，压低平稳跟踪状态下的平均 CPU 占用率；
-- **Clarabel 保留为高精度离线与科研验证后端**：专用于序列凸规划（SCP）重线性化迭代核查、硬约束可行性精确诊断，以及处理未来扩展的高阶二阶锥（SOCP）李雅普诺夫下降不等式。两个后端共享完全一致的 `MPCSolver` 组装接口。
+- **默认后端为 Clarabel**（`solver_eps_abs = 1e-6`）：6d 双臂每窗两个 QP、每个约 7 ms，12d 单 QP 实测 mean 16.4 ms / p99 20.9 ms，后者已超出 16 ms 窗预算，上柜前需要重新评估；
+- **OSQP 保留为热启动对照后端**（`QpBackend::kOsqp`，`solver_eps_abs` 的 `solver_eps_rel = 1e-4` 仍决定其实际停止点）：平稳跟踪时 CPU 占用更低；
+- 两个后端共享完全一致的 `MPCSolver` 组装接口；eps 扫描见 `tools/benchmark_solver_eps.py`。
 
 16×16（16 个预测点 × 16 ms 窗长）默认 `eps=1e-4`、200 迭代，未收敛率仍约 **4.1%**（[experiments.md](experiments.md) §16）。未收敛窗的残差由最后一次 ADMM 迭代决定，**不等于**配置的 `eps`。快速靠近限幅边界时，这一点被放大成窗间 jerk 抖动（[survey.md](survey.md) §8.1）。
 
@@ -103,7 +104,10 @@ $w_\xi=10^6$、$w_{\xi,1}=10^3$ 相对跟踪权 $10^2$，Hessian 条件数差几
 
 ### 3.7 墙钟可交给求解器
 
-`MaxTime` 可直接限制在 `segment_wall_budget_s` 内。OSQP 只有迭代上限，时间是事后量的。这是工程便利，不是精度。
+`MaxTime` 可直接限制在 `segment_wall_budget_s` 内，现已接线：
+`MpcConfig::clarabel_time_limit_s`（秒，0 = 不限制，映射到 `settings.time_limit`）。
+超时返回失败，而不是像 OSQP 那样返回一个 capped 候选；OSQP 只有迭代上限，
+时间是事后量的。这是工程便利，不是精度。
 
 ### 3.8 默认后端不引入线程池
 
@@ -176,6 +180,7 @@ Rust 核心 + C++ wrapper（Clarabel.cpp）。要核：实时路径无堆分配�
 | --- | --- | --- |
 | OSQP（现状） | ADMM QP，热启动强，中等精度 | 已测、预算内；4% 未收敛 + 超出限幅后要再做限制 |
 | **Clarabel** | 二次目标锥 IPM | 精确小 QP、锥扩展、C++ 可链；热启动弱 |
+| PIQP（已接线） | 近端内点法，原生盒/区间约束 | `QpBackend::kPiqp`；12d mean 11.0 / p99 14.8 ms（Clarabel 16.4 / 20.9），6d 每 QP 4.2 ms（Clarabel 7.1-8.0） |
 | ProxQP | 增广拉格朗日，机器人向 | 同样瞄准精确小 QP，热启动表现可能更接近现状 |
 | QPALM | 增广拉格朗日 | 高精度 QP，无锥 |
 | PIQP | proximal IPM，纯 QP | 病态 QP 测试集最硬之一；无 SOCP |

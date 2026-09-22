@@ -39,7 +39,8 @@
    - [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md) — 三阶高相对阶屏障函数（HOCBF）几何瓶颈、硬约束 CBF-MPC 递归可行性理论与双臂 N=1 实验机理分析。
    - [hocbf_psf_hard_cbf_jerk_filter_report.md](hocbf_psf_hard_cbf_jerk_filter_report.md) — HOCBF 预测安全滤波（PSF）路线、硬约束 CBF 机制与加加速度（Jerk）滤波模式实测研究报告。
    - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 构型空间带符号距离、法向雅可比投影与离散时间安全约束构建。
-   - [clarabel.md](clarabel.md) / [scp_pipeline.md](scp_pipeline.md) / [qp_form_report.md](qp_form_report.md) — 二次规划求解器特性（OSQP vs Clarabel）、序列凸规划（SCP）重线性化与优化问题条件数审计。
+   - [admm_vs_clarabel.md](admm_vs_clarabel.md) — ADMM（OSQP）和 Clarabel 内点法在这道窗 QP 上各走哪一步、截断和热启动差在哪里。
+   - [clarabel.md](clarabel.md) / [scp_pipeline.md](scp_pipeline.md) / [qp_form_report.md](qp_form_report.md) — 二次规划求解器能力对照、序列凸规划（SCP）重线性化与优化问题条件数审计。
 
 4. **系统验证、实机调参与软硬件协议**：
    - [experiments.md](experiments.md) / [n1_dual_arm_experiments.md](n1_dual_arm_experiments.md) / [brake_margin_evaluation.md](brake_margin_evaluation.md) — 实测实验数据矩阵、参数消融对比与减速裕度有效性分析。
@@ -56,7 +57,7 @@
 | **控制理论与算法** | [regulate.md](regulate.md)<br>[survey.md](survey.md)<br>[sgr_nullspace_escape.md](sgr_nullspace_escape.md) | 可停车集合（Rest-Reachable Set）、相空间投影、零空间切向避障机制、方法论选型对比 |
 | **动态参考与安全滤波**| [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)<br>[nominal_trajectory_filter.md](nominal_trajectory_filter.md)<br>[mir_nonconvex_cbf_filter.md](mir_nonconvex_cbf_filter.md) | 预测安全滤波器（PSF）、MIR 在线时间参数化、动态窗口校验、非凸流形安全验收 |
 | **高阶安全与几何约束**| [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)<br>[collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 相对阶 3 理论推导、递归可行性（Recursive Feasibility）、终端不变集、接触对连续性 |
-| **优化计算与求解器** | [qp_form_report.md](qp_form_report.md)<br>[clarabel.md](clarabel.md)<br>[scp_pipeline.md](scp_pipeline.md) | 稀疏二次规划重构、内点法（IPM）与 ADMM 对比、序列凸化逐点重新线性化 |
+| **优化计算与求解器** | [admm_vs_clarabel.md](admm_vs_clarabel.md)<br>[qp_form_report.md](qp_form_report.md)<br>[clarabel.md](clarabel.md)<br>[scp_pipeline.md](scp_pipeline.md) | 稀疏二次规划重构、内点法（IPM）与 ADMM 对比、序列凸化逐点重新线性化 |
 | **实测验证与性能审计**| [experiments.md](experiments.md)<br>[n1_dual_arm_experiments.md](n1_dual_arm_experiments.md)<br>[brake_margin_evaluation.md](brake_margin_evaluation.md) | 完整实验消融记录、N=1 单步控制破坏性测试、离线仿真下减速裕度承重边界 |
 | **系统架构与接口规程**| [product.md](product.md)<br>[technical.md](technical.md)<br>[target_tracking.md](target_tracking.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) | 跨库职责划分、C++17 接口抽象、目标更新与参考闭环、实时线程安全性、16 ms/1 ms 混合周期传输时序 |
 | **感知与外部环境集成**| [perception.md](perception.md)<br>[mora_todo.md](mora_todo.md) | MORA 碰撞环境接入约定、动态拓扑快照机制、逆运动学求解器要求 |

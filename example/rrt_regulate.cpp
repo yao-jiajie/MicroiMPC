@@ -35,6 +35,7 @@
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/rrt_walk.h"
 #include "microi_mpc/planner/workspace_planner.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/version.h"
 #include "scene_dir.h"
 
@@ -47,7 +48,7 @@ using microi_mpc::planner::ViaWalkOptions;
 
 namespace
 {
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     struct Options
     {

@@ -82,7 +82,7 @@ namespace microi_mpc::robot_model
         /// All loaded arms in command-block order; dual mode has two 6-axis
         /// entries and model_dof_ 12.
         std::vector<std::shared_ptr<mora::SpecialRobot>> mora_robots_;
-        std::size_t model_dof_ = constants::kNumArmAxes;
+        std::size_t model_dof_ = 0;
     };
 
 }  // namespace microi_mpc::robot_model

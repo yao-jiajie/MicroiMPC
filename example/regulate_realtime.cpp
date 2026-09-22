@@ -49,9 +49,9 @@ using microi_mpc::MicroiMPC;
 using microi_mpc::MicroiMPCConfig;
 using microi_mpc::RealtimeLoop;
 using microi_mpc::RealtimeLoopConfig;
-using microi_mpc::constants::kNumArmAxes;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::robot_model::JointLimit;
+using microi_mpc::robot_model::kC12aAxes;
 using microi_mpc::transport::AgilebotClientConfig;
 using microi_mpc::transport::AgilebotRealtimeClient;
 using microi_mpc::transport::RealtimeTransport;
@@ -110,7 +110,7 @@ namespace
         std::stringstream ss(text);
         std::string item;
         size_t i = 0;
-        while (std::getline(ss, item, ',') && i < kNumArmAxes)
+        while (std::getline(ss, item, ',') && i < kC12aAxes)
         {
             char* end = nullptr;
             (*out)[i] = std::strtod(item.c_str(), &end);
@@ -120,12 +120,12 @@ namespace
             }
             ++i;
         }
-        return i == kNumArmAxes;
+        return i == kC12aAxes;
     }
 
     JointLimit scaleLimits(JointLimit limit, double scale)
     {
-        for (size_t i = 0; i < kNumArmAxes; ++i)
+        for (size_t i = 0; i < kC12aAxes; ++i)
         {
             limit.velocity_max[i] *= scale;
             limit.acceleration_max[i] *= scale;
@@ -312,13 +312,13 @@ namespace
     void printJoints(const char* label, const JointPosition& rad)
     {
         std::cout << label << " rad [";
-        for (size_t i = 0; i < kNumArmAxes; ++i)
+        for (size_t i = 0; i < kC12aAxes; ++i)
         {
             std::cout << (i ? ", " : "") << rad[i];
         }
         std::cout << "]  deg [";
         const auto deg = microi_mpc::radToDeg(rad);
-        for (size_t i = 0; i < kNumArmAxes; ++i)
+        for (size_t i = 0; i < kC12aAxes; ++i)
         {
             std::cout << (i ? ", " : "") << deg[i];
         }
@@ -507,7 +507,7 @@ int main(int argc, char** argv)
         }
         else
         {
-            for (size_t i = 0; i < kNumArmAxes; ++i)
+            for (size_t i = 0; i < kC12aAxes; ++i)
             {
                 start[i] = microi_mpc::robot_model::kDefaultC12aPark[i];
             }

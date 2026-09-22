@@ -20,7 +20,7 @@ using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 namespace
 {
 
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
     constexpr double kDt = microi_mpc::constants::kDefaultControlPeriodSeconds;
 
     struct Realized
@@ -219,9 +219,10 @@ TEST(MirP2p, OptimizedIntermediateWaypointPassesThroughWithoutStopping)
     const auto continuous_frames = mirPlanStates(waypoints, limit, continuous);
     ASSERT_TRUE(continuous_frames.ok()) << continuous_frames.message;
 
-    const auto closest = std::min_element(
-        continuous_frames.value.begin(), continuous_frames.value.end(), [](const auto& lhs, const auto& rhs)
-        { return std::abs(lhs.position[0] - 0.4) < std::abs(rhs.position[0] - 0.4); });
+    const auto closest = std::min_element(continuous_frames.value.begin(), continuous_frames.value.end(),
+                                          [](const auto& lhs, const auto& rhs) {
+                                              return std::abs(lhs.position[0] - 0.4) < std::abs(rhs.position[0] - 0.4);
+                                          });
     ASSERT_NE(closest, continuous_frames.value.end());
     EXPECT_GT(std::abs(closest->velocity[0]), 0.1);
     EXPECT_LT(continuous_frames.value.back().time_s, stopped_frames.value.back().time_s);
@@ -437,7 +438,7 @@ TEST(MirP2p, WritesUsaL5LayoutCsv)
     using microi_mpc::reference::mirPlanCsv;
     using microi_mpc::reference::writeTrajectoryCsv;
 
-    EXPECT_EQ(writeTrajectoryCsv("", {}).code, ErrorCode::kInvalidArgument);
+    EXPECT_EQ(writeTrajectoryCsv("", {}, 6).code, ErrorCode::kInvalidArgument);
 
     const auto limit = getJbtC12aDefaultLimits();
     JointPosition start{};

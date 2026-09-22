@@ -82,7 +82,7 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_rrt_pipeline
 POINTS = mim.constants.AGILEBOT_POINTS_PER_SEGMENT  # 16 points/packet
 SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms wire sample
 PLAN_DT = SAMPLE_DT * POINTS  # 16 ms QP window
-AXES = mim.constants.NUM_ARM_AXES
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 
 
 def parse_args() -> argparse.Namespace:

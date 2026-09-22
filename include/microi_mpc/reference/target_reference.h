@@ -9,8 +9,18 @@
 
 namespace microi_mpc::reference
 {
-    enum class ReferenceStrategy { kRegulate, kMir, kExternalWindow };
-    enum class MirTrackingMode { kDirect, kPredictiveFast, kPredictiveOptimized };
+    enum class ReferenceStrategy
+    {
+        kRegulate,
+        kMir,
+        kExternalWindow
+    };
+    enum class MirTrackingMode
+    {
+        kDirect,
+        kPredictiveFast,
+        kPredictiveOptimized
+    };
 
     struct TargetUpdate
     {
@@ -52,8 +62,7 @@ namespace microi_mpc::reference
     class TargetReferenceGenerator
     {
        public:
-        TargetReferenceGenerator(robot_model::JointLimit limit, double dt,
-                                 std::optional<MirTrackingConfig> mir);
+        TargetReferenceGenerator(robot_model::JointLimit limit, double dt, std::optional<MirTrackingConfig> mir);
         ~TargetReferenceGenerator();
         Result<void> update(TargetUpdate target);
         std::optional<TargetUpdate> target() const;
@@ -83,4 +92,4 @@ namespace microi_mpc::reference
         std::uint64_t requested_command_ = 0;
         std::thread worker_;
     };
-}
+}  // namespace microi_mpc::reference

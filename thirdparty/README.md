@@ -1,19 +1,22 @@
 # Vendored third-party solvers
 
-This tree builds into `microi_mpc` so a fresh clone needs no network for
-Clarabel. OSQP stays a normal system / vcpkg dependency
+These trees build into `microi_mpc` so a fresh clone needs no network for
+the interior-point backends. OSQP stays a normal system / vcpkg dependency
 (`find_package(osqp)`).
 
-| Directory | Upstream | Revision |
-| --- | --- | --- |
-| `Clarabel.cpp/` | https://github.com/oxfordcontrol/Clarabel.cpp | `v0.11.1` |
-| `Clarabel.cpp/Clarabel.rs/` | https://github.com/oxfordcontrol/Clarabel.rs | `v0.11.1` (`25540f5`) |
+| Directory | Upstream | Revision | Role |
+| --- | --- | --- | --- |
+| `Clarabel.cpp/` | https://github.com/oxfordcontrol/Clarabel.cpp | `v0.11.1` | Cone-form IPM backend (current default) |
+| `Clarabel.cpp/Clarabel.rs/` | https://github.com/oxfordcontrol/Clarabel.rs | `v0.11.1` (`25540f5`) | Rust crate for Clarabel.cpp |
+| `piqp/` | https://github.com/PREDICT-EPFL/piqp | `v0.6.4` | Proximal IPM with native range rows; `QpBackend::kPiqp` |
 
-The tree is trimmed to what the build needs: upstream CI configs, docs,
+Both trees are trimmed to what the build needs: upstream CI configs, docs,
 examples and unit-test suites are removed, and Clarabel.cpp's own
 CMakeLists.txt is not used (MIM invokes cargo directly and consumes the
-checked-in headers). Keep `LICENSE`, `README`/`CHANGELOG` and all `src/`
-when re-vendoring.
+checked-in headers). PIQP builds through its own CMake as a static library
+(`piqp::piqp`, header-only C++ plus compiled template instantiations; no
+Python/Matlab interface, no Blasfeo, no network). Keep `LICENSE`,
+`README`/`CHANGELOG` and all `include/` + `src/` when re-vendoring.
 
 ## Clarabel (Rust) build
 

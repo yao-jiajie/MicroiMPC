@@ -12,6 +12,7 @@
 #include "microi_mpc/collision/dynamic_obstacles.h"
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "scene_dir.h"
 
 using microi_mpc::JointPosition;
@@ -19,10 +20,10 @@ using microi_mpc::cbf::CbfRow;
 using microi_mpc::collision::CollisionQuery;
 using microi_mpc::collision::ContactRow;
 using microi_mpc::collision::DynamicObstacleFrame;
-using microi_mpc::collision::SceneLoaderOptions;
 using microi_mpc::collision::kFlangeToolGroupBase;
 using microi_mpc::collision::Scene;
 using microi_mpc::collision::SceneLoader;
+using microi_mpc::collision::SceneLoaderOptions;
 
 namespace
 {
@@ -348,15 +349,15 @@ TEST_F(CollisionSceneTest, SteppingAlongGradientOpensTheSamePair)
         {
             continue;  // gradient too weak to steer; nothing to verify
         }
-        Eigen::Matrix<double, microi_mpc::constants::kNumArmAxes, 1> g;
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        Eigen::Matrix<double, microi_mpc::robot_model::kC12aAxes, 1> g;
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             g[static_cast<Eigen::Index>(j)] = rows0[r].grad[j];
         }
 
         // Newton step that makes the linear model predict exactly kTargetDelta.
         JointPosition q1 = q0;
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             q1[j] += kTargetDelta * g[static_cast<Eigen::Index>(j)] / g.squaredNorm();
         }
@@ -431,8 +432,8 @@ TEST_F(CollisionSceneTest, PenetratingPoseYieldsNegativeHAndRecoveringGradient)
     }
     ASSERT_LT(pick, rows.size()) << "no steerable penetrating contact to verify";
 
-    Eigen::Matrix<double, microi_mpc::constants::kNumArmAxes, 1> g;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    Eigen::Matrix<double, microi_mpc::robot_model::kC12aAxes, 1> g;
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         g[static_cast<Eigen::Index>(j)] = rows[pick].grad[j];
     }
@@ -441,7 +442,7 @@ TEST_F(CollisionSceneTest, PenetratingPoseYieldsNegativeHAndRecoveringGradient)
     // drive the arm deeper into the obstacle.
     constexpr double kTargetDelta = 2e-3;
     JointPosition q_out = q_hit;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         q_out[j] += kTargetDelta * g[static_cast<Eigen::Index>(j)] / g.squaredNorm();
     }
@@ -516,7 +517,7 @@ TEST_F(CollisionSceneTest, DynamicDeviceMovesAsOneGroup)
     frame.sequence = 1;
     frame.size = 1;
     frame.poses[0].device_id = candidate;
-    const auto& loaded_scene = query.scene();
+    const auto &loaded_scene = query.scene();
     const mora::JointArray jq_mid = toMora(midRangePose(), loaded_scene.robot->GetDOF());
     const mora::SE3 wrist = loaded_scene.robot->ComputeFK(jq_mid, loaded_scene.robot->GetDOF());
     auto onto_wrist = mora::SE3::Identity();

@@ -29,8 +29,8 @@
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/workspace_planner.h"
 #include "microi_mpc/reference/mir_p2p.h"
-#include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/mir_realtime_source.h"
+#include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/nominal_source.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/regulate_setpoint.h"
@@ -103,13 +103,13 @@ namespace
     microi_mpc::JointPosition toJointPosition(const py::object& obj)
     {
         const auto seq = py::reinterpret_borrow<py::sequence>(obj);
-        if (seq.size() < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
+        if (seq.size() < 1 || seq.size() > static_cast<py::ssize_t>(microi_mpc::constants::kMaxAxes))
         {
-            throw std::invalid_argument("joint vector requires at least " +
-                                        std::to_string(microi_mpc::constants::kNumArmAxes) + " elements");
+            throw std::invalid_argument("joint vector requires 1.." + std::to_string(microi_mpc::constants::kMaxAxes) +
+                                        " elements");
         }
         microi_mpc::JointPosition out{};
-        const size_t n = std::min(static_cast<size_t>(seq.size()), microi_mpc::constants::kMaxAxes);
+        const size_t n = static_cast<size_t>(seq.size());
         for (size_t i = 0; i < n; ++i)
         {
             out[i] = py::cast<double>(seq[static_cast<py::ssize_t>(i)]);
@@ -185,10 +185,11 @@ namespace
             {
                 throw std::invalid_argument("reference array must be convertible to float64");
             }
-            if (arr.ndim() != 2 || arr.shape(1) < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
+            if (arr.ndim() != 2 || arr.shape(1) < 1 ||
+                arr.shape(1) > static_cast<py::ssize_t>(microi_mpc::constants::kMaxAxes))
             {
-                throw std::invalid_argument("reference numpy array must have shape (N, >=" +
-                                            std::to_string(microi_mpc::constants::kNumArmAxes) + ")");
+                throw std::invalid_argument("reference numpy array must have shape (N, 1.." +
+                                            std::to_string(microi_mpc::constants::kMaxAxes) + ")");
             }
             std::vector<microi_mpc::JointPosition> traj;
             traj.reserve(static_cast<size_t>(arr.shape(0)));
@@ -196,9 +197,9 @@ namespace
             for (py::ssize_t r = 0; r < arr.shape(0); ++r)
             {
                 microi_mpc::JointPosition q{};
-                for (size_t c = 0; c < microi_mpc::constants::kNumArmAxes; ++c)
+                for (py::ssize_t c = 0; c < arr.shape(1); ++c)
                 {
-                    q[c] = buf(r, static_cast<py::ssize_t>(c));
+                    q[static_cast<size_t>(c)] = buf(r, c);
                 }
                 traj.push_back(q);
             }
@@ -215,9 +216,9 @@ namespace
         return traj;
     }
 
-    py::array_t<double> toNumpy(const std::vector<microi_mpc::JointPosition>& traj)
+    py::array_t<double> toNumpy(const std::vector<microi_mpc::JointPosition>& traj, std::size_t dof)
     {
-        constexpr auto axes = static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes);
+        const auto axes = static_cast<py::ssize_t>(dof);
         py::array_t<double> out({static_cast<py::ssize_t>(traj.size()), axes});
         auto buf = out.mutable_unchecked<2>();
         for (size_t i = 0; i < traj.size(); ++i)
@@ -276,17 +277,17 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::module_ constants = m.def_submodule("constants", "Control defaults");
     constants.attr("DEFAULT_CONTROL_PERIOD_SECONDS") = microi_mpc::constants::kDefaultControlPeriodSeconds;
-    constants.attr("NUM_ARM_AXES") = microi_mpc::constants::kNumArmAxes;
     constants.attr("MAX_AXES") = microi_mpc::constants::kMaxAxes;
+    constants.attr("AGILEBOT_AXES") = microi_mpc::constants::kAgilebotAxes;
     constants.attr("DEFAULT_MPC_HORIZON") = microi_mpc::constants::kDefaultMpcHorizon;
     constants.attr("DEFAULT_C12A_CELL_ID") = microi_mpc::constants::kDefaultC12aCellId;
     constants.attr("C12A_MACHINE_TABLE_DEVICE_ID") = microi_mpc::constants::kC12aMachineTableDeviceId;
     constants.attr("DEFAULT_C12A_PARK") =
         std::vector<double>(microi_mpc::robot_model::kDefaultC12aPark,
-                            microi_mpc::robot_model::kDefaultC12aPark + microi_mpc::constants::kNumArmAxes);
+                            microi_mpc::robot_model::kDefaultC12aPark + microi_mpc::robot_model::kC12aAxes);
     constants.attr("DEFAULT_C12A_LOAD_GOAL") =
         std::vector<double>(microi_mpc::robot_model::kDefaultC12aLoadGoal,
-                            microi_mpc::robot_model::kDefaultC12aLoadGoal + microi_mpc::constants::kNumArmAxes);
+                            microi_mpc::robot_model::kDefaultC12aLoadGoal + microi_mpc::robot_model::kC12aAxes);
     constants.attr("GOAL_SETTLE_RAD") = microi_mpc::constants::kGoalSettleRad;
     constants.attr("BARRIER_HOLD_M") = microi_mpc::constants::kBarrierHoldM;
     constants.attr("SELF_COLLISION_SAFE_DISTANCE_M") = microi_mpc::constants::kSelfCollisionSafeDistanceM;
@@ -323,9 +324,10 @@ PYBIND11_MODULE(microi_mpc, m)
         .value("PSF", microi_mpc::ReferencePolicy::kPSF,
                "Predictive Safety Filter (PSF): timed nominal state sequence.");
     py::enum_<microi_mpc::mpc::QpBackend>(m, "QpBackend")
-        .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Default: OSQP ADMM with warm start.")
-        .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel,
-               "One-shot Clarabel interior-point backend.");
+        .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Warm-started OSQP ADMM.")
+        .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel, "Default: one-shot Clarabel interior-point backend.")
+        .value("PIQP", microi_mpc::mpc::QpBackend::kPiqp,
+               "PIQP proximal interior-point backend with native range rows.");
 
     m.def(
         "error_code_to_string",
@@ -361,6 +363,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("weight_track_jerk", &microi_mpc::mpc::MpcConfig::weight_track_jerk,
                        "Track-mode deviation weight on (j - j_ref) * T^3.")
         .def_readwrite("max_solver_iterations", &microi_mpc::mpc::MpcConfig::max_solver_iterations)
+        .def_readwrite("clarabel_time_limit_s", &microi_mpc::mpc::MpcConfig::clarabel_time_limit_s,
+                       "Clarabel wall-clock limit per solve [s]; 0 disables.")
         .def_readwrite("polish", &microi_mpc::mpc::MpcConfig::polish)
         .def_readwrite("solver_eps_abs", &microi_mpc::mpc::MpcConfig::solver_eps_abs)
         .def_readwrite("solver_eps_rel", &microi_mpc::mpc::MpcConfig::solver_eps_rel)
@@ -543,7 +547,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("reference_sequence", &microi_mpc::RuntimeStatus::reference_sequence);
 
     py::class_<microi_mpc::ControlStepResult>(m, "ControlStepResult")
-        .def_property_readonly("nominal_position", [](const microi_mpc::ControlStepResult& self) { return fromJointPosition(self.nominal_position); })
+        .def_property_readonly("nominal_position", [](const microi_mpc::ControlStepResult& self)
+                               { return fromJointPosition(self.nominal_position); })
         .def_readonly("target_sequence", &microi_mpc::ControlStepResult::target_sequence)
         .def_readonly("seed_command_sequence", &microi_mpc::ControlStepResult::seed_command_sequence)
         .def_property_readonly("command_rad", [](const microi_mpc::ControlStepResult& self)
@@ -712,12 +717,11 @@ PYBIND11_MODULE(microi_mpc, m)
                                                  toJointPosition(target_acceleration), toJointPosition(position),
                                                  toJointPosition(velocity), toJointPosition(acceleration), sequence));
             },
-            py::arg("target_position"), py::arg("target_velocity"), py::arg("target_acceleration"),
-            py::arg("position"), py::arg("velocity"), py::arg("acceleration"), py::arg("sequence") = 0,
+            py::arg("target_position"), py::arg("target_velocity"), py::arg("target_acceleration"), py::arg("position"),
+            py::arg("velocity"), py::arg("acceleration"), py::arg("sequence") = 0,
             "One tracking cycle: observed target (q, v, a) plus the follower's "
             "last command state, returns the next MIR window.")
-        .def("reset", &microi_mpc::reference::MirRealtimeSource::reset,
-             "Drop MIR's realtime warm-start state.");
+        .def("reset", &microi_mpc::reference::MirRealtimeSource::reset, "Drop MIR's realtime warm-start state.");
 
     py::class_<microi_mpc::MicroiMPC>(m, "MicroiMPC")
         .def(py::init<>())
@@ -748,20 +752,22 @@ PYBIND11_MODULE(microi_mpc, m)
             "Name a joint goal [rad].\n\n"
             "Raises if the goal is unusable, leaving the previous setpoint "
             "in place.")
-        .def("update_target", [](microi_mpc::MicroiMPC& self, const py::object& q,
-                                 const py::object& v, const py::object& a,
-                                 std::uint64_t sequence, double observation_time_s) {
-            microi_mpc::reference::TargetUpdate target;
-            target.position = toJointPosition(q);
-            if (!v.is_none()) target.velocity = toJointPosition(v);
-            if (!a.is_none()) target.acceleration = toJointPosition(a);
-            target.sequence = sequence;
-            target.observation_time_s = observation_time_s;
-            checkResult(self.updateTarget(target));
-        }, py::arg("position"), py::arg("velocity") = py::none(),
-           py::arg("acceleration") = py::none(), py::arg("sequence") = 0,
-           py::arg("observation_time_s") = 0.0,
-           "Publish the latest joint target. Reference generation is owned by C++.")
+        .def(
+            "update_target",
+            [](microi_mpc::MicroiMPC& self, const py::object& q, const py::object& v, const py::object& a,
+               std::uint64_t sequence, double observation_time_s)
+            {
+                microi_mpc::reference::TargetUpdate target;
+                target.position = toJointPosition(q);
+                if (!v.is_none()) target.velocity = toJointPosition(v);
+                if (!a.is_none()) target.acceleration = toJointPosition(a);
+                target.sequence = sequence;
+                target.observation_time_s = observation_time_s;
+                checkResult(self.updateTarget(target));
+            },
+            py::arg("position"), py::arg("velocity") = py::none(), py::arg("acceleration") = py::none(),
+            py::arg("sequence") = 0, py::arg("observation_time_s") = 0.0,
+            "Publish the latest joint target. Reference generation is owned by C++.")
         .def(
             "submit_track_reference",
             [](microi_mpc::MicroiMPC& self, microi_mpc::reference::NominalWindow window)
@@ -898,6 +904,34 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(
             "compute_step", [](microi_mpc::MicroiMPC& self) { return unwrapResult(self.computeStep()); },
             py::call_guard<py::gil_scoped_release>())
+        .def("capture_first_rejected_qp", &microi_mpc::MicroiMPC::captureFirstRejectedQp, py::arg("enabled"),
+             "Offline diagnostics: keep the first QP candidate rejected by acceptance.")
+        .def(
+            "has_rejected_qp", [](const microi_mpc::MicroiMPC& self) { return self.firstRejectedQp() != nullptr; },
+            "True when a rejected QP snapshot is held.")
+        .def(
+            "replay_rejected_qp",
+            [](const microi_mpc::MicroiMPC& self, const std::string& backend, int max_iterations, double tolerance)
+            {
+                const auto b = backend == "clarabel" ? microi_mpc::mpc::QpBackend::kClarabel
+                               : backend == "piqp"   ? microi_mpc::mpc::QpBackend::kPiqp
+                                                     : microi_mpc::mpc::QpBackend::kOsqp;
+                const auto m = self.replayRejectedQp(b, max_iterations, tolerance);
+                py::dict out;
+                out["ran"] = m.ran;
+                out["status"] = m.status;
+                out["iterations"] = m.iterations;
+                out["solve_time_ms"] = m.solve_time_ms;
+                out["kinematic_violation"] = m.kinematic_violation;
+                out["kinematic_quantity"] = std::string(m.kinematic_quantity);
+                out["kinematic_row"] = m.kinematic_row;
+                out["barrier_violation"] = m.barrier_violation;
+                out["max_slack"] = m.max_slack;
+                return out;
+            },
+            py::arg("backend") = "osqp", py::arg("max_iterations") = 0, py::arg("tolerance") = 0.0,
+            "Cold re-solve of the captured rejected QP with osqp, clarabel or piqp; "
+            "max_iterations=0 uses the snapshot cap, tolerance<=0 its eps_abs.")
         .def(
             "barrier_at",
             [](microi_mpc::MicroiMPC& self, const py::object& q)
@@ -975,7 +1009,7 @@ PYBIND11_MODULE(microi_mpc, m)
             "Current command-space limits.")
         .def(
             "reference_rad",
-            [](const microi_mpc::MicroiMPC& self)
+            [](microi_mpc::MicroiMPC& self)
             {
                 const auto& buf = self.reference();
                 std::vector<microi_mpc::JointPosition> out;
@@ -988,9 +1022,9 @@ PYBIND11_MODULE(microi_mpc, m)
                         out.push_back(q);
                     }
                 }
-                return toNumpy(out);
+                return toNumpy(out, self.model().jointLimit().dof);
             },
-            "Current reference trajectory [rad], shape (N, 6).")
+            "Current reference trajectory [rad], shape (N, dof).")
         .def("has_goal", &microi_mpc::MicroiMPC::hasGoal)
         .def("goal", [](const microi_mpc::MicroiMPC& self) { return fromJointPosition(self.goal()); })
         .def("command_position",
@@ -1051,7 +1085,7 @@ PYBIND11_MODULE(microi_mpc, m)
             [](const microi_mpc::cbf::CbfRow& self)
             {
                 py::list out;
-                for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+                for (size_t i = 0; i < microi_mpc::constants::kMaxAxes; ++i)
                 {
                     out.append(self.grad[i]);
                 }
@@ -1060,7 +1094,8 @@ PYBIND11_MODULE(microi_mpc, m)
             [](microi_mpc::cbf::CbfRow& self, const py::object& value)
             {
                 const auto seq = py::reinterpret_borrow<py::sequence>(value);
-                for (size_t i = 0; i < microi_mpc::constants::kNumArmAxes; ++i)
+                const size_t n = std::min(static_cast<size_t>(seq.size()), microi_mpc::constants::kMaxAxes);
+                for (size_t i = 0; i < n; ++i)
                 {
                     self.grad[i] = py::cast<double>(seq[static_cast<py::ssize_t>(i)]);
                 }
@@ -1273,10 +1308,10 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("sample_stride", &microi_mpc::planner::WorkspacePlannerConfig::sample_stride);
 
     py::class_<microi_mpc::planner::WorkspacePlan>(m, "WorkspacePlan")
-        .def_property_readonly(
-            "reference_rad", [](const microi_mpc::planner::WorkspacePlan& self) { return toNumpy(self.reference_rad); })
-        .def_property_readonly(
-            "waypoints_rad", [](const microi_mpc::planner::WorkspacePlan& self) { return toNumpy(self.waypoints_rad); })
+        .def_property_readonly("reference_rad", [](const microi_mpc::planner::WorkspacePlan& self)
+                               { return toNumpy(self.reference_rad, self.dof); })
+        .def_property_readonly("waypoints_rad", [](const microi_mpc::planner::WorkspacePlan& self)
+                               { return toNumpy(self.waypoints_rad, self.dof); })
         .def_readonly("min_clearance_m", &microi_mpc::planner::WorkspacePlan::min_clearance_m)
         .def_readonly("speed_scale", &microi_mpc::planner::WorkspacePlan::speed_scale)
         .def_readonly("candidate_index", &microi_mpc::planner::WorkspacePlan::candidate_index);
@@ -1304,10 +1339,11 @@ PYBIND11_MODULE(microi_mpc, m)
             py::arg("goal_rad"))
         .def("has_goal", &microi_mpc::planner::WorkspacePlanner::hasGoal)
         .def("goal",
-             [](const microi_mpc::planner::WorkspacePlanner& self)
+             [](microi_mpc::planner::WorkspacePlanner& self)
              {
                  const auto& q = self.goal();
-                 return std::vector<double>(q.begin(), q.begin() + microi_mpc::constants::kNumArmAxes);
+                 const auto dof = self.model().jointLimit().dof;
+                 return std::vector<double>(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(dof));
              })
         .def(
             "clearance",
@@ -1394,8 +1430,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("sample_stride", &microi_mpc::planner::RrtPlannerConfig::sample_stride);
 
     py::class_<microi_mpc::planner::RrtPlan>(m, "RrtPlan")
-        .def_property_readonly("waypoints_rad",
-                               [](const microi_mpc::planner::RrtPlan& self) { return toNumpy(self.waypoints_rad); })
+        .def_property_readonly("waypoints_rad", [](const microi_mpc::planner::RrtPlan& self)
+                               { return toNumpy(self.waypoints_rad, self.dof); })
         .def_readonly("min_clearance_m", &microi_mpc::planner::RrtPlan::min_clearance_m)
         .def_readonly("path_length_rad", &microi_mpc::planner::RrtPlan::path_length_rad)
         .def_readonly("solve_time_ms", &microi_mpc::planner::RrtPlan::solve_time_ms)
@@ -1425,10 +1461,11 @@ PYBIND11_MODULE(microi_mpc, m)
             py::arg("goal_rad"))
         .def("has_goal", &microi_mpc::planner::RrtPlanner::hasGoal)
         .def("goal",
-             [](const microi_mpc::planner::RrtPlanner& self)
+             [](microi_mpc::planner::RrtPlanner& self)
              {
                  const auto& q = self.goal();
-                 return std::vector<double>(q.begin(), q.begin() + microi_mpc::constants::kNumArmAxes);
+                 const auto dof = self.model().jointLimit().dof;
+                 return std::vector<double>(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(dof));
              })
         .def(
             "clearance",
@@ -1558,7 +1595,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.position);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "Recorded command positions [rad], shape (N, 6).")
         .def(
@@ -1571,7 +1608,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.velocity);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "Recorded command velocities [rad/s], shape (N, 6).")
         .def(
@@ -1584,7 +1621,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.acceleration);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "Recorded command accelerations [rad/s^2], shape (N, 6).")
         .def(
@@ -1837,7 +1874,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.position);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "1 ms command positions accepted by sendSegment in the last run [rad]. "
             "Kept after a failed ACK.")
@@ -1851,7 +1888,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.velocity);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "1 ms command velocities from the last run [rad/s].")
         .def(
@@ -1864,7 +1901,7 @@ PYBIND11_MODULE(microi_mpc, m)
                 {
                     out.push_back(cmd.acceleration);
                 }
-                return toNumpy(out);
+                return toNumpy(out, microi_mpc::constants::kAgilebotAxes);
             },
             "1 ms command accelerations from the last run [rad/s^2].")
         .def(
@@ -1910,7 +1947,8 @@ PYBIND11_MODULE(microi_mpc, m)
                                    goal_acceleration, max_frames, minimum_duration_s, optimize_intermediate_states);
 
             return toNumpy(
-                unwrapResult(microi_mpc::reference::mirPlan(toReferenceTrajectory(waypoints), limit, options)));
+                unwrapResult(microi_mpc::reference::mirPlan(toReferenceTrajectory(waypoints), limit, options)),
+                limit.dof);
         },
         py::arg("waypoints"), py::arg("limit") = py::none(),
         py::arg("dt") = microi_mpc::constants::kDefaultControlPeriodSeconds,
@@ -1965,10 +2003,10 @@ PYBIND11_MODULE(microi_mpc, m)
             }
             py::dict out;
             out["time_s"] = py::array_t<double>(static_cast<py::ssize_t>(times.size()), times.data());
-            out["position"] = toNumpy(position);
-            out["velocity"] = toNumpy(velocity);
-            out["acceleration"] = toNumpy(acceleration);
-            out["jerk"] = toNumpy(jerk);
+            out["position"] = toNumpy(position, limit.dof);
+            out["velocity"] = toNumpy(velocity, limit.dof);
+            out["acceleration"] = toNumpy(acceleration, limit.dof);
+            out["jerk"] = toNumpy(jerk, limit.dof);
             return out;
         },
         py::arg("waypoints"), py::arg("limit") = py::none(),
@@ -2003,11 +2041,12 @@ PYBIND11_MODULE(microi_mpc, m)
             const auto n = times.shape(0);
             const auto check = [n](const py::array_t<double>& a, const char* name)
             {
-                if (!a || a.ndim() != 2 || a.shape(0) != n ||
-                    a.shape(1) < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes))
+                if (!a || a.ndim() != 2 || a.shape(0) != n || a.shape(1) < 1 ||
+                    a.shape(1) > static_cast<py::ssize_t>(microi_mpc::constants::kMaxAxes))
                 {
-                    throw std::invalid_argument(std::string("write_trajectory_csv: ") + name + " must be shape (N, " +
-                                                std::to_string(microi_mpc::constants::kNumArmAxes) + ")");
+                    throw std::invalid_argument(std::string("write_trajectory_csv: ") + name +
+                                                " must be shape (N, 1.." +
+                                                std::to_string(microi_mpc::constants::kMaxAxes) + ")");
                 }
             };
             check(position, "position");
@@ -2024,7 +2063,7 @@ PYBIND11_MODULE(microi_mpc, m)
             for (py::ssize_t i = 0; i < n; ++i)
             {
                 frames[static_cast<size_t>(i)].time_s = t(i);
-                for (py::ssize_t ax = 0; ax < static_cast<py::ssize_t>(microi_mpc::constants::kNumArmAxes); ++ax)
+                for (py::ssize_t ax = 0; ax < q.shape(1); ++ax)
                 {
                     frames[static_cast<size_t>(i)].position[static_cast<size_t>(ax)] = q(i, ax);
                     frames[static_cast<size_t>(i)].velocity[static_cast<size_t>(ax)] = v(i, ax);
@@ -2032,7 +2071,7 @@ PYBIND11_MODULE(microi_mpc, m)
                     frames[static_cast<size_t>(i)].jerk[static_cast<size_t>(ax)] = jrk(i, ax);
                 }
             }
-            checkResult(microi_mpc::reference::writeTrajectoryCsv(path, frames));
+            checkResult(microi_mpc::reference::writeTrajectoryCsv(path, frames, static_cast<std::size_t>(q.shape(1))));
         },
         py::arg("path"), py::arg("states"),
         "Write a USA_L5-style CSV (time_s, joint1..6 pos/vel/acc/jerk) from a "

@@ -50,7 +50,7 @@ namespace microi_mpc::reference
     [[nodiscard]] double restStopDistance(double v, double a_max, double j_max);
 
     /// Per-axis projection of `goal` onto the rest-reachable set of `(q, v)`
-    /// in `horizon_s`. Axes past kNumArmAxes are copied from `q`.
+    /// in `horizon_s`. Axes past the model dof are copied from `q`.
     ///
     /// When the goal is inside the set the result is the goal (the guide target
     /// locks). When it is not, the result is the farthest rest point toward

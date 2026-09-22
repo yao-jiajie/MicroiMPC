@@ -59,7 +59,7 @@ using microi_mpc::collision::SceneLoader;
 namespace
 {
 
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
     /// Dense 4 ms traces (line / slow_ref / fast) are shown below 10 Hz.
     /// Coarse SQP knots are already ~20 Hz and stay intact.
     constexpr double kDenseVizMaxHz = 10.0;
@@ -279,7 +279,8 @@ namespace
             }
             else
             {
-                dynamic_object = std::make_shared<mora::SphereObject>(dynamic_sphere_radius, initial_pose.tf_world_object);
+                dynamic_object =
+                    std::make_shared<mora::SphereObject>(dynamic_sphere_radius, initial_pose.tf_world_object);
             }
             dynamic_object->SetName(initial_pose.object_name);
             dynamic_object->SetCollisionObjectType(mora::CollisionObjectType::kEnv);

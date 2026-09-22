@@ -11,6 +11,7 @@ namespace microi_mpc::robot_model
     JointLimit getJbtC12aDefaultLimits() noexcept
     {
         JointLimit limit{};
+        limit.dof = kC12aAxes;
 
         // From Agilebot_GBT_C12A/robot_link.urdf <limit> (already SI: rad / rad/sⁿ).
         const double pos_min[] = {-6.28, -1.48, -2.8, -1.48, -6.28, -6.28, 0.0, 0.0, 0.0};
@@ -32,14 +33,14 @@ namespace microi_mpc::robot_model
     {
         const JointLimit arm = getJbtC12aDefaultLimits();
         JointLimit dual{};
-        dual.dof = 2 * constants::kNumArmAxes;
-        for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+        dual.dof = 2 * kC12aAxes;
+        for (size_t i = 0; i < kC12aAxes; ++i)
         {
-            dual.position_min[i] = dual.position_min[constants::kNumArmAxes + i] = arm.position_min[i];
-            dual.position_max[i] = dual.position_max[constants::kNumArmAxes + i] = arm.position_max[i];
-            dual.velocity_max[i] = dual.velocity_max[constants::kNumArmAxes + i] = arm.velocity_max[i];
-            dual.acceleration_max[i] = dual.acceleration_max[constants::kNumArmAxes + i] = arm.acceleration_max[i];
-            dual.jerk_max[i] = dual.jerk_max[constants::kNumArmAxes + i] = arm.jerk_max[i];
+            dual.position_min[i] = dual.position_min[kC12aAxes + i] = arm.position_min[i];
+            dual.position_max[i] = dual.position_max[kC12aAxes + i] = arm.position_max[i];
+            dual.velocity_max[i] = dual.velocity_max[kC12aAxes + i] = arm.velocity_max[i];
+            dual.acceleration_max[i] = dual.acceleration_max[kC12aAxes + i] = arm.acceleration_max[i];
+            dual.jerk_max[i] = dual.jerk_max[kC12aAxes + i] = arm.jerk_max[i];
         }
         return dual;
     }

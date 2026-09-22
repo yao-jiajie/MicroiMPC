@@ -17,6 +17,7 @@ PLAN_DT = 0.016
 AXES = 6
 SAFE_DISTANCE = 0.01
 
+
 def inspect_packet_19():
     mpc = mim.MicroiMPC()
     mpc.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
@@ -69,12 +70,15 @@ def inspect_packet_19():
 
         if packet_idx in (17, 18, 19, 20):
             print(f"\n--- Packet {packet_idx} ---")
-            print(f"  h_raw={step.min_barrier_h*1000:.2f}mm, h_pred={step.min_predicted_h*1000:.2f}mm, "
-                  f"slack={step.max_slack*1000:.4f}mm, active_rows={step.active_cbf_rows}")
+            print(
+                f"  h_raw={step.min_barrier_h * 1000:.2f}mm, h_pred={step.min_predicted_h * 1000:.2f}mm, "
+                f"slack={step.max_slack * 1000:.4f}mm, active_rows={step.active_cbf_rows}"
+            )
             print(f"  q={q_before}")
             print(f"  v={v_before}")
             print(f"  a={a_before}")
             print(f"  jerk_out={np.asarray(step.jerk)[:AXES]}")
+
 
 if __name__ == "__main__":
     inspect_packet_19()

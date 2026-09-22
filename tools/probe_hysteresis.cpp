@@ -89,7 +89,7 @@ namespace
     {
         Stats out;
         auto limit = robot_model::getJbtC12aDefaultLimits();
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             limit.velocity_max[j] *= kSpeed;
             limit.acceleration_max[j] *= kSpeed;
@@ -211,7 +211,7 @@ namespace
             prev_set = sk;
 
             double dq = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
             {
                 dq = std::max(dq, std::abs(step.value.command_rad[j] - kGoal[j]));
             }
@@ -226,13 +226,13 @@ namespace
             double acc = 0.0;
             for (size_t i = 0; i < out.path.size(); ++i)
             {
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
                 {
                     const double d = out.path[i][j] - (*ref_path)[i][j];
                     acc += d * d;
                 }
             }
-            out.path_vs_zero = std::sqrt(acc / static_cast<double>(out.path.size() * constants::kNumArmAxes));
+            out.path_vs_zero = std::sqrt(acc / static_cast<double>(out.path.size() * robot_model::kC12aAxes));
         }
         return out;
     }
@@ -273,8 +273,8 @@ int main(int argc, char** argv)
     std::printf(
         "recipe  %s  K/group=%d  speed=%.2f  safe=%.0f mm  T=%.0f ms  "
         "wj=%.2f  max %.1f s  scene %s\n",
-        deep ? "deep-reach (through frame)" : "park→load", g_per_group, kSpeed, kSafe * 1000.0,
-        kPeriod * 1000.0, kWeightJerk, kMaxS, scene.c_str());
+        deep ? "deep-reach (through frame)" : "park→load", g_per_group, kSpeed, kSafe * 1000.0, kPeriod * 1000.0,
+        kWeightJerk, kMaxS, scene.c_str());
     std::printf(
         "%7s  win  topΔ  setΔ  uniqT  uniqA  slack>1mm  opp  "
         "maxξ mm  min h mm  2nd-1st mm  |Δq| vs 0\n",

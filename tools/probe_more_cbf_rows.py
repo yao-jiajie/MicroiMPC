@@ -40,7 +40,7 @@ def run_trace(
 ):
     print(f"\n=======================================================")
     print(
-        f"Tracing: max_rows={max_rows}, max_rows_per_group={max_rows_per_group}, act_dist={act_dist*1000:.0f}mm"
+        f"Tracing: max_rows={max_rows}, max_rows_per_group={max_rows_per_group}, act_dist={act_dist * 1000:.0f}mm"
     )
     print(f"=======================================================")
 
@@ -118,7 +118,7 @@ def run_trace(
             return "converged", packet_idx
         if packet_idx % 5 == 0 or packet_idx in (17, 18, 19, 20):
             print(
-                f"  pkt {packet_idx:2d} (t={t_now:.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
+                f"  pkt {packet_idx:2d} (t={t_now:.3f}s): h={step.min_barrier_h * 1000:6.1f}mm, "
                 f"rows={step.active_cbf_rows}, v5={v_cur[4]:+6.2f}rad/s"
             )
     print("  Reached 250-window limit without convergence.")

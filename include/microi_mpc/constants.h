@@ -20,11 +20,14 @@ namespace microi_mpc::constants
     /// period below.
     constexpr double kDefaultControlPeriodSeconds = 0.004;
 
-    // Sizes. kNumArmAxes is one arm (the transport and the default C12A
-    // limits are 6-axis); the fast layer runs with the model's dof, up to
-    // kMaxAxes (two 6-axis arms in one unified QP).
+    // Storage capacity of JointPosition. The active axis count is always
+    // JointLimit::dof from the loaded model; there is no default axis count.
     constexpr size_t kMaxAxes = 12;
-    constexpr size_t kNumArmAxes = 6;
+
+    /// Agilebot realtime trajectory frames are fixed 6-axis (one arm). This
+    /// is a wire-protocol constant, not a model default: a 12-axis model is
+    /// streamed as two 6-axis robots or through the batch path.
+    constexpr size_t kAgilebotAxes = 6;
 
     /// Pi, so angle literals do not drift between files.
     constexpr double kPi = 3.14159265358979323846;

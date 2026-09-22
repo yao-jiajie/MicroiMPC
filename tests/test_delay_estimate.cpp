@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "microi_mpc/estimation/delay_estimate.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 using microi_mpc::estimation::DelayEstimate;
 using microi_mpc::estimation::estimateDelaySamples;
@@ -49,7 +50,7 @@ TEST(DelayEstimate, RecoversTheKnownLag)
 {
     const auto cmd = rampCommand();
     const auto servo = shiftedServo(cmd, 0.030);
-    const auto est = estimateDelaySamples(cmd, servo);
+    const auto est = estimateDelaySamples(cmd, servo, microi_mpc::robot_model::kC12aAxes);
     ASSERT_TRUE(est.has_value());
     EXPECT_NEAR(est->delay_s, 0.030, 0.0015);
     EXPECT_LT(est->rms_rad, 1e-6);
@@ -57,10 +58,10 @@ TEST(DelayEstimate, RecoversTheKnownLag)
 
 TEST(DelayEstimate, RejectsEmptyOrShortHistories)
 {
-    EXPECT_FALSE(estimateDelaySamples({}, {}).has_value());
+    EXPECT_FALSE(estimateDelaySamples({}, {}, microi_mpc::robot_model::kC12aAxes).has_value());
     const auto short_history = rampCommand();
     const std::vector<TimedPosition> tiny(3, short_history.front());
-    EXPECT_FALSE(estimateDelaySamples(short_history, tiny).has_value());
+    EXPECT_FALSE(estimateDelaySamples(short_history, tiny, microi_mpc::robot_model::kC12aAxes).has_value());
 }
 
 TEST(DelayEstimate, BestFitStaysInsideTheSearchWindow)
@@ -69,7 +70,7 @@ TEST(DelayEstimate, BestFitStaysInsideTheSearchWindow)
     // A 300 ms lag with a 200 ms search window must clamp to ~200 ms, not
     // report a lag the search never examined.
     const auto servo = shiftedServo(cmd, 0.300);
-    const auto est = estimateDelaySamples(cmd, servo, 0.200);
+    const auto est = estimateDelaySamples(cmd, servo, microi_mpc::robot_model::kC12aAxes, 0.200);
     ASSERT_TRUE(est.has_value());
     EXPECT_NEAR(est->delay_s, 0.200, 0.002);
 }

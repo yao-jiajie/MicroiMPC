@@ -83,7 +83,7 @@ SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms wire sample
 POINTS = 16  # 16 × 1 ms; 32 bought >1 mm of CBF slack on this deep-penetration move
 PLAN_DT = SAMPLE_DT * POINTS  # 16 ms Regulate / QP step
 DT = SAMPLE_DT  # recorded / viz command is the 1 ms cubic fill
-AXES = mim.constants.NUM_ARM_AXES
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 
 
 def _print_joints(label: str, q) -> None:
@@ -196,8 +196,7 @@ def make_stepper(stream, vias):
             return
         if TRACE:
             print(
-                f"via {i:2d} settled at t={diag.last_time_s:7.3f}s  "
-                f"-> via {i + 1:2d}",
+                f"via {i:2d} settled at t={diag.last_time_s:7.3f}s  -> via {i + 1:2d}",
                 flush=True,
             )
         current[0] = i + 1
@@ -410,7 +409,7 @@ def launch_scene_viz(prefix: str) -> int:
     scene = mim.resolve_scene_dir()
     if not scene:
         print(
-            "edit config/scene.local.json, or set " "config/scene.local.json",
+            "edit config/scene.local.json, or set config/scene.local.json",
             file=sys.stderr,
         )
         return 1

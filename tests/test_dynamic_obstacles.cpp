@@ -64,16 +64,14 @@ TEST(DynamicObstacleMailbox, RejectsBadFramesAndKeepsState)
     EXPECT_EQ(box.submit(makeFrame(1, {"device_a"}, 0.0)), DynamicFrameRejectReason::SizeMismatch);
     EXPECT_EQ(box.submit(makeFrame(1, {"device_a", "device_c"}, 0.0)),
               DynamicFrameRejectReason::UnknownOrMissingDevice);
-    EXPECT_EQ(box.submit(makeFrame(1, {"device_a", "device_a"}, 0.0)),
-              DynamicFrameRejectReason::DuplicateDeviceId);
+    EXPECT_EQ(box.submit(makeFrame(1, {"device_a", "device_a"}, 0.0)), DynamicFrameRejectReason::DuplicateDeviceId);
 
     DynamicObstacleFrame bad = makeFrame(1, {"device_a", "device_b"}, 0.0);
     bad.poses[1].tf_world_obstacle(0, 0) = std::numeric_limits<double>::quiet_NaN();
     EXPECT_EQ(box.submit(bad), DynamicFrameRejectReason::NonFinitePose);
 
     EXPECT_EQ(box.submit(makeFrame(5, {"device_a", "device_b"}, 0.1)), DynamicFrameRejectReason::None);
-    EXPECT_EQ(box.submit(makeFrame(5, {"device_a", "device_b"}, 0.2)),
-              DynamicFrameRejectReason::SequenceRegression);
+    EXPECT_EQ(box.submit(makeFrame(5, {"device_a", "device_b"}, 0.2)), DynamicFrameRejectReason::SequenceRegression);
 
     DynamicObstacleFrame back_in_time = makeFrame(6, {"device_a", "device_b"}, 0.2);
     back_in_time.source_time -= std::chrono::seconds(5);

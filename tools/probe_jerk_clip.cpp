@@ -59,7 +59,7 @@ namespace
     {
         Stats out;
         auto limit = robot_model::getJbtC12aDefaultLimits();
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             limit.velocity_max[j] *= s.speed;
             limit.acceleration_max[j] *= s.speed;
@@ -141,7 +141,7 @@ namespace
 
             double dq = 0.0;
             const auto& q = step.value.command_rad;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
             {
                 dq = std::max(dq, std::abs(q[j] - kGoal[j]));
             }

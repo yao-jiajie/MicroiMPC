@@ -25,7 +25,7 @@ namespace microi_mpc::planner
     inline JointPosition defaultC12aPark() noexcept
     {
         JointPosition q{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             q[j] = robot_model::kDefaultC12aPark[j];
         }
@@ -35,7 +35,7 @@ namespace microi_mpc::planner
     inline JointPosition defaultC12aLoadGoal() noexcept
     {
         JointPosition q{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             q[j] = robot_model::kDefaultC12aLoadGoal[j];
         }

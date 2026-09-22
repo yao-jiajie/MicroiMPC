@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
+
 #include <limits>
+
 #include "microi_mpc/safety/analytic_limits.h"
 
 namespace
@@ -15,7 +17,7 @@ namespace
         l.jerk_max.fill(10);
         return l;
     }
-}
+}  // namespace
 
 TEST(AnalyticLimits, RejectsInteriorPositionMaximumWithLegalEndpoints)
 {

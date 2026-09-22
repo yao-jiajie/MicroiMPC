@@ -14,16 +14,16 @@ def test_version():
 
 def test_constants():
     assert microi_mpc.constants.DEFAULT_CONTROL_PERIOD_SECONDS == 0.004
-    assert microi_mpc.constants.NUM_ARM_AXES == 6
+    assert len(microi_mpc.constants.DEFAULT_C12A_PARK) == 6  # C12A scenario dof
+    assert microi_mpc.constants.AGILEBOT_AXES == 6  # wire protocol frame
+    assert microi_mpc.constants.MAX_AXES == 12
     assert microi_mpc.constants.AGILEBOT_RPC_PORT == 5600
     assert microi_mpc.constants.AGILEBOT_TRAJECTORY_PORT == 5604
     assert microi_mpc.constants.AGILEBOT_FEEDBACK_PORT == 5605
     assert microi_mpc.constants.DEFAULT_C12A_CELL_ID == "machine_2042522135246671872"
     assert not hasattr(microi_mpc.constants, "DEFAULT_C12A_SCENE_DIR")
     assert microi_mpc.constants.C12A_MACHINE_TABLE_DEVICE_ID == "2042523149043503104"
-    assert microi_mpc.constants.SELF_COLLISION_SAFE_DISTANCE_M == pytest.approx(
-        0.001
-    )
+    assert microi_mpc.constants.SELF_COLLISION_SAFE_DISTANCE_M == pytest.approx(0.001)
     assert len(microi_mpc.constants.DEFAULT_C12A_PARK) == 6
     assert len(microi_mpc.constants.DEFAULT_C12A_LOAD_GOAL) == 6
 
@@ -43,9 +43,7 @@ def test_errors_are_typed_and_carry_the_code():
 
 
 def test_scene_dir_for_cell():
-    path = microi_mpc.scene_dir_for_cell(
-        "/tmp/assets", "machine_2042522135246671872"
-    )
+    path = microi_mpc.scene_dir_for_cell("/tmp/assets", "machine_2042522135246671872")
     assert path.endswith("machine_2042522135246671872")
 
 

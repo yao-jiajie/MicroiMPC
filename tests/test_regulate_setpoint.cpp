@@ -107,7 +107,7 @@ TEST(RegulateSetpoint, IntervalIsABracketBoundedByCoasting)
     {
         const double v = vel(rng);
         const double T = horizon(rng);
-        for (size_t axis = 0; axis < microi_mpc::constants::kNumArmAxes; ++axis)
+        for (size_t axis = 0; axis < microi_mpc::robot_model::kC12aAxes; ++axis)
         {
             const auto reach = restReachableInterval(v, limit.velocity_max[axis], limit.acceleration_max[axis],
                                                      limit.jerk_max[axis], T);
@@ -158,7 +158,7 @@ TEST(RegulateSetpoint, AwayVelocityHoldsWhenRestSetIsOnTheWrongSide)
 {
     auto limit = getJbtC12aDefaultLimits();
     const double speed = 0.2;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         limit.velocity_max[j] *= speed;
         limit.acceleration_max[j] *= speed;

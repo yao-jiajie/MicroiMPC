@@ -79,7 +79,7 @@ def diagnose():
         if packet_idx in (18, 19):
             print(f"\n=================== PACKET {packet_idx} ===================")
             print(
-                f"  h_raw={step.min_barrier_h*1000:.2f}mm, h_pred={step.min_predicted_h*1000:.2f}mm, slack={step.max_slack*1000:.4f}mm"
+                f"  h_raw={step.min_barrier_h * 1000:.2f}mm, h_pred={step.min_predicted_h * 1000:.2f}mm, slack={step.max_slack * 1000:.4f}mm"
             )
             print(f"  v_cur={v_cur}")
             print(f"  a_cur={a_cur}")
@@ -96,8 +96,8 @@ def diagnose():
                 )
                 h_eff = r.h - brake_dist
                 print(
-                    f"    row {idx}: link={r.link_index}, h={r.h*1000:6.1f}mm, h_dot={h_dot:6.3f}m/s, "
-                    f"brake_margin={brake_dist*1000:6.1f}mm, h_eff={h_eff*1000:6.1f}mm"
+                    f"    row {idx}: link={r.link_index}, h={r.h * 1000:6.1f}mm, h_dot={h_dot:6.3f}m/s, "
+                    f"brake_margin={brake_dist * 1000:6.1f}mm, h_eff={h_eff * 1000:6.1f}mm"
                 )
 
 

@@ -35,7 +35,7 @@ PREFERRED = np.array(
     [1.53518, 2.22961, -2.29365, 0.693947, -0.107332, -1.56964], dtype=float
 )
 HOLD_MM = mim.constants.BARRIER_HOLD_M * 1000.0
-N = mim.constants.NUM_ARM_AXES
+N = len(mim.constants.DEFAULT_C12A_PARK)
 COST_GAIN = 50.0
 COST_STEP = 1.0e-2
 COST_YIELD = 0.1
@@ -133,7 +133,7 @@ def main() -> int:
             )
         q = np.asarray(step.command_rad, dtype=float)
         if rec["err"] < mim.constants.GOAL_SETTLE_RAD:
-            print(f"settled at window {k}  err={rec['err']*1000:.2f} mrad")
+            print(f"settled at window {k}  err={rec['err'] * 1000:.2f} mrad")
             break
         if slack_mm > HOLD_MM:
             print(
@@ -157,8 +157,8 @@ def main() -> int:
             f"first slack  k={first_slack['k']}  slack={first_slack['slack_mm']:.3f} mm  "
             f"h={first_slack['h_mm']:.3f} mm  "
             f"||d||={first_slack['raw']:.3f}  "
-            f"||P_closest d||={first_slack['tan1']:.3f} ({first_slack['ratio1']*100:.1f}%)  "
-            f"||P_G d||={first_slack['tanG']:.3f} ({first_slack['ratioG']*100:.1f}%)  "
+            f"||P_closest d||={first_slack['tan1']:.3f} ({first_slack['ratio1'] * 100:.1f}%)  "
+            f"||P_G d||={first_slack['tanG']:.3f} ({first_slack['ratioG'] * 100:.1f}%)  "
             f"clipped={first_slack['clip']:.4f}  "
             f"cost_norm={first_slack['cost']:.4f}"
         )
@@ -174,7 +174,7 @@ def main() -> int:
         last = slack_rows[-1]
         print(
             f"last slack   k={last['k']}  slack={last['slack_mm']:.3f} mm  "
-            f"err={last['err']*1000:.1f} mrad"
+            f"err={last['err'] * 1000:.1f} mrad"
         )
     else:
         print("no slack this run — barrier never bought a relaxation")

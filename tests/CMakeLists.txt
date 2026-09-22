@@ -28,6 +28,8 @@ add_executable(
     test_safety_limiter.cpp
     test_analytic_limits.cpp
     test_mpc_solver.cpp
+    test_qp_backends.cpp
+    test_piqp_solver.cpp
     test_osqp_solver.cpp
     test_cbf_mpc.cpp
     test_collision_query.cpp

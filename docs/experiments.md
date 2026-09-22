@@ -197,7 +197,9 @@ PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
 
 要让 Clarabel 有竞争力，需要固定锥结构（未用行用零系数加正 `b` 固定住）、
 用 `update_*` 只更新数据、避免每窗重建；即便如此也不会有 ADMM 那样的
-迭代热启动。因此产品默认仍是 OSQP。
+迭代热启动。（2026-09-22 更新：产品默认已切换为 Clarabel，`solver_eps_abs = 1e-6`；
+OSQP 保留为热启动对照后端。12d 上 Clarabel mean 16.4 ms / p99 20.9 ms，
+超出 16 ms 窗预算，见 `tools/benchmark_solver_eps.py`。）
 
 ## SCP：每个碰撞结点都要重新线性化吗（2026-09-17）
 

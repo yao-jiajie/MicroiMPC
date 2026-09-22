@@ -91,9 +91,9 @@ namespace microi_mpc::planner
                 {
                     out.failed_via_index = via;
                     return Result<ViaWalkResult>::failure(
-                        ErrorCode::kInfeasible,
-                        "QP bought the barrier at via " + std::to_string(via) + ": slack " +
-                            std::to_string(step.max_slack) + " m > " + std::to_string(options.max_slack_m) + " m");
+                        ErrorCode::kInfeasible, "QP bought the barrier at via " + std::to_string(via) + ": slack " +
+                                                    std::to_string(step.max_slack) + " m > " +
+                                                    std::to_string(options.max_slack_m) + " m");
                 }
 
                 if (jointMaxAbsDiff(step.command_rad, waypoints[via]) <= options.settle_rad)

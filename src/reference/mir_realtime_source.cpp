@@ -132,20 +132,19 @@ namespace microi_mpc::reference
         }
 
         static microi_ruckig::PlannerConfig makePlannerConfig(const robot_model::JointLimit&,
-                                                             const MirRealtimeSource::Config& config)
+                                                              const MirRealtimeSource::Config& config)
         {
             microi_ruckig::PlannerConfig planner_config;
             planner_config.sampling_time_step = config.dt;
             planner_config.realtime.mode = config.optimized ? microi_ruckig::RealtimeTrackingMode::Optimized
-                                                           : microi_ruckig::RealtimeTrackingMode::Fast;
+                                                            : microi_ruckig::RealtimeTrackingMode::Fast;
             planner_config.realtime.reactiveness = config.reactiveness;
             planner_config.realtime.look_ahead_cycles = std::max(1, config.look_ahead_cycles);
             return planner_config;
         }
     };
 
-    MirRealtimeSource::MirRealtimeSource(robot_model::JointLimit limit)
-        : MirRealtimeSource(std::move(limit), Config{})
+    MirRealtimeSource::MirRealtimeSource(robot_model::JointLimit limit) : MirRealtimeSource(std::move(limit), Config{})
     {
     }
 
@@ -164,10 +163,7 @@ namespace microi_mpc::reference
 
     MirRealtimeSource::~MirRealtimeSource() = default;
 
-    void MirRealtimeSource::reset()
-    {
-        impl_->planner.resetRealtimeTracking();
-    }
+    void MirRealtimeSource::reset() { impl_->planner.resetRealtimeTracking(); }
 
     Result<NominalWindow> MirRealtimeSource::trackTo(const JointPosition& target_position,
                                                      const JointPosition& target_velocity,
@@ -182,8 +178,7 @@ namespace microi_mpc::reference
         }
         if (!(config_.speed_scale > 0.0) || !(config_.speed_scale <= 1.0) || !std::isfinite(config_.speed_scale))
         {
-            return Out::failure(ErrorCode::kInvalidArgument,
-                                "MirRealtimeSource speed_scale must lie in (0, 1]");
+            return Out::failure(ErrorCode::kInvalidArgument, "MirRealtimeSource speed_scale must lie in (0, 1]");
         }
         if (auto valid = validateLimit(limit_); !valid)
         {
@@ -219,9 +214,9 @@ namespace microi_mpc::reference
             auto update = impl_->planner.update(request);
             if (!update.ok())
             {
-                return Out::failure(ErrorCode::kSolverFailed,
-                                    "MIR realtime update failed (status " +
-                                        std::to_string(static_cast<int>(update.status)) + ")");
+                return Out::failure(
+                    ErrorCode::kSolverFailed,
+                    "MIR realtime update failed (status " + std::to_string(static_cast<int>(update.status)) + ")");
             }
 
             auto sampled = sampleTrajectory(impl_->planner, config_.dt, std::move(update.trajectory));

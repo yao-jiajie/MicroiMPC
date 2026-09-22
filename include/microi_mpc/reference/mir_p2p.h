@@ -109,7 +109,7 @@ namespace microi_mpc::reference
     /// insert a standing segment for options.hold_seconds, and sample on a
     /// single global dt grid (SamplingMode::Continuous).
     ///
-    /// Only the first constants::kNumArmAxes entries of each waypoint are used.
+    /// Only the first JointLimit::dof entries of each waypoint are used.
     /// Fails on fewer than two waypoints, a non-positive dt, a speed_scale
     /// outside (0, 1], a negative hold, or a non-finite / non-positive limit;
     /// MIR planning failures come back as kSolverFailed rather than an

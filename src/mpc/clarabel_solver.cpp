@@ -1,7 +1,6 @@
 #include "microi_mpc/mpc/clarabel_solver.h"
 
 #include <clarabel.hpp>
-
 #include <cmath>
 #include <limits>
 #include <string>
@@ -30,10 +29,8 @@ namespace microi_mpc::mpc
 
     const SolveInfo &ClarabelSolver::lastSolveInfo() const noexcept { return impl_->info; }
 
-    Result<Eigen::VectorXd> ClarabelSolver::solve(const Eigen::SparseMatrix<double> &P,
-                                                  const Eigen::VectorXd &q,
-                                                  const Eigen::SparseMatrix<double> &A,
-                                                  const Eigen::VectorXd &l,
+    Result<Eigen::VectorXd> ClarabelSolver::solve(const Eigen::SparseMatrix<double> &P, const Eigen::VectorXd &q,
+                                                  const Eigen::SparseMatrix<double> &A, const Eigen::VectorXd &l,
                                                   const Eigen::VectorXd &u)
     {
         const auto n = P.cols();
@@ -109,6 +106,8 @@ namespace microi_mpc::mpc
         settings.tol_gap_abs = impl_->options.tolerance;
         settings.tol_gap_rel = impl_->options.tolerance;
         settings.tol_feas = impl_->options.tolerance;
+        settings.time_limit =
+            impl_->options.time_limit_s > 0.0 ? impl_->options.time_limit_s : std::numeric_limits<double>::infinity();
         settings.verbose = impl_->options.verbose;
         settings.equilibrate_enable = impl_->options.equilibrate;
 
@@ -131,13 +130,12 @@ namespace microi_mpc::mpc
             impl_->info.primal_residual = info.res_primal;
             impl_->info.dual_residual = info.res_dual;
 
-            if (info.status != clarabel::SolverStatus::Solved &&
-                info.status != clarabel::SolverStatus::AlmostSolved)
+            if (info.status != clarabel::SolverStatus::Solved && info.status != clarabel::SolverStatus::AlmostSolved)
             {
-                return Result<Eigen::VectorXd>::failure(
-                    ErrorCode::kSolverFailed,
-                    "clarabel returned status " + std::to_string(static_cast<int>(info.status)) +
-                        " after " + std::to_string(info.iterations) + " iterations");
+                return Result<Eigen::VectorXd>::failure(ErrorCode::kSolverFailed,
+                                                        "clarabel returned status " +
+                                                            std::to_string(static_cast<int>(info.status)) + " after " +
+                                                            std::to_string(info.iterations) + " iterations");
             }
 
             Eigen::VectorXd x = solution.x;

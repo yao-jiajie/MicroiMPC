@@ -81,20 +81,20 @@ namespace microi_mpc::planner
                                                      : mora::SolverLoggerLevel::kBrief;
         }
 
-        mora::JointArray toMoraArray(const JointPosition& q)
+        mora::JointArray toMoraArray(const JointPosition& q, std::size_t dof)
         {
-            mora::JointArray out(constants::kNumArmAxes);
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            mora::JointArray out(dof);
+            for (size_t j = 0; j < dof; ++j)
             {
                 out(static_cast<Eigen::Index>(j)) = q[j];
             }
             return out;
         }
 
-        JointPosition fromMoraArray(const mora::Vector& q)
+        JointPosition fromMoraArray(const mora::Vector& q, std::size_t dof)
         {
             JointPosition out{};
-            for (size_t j = 0; j < constants::kNumArmAxes && j < static_cast<size_t>(q.size()); ++j)
+            for (size_t j = 0; j < dof && j < static_cast<size_t>(q.size()); ++j)
             {
                 out[j] = q(static_cast<Eigen::Index>(j));
             }
@@ -169,12 +169,20 @@ namespace microi_mpc::planner
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "batch_size must be >= 1 (got 0)");
         }
-        if (!config.joint_weight.empty() && config.joint_weight.size() != constants::kNumArmAxes)
+        const std::size_t configured_dof = model_.jointLimit().dof;
+        if (!config.joint_weight.empty())
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "joint_weight must be empty or have " +
-                                             std::to_string(constants::kNumArmAxes) + " entries (got " +
-                                             std::to_string(config.joint_weight.size()) + ")");
+            if (configured_dof == 0)
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "joint_weight needs a loaded robot model (dof is unset)");
+            }
+            if (config.joint_weight.size() != configured_dof)
+            {
+                return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                             "joint_weight must be empty or have " + std::to_string(configured_dof) +
+                                                 " entries (got " + std::to_string(config.joint_weight.size()) + ")");
+            }
         }
         for (const double w : config.joint_weight)
         {
@@ -222,10 +230,17 @@ namespace microi_mpc::planner
             return Result<RrtPlan>::failure(ErrorCode::kModelError, "PlanEnvironment::Clone failed");
         }
 
+        const std::size_t dof = model_.jointLimit().dof;
+        if (dof == 0)
+        {
+            return Result<RrtPlan>::failure(ErrorCode::kModelError,
+                                            "RRT planning needs a loaded robot model (dof is unset)");
+        }
+
         auto problem = std::make_shared<mora::PlanProblem>();
         problem->env = problem_env;
-        problem->start = toMoraArray(model_.commandToModel(start_rad));
-        problem->goal = std::make_shared<mora::Goal>(toMoraArray(model_.commandToModel(goal_)));
+        problem->start = toMoraArray(model_.commandToModel(start_rad), dof);
+        problem->goal = std::make_shared<mora::Goal>(toMoraArray(model_.commandToModel(goal_), dof));
 
         auto options = std::make_shared<mora::RRT::Options>();
         options->max_time = config_.max_time_s;
@@ -236,8 +251,8 @@ namespace microi_mpc::planner
         options->batch_size = config_.batch_size;
         if (!config_.joint_weight.empty())
         {
-            options->joint_weight = mora::Vector(constants::kNumArmAxes);
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            options->joint_weight = mora::Vector(dof);
+            for (size_t j = 0; j < dof; ++j)
             {
                 options->joint_weight(static_cast<Eigen::Index>(j)) = config_.joint_weight[j];
             }
@@ -292,6 +307,7 @@ namespace microi_mpc::planner
         }
 
         RrtPlan out;
+        out.dof = dof;
         out.solve_time_ms = result->total_solve_time;
         out.direct_connect = result->directly_connect;
         out.sampled_nodes = result->all_nodes.size();
@@ -300,7 +316,7 @@ namespace microi_mpc::planner
         bool has_previous = false;
         for (Eigen::Index col = 0; col < result->solution.cols(); ++col)
         {
-            const JointPosition q = model_.modelToCommand(fromMoraArray(result->solution.col(col)));
+            const JointPosition q = model_.modelToCommand(fromMoraArray(result->solution.col(col), dof));
             if (robot_model::firstOutsideAxis(model_.jointLimit(), q) >= 0)
             {
                 return Result<RrtPlan>::failure(
@@ -311,7 +327,7 @@ namespace microi_mpc::planner
             if (has_previous)
             {
                 double step_len = 0.0;
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                for (size_t j = 0; j < dof; ++j)
                 {
                     const double d = q[j] - previous[j];
                     step_len += d * d;

@@ -16,7 +16,7 @@ import numpy as np
 
 import microi_mpc as mim
 
-AXES = mim.constants.NUM_ARM_AXES
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 
 
 def arr(values) -> np.ndarray:

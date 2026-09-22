@@ -63,7 +63,7 @@ namespace
 {
 
     constexpr double kDt = 0.016;
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     MpcConfig trackConfig()
     {
@@ -380,8 +380,8 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
     auto config = trackConfig();
     config.weight_track_jerk = 1.0;
     MPCSolver mpc(config, limit, trackCbfConfig());
-    const auto result =
-        walkWithRows(mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
+    const auto result = walkWithRows(
+        mpc, ref, start, [&](const JointPosition& q) { return diagonalWall(wall_at_zero, q); }, 220);
 
     std::cout << "[          ] grazing: final [" << result.final_position[0] << ", " << result.final_position[1]
               << "], worst h " << result.worst_h << " m, max deviation " << result.max_tracking_error

@@ -57,9 +57,10 @@ box limits and reports pure diagnostics (`reference_policy`, `active_cbf`,
 and no per-window brake veto; when there is no reference (or it is stale) the
 runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
-(slow-thread MIR realtime signal tracking for a moving target), optional
+(slow-thread MIR realtime signal tracking for a moving target), the
 Clarabel QP backend (both solvers always built; `QpBackend` selects at
-runtime, OSQP remains the product default), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+runtime, Clarabel is the product default), vendored PIQP (v0.6.4, proximal IPM
+with native bounds; backend not wired yet), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
@@ -95,8 +96,12 @@ Reading map: `docs/README.md`.
 1. **Units**
    Library SI: joints in **rad** (and rad/sⁿ), Cartesian in **m**.
 2. **Robot model**
-   Default arm is **JBT C12A** (`jbt_c12a_limits`). Command joint space equals
-   URDF joint space. With MORA loaded, use `SpecialRobot` conversion from the URDF.
+   Default arm is **JBT C12A** (`jbt_c12a_limits`, `kC12aAxes`). There is no
+   library-wide default axis count: the active count is always
+   `JointLimit::dof` from the loaded model (`kMaxAxes` is only storage
+   capacity, `kAgilebotAxes` is the wire protocol frame). Command joint space
+   equals URDF joint space. With MORA loaded, use `SpecialRobot` conversion from
+   the URDF.
    Default cell id is `constants::kDefaultC12aCellId`
    (`machine_2042522135246671872`). The scene loads from the in-tree
    `assets/machine_<id>/` by default (committed `config/scene.json` ships

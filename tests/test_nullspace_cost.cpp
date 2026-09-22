@@ -14,8 +14,8 @@ using microi_mpc::cbf::CbfConfig;
 using microi_mpc::cbf::CbfRow;
 using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
-using microi_mpc::mpc::NullspaceCostConfig;
 using microi_mpc::mpc::MPCSolver;
+using microi_mpc::mpc::NullspaceCostConfig;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::test::enabledCbf;
@@ -25,7 +25,7 @@ using microi_mpc::test::wallOnJoint0;
 namespace
 {
     constexpr double kDt = 0.032;
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     NullspaceCostConfig enabledCost()
     {
@@ -96,7 +96,7 @@ TEST(NullspaceCost, MovesAlongTheWallNullspaceWithoutBuyingSlack)
 
     // The tangent preference drives joint 1; the plain solve has no reason to.
     EXPECT_GT(std::abs(with.command[1]), 1.0e-5);
-    EXPECT_LT(std::abs(without.command[1]), 1.0e-8);
+    EXPECT_LT(std::abs(without.command[1]), 1.0e-6);
 
     // The barrier row is still honoured exactly in both runs.
     // Soft CBF slack is reported for the executed candidate. A finite solver

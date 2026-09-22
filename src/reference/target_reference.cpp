@@ -27,8 +27,7 @@ namespace microi_mpc::reference
         {
             if (!std::isfinite(target.position[j]) || !std::isfinite(target.velocity[j]) ||
                 !std::isfinite(target.acceleration[j]) || target.position[j] < limit_.position_min[j] ||
-                target.position[j] > limit_.position_max[j] ||
-                std::abs(target.velocity[j]) > limit_.velocity_max[j] ||
+                target.position[j] > limit_.position_max[j] || std::abs(target.velocity[j]) > limit_.velocity_max[j] ||
                 std::abs(target.acceleration[j]) > limit_.acceleration_max[j])
                 return Result<void>::failure(ErrorCode::kInvalidArgument, "target outside joint-state limits");
         }
@@ -37,8 +36,8 @@ namespace microi_mpc::reference
         std::lock_guard<std::mutex> lock(mutex_);
         if (target.sequence == 0) target.sequence = target_ ? target_->sequence + 1 : 1;
         if (target.observation_time_s == 0.0) target.observation_time_s = steadyNowSeconds();
-        if (target_ && (target.sequence <= target_->sequence ||
-                       target.observation_time_s < target_->observation_time_s))
+        if (target_ &&
+            (target.sequence <= target_->sequence || target.observation_time_s < target_->observation_time_s))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "target sequence/time regression");
         target_ = target;
         requested_ = has_command_;
@@ -88,9 +87,9 @@ namespace microi_mpc::reference
                 requested_ = true;
             }
             cv_.notify_all();
-            cv_.wait(lock, [&] {
-                return stop_ || (finished_target_ == target_->sequence && finished_command_ == command.sequence);
-            });
+            cv_.wait(
+                lock, [&]
+                { return stop_ || (finished_target_ == target_->sequence && finished_command_ == command.sequence); });
         }
         // A result for an obsolete target must never be installed.
         if (finished_target_ != target_->sequence) return Result<TargetReference>::success({});
@@ -144,20 +143,21 @@ namespace microi_mpc::reference
                     config.optimized = mir_->mode == MirTrackingMode::kPredictiveOptimized;
                     source = std::make_unique<MirRealtimeSource>(limit_, config);
                 }
-                auto window = source->trackTo(target.position, target.velocity, target.acceleration,
-                                              command.position, command.velocity, command.acceleration,
-                                              ++window_sequence);
-                if (!window) generated = Result<TargetReference>::failure(window.code, window.message);
+                auto window = source->trackTo(target.position, target.velocity, target.acceleration, command.position,
+                                              command.velocity, command.acceleration, ++window_sequence);
+                if (!window)
+                    generated = Result<TargetReference>::failure(window.code, window.message);
                 else
                 {
                     const auto checked = ReferenceValidator{}.validateWindow(window.value, limit_);
-                    if (!checked.ok()) generated = Result<TargetReference>::failure(ErrorCode::kInvalidArgument, checked.message);
+                    if (!checked.ok())
+                        generated = Result<TargetReference>::failure(ErrorCode::kInvalidArgument, checked.message);
                     else
                     {
                         window.value.source_time_s = steadyNowSeconds();
-                        generated = Result<TargetReference>::success({
-                            std::make_shared<const NominalWindow>(std::move(window.value)), target.sequence,
-                            command.sequence, command.time_s});
+                        generated = Result<TargetReference>::success(
+                            {std::make_shared<const NominalWindow>(std::move(window.value)), target.sequence,
+                             command.sequence, command.time_s});
                     }
                 }
             }
@@ -177,4 +177,4 @@ namespace microi_mpc::reference
             cv_.notify_all();
         }
     }
-}
+}  // namespace microi_mpc::reference

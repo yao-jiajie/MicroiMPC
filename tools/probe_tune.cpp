@@ -71,7 +71,7 @@ namespace
     {
         Stats out;
         auto limit = robot_model::getJbtC12aDefaultLimits();
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             limit.velocity_max[j] *= kSpeed;
             limit.acceleration_max[j] *= kSpeed;
@@ -126,7 +126,7 @@ namespace
                 double jump = 0.0;
                 if (have_prev)
                 {
-                    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
                     {
                         jump = std::max(jump, std::abs(step.value.jerk[j] - prev_w[j]));
                     }
@@ -153,7 +153,7 @@ namespace
                 ++out.slack_1mm;
             }
             double dq = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
             {
                 dq = std::max(dq, std::abs(step.value.command_rad[j] - kGoal[j]));
             }
@@ -192,8 +192,8 @@ int main(int argc, char** argv)
         "baseline  park→load  speed=%.2f  T=%.0f ms  N=%d  wt=100  wj=0.5  "
         "safe=15 mm  slackQ=1e6  stride=1  polish=off  %.1f s\n",
         kSpeed, kPeriod * 1000.0, kHorizon, max_s);
-    std::printf("%-8s %-14s win S  ξmaxmm   hminmm  >1mm opp  conv%%  tms  peak  remain  |w0|  Δw50 maxΔw/j\n",
-                "group", "knob");
+    std::printf("%-8s %-14s win S  ξmaxmm   hminmm  >1mm opp  conv%%  tms  peak  remain  |w0|  Δw50 maxΔw/j\n", "group",
+                "knob");
 
     using Patch = std::function<void(MicroiMPCConfig&)>;
     const std::vector<std::pair<const char*, std::vector<std::pair<const char*, Patch>>>> groups = {
@@ -263,8 +263,18 @@ int main(int argc, char** argv)
          {
              {"N=8", [](MicroiMPCConfig& c) { c.mpc.horizon = 8; }},
              {"N=64", [](MicroiMPCConfig& c) { c.mpc.horizon = 64; }},
-             {"T=16ms", [](MicroiMPCConfig& c) { c.control_period = 0.016; c.mpc.dt = 0.016; }},
-             {"T=64ms", [](MicroiMPCConfig& c) { c.control_period = 0.064; c.mpc.dt = 0.064; }},
+             {"T=16ms",
+              [](MicroiMPCConfig& c)
+              {
+                  c.control_period = 0.016;
+                  c.mpc.dt = 0.016;
+              }},
+             {"T=64ms",
+              [](MicroiMPCConfig& c)
+              {
+                  c.control_period = 0.064;
+                  c.mpc.dt = 0.064;
+              }},
          }},
     };
 

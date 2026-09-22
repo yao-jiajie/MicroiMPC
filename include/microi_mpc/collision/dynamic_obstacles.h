@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <mora/common/types.h>
+
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -25,8 +27,6 @@
 #include <mutex>
 #include <string>
 #include <vector>
-
-#include <mora/common/types.h>
 
 namespace microi_mpc::collision
 {

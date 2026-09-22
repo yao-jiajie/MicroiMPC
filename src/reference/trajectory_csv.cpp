@@ -42,10 +42,6 @@ namespace microi_mpc::reference
 
         std::string headerForDof(size_t dof)
         {
-            if (dof == constants::kNumArmAxes)
-            {
-                return kTrajectoryCsvHeader;
-            }
             std::string header = "time_s";
             for (const char *quantity : {"pos", "vel", "acc", "jerk"})
             {
@@ -106,12 +102,16 @@ namespace microi_mpc::reference
     Result<void> mirPlanCsv(const std::string &path, const std::vector<JointPosition> &waypoints_rad,
                             const robot_model::JointLimit &limit, const MirPlanOptions &options)
     {
+        if (limit.dof == 0)
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "mirPlanCsv needs a JointLimit with dof set");
+        }
         auto frames = mirPlanStates(waypoints_rad, limit, options);
         if (!frames)
         {
             return Result<void>::failure(frames.code, std::move(frames.message));
         }
-        return writeTrajectoryCsv(path, frames.value);
+        return writeTrajectoryCsv(path, frames.value, limit.dof);
     }
 
 }  // namespace microi_mpc::reference

@@ -29,13 +29,14 @@
 #include "microi_mpc/constants.h"
 #include "microi_mpc/microi_mpc.h"
 #include "microi_mpc/planner/workspace_planner.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "scene_dir.h"
 
 namespace
 {
     using microi_mpc::JointPosition;
 
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     enum class Mode
     {

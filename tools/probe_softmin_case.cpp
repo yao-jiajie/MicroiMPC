@@ -34,7 +34,7 @@ namespace
     JointPosition lerp(const JointPosition &a, const JointPosition &b, double t)
     {
         JointPosition out{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             out[j] = a[j] + (b[j] - a[j]) * t;
         }
@@ -133,11 +133,10 @@ int main(int argc, char **argv)
                     if (gap_mm < tie_mm)
                     {
                         ++ties;
-                        std::printf(
-                            "tie t=%.2f jit=%+.2f  group=%d  h=[%+.2f, %+.2f] mm  gap=%.2f mm\\n  %s\\n  %s\\n", t,
-                            jit, per_group_first[k].group_id, per_group_first[k].h * 1000.0,
-                            per_group_second[k].h * 1000.0, gap_mm, per_group_first[k].pair_key.c_str(),
-                            per_group_second[k].pair_key.c_str());
+                        std::printf("tie t=%.2f jit=%+.2f  group=%d  h=[%+.2f, %+.2f] mm  gap=%.2f mm\\n  %s\\n  %s\\n",
+                                    t, jit, per_group_first[k].group_id, per_group_first[k].h * 1000.0,
+                                    per_group_second[k].h * 1000.0, gap_mm, per_group_first[k].pair_key.c_str(),
+                                    per_group_second[k].pair_key.c_str());
                     }
                 }
             }

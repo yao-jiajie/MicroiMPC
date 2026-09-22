@@ -300,7 +300,11 @@ def main() -> int:
         ax[0].plot(t, h, ".-", markersize=3, label="min barrier h (window)")
         ax[0].axhline(0.0, color="k", lw=0.6)
         ax[0].axhline(
-            SAFE * 1000, color="gray", ls="--", lw=0.8, label=f"safe {SAFE*1000:.0f} mm"
+            SAFE * 1000,
+            color="gray",
+            ls="--",
+            lw=0.8,
+            label=f"safe {SAFE * 1000:.0f} mm",
         )
         dyn_t = [r[0] for r in rows if r[4]]
         ax[0].scatter(
