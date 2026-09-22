@@ -1,7 +1,5 @@
 #include "microi_mpc/mpc/clarabel_solver.h"
 
-#ifdef MICROI_MPC_HAS_CLARABEL
-
 #include <clarabel.hpp>
 
 #include <cmath>
@@ -153,5 +151,3 @@ namespace microi_mpc::mpc
     }
 
 }  // namespace microi_mpc::mpc
-
-#endif  // MICROI_MPC_HAS_CLARABEL

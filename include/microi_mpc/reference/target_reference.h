@@ -27,6 +27,8 @@ namespace microi_mpc::reference
         MirTrackingMode mode = MirTrackingMode::kDirect;
         double speed_scale = 1.0;
         std::size_t window_frames = 32;
+        /// MIR tracking-module prediction horizon, in control cycles.
+        /// Library default is 1; callers leave this unset.
         int look_ahead_cycles = 1;
     };
 

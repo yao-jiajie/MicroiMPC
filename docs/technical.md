@@ -24,7 +24,8 @@
 | :--- | :--- | :--- | :--- |
 | **C++ 编译标准** | $\ge \mathrm{C++17}$ | 原生编译 | 结构化绑定、`std::optional`、`std::string_view` 等强类型支持。 |
 | **Eigen3** | $\ge 3.4.0$ | 静态头文件 | 线性代数矩阵运算；强制定义 `EIGEN_MPL2_ONLY`，确保商业开源合规。 |
-| **OSQP** | $\ge 0.6.2$ | 静态/动态库 | 生产级默认凸二次规划（QP）求解器；提供静态稀疏 QDLDL 矩阵求解。 |
+| **OSQP** | `v1.0.0-22-g1572ae06` | 静态（thirdparty） | 生产级默认凸二次规划（QP）求解器；`thirdparty/osqp` + `thirdparty/qdldl` v0.1.8，默认离线构建。 |
+| **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 可选高精度内点法后端（`MICROI_MPC_BUILD_CLARABEL`，有 `cargo` 时默认 `ON`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
 | **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
 | **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 终点最优停稳参数化、离线时序生成；**严禁侵入 16 ms 实时优化主热路径**。 |
 | **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |
@@ -42,6 +43,9 @@ ctest --test-dir build --output-on-failure
 
 # 3. Python 扩展模块就地安装 (PEP 517 / PEP 660)
 python3 -m pip install -e . --no-build-isolation
+
+# 依赖开关：thirdparty 默认构建 OSQP + Clarabel（Clarabel 需要 rustc >= 1.70）
+# cmake ... -DMICROI_MPC_USE_BUNDLED_DEPS=OFF   # 回到系统 OSQP / 外部 Clarabel.cpp
 ```
 
 ---
@@ -266,7 +270,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 实时环的 Python 封装 |
 | `example/python/track_realtime.py` | PSF 演示：每窗 `MirRealtimeSource` 从当前 command 状态生成名义参考（`--mode direct|optimize-fast|optimize`）→ 最新窗缓存 → MPC-CBF 作为预测安全滤波器跟踪，每窗 backup 验证与回退 |
-| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference track|sgr`（12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
+| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference regulate|direct|optimize-fast|optimize`（6d 与 12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

@@ -58,9 +58,6 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 SPEED = 1.0  # scale URDF vel/acc/jerk limits, in (0, 1]
 MAX_S = 20.0  # give up after this many seconds of playback
 MODE = "direct"  # "direct", "optimize-fast", or "optimize"
-WINDOW_FRAMES = 32  # nominal window samples produced per step
-LOOK_AHEAD_CYCLES = 1
-STALE_S = 0.0  # 0 = fresh nominal each step; >0 holds position if producer stops
 CBF = True  # needs the in-tree scene; run with --no-cbf to skip
 SAFE = 0.02  # CBF air gap [m]
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
@@ -119,8 +116,6 @@ def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
         "optimize-fast": mim.MirTrackingMode.PREDICTIVE_FAST,
         "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
     }[mode]
-    cfg.mir.window_frames = WINDOW_FRAMES
-    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -129,13 +124,13 @@ def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
-    cfg.track.stale_after_s = STALE_S
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.00
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.enabled = use_cbf
+    cfg.cbf.decay_gamma = 0.2
     # cfg.cbf.scp_iterations = 2
 
     # cfg.cbf.hard_cbf = True
@@ -223,9 +218,6 @@ def plot_trace(
     axes[0].plot(t, np.asarray(nominal_error) * 1000.0, lw=1.0, color="#b45309")
     axes[0].set_ylabel("|cmd - nominal| [mrad]")
     axes[1].plot(t, np.asarray(slack) * 1000.0, lw=1.0, color="#2563eb")
-    axes[1].axhline(
-        mim.constants.BARRIER_HOLD_M * 1000.0, ls=":", lw=0.8, color="#dc2626"
-    )
     axes[1].set_ylabel("CBF slack [mm]")
     axes[2].plot(t, active_cbf, lw=1.0, drawstyle="steps-post", color="#059669")
     axes[2].set_yticks([0, 1], labels=["clear", "CBF active"])

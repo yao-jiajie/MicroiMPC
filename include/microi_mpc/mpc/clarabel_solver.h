@@ -1,17 +1,14 @@
 /*
- * microi_mpc - Optional Clarabel backend for the window QP
+ * microi_mpc - Clarabel backend for the window QP
  *
- * Compiled only when MICROI_MPC_HAS_CLARABEL is defined (see
- * MICROI_MPC_BUILD_CLARABEL in CMakeLists.txt). This is an experiment /
- * comparison backend: OSQP stays the product default, and this class is a
- * one-shot solver -- it keeps no warm start and rebuilds the Clarabel problem
- * every cycle. Clarabel's own update_* API is not used here because the
- * finite/infinite bound pattern of the window QP changes as CBF rows activate.
+ * Built with the library (thirdparty/Clarabel.cpp); the runtime selects it
+ * through MpcConfig::qp_backend. This class is a one-shot solver: it keeps no
+ * warm start and rebuilds the Clarabel problem every cycle. Clarabel's own
+ * update_* API is not used here because the finite/infinite bound pattern of
+ * the window QP changes as CBF rows activate.
  */
 
 #pragma once
-
-#ifdef MICROI_MPC_HAS_CLARABEL
 
 #include <Eigen/Sparse>
 #include <memory>
@@ -65,5 +62,3 @@ namespace microi_mpc::mpc
     };
 
 }  // namespace microi_mpc::mpc
-
-#endif  // MICROI_MPC_HAS_CLARABEL

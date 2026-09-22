@@ -58,8 +58,8 @@ and no per-window brake veto; when there is no reference (or it is stale) the
 runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
 (slow-thread MIR realtime signal tracking for a moving target), optional
-Clarabel QP backend (`MICROI_MPC_BUILD_CLARABEL`, OSQP remains the product
-default), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+Clarabel QP backend (both solvers always built; `QpBackend` selects at
+runtime, OSQP remains the product default), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
@@ -281,6 +281,11 @@ Python must not run the 1 ms wire loop.
   produced on the slow thread).
 
 ## Build
+
+OSQP, QDLDL and Clarabel are vendored under `thirdparty/` (see
+`thirdparty/README.md`), so the default build needs no system solver packages
+and no network. Clarabel is a required part of the build (rustc >= 1.70);
+`MICROI_MPC_USE_BUNDLED_DEPS=OFF` switches OSQP/Clarabel to system packages.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

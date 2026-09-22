@@ -27,9 +27,9 @@ namespace microi_mpc::mpc
         kPSF = 1
     };
 
-    /// Which solver solves the window QP. OSQP is the product default; the
-    /// Clarabel backend is compiled in only with MICROI_MPC_BUILD_CLARABEL and
-    /// is one-shot (no warm start) -- see docs/clarabel.md.
+    /// Which solver solves the window QP. Both are always compiled in; OSQP is
+    /// the product default and Clarabel is the one-shot (no warm start)
+    /// interior-point alternative -- see docs/clarabel.md.
     enum class QpBackend
     {
         kOsqp = 0,

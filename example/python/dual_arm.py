@@ -6,15 +6,18 @@ One scenario, three execution modes (chosen with --mode):
   direct  the 12-D straight line q(s) = (1-s) q_start + s q_goal, no controller.
           Both targets are collision-free, but the synchronized line puts the
           forearms through each other mid-path.
-   6d      two independent MicroiMPC instances, one per arm. Each uses its own
-           internal MIR target worker and sees the partner through
-           set_external_robot_joints(); two QPs
-           per window, mutual geometry one window stale.
+   6d      two independent MicroiMPC instances, one per arm. Each sees the
+           partner through set_external_robot_joints(); two QPs per window,
+           mutual geometry one window stale.
   12d     one MicroiMPC over q = [q_left, q_right]. One 12-axis QP per window;
           an arm-arm CBF row carries the left Jacobian in columns 0-5 and the
           right in columns 6-11, so the yield is decided inside the solve.
 
-The 6d and 12d modes both use the internal MIR target worker plus PSF.
+6d and 12d share `--reference`:
+  regulate       SGR rest setpoint (set_goal)
+  direct         internal MIR, direct Ruckig
+  optimize-fast  internal MIR, fast prediction
+  optimize       internal MIR, optimized prediction time search
 `--no-cbf` drops the barrier. `--bench` times both architectures
 on the same run. `--no-viz` skips the MORA replay (default on) and `--plot`
 saves the matplotlib traces.
@@ -22,9 +25,9 @@ saves the matplotlib traces.
 Run:
     pip install -e .
     python3 example/python/dual_arm.py --mode all
-    python3 example/python/dual_arm.py --mode 12d --no-viz
-    python3 example/python/dual_arm.py --mode 6d --no-cbf
-    python3 example/python/dual_arm.py --bench
+    python3 example/python/dual_arm.py --mode 12d --reference direct --no-viz
+    python3 example/python/dual_arm.py --mode 6d --reference optimize --no-cbf
+    python3 example/python/dual_arm.py --bench --reference regulate
 """
 
 from __future__ import annotations
@@ -48,6 +51,8 @@ HOME = list(common.DEFAULT_HOME)
 LEFT_GOAL = [1.0, 0.6, -2.0, 0.0, 0.5, 0.0]
 RIGHT_GOAL = [-0.8, 0.3, -1.6, 0.0, 0.5, 0.0]
 # Speed knob: common.SPEED_SCALE scales URDF v/a/j. MIR uses speed_scale=1.0.
+# Reference: regulate | direct | optimize-fast | optimize. --reference overrides.
+REFERENCE = "direct"
 PACKETS = 420
 BENCH_PACKETS = 300
 DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_dual_arm_modes")
@@ -119,8 +124,8 @@ def run_direct(samples: int = 60) -> Run:
 # --------------------------------------------------------------------------- #
 
 
-def run_6d(cbf: bool, packets: int) -> Run:
-    runner = common.Runner(cbf)
+def run_6d(cbf: bool, packets: int, reference: str, backend: str) -> Run:
+    runner = common.Runner(cbf, reference=reference, backend=backend)
     runner.set_goal(0, LEFT_GOAL)
     runner.set_goal(1, RIGHT_GOAL)
     runner.step(packets, "crossing", stop_when_converged=True)
@@ -149,12 +154,12 @@ def run_6d(cbf: bool, packets: int) -> Run:
 # --------------------------------------------------------------------------- #
 
 
-def run_12d(cbf: bool, packets: int) -> Run:
+def run_12d(cbf: bool, packets: int, reference: str, backend: str) -> Run:
     run = Run("12d")
-    mpc = common.make_dual_arm12(cbf, mir=True)
+    mpc = common.make_dual_arm12(cbf, mir=False, reference=reference, backend=backend)
     measurer = common.make_dual_arm12(True, mir=True) if not cbf else mpc
     goal12 = LEFT_GOAL + RIGHT_GOAL
-    mpc.update_target(goal12)
+    mpc.set_goal(goal12)
 
     for k in range(packets):
         step = mpc.compute_step()
@@ -226,9 +231,7 @@ def plot_runs(runs: list[Run], no_cbf: bool) -> None:
         axes[row][1].axhline(0.0, ls="-", lw=0.6, color="#111827")
         axes[row][1].set_ylabel("clearance [mm]")
 
-        axes[row][2].plot(
-            t, run.cbf, lw=1.0, drawstyle="steps-post", color="#7c3aed"
-        )
+        axes[row][2].plot(t, run.cbf, lw=1.0, drawstyle="steps-post", color="#7c3aed")
         axes[row][2].set_yticks([0, 1], labels=["clear", "CBF"])
         axes[row][2].set_ylabel("active CBF")
         for ax in axes[row]:
@@ -255,12 +258,13 @@ def replay_in_mora(run: Run) -> int:
     return common.launch_track_replay(left, right)
 
 
-def bench() -> None:
+def bench(reference: str, backend: str) -> None:
     """Same run, both architectures: is the 12-D QP slower in practice?"""
+    print("reference:", reference, "backend:", backend)
     means = []
     for label, runner in (
-        ("6d (two QPs)", lambda: run_6d(True, BENCH_PACKETS)),
-        ("12d (one QP)", lambda: run_12d(True, BENCH_PACKETS)),
+        ("6d (two QPs)", lambda: run_6d(True, BENCH_PACKETS, reference, backend)),
+        ("12d (one QP)", lambda: run_12d(True, BENCH_PACKETS, reference, backend)),
     ):
         wall_start = time.perf_counter()
         run = runner()
@@ -288,6 +292,18 @@ def bench() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("direct", "6d", "12d", "all"), default="all")
+    parser.add_argument(
+        "--reference",
+        choices=common.REFERENCES,
+        default=REFERENCE,
+        help="6d/12d reference: regulate (SGR), or internal MIR direct / optimize-fast / optimize",
+    )
+    parser.add_argument(
+        "--backend",
+        choices=common.BACKENDS,
+        default="osqp",
+        help="QP backend: osqp (default, warm start) or clarabel (one-shot IPM)",
+    )
     parser.add_argument("--no-cbf", action="store_true")
     parser.add_argument("--packets", type=int, default=PACKETS)
     parser.add_argument(
@@ -298,8 +314,9 @@ def main() -> int:
     args = parser.parse_args()
     common.PLOT = args.plot
     if args.bench:
-        bench()
+        bench(args.reference, args.backend)
         return 0
+    print("reference:", args.reference, "backend:", args.backend)
 
     runs: list[Run] = []
     modes = ("direct", "6d", "12d") if args.mode == "all" else (args.mode,)
@@ -307,9 +324,9 @@ def main() -> int:
         if mode == "direct":
             run = run_direct()
         elif mode == "6d":
-            run = run_6d(not args.no_cbf, args.packets)
+            run = run_6d(not args.no_cbf, args.packets, args.reference, args.backend)
         else:
-            run = run_12d(not args.no_cbf, args.packets)
+            run = run_12d(not args.no_cbf, args.packets, args.reference, args.backend)
         summarize(run)
         runs.append(run)
         if not args.no_viz:

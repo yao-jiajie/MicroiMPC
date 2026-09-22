@@ -152,10 +152,9 @@ OSQP 在默认上限下停在一个远离最优的点（slack 差 7.4 mm），Cl
 复现：
 
 ```bash
+# 当时使用外部 Clarabel 树；现在 thirdparty 默认构建，无需额外开关。
 cmake -S . -B build-clarabel -DCMAKE_BUILD_TYPE=Release \
-  -DMICROI_MPC_BUILD_PYTHON_MODULE=ON \
-  -DMICROI_MPC_BUILD_CLARABEL=ON \
-  -DMICROI_MPC_CLARABEL_DIR=/path/to/Clarabel.cpp
+  -DMICROI_MPC_BUILD_PYTHON_MODULE=ON
 cmake --build build-clarabel -j$(nproc)
 PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
   --horizon 16 --backend clarabel --output /tmp/clarabel_n16.json

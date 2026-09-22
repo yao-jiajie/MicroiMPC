@@ -45,18 +45,58 @@ option(
 # without them would not be the same product. There is deliberately no option to
 # turn either off -- an unconditional dependency is one code path instead of two.
 find_package(Eigen3 3.4 REQUIRED)
-find_package(osqp REQUIRED)
-# vcpkg OSQP 1.0 often exports only osqp::osqpstatic; the official
-# prefix may export osqp::osqp. Keep one link name.
-if(NOT TARGET osqp::osqp)
-    if(TARGET osqp::osqpstatic)
-        add_library(osqp::osqp ALIAS osqp::osqpstatic)
-    elseif(TARGET osqp::osqpshared)
-        add_library(osqp::osqp ALIAS osqp::osqpshared)
-    else()
-        message(
-            FATAL_ERROR "microi_mpc: osqp found but no usable imported target"
-        )
+
+# --- Third-party QP solvers --------------------------------------------------
+#
+# OSQP and Clarabel are vendored under thirdparty/ so a fresh clone builds
+# without system packages or network. OSQP is built static (no runtime .so to
+# bundle); Clarabel is a Rust static library built through cargo against the
+# committed vendor/ tree. Set MICROI_MPC_USE_BUNDLED_DEPS=OFF to go back to
+# system packages (find_package(osqp), MICROI_MPC_CLARABEL_DIR).
+option(MICROI_MPC_USE_BUNDLED_DEPS
+       "Build OSQP/Clarabel from the in-tree thirdparty/ trees" ON
+)
+set(_MICROI_MPC_BUNDLED_OSQP "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/osqp")
+set(_MICROI_MPC_BUNDLED_CLARABEL
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Clarabel.cpp"
+)
+
+if(MICROI_MPC_USE_BUNDLED_DEPS AND EXISTS "${_MICROI_MPC_BUNDLED_OSQP}/CMakeLists.txt")
+    set(OSQP_BUILD_SHARED_LIB OFF CACHE BOOL "" FORCE)
+    set(OSQP_BUILD_STATIC_LIB ON CACHE BOOL "" FORCE)
+    set(OSQP_BUILD_DEMO_EXE OFF CACHE BOOL "" FORCE)
+    set(OSQP_BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
+    # OSQP pulls QDLDL v0.1.8 with FetchContent; point it at the vendored copy
+    # so configuring never touches the network.
+    set(FETCHCONTENT_SOURCE_DIR_QDLDL
+        "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/qdldl"
+        CACHE PATH "Vendored QDLDL for the bundled OSQP build" FORCE
+    )
+    add_subdirectory("${_MICROI_MPC_BUNDLED_OSQP}" EXCLUDE_FROM_ALL)
+    if(NOT TARGET osqp::osqp)
+        if(TARGET osqpstatic)
+            add_library(osqp::osqp ALIAS osqpstatic)
+        elseif(TARGET osqp)
+            add_library(osqp::osqp ALIAS osqp)
+        else()
+            message(FATAL_ERROR "microi_mpc: bundled osqp built no usable target")
+        endif()
+    endif()
+    message(STATUS "microi_mpc: using bundled OSQP")
+else()
+    find_package(osqp REQUIRED)
+    # vcpkg OSQP 1.0 often exports only osqp::osqpstatic; the official
+    # prefix may export osqp::osqp. Keep one link name.
+    if(NOT TARGET osqp::osqp)
+        if(TARGET osqp::osqpstatic)
+            add_library(osqp::osqp ALIAS osqp::osqpstatic)
+        elseif(TARGET osqp::osqpshared)
+            add_library(osqp::osqp ALIAS osqp::osqpshared)
+        else()
+            message(
+                FATAL_ERROR "microi_mpc: osqp found but no usable imported target"
+            )
+        endif()
     endif()
 endif()
 find_package(Threads REQUIRED)
@@ -64,63 +104,93 @@ find_package(MORA REQUIRED)
 
 target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 
-# --- Optional Clarabel QP backend (off by default; see docs/clarabel.md) ---
+# --- Clarabel QP backend (required; see docs/clarabel.md) ---
 #
-# The solver is a C++ wrapper over the Rust Clarabel crate, consumed here from
-# a local Clarabel.cpp tree instead of a system package: the tree ships the
-# generated headers, so only `cargo build` in rust_wrapper/ is needed (no
-# cbindgen install). OSQP remains the default and the only tested product
-# backend; this option exists for the comparison experiments.
-option(MICROI_MPC_BUILD_CLARABEL "Build the optional Clarabel QP backend" OFF)
+# The solver is a C++ wrapper over the Rust Clarabel crate. The vendored tree
+# ships the generated headers and a `cargo vendor` of every locked crate, so
+# building it needs only `cargo build --release --locked` in rust_wrapper/ --
+# no cbindgen, no network. The runtime selects the backend through
+# MpcConfig::qp_backend; both solvers are always compiled in. A system
+# Clarabel.cpp tree still works through MICROI_MPC_CLARABEL_DIR when
+# MICROI_MPC_USE_BUNDLED_DEPS=OFF.
 set(MICROI_MPC_CLARABEL_DIR
-    ""
-    CACHE
-        PATH
-        "Clarabel.cpp source tree (with rust_wrapper/) for the optional backend"
+    "${_MICROI_MPC_BUNDLED_CLARABEL}"
+    CACHE PATH "Clarabel.cpp source tree (with rust_wrapper/ and Clarabel.rs)"
 )
-if(MICROI_MPC_BUILD_CLARABEL)
-    if(NOT MICROI_MPC_CLARABEL_DIR
-       OR NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml"
-    )
-        message(
-            FATAL_ERROR
-                "microi_mpc: MICROI_MPC_BUILD_CLARABEL=ON needs "
-                "MICROI_MPC_CLARABEL_DIR=<Clarabel.cpp tree with rust_wrapper/>"
-        )
-    endif()
-    find_program(CARGO_EXECUTABLE cargo REQUIRED)
-    if(CMAKE_BUILD_TYPE MATCHES "[Rr]elease")
-        set(MICROI_MPC_CLARABEL_CARGO_FLAGS --release)
-        set(MICROI_MPC_CLARABEL_LIB_DIR
-            "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/release"
-        )
-    else()
-        set(MICROI_MPC_CLARABEL_CARGO_FLAGS "")
-        set(MICROI_MPC_CLARABEL_LIB_DIR
-            "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/debug"
-        )
-    endif()
-    add_custom_target(
-        microi_mpc_clarabel_cargo
-        COMMAND ${CARGO_EXECUTABLE} build ${MICROI_MPC_CLARABEL_CARGO_FLAGS}
-        WORKING_DIRECTORY "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper"
-        COMMENT "Building the Clarabel Rust static library"
-        VERBATIM
-    )
-    add_library(microi_mpc_clarabel STATIC IMPORTED GLOBAL)
-    set_target_properties(
-        microi_mpc_clarabel
-        PROPERTIES IMPORTED_LOCATION
-                   "${MICROI_MPC_CLARABEL_LIB_DIR}/libclarabel_c.a"
-    )
-    add_dependencies(microi_mpc_clarabel microi_mpc_clarabel_cargo)
-    target_include_directories(
-        microi_mpc_clarabel INTERFACE "${MICROI_MPC_CLARABEL_DIR}/include"
-    )
-    target_link_libraries(
-        microi_mpc_clarabel INTERFACE Threads::Threads ${CMAKE_DL_LIBS} m
+if(NOT MICROI_MPC_CLARABEL_DIR AND MICROI_MPC_USE_BUNDLED_DEPS)
+    set(MICROI_MPC_CLARABEL_DIR "${_MICROI_MPC_BUNDLED_CLARABEL}")
+endif()
+if(NOT EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/Cargo.toml")
+    message(
+        FATAL_ERROR
+            "microi_mpc: Clarabel sources not found. Point "
+            "MICROI_MPC_CLARABEL_DIR at a Clarabel.cpp tree with rust_wrapper/, "
+            "or keep MICROI_MPC_USE_BUNDLED_DEPS=ON for the in-tree copy."
     )
 endif()
+find_program(CARGO_EXECUTABLE cargo)
+find_program(RUSTC_EXECUTABLE rustc)
+if(NOT CARGO_EXECUTABLE)
+    message(
+        FATAL_ERROR
+            "microi_mpc: Clarabel needs the Rust toolchain (rustc >= 1.70). "
+            "Install it (https://rustup.rs) and re-run cmake."
+    )
+endif()
+if(RUSTC_EXECUTABLE)
+    execute_process(
+        COMMAND ${RUSTC_EXECUTABLE} --version
+        OUTPUT_VARIABLE _MICROI_MPC_RUSTC_VERSION
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if(_MICROI_MPC_RUSTC_VERSION MATCHES "rustc ([0-9]+)\\.([0-9]+)")
+        if(CMAKE_MATCH_1 EQUAL 0 OR (CMAKE_MATCH_1 EQUAL 1
+                                     AND CMAKE_MATCH_2 LESS 70)
+        )
+            message(
+                FATAL_ERROR
+                    "microi_mpc: Clarabel needs rustc >= 1.70, found "
+                    "${_MICROI_MPC_RUSTC_VERSION}"
+            )
+        endif()
+    endif()
+    message(STATUS "microi_mpc: ${_MICROI_MPC_RUSTC_VERSION} for Clarabel")
+endif()
+if(EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/vendor")
+    message(STATUS "microi_mpc: Clarabel Rust deps are vendored (offline build)")
+endif()
+if(CMAKE_BUILD_TYPE MATCHES "[Rr]elease")
+    set(MICROI_MPC_CLARABEL_CARGO_FLAGS --release)
+    set(MICROI_MPC_CLARABEL_LIB_DIR
+        "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/release"
+    )
+else()
+    set(MICROI_MPC_CLARABEL_CARGO_FLAGS "")
+    set(MICROI_MPC_CLARABEL_LIB_DIR
+        "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/target/debug"
+    )
+endif()
+add_custom_target(
+    microi_mpc_clarabel_cargo
+    COMMAND ${CARGO_EXECUTABLE} build ${MICROI_MPC_CLARABEL_CARGO_FLAGS}
+            --locked
+    WORKING_DIRECTORY "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper"
+    COMMENT "Building the Clarabel Rust static library"
+    VERBATIM
+)
+add_library(microi_mpc_clarabel STATIC IMPORTED GLOBAL)
+set_target_properties(
+    microi_mpc_clarabel
+    PROPERTIES IMPORTED_LOCATION
+               "${MICROI_MPC_CLARABEL_LIB_DIR}/libclarabel_c.a"
+)
+add_dependencies(microi_mpc_clarabel microi_mpc_clarabel_cargo)
+target_include_directories(
+    microi_mpc_clarabel INTERFACE "${MICROI_MPC_CLARABEL_DIR}/include"
+)
+target_link_libraries(
+    microi_mpc_clarabel INTERFACE Threads::Threads ${CMAKE_DL_LIBS} m
+)
 
 if(MICROI_MPC_BUILD_VIZ)
     get_target_property(_mora_includes MORA::MORA INTERFACE_INCLUDE_DIRECTORIES)
@@ -257,6 +327,7 @@ set(MICROI_MPC_SOURCES
     src/reference/target_reference.cpp
     src/mpc/mpc_solver.cpp
     src/mpc/osqp_solver.cpp
+    src/mpc/clarabel_solver.cpp
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp
     src/safety/safety_limiter.cpp
@@ -275,20 +346,14 @@ set(MICROI_MPC_SOURCES
 )
 
 set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads MORA::MORA
-                         microi_ruckig::microi_ruckig
+                         microi_ruckig::microi_ruckig microi_mpc_clarabel
 )
-set(MICROI_MPC_BACKEND_DEFS "")
-if(MICROI_MPC_BUILD_CLARABEL)
-    list(APPEND MICROI_MPC_SOURCES src/mpc/clarabel_solver.cpp)
-    list(APPEND MICROI_MPC_LINK_LIBS microi_mpc_clarabel)
-    list(APPEND MICROI_MPC_BACKEND_DEFS MICROI_MPC_HAS_CLARABEL=1)
-endif()
 
 # --- Shared library ---
 add_library(microi_mpc_shared SHARED ${MICROI_MPC_SOURCES})
 add_library(microi_mpc::microi_mpc ALIAS microi_mpc_shared)
 target_compile_definitions(
-    microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS}
+    microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY
 )
 target_include_directories(
     microi_mpc_shared
@@ -303,7 +368,7 @@ set_target_properties(microi_mpc_shared PROPERTIES OUTPUT_NAME microi_mpc)
 # --- Static library ---
 add_library(microi_mpc_static STATIC ${MICROI_MPC_SOURCES})
 target_compile_definitions(
-    microi_mpc_static PUBLIC EIGEN_MPL2_ONLY ${MICROI_MPC_BACKEND_DEFS}
+    microi_mpc_static PUBLIC EIGEN_MPL2_ONLY
 )
 target_include_directories(
     microi_mpc_static

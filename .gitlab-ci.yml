@@ -31,6 +31,10 @@ variables:
   MIR_PROJECT_ID: "151"
   MANYLINUX_IMAGE: "hub.micro-i.com.cn:9443/eastwind/pypa/manylinux_2_34_x86_64@sha256:d53167459147625634b49200f780617700ade2a8d64934a3b3a3b07ac840593d"
   MORA_VCPKG_TRIPLET: "x64-linux"
+  # Rust toolchain for the required Clarabel backend (MSRV 1.70; thirdparty/
+  # Clarabel.cpp vendors the crates, so no crates.io access is needed).
+  RUSTUP_MIRROR: "https://mirrors.ustc.edu.cn/rust-static"
+  RUST_TOOLCHAIN: "1.75.0"
 
 .manylinux_sdk: &manylinux_sdk
   timeout: 90m
@@ -46,6 +50,20 @@ variables:
         echo "No supported package manager found"
         exit 1
       fi
+    - |
+      if ! command -v cargo >/dev/null 2>&1; then
+        export RUSTUP_DIST_SERVER="${RUSTUP_MIRROR}"
+        export RUSTUP_UPDATE_ROOT="${RUSTUP_MIRROR}/rustup"
+        curl --proto '=https' --tlsv1.2 -sSf \
+          "${RUSTUP_MIRROR}/rustup/dist/x86_64-unknown-linux-gnu/rustup-init" \
+          -o /tmp/rustup-init
+        chmod +x /tmp/rustup-init
+        /tmp/rustup-init -y --profile minimal \
+          --default-toolchain "${RUST_TOOLCHAIN}" --no-modify-path
+      fi
+      . "$HOME/.cargo/env"
+      cargo --version
+      rustc --version
     - bash ./ci/fetch-latest-mora-artifacts.sh
     - |
       set -eu

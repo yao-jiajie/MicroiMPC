@@ -131,9 +131,7 @@ namespace microi_mpc::mpc
         bool solver_ready = false;
         bool capture_rejected = false;
         std::unique_ptr<RejectedQpSnapshot> rejected;
-#ifdef MICROI_MPC_HAS_CLARABEL
         ClarabelSolver clarabel;
-#endif
 
         // Problem dimensions. n_axes is the model dof: 6 for one arm, 12
         // for the unified dual-arm system.
@@ -968,7 +966,6 @@ namespace microi_mpc::mpc
         SolveInfo info;
         if (impl_->config.qp_backend == QpBackend::kClarabel)
         {
-#ifdef MICROI_MPC_HAS_CLARABEL
             // One-shot IPM: the stacked nonnegative-cone form is rebuilt every
             // cycle because the finite/infinite bound pattern follows the CBF
             // rows. No warm start (Clarabel has none) and no OSQP state is
@@ -984,11 +981,6 @@ namespace microi_mpc::mpc
             }
             solution = std::move(solved.value);
             info = impl_->clarabel.lastSolveInfo();
-#else
-            return Result<MpcOutput>::failure(
-                ErrorCode::kInvalidArgument,
-                "MpcConfig::qp_backend is Clarabel but this build has no Clarabel backend");
-#endif
         }
         else
         {
