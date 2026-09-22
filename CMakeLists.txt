@@ -175,6 +175,10 @@ add_custom_target(
     COMMAND ${CARGO_EXECUTABLE} build ${MICROI_MPC_CLARABEL_CARGO_FLAGS}
             --locked
     WORKING_DIRECTORY "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper"
+    # Ninja needs the produced archive declared, or a tree without a previous
+    # cargo run (an sdist, a fresh clone) fails with "missing and no known
+    # rule to make it" on the link step.
+    BYPRODUCTS "${MICROI_MPC_CLARABEL_LIB_DIR}/libclarabel_c.a"
     COMMENT "Building the Clarabel Rust static library"
     VERBATIM
 )
