@@ -560,15 +560,15 @@ namespace microi_mpc::transport
         {
             return Result<JointPosition>::failure(values.code, std::move(values.message));
         }
-        if (values.value.size() < constants::kNumArmAxes)
+        if (values.value.size() < constants::kAgilebotAxes)
         {
             return Result<JointPosition>::failure(
                 ErrorCode::kProtocolError,
-                "getJointsFeedBack returned < " + std::to_string(constants::kNumArmAxes) + " values");
+                "getJointsFeedBack returned < " + std::to_string(constants::kAgilebotAxes) + " values");
         }
         // :5600 getJointsFeedBack is degrees. TCP :5604 and UDP :5605 stay rad.
         JointPosition deg{};
-        for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+        for (size_t i = 0; i < constants::kAgilebotAxes; ++i)
         {
             deg[i] = values.value[i];
         }

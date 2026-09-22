@@ -90,8 +90,8 @@ def run_every_window_replan(hard_cbf: bool):
 
         if packet_idx % 10 == 0 or step.min_barrier_h < 0.05:
             print(
-                f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
-                f"slack={step.max_slack*1000:6.2f}mm, err={err:6.4f}rad, |v|={vel:6.4f}rad/s"
+                f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h * 1000:6.1f}mm, "
+                f"slack={step.max_slack * 1000:6.2f}mm, err={err:6.4f}rad, |v|={vel:6.4f}rad/s"
             )
 
         if err < 0.005 and vel < 0.01:

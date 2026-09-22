@@ -123,6 +123,9 @@ namespace microi_mpc
         bool solver_success = false;
         double solve_time_ms = 0.0;
 
+        /// Model dof this step was computed for (JointLimit::dof).
+        std::size_t dof = 0;
+
         /// Largest CBF slack [m]. Above zero means a barrier was relaxed.
         double max_slack = 0.0;
         /// Smallest linearized clearance over the constrained steps [m].
@@ -241,9 +244,8 @@ namespace microi_mpc
         /// Thread-safe latest target update. No MIR/QP/scene work on the caller.
         /// Regulate uses position only; MIR also uses target velocity/acceleration.
         [[nodiscard]] Result<void> updateTarget(const reference::TargetUpdate& target);
-        [[nodiscard]] Result<void> updateTarget(const JointPosition& position,
-                                               const JointPosition& velocity = {},
-                                               const JointPosition& acceleration = {});
+        [[nodiscard]] Result<void> updateTarget(const JointPosition& position, const JointPosition& velocity = {},
+                                                const JointPosition& acceleration = {});
 
         /// Prepare without committing. wait_for_reference is for offline/startup
         /// only. RealtimeLoop polls the internal worker after startup.
@@ -251,9 +253,19 @@ namespace microi_mpc
         [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
 
         /// Offline diagnostics; call after configure(), never concurrently with stepping.
-        void captureFirstRejectedQp(bool enabled) { if (mpc_) mpc_->captureFirstRejectedQp(enabled); }
+        void captureFirstRejectedQp(bool enabled)
+        {
+            if (mpc_) mpc_->captureFirstRejectedQp(enabled);
+        }
         [[nodiscard]] const mpc::RejectedQpSnapshot* firstRejectedQp() const noexcept
-        { return mpc_ ? mpc_->firstRejectedQp() : nullptr; }
+        {
+            return mpc_ ? mpc_->firstRejectedQp() : nullptr;
+        }
+        [[nodiscard]] mpc::ReplayMetrics replayRejectedQp(mpc::QpBackend backend, int max_iterations = 0,
+                                                          double tolerance = 0.0) const
+        {
+            return mpc_ ? mpc_->replayRejectedQp(backend, max_iterations, tolerance) : mpc::ReplayMetrics{};
+        }
         [[nodiscard]] Result<void> warmupReference();
 
         /// Slow thread: offer one moving reference window (low-level entry).

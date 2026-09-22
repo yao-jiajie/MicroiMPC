@@ -34,7 +34,7 @@ int main(int argc, char** argv)
     const JointPosition goal{1.63518, 0.929613, -1.59365, 2.84395, 1.64267, -1.56964};
 
     auto limit = robot_model::getJbtC12aDefaultLimits();
-    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
     {
         limit.velocity_max[j] *= speed;
         limit.acceleration_max[j] *= speed;
@@ -88,7 +88,7 @@ int main(int argc, char** argv)
     double vmax = 0.0;
     for (const auto& cmd : t.sent)
     {
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             vmax = std::max(vmax, std::abs(cmd.velocity[j]));
         }
@@ -98,7 +98,7 @@ int main(int argc, char** argv)
     for (size_t i = 0; i < t.sent.size(); ++i)
     {
         double v = 0.0;
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             v = std::max(v, std::abs(t.sent[i].velocity[j]));
         }
@@ -115,7 +115,7 @@ int main(int argc, char** argv)
     double d0 = 0.0;
     double d1 = 0.0;
     const auto& last = t.sent.back().position;
-    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
     {
         d0 = std::max(d0, std::abs(start[j] - goal[j]));
         d1 = std::max(d1, std::abs(last[j] - goal[j]));

@@ -109,7 +109,9 @@ def test_reference_strategy_is_the_only_runtime_selector() -> None:
     mpc2 = mim.MicroiMPC()
     mpc2.configure(cfg2)
     mpc2.reset(start)
-    assert mpc2.submit_track_reference(window) == int(mim.ReferenceRejectReason.TRACK_DISABLED)
+    assert mpc2.submit_track_reference(window) == int(
+        mim.ReferenceRejectReason.TRACK_DISABLED
+    )
 
 
 def test_track_rejects_a_bad_window() -> None:
@@ -129,4 +131,6 @@ def test_track_rejects_a_bad_window() -> None:
     plain_cfg.control_period = 0.016
     plain_cfg.mpc.dt = 0.016
     plain.configure(plain_cfg)
-    assert plain.submit_track_reference(bad) == int(mim.ReferenceRejectReason.TRACK_DISABLED)
+    assert plain.submit_track_reference(bad) == int(
+        mim.ReferenceRejectReason.TRACK_DISABLED
+    )

@@ -58,6 +58,7 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 SPEED = 1.0  # scale URDF vel/acc/jerk limits, in (0, 1]
 MAX_S = 20.0  # give up after this many seconds of playback
 MODE = "direct"  # "direct", "optimize-fast", or "optimize"
+BACKEND = "piqp"  # "osqp", "clarabel", or "piqp"
 CBF = True  # needs the in-tree scene; run with --no-cbf to skip
 SAFE = 0.02  # CBF air gap [m]
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
@@ -80,7 +81,7 @@ DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_track")
 POINTS = mim.constants.AGILEBOT_POINTS_PER_SEGMENT  # 16 points/packet
 SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms wire sample
 PLAN_DT = SAMPLE_DT * POINTS  # 16 ms QP window
-AXES = mim.constants.NUM_ARM_AXES
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 HORIZON = 16
 
 
@@ -103,7 +104,15 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
+def make_stream(
+    start,
+    use_cbf: bool,
+    mode: str,
+    *,
+    backend: str = BACKEND,
+    eps_abs: float | None = None,
+    eps_rel: float | None = None,
+) -> mim.MicroiMPC:
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
     cfg = mim.MicroiMPCConfig()
@@ -120,20 +129,30 @@ def make_stream(start, use_cbf: bool, mode: str) -> mim.MicroiMPC:
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
-    cfg.mpc.solver_eps_abs = 1e-4
-    cfg.mpc.solver_eps_rel = 1e-4
-    cfg.mpc.max_solver_iterations = 200
+    cfg.mpc.solver_eps_abs = 1e-6
+    cfg.mpc.solver_eps_rel = 1e-6
+    cfg.mpc.max_solver_iterations = 50
     cfg.mpc.polish = False
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.00
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
+    if eps_abs is not None:
+        cfg.mpc.solver_eps_abs = eps_abs
+    if eps_rel is not None:
+        cfg.mpc.solver_eps_rel = eps_rel
+    if backend == "clarabel":
+        cfg.mpc.qp_backend = mim.QpBackend.CLARABEL
+    elif backend == "piqp":
+        cfg.mpc.qp_backend = mim.QpBackend.PIQP
+    else:
+        cfg.mpc.qp_backend = mim.QpBackend.OSQP
     cfg.cbf.enabled = use_cbf
-    cfg.cbf.decay_gamma = 0.2
+    cfg.cbf.decay_gamma = 0.05
     # cfg.cbf.scp_iterations = 2
 
-    # cfg.cbf.hard_cbf = True
+    cfg.cbf.hard_cbf = False
     # cfg.cbf.decay_full_horizon = True
     # cfg.cbf.enable_decay_rows = False
     # cfg.cbf.enable_brake_margin = False

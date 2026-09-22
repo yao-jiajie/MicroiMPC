@@ -5,6 +5,7 @@
 #include "microi_mpc/constants.h"
 #include "microi_mpc/planner/rrt_planner.h"
 #include "microi_mpc/planner/workspace_planner.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "scene_dir.h"
 #include "test_support.h"
 
@@ -64,7 +65,7 @@ TEST(RrtPlanner, PlansParkToLoadAroundTheFrame)
     EXPECT_GT(plan.path_length_rad, 0.0);
 
     double goal_error = 0.0;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         goal_error = std::max(goal_error, std::abs(plan.waypoints_rad.back()[j] - defaultC12aLoadGoal()[j]));
     }

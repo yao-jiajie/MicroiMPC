@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "microi_mpc/constants.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/transport/agilebot_client.h"
 #include "microi_mpc/transport/agilebot_codec.h"
 #include "microi_mpc/types.h"
@@ -459,7 +460,7 @@ TEST(AgilebotCodec, FullSixteenPointSegmentIsOneSeqOnTheOneMsAxis)
         const auto& wire = segment.points[static_cast<size_t>(i)];
         EXPECT_NEAR(wire.time_from_start_s, static_cast<double>(static_cast<int>(seq) * n + i) * sample, 1e-9)
             << "sample " << i;
-        ASSERT_EQ(wire.position.size(), microi_mpc::constants::kNumArmAxes);
+        ASSERT_EQ(wire.position.size(), microi_mpc::robot_model::kC12aAxes);
         EXPECT_NEAR(wire.position[0], 0.1 + 0.001 * static_cast<double>(i), 1e-12) << "sample " << i;
         EXPECT_NEAR(wire.velocity[0], 0.25, 1e-12) << "sample " << i;
     }

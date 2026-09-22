@@ -79,11 +79,11 @@ def default_config() -> dict:
 def default_variant() -> dict:
     """The choices this report audits; all True / 1 = current library form."""
     return {
-        "normalize": True,   # decision w = j_max * w_tilde
-        "row_scale": True,   # kinematic rows divided by their leading basis coeff
-        "chord": True,       # knot boxes pulled in by max|f''| T^2 / 8
+        "normalize": True,  # decision w = j_max * w_tilde
+        "row_scale": True,  # kinematic rows divided by their leading basis coeff
+        "chord": True,  # knot boxes pulled in by max|f''| T^2 / 8
         "unit_scale": True,  # cost weights carry T, T^2, T^3 factors
-        "segments": 1,       # constant jerk per 16 ms window
+        "segments": 1,  # constant jerk per 16 ms window
     }
 
 
@@ -99,7 +99,9 @@ def pulse(t_after: float, width: float) -> tuple[float, float, float]:
     if t_after <= width:
         return t_after**3 / 6.0, t_after**2 / 2.0, t_after
     return (
-        width * t_after * t_after / 2.0 - width * width * t_after / 2.0 + width**3 / 6.0,
+        width * t_after * t_after / 2.0
+        - width * width * t_after / 2.0
+        + width**3 / 6.0,
         width * t_after - width * width / 2.0,
         width,
     )
@@ -237,9 +239,7 @@ class WindowQp:
                 ref = ref_pos[k - 1][j] if ref_pos is not None else q0[j]
                 ref_v = ref_state[k - 1]["v"][j] if track else 0.0
                 ref_a = ref_state[k - 1]["a"][j] if track else 0.0
-                pos_off = (
-                    q0[j] + v0[j] * (k * dt) + 0.5 * a0[j] * (k * dt) ** 2 - ref
-                )
+                pos_off = q0[j] + v0[j] * (k * dt) + 0.5 * a0[j] * (k * dt) ** 2 - ref
                 vel_off = (v0[j] + a0[j] * (k * dt)) - ref_v
                 acc_off = a0[j] - ref_a
                 for i in range(k):
@@ -285,10 +285,20 @@ def solve_window(ctx, P, q, A, l, u, cfg, warm: bool, fresh=False, allow_cap=Fal
     if ctx is None or fresh:
         prob = osqp.OSQP()
         prob.setup(
-            P, q, A, l, u,
-            eps_abs=cfg["eps_abs"], eps_rel=cfg["eps_rel"], max_iter=cfg["max_iter"],
-            polish=cfg["polish"], scaling=cfg["scaling"], rho=cfg["rho"],
-            adaptive_rho=cfg["adaptive_rho"], warm_starting=warm, verbose=False,
+            P,
+            q,
+            A,
+            l,
+            u,
+            eps_abs=cfg["eps_abs"],
+            eps_rel=cfg["eps_rel"],
+            max_iter=cfg["max_iter"],
+            polish=cfg["polish"],
+            scaling=cfg["scaling"],
+            rho=cfg["rho"],
+            adaptive_rho=cfg["adaptive_rho"],
+            warm_starting=warm,
+            verbose=False,
         )
         ctx = prob
     else:
@@ -314,7 +324,9 @@ def state_after(x, jerk, dt):
     return q1, v1, a1
 
 
-def closed_loop(limit, cfg, var, goal, *, warm: bool, steps: int = 400, tight: bool = False):
+def closed_loop(
+    limit, cfg, var, goal, *, warm: bool, steps: int = 400, tight: bool = False
+):
     """Regulate P2P through the replica; only M=1 is playable."""
     n = limit["dof"]
     lim2 = dict(limit)
@@ -445,7 +457,9 @@ def cmd_scaling(args) -> dict:
         P, q, A, l, u, _ = wp.build(x, ref)
         fine = dict(cfg, eps_abs=1e-8, eps_rel=1e-8, max_iter=20000)
         try:
-            xs_ref, _, _, _ = solve_window(None, P, q, A, l, u, fine, warm=True, fresh=True)
+            xs_ref, _, _, _ = solve_window(
+                None, P, q, A, l, u, fine, warm=True, fresh=True
+            )
             ref_error = None
         except RuntimeError as exc:
             xs_ref = None
@@ -453,7 +467,9 @@ def cmd_scaling(args) -> dict:
         ctx = None
         iters, walls = [], []
         for _ in range(6):
-            xs, it, wall, ctx = solve_window(ctx, P, q, A, l, u, cfg, warm=True, allow_cap=True)
+            xs, it, wall, ctx = solve_window(
+                ctx, P, q, A, l, u, cfg, warm=True, allow_cap=True
+            )
             iters.append(it)
             walls.append(wall)
         out[name] = dict(
@@ -465,8 +481,7 @@ def cmd_scaling(args) -> dict:
             n_outside=int(
                 np.sum(
                     np.abs(xs)
-                    > (1.0 if var["normalize"] else np.tile(limit["j_max"], 16))
-                    + 1e-9
+                    > (1.0 if var["normalize"] else np.tile(limit["j_max"], 16)) + 1e-9
                 )
             ),
             w_err=None if xs_ref is None else float(np.max(np.abs(xs - xs_ref))),
@@ -516,7 +531,11 @@ def cmd_sparsity(args) -> dict:
     states = []
     for _ in range(30):
         goal = rng.uniform(-0.6, 0.6, 6)
-        s = (rng.uniform(-0.2, 0.2, 6), rng.uniform(-0.1, 0.1, 6), rng.uniform(-0.1, 0.1, 6))
+        s = (
+            rng.uniform(-0.2, 0.2, 6),
+            rng.uniform(-0.1, 0.1, 6),
+            rng.uniform(-0.1, 0.1, 6),
+        )
         P2, q2, A2, l2, u2, _ = wp.build(s, [goal.copy() for _ in range(N)])
         states.append((q2, l2, u2))
     # fixed pattern: one setup then update+solve
@@ -533,9 +552,19 @@ def cmd_sparsity(args) -> dict:
         t0 = time.perf_counter()
         prob = osqp.OSQP()
         prob.setup(
-            P, q2, A, l2, u2, eps_abs=cfg["eps_abs"], eps_rel=cfg["eps_rel"],
-            max_iter=cfg["max_iter"], polish=cfg["polish"], scaling=cfg["scaling"],
-            rho=cfg["rho"], adaptive_rho=cfg["adaptive_rho"], warm_starting=True,
+            P,
+            q2,
+            A,
+            l2,
+            u2,
+            eps_abs=cfg["eps_abs"],
+            eps_rel=cfg["eps_rel"],
+            max_iter=cfg["max_iter"],
+            polish=cfg["polish"],
+            scaling=cfg["scaling"],
+            rho=cfg["rho"],
+            adaptive_rho=cfg["adaptive_rho"],
+            warm_starting=True,
             verbose=False,
         )
         prob.solve()
@@ -565,7 +594,9 @@ def cmd_units(args) -> dict:
     ):
         wp = WindowQp(default_config(), limit, var)
         P, q, A, l, u, _ = wp.build(x, ref)
-        xs, it, wall, _ = solve_window(None, P, q, A, l, u, default_config(), warm=True, fresh=True)
+        xs, it, wall, _ = solve_window(
+            None, P, q, A, l, u, default_config(), warm=True, fresh=True
+        )
         w0 = physical_jerk(xs, wp.s).reshape(N, 6)[0]
         out[name] = dict(iters=int(it), wall_ms=float(wall), jerk0=w0.tolist())
     return dict(experiment="units", rows=out)

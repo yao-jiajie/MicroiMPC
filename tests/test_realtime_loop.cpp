@@ -191,6 +191,7 @@ TEST(RealtimeLoop, ConsecutiveUnconvergedEscalatesWhenEnabled)
     // the default tolerances and weight_jerk the QP now converges).
     MicroiMPCConfig cfg = regulateConfig();
     cfg.mpc.max_solver_iterations = 1;
+    cfg.mpc.qp_backend = microi_mpc::mpc::QpBackend::kOsqp;  // capped-ADMM path
     MicroiMPC stream;
     ASSERT_TRUE(stream.configure(cfg));
     JointPosition start{};
@@ -469,7 +470,7 @@ TEST(RealtimeLoop, EstimatorCarriesTheLastSentStateNotTheCarrot)
     auto result = RealtimeLoop().run(run.stream, run.bus, dryBatchLoop(3.0 * kBatchSegment, false));
     ASSERT_TRUE(result) << result.message;
     const auto& last = run.bus.sent.back();
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         EXPECT_NEAR(run.stream.estimator().commandPosition()[j], last.position[j], 1e-12) << "axis " << j;
         EXPECT_NEAR(run.stream.estimator().commandVelocity()[j], last.velocity[j], 1e-9) << "axis " << j;
@@ -511,7 +512,7 @@ TEST(RealtimeLoop, BatchSamplesStayContinuousAcrossTheSplice)
     const auto limit = run.stream.model().jointLimit();
     for (size_t i = 1; i < run.bus.sent.size(); ++i)
     {
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             const double dv = std::abs(run.bus.sent[i].velocity[j] - run.bus.sent[i - 1].velocity[j]);
             const double da = std::abs(run.bus.sent[i].acceleration[j] - run.bus.sent[i - 1].acceleration[j]);
@@ -605,7 +606,7 @@ TEST(RealtimeLoop, FailedSendRollsTheCommandStateBack)
 
     // computeStep() pushed its guide target before the failure. Leaving that behind
     // would mean the next window plans from a point the arm never got.
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         EXPECT_NEAR(run.stream.estimator().commandPosition()[j], start[j], 1e-12) << "axis " << j;
         EXPECT_NEAR(run.stream.estimator().commandVelocity()[j], 0.0, 1e-12) << "axis " << j;
@@ -670,7 +671,9 @@ TEST(RealtimeLoop, LastFragmentIsNotAcknowledgedAndIsDrained)
 TEST(RealtimeLoop, FeedbackProvenPlayoutEndsTheDrainEarly)
 {
     MicroiMPC stream;
-    ASSERT_TRUE(stream.configure(batchConfig()));
+    auto cfg = batchConfig();
+    cfg.mpc.qp_backend = microi_mpc::mpc::QpBackend::kOsqp;  // timing test, not the solver
+    ASSERT_TRUE(stream.configure(cfg));
     JointPosition start{};
     start[0] = 0.05;
     JointPosition goal = start;

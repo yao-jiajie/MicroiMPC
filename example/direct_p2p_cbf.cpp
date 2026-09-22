@@ -57,7 +57,7 @@ namespace
 {
 
     constexpr double kDt = microi_mpc::constants::kDefaultControlPeriodSeconds;
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     /// Outside the machine, and the load point inside it. Two real C12A cell
     /// configurations; the straight line between them goes through the frame.

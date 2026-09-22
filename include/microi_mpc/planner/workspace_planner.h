@@ -46,6 +46,8 @@ namespace microi_mpc::planner
     {
         std::vector<JointPosition> reference_rad;
         std::vector<JointPosition> waypoints_rad;
+        /// Model dof the plan was computed for (JointLimit::dof).
+        std::size_t dof = 0;
         double min_clearance_m = -std::numeric_limits<double>::infinity();
         double speed_scale = 0.0;
         size_t candidate_index = 0;

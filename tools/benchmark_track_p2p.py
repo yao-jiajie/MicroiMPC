@@ -93,7 +93,9 @@ def joint_limits(stream: mim.MicroiMPC) -> tuple[np.ndarray, np.ndarray]:
     )
 
 
-def sample_config(rng: np.random.Generator, park: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> np.ndarray:
+def sample_config(
+    rng: np.random.Generator, park: np.ndarray, lo: np.ndarray, hi: np.ndarray
+) -> np.ndarray:
     if rng.random() < 0.7:
         q = park + rng.normal(0.0, 0.4, size=park.shape)
     else:
@@ -129,7 +131,9 @@ def sample_pair(
     return None
 
 
-def cubic_samples(before: np.ndarray, jerk: np.ndarray, stride: int) -> list[np.ndarray]:
+def cubic_samples(
+    before: np.ndarray, jerk: np.ndarray, stride: int
+) -> list[np.ndarray]:
     """1 ms samples of the executed window, every `stride`-th plus the last."""
     q0, v0, a0 = before
     step = max(1, stride)
@@ -193,8 +197,13 @@ def run_pair(
         if step.active_cbf:
             record["active_cbf_windows"] += 1
 
-        end_q = q0 + v0 * PLAN_DT + 0.5 * a0 * PLAN_DT * PLAN_DT + jerk * PLAN_DT**3 / 6.0
-        if float(np.max(np.abs(np.asarray(step.command_rad, dtype=float)[:n] - end_q))) > 1e-9:
+        end_q = (
+            q0 + v0 * PLAN_DT + 0.5 * a0 * PLAN_DT * PLAN_DT + jerk * PLAN_DT**3 / 6.0
+        )
+        if (
+            float(np.max(np.abs(np.asarray(step.command_rad, dtype=float)[:n] - end_q)))
+            > 1e-9
+        ):
             record["clamped_windows"] += 1
 
         for sample in cubic_samples((q0, v0, a0), jerk, args.check_stride):
@@ -220,12 +229,20 @@ def run_pair(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--pairs", type=int, default=30, help="start/end pairs to sample")
+    parser.add_argument(
+        "--pairs", type=int, default=30, help="start/end pairs to sample"
+    )
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--mode", choices=("direct", "fast", "optimize"), default="direct")
+    parser.add_argument(
+        "--mode", choices=("direct", "fast", "optimize"), default="direct"
+    )
     parser.add_argument("--speed-scale", type=float, default=1.0)
-    parser.add_argument("--max-seconds", type=float, default=20.0, help="give up on one pair")
-    parser.add_argument("--check-stride", type=int, default=4, help="sample the 1 ms fill every N ms")
+    parser.add_argument(
+        "--max-seconds", type=float, default=20.0, help="give up on one pair"
+    )
+    parser.add_argument(
+        "--check-stride", type=int, default=4, help="sample the 1 ms fill every N ms"
+    )
     parser.add_argument("--min-travel-rad", type=float, default=0.3)
     parser.add_argument(
         "--min-endpoint-barrier-m",
@@ -259,7 +276,15 @@ def main() -> int:
 
     pairs: list[tuple[np.ndarray, np.ndarray]] = []
     while len(pairs) < args.pairs:
-        pair = sample_pair(rng, measurer, park, lo, hi, args.min_travel_rad, args.min_endpoint_barrier_m)
+        pair = sample_pair(
+            rng,
+            measurer,
+            park,
+            lo,
+            hi,
+            args.min_travel_rad,
+            args.min_endpoint_barrier_m,
+        )
         if pair is None:
             print("could not sample a barrier-clear pair; stopping", file=sys.stderr)
             break
@@ -270,7 +295,9 @@ def main() -> int:
     for index, (start, goal) in enumerate(pairs, start=1):
         result = run_pair(stream, start, goal, args)
         results.append(result)
-        status = "FAIL" if result["failure"] else ("timeout" if result["timeout"] else "ok")
+        status = (
+            "FAIL" if result["failure"] else ("timeout" if result["timeout"] else "ok")
+        )
         print(
             f"pair {index:3d}/{len(pairs)}  {status:7s}  windows={result['windows']:4d}  "
             f"reached={int(result['reached'])}  slack={result['max_slack'] * 1e3:7.3f} mm  "
@@ -284,7 +311,9 @@ def main() -> int:
     reached = [r for r in results if r["reached"]]
     collisions = [r for r in results if r["min_signed_distance_m"] < 0.0]
     breaches = [r for r in results if r["min_barrier_h"] < 0.0]
-    global_min = min((r["min_signed_distance_m"] for r in results), default=float("inf"))
+    global_min = min(
+        (r["min_signed_distance_m"] for r in results), default=float("inf")
+    )
     global_min_h = min((r["min_barrier_h"] for r in results), default=float("inf"))
     max_slack = max((r["max_slack"] for r in results), default=0.0)
 
@@ -300,7 +329,9 @@ def main() -> int:
     for r in failures:
         print(f"  failure: {r['failure']}")
     for r in collisions:
-        print(f"  collision: min_d={r['min_signed_distance_m'] * 1e3:.3f} mm  pair={r['min_clearance_pair']}")
+        print(
+            f"  collision: min_d={r['min_signed_distance_m'] * 1e3:.3f} mm  pair={r['min_clearance_pair']}"
+        )
     for r in breaches:
         print(
             f"  barrier breach: h={r['min_barrier_h'] * 1e3:.3f} mm  "
@@ -322,8 +353,12 @@ def main() -> int:
                     "timeouts": len(timeouts),
                     "collisions": len(collisions),
                     "barrier_breaches": len(breaches),
-                    "min_signed_distance_m": None if global_min == float("inf") else global_min,
-                    "min_barrier_h": None if global_min_h == float("inf") else global_min_h,
+                    "min_signed_distance_m": None
+                    if global_min == float("inf")
+                    else global_min,
+                    "min_barrier_h": None
+                    if global_min_h == float("inf")
+                    else global_min_h,
                     "max_slack": max_slack,
                     "wall_s": wall,
                     "results": results,

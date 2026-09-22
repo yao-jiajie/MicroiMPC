@@ -223,7 +223,7 @@ TEST(MicroiMPCRuntime, RegulateBrakesWhenRestSetIsOnTheWrongSide)
     auto limit = microi_mpc::robot_model::getJbtC12aDefaultLimits();
     const double speed = 0.2;
     const double dt = 0.008;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         limit.velocity_max[j] *= speed;
         limit.acceleration_max[j] *= speed;
@@ -467,7 +467,7 @@ TEST(MicroiMPCRuntime, FuzzStepStaysInsideTheBoxes)
         JointPosition v0{};
         JointPosition a0{};
         JointPosition goal{};
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             const double mid = 0.5 * (limit.position_min[j] + limit.position_max[j]);
             const double half = 0.5 * (limit.position_max[j] - limit.position_min[j]);
@@ -489,7 +489,7 @@ TEST(MicroiMPCRuntime, FuzzStepStaysInsideTheBoxes)
             continue;
         }
 
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             const double q = step.value.command_rad[j];
             EXPECT_TRUE(std::isfinite(q)) << "NaN command on trial " << trial;

@@ -125,7 +125,11 @@ def test_cbf_enabled_without_scene_is_rejected():
 def test_cbf_row_roundtrips_through_python():
     row = wall_on_joint0(0.05, 0.01)
     assert row.h == pytest.approx(0.04)
-    assert list(row.grad) == [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    # grad exposes the full JointPosition capacity; only the model dof is used.
+    grad = list(row.grad)
+    assert len(grad) == mim.constants.MAX_AXES
+    assert grad[0] == -1.0
+    assert grad[1:] == [0.0] * (mim.constants.MAX_AXES - 1)
     assert "active" in repr(row)
 
 

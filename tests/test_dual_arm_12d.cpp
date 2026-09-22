@@ -12,6 +12,7 @@
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/constants.h"
 #include "microi_mpc/microi_mpc.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::MicroiMPC;
@@ -117,11 +118,11 @@ TEST(DualArm12D, ArmArmBarrierRowCarriesBothJacobianBlocks)
     {
         double left_sq = 0.0;
         double right_sq = 0.0;
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             left_sq += row.grad[j] * row.grad[j];
             right_sq +=
-                row.grad[microi_mpc::constants::kNumArmAxes + j] * row.grad[microi_mpc::constants::kNumArmAxes + j];
+                row.grad[microi_mpc::robot_model::kC12aAxes + j] * row.grad[microi_mpc::robot_model::kC12aAxes + j];
         }
         if (left_sq > 1e-8 && right_sq > 1e-8)
         {

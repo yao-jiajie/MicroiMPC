@@ -196,7 +196,7 @@ namespace microi_mpc::transport
         std::string encodeDoubleList(const JointPosition& values)
         {
             std::string out;
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+            for (size_t i = 0; i < constants::kAgilebotAxes; ++i)
             {
                 writeKey(&out, 1, kWire64);
                 writeDouble(&out, values[i]);
@@ -252,11 +252,11 @@ namespace microi_mpc::transport
 
         bool fillJoints(const std::vector<double>& src, JointPosition* dst)
         {
-            if (src.size() < constants::kNumArmAxes)
+            if (src.size() < constants::kAgilebotAxes)
             {
                 return false;
             }
-            for (size_t i = 0; i < constants::kNumArmAxes; ++i)
+            for (size_t i = 0; i < constants::kAgilebotAxes; ++i)
             {
                 if (!std::isfinite(src[i]))
                 {
@@ -368,13 +368,13 @@ namespace microi_mpc::transport
                 return false;
             }
             out->position = jointsFromWire(wire, unit);
-            if (velocity.size() >= constants::kNumArmAxes)
+            if (velocity.size() >= constants::kAgilebotAxes)
             {
                 JointPosition vwire{};
                 fillJoints(velocity, &vwire);
                 out->velocity = jointsFromWire(vwire, unit);
             }
-            if (acceleration.size() >= constants::kNumArmAxes)
+            if (acceleration.size() >= constants::kAgilebotAxes)
             {
                 JointPosition awire{};
                 fillJoints(acceleration, &awire);
@@ -895,14 +895,14 @@ namespace microi_mpc::transport
             return Result<JointFeedback>::failure(ErrorCode::kProtocolError, "feedback position needs 6 finite values");
         }
         fb.position = jointsFromWire(wire, unit);
-        if (velocity.size() >= constants::kNumArmAxes)
+        if (velocity.size() >= constants::kAgilebotAxes)
         {
             JointPosition vwire{};
             fillJoints(velocity, &vwire);
             fb.velocity = jointsFromWire(vwire, unit);
             fb.has_velocity = true;
         }
-        if (effort.size() >= constants::kNumArmAxes)
+        if (effort.size() >= constants::kAgilebotAxes)
         {
             fillJoints(effort, &fb.effort);
         }

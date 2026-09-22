@@ -111,7 +111,8 @@ namespace microi_mpc
         /// on this cubic's analytic extrema, so every 1 ms sample of it is
         /// inside them by construction, and the splice jerk between windows is
         /// a convex combination of two in-box values.
-        Frames fillSegment(const CommandState& start, const JointPosition& jerk, int n, double sample_dt)
+        Frames fillSegment(const CommandState& start, const JointPosition& jerk, int n, double sample_dt,
+                           std::size_t dof)
         {
             const auto count = static_cast<size_t>(n);
             Frames out(count);
@@ -120,7 +121,7 @@ namespace microi_mpc
                 const double t = static_cast<double>(i + 1) * sample_dt;
                 auto& f = out[i];
                 f.time_s = t;
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                for (size_t j = 0; j < dof; ++j)
                 {
                     const double u = jerk[j];
                     f.position[j] = start.q[j] + start.v[j] * t + 0.5 * start.a[j] * t * t + u * t * t * t / 6.0;
@@ -205,7 +206,7 @@ namespace microi_mpc
         /// measure the command → servo delay; both use the wire time base.
         std::optional<estimation::DelayEstimate> measureServoDelay(
             const std::vector<transport::RealtimeCommand>& sent,
-            const std::deque<estimation::StateEstimator::ServoObservation>& servo_history)
+            const std::deque<estimation::StateEstimator::ServoObservation>& servo_history, std::size_t dof)
         {
             std::vector<estimation::TimedPosition> command;
             command.reserve(sent.size());
@@ -219,7 +220,7 @@ namespace microi_mpc
             {
                 servo.push_back({static_cast<double>(s.time_stamp_ms) * 0.001, s.position});
             }
-            return estimation::estimateDelaySamples(command, servo);
+            return estimation::estimateDelaySamples(command, servo, dof);
         }
 
         Result<void> sendSegmentAndAck(transport::RealtimeTransport& transport,
@@ -446,7 +447,7 @@ namespace microi_mpc
                 const auto plan_start = Clock::now();
                 // Fill exactly the filtered cubic, without a sender-side
                 // reference/landing override.
-                frames = fillSegment(before, step.value.jerk, n, sample_dt);
+                frames = fillSegment(before, step.value.jerk, n, sample_dt, stream.model().jointLimit().dof);
                 diag.plan_ms = elapsedMs(plan_start);
 
                 const auto gate_start = Clock::now();
@@ -604,7 +605,8 @@ namespace microi_mpc
                 out.message = "settled";
                 if (config.use_feedback)
                 {
-                    if (auto delay = measureServoDelay(sent_, stream.estimator().servoHistory()))
+                    if (auto delay = measureServoDelay(sent_, stream.estimator().servoHistory(),
+                                                       stream.model().jointLimit().dof))
                     {
                         out.servo_delay_s = delay->delay_s;
                     }

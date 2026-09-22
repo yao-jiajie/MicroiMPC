@@ -48,13 +48,13 @@ SETTLE_VEL = 0.05
 MAX_ROWS_PER_GROUP = 4
 CBF_MAX_ROWS = 24
 
-AXES = mim.constants.NUM_ARM_AXES
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 
 # Reference the fast layer tracks. regulate = SGR rest setpoint (set_goal).
 # The other three are internal MIR: direct Ruckig, fast prediction, optimized
 # prediction. look_ahead_cycles stays at the library default.
 REFERENCES = ("regulate", "direct", "optimize-fast", "optimize")
-BACKENDS = ("osqp", "clarabel")
+BACKENDS = ("osqp", "clarabel", "piqp")
 
 DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 
@@ -91,6 +91,9 @@ def apply_backend(cfg: mim.MicroiMPCConfig, backend: str) -> None:
     if backend == "clarabel":
         cfg.mpc.qp_backend = mim.QpBackend.CLARABEL
         return
+    if backend == "piqp":
+        cfg.mpc.qp_backend = mim.QpBackend.PIQP
+        return
     raise ValueError(
         "unknown backend %r; choose from %s" % (backend, ", ".join(BACKENDS))
     )
@@ -104,6 +107,8 @@ def base_config(
     safe_distance_m: float = SAFE_DISTANCE_M,
     reference: str | None = None,
     backend: str = "osqp",
+    eps_abs: float | None = None,
+    eps_rel: float | None = None,
 ) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = DT
@@ -122,6 +127,10 @@ def base_config(
     cfg.mpc.weight_track_jerk = 0.1
     cfg.mpc.solver_eps_abs = 1e-4
     cfg.mpc.solver_eps_rel = 1e-4
+    if eps_abs is not None:
+        cfg.mpc.solver_eps_abs = eps_abs
+    if eps_rel is not None:
+        cfg.mpc.solver_eps_rel = eps_rel
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = True
     cfg.cbf.slack_weight_quadratic = 1e6
@@ -168,6 +177,8 @@ def make_arm(
     safe_distance_m: float = SAFE_DISTANCE_M,
     reference: str | None = None,
     backend: str = "osqp",
+    eps_abs: float | None = None,
+    eps_rel: float | None = None,
 ) -> mim.MicroiMPC:
     """One 6-axis instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
@@ -180,6 +191,8 @@ def make_arm(
             safe_distance_m=safe_distance_m,
             reference=reference,
             backend=backend,
+            eps_abs=eps_abs,
+            eps_rel=eps_rel,
         )
     )
     mpc.load_scene(str(scene), controlled_arm_index=index)
@@ -196,6 +209,8 @@ def make_dual_arm12(
     speed_scale: float | None = None,
     reference: str | None = None,
     backend: str = "osqp",
+    eps_abs: float | None = None,
+    eps_rel: float | None = None,
 ) -> mim.MicroiMPC:
     """One unified 12-axis instance driving both arms in a single QP."""
     mpc = mim.MicroiMPC()

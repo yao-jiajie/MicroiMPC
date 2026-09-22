@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     const JointPosition goal{1.63518, 0.929613, -1.59365, 2.84395, 1.64267, -1.56964};
 
     auto limit = robot_model::getJbtC12aDefaultLimits();
-    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
     {
         limit.velocity_max[j] *= speed;
         limit.acceleration_max[j] *= speed;
@@ -127,7 +127,7 @@ int main(int argc, char** argv)
     std::printf("RESULT duration=%.3f settled=%d samples=%zu min_h=%.6f max_slack=%.6f slack_t=%.3f ",
                 static_cast<double>(bus.sent.size()) * sample_dt, result.value.settled ? 1 : 0, bus.sent.size(),
                 result.value.min_barrier_h, result.value.max_slack, static_cast<double>(max_slack_seq) * period);
-    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
     {
         int previous_sign = 0;
         for (const auto& command : bus.sent)
@@ -142,7 +142,7 @@ int main(int argc, char** argv)
         }
     }
     std::printf("flips=%d\n", total_flips);
-    for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
     {
         int flips = 0;
         int previous_sign = 0;

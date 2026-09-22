@@ -14,12 +14,14 @@ namespace microi_mpc::robot_model
 
     /// Per-axis joint limits in SI units (rad, rad/s, rad/s^2, rad/s^3).
     ///
-    /// `dof` is how many axes are active. One arm is 6; a unified dual-arm
-    /// system is 12 and concatenates the two arms' axes. Only the first `dof`
-    /// entries are read; the fixed-size vectors keep padding beyond it at zero.
+    /// `dof` is how many axes are active and comes from the loaded model or
+    /// an explicit caller. 0 means unset: there is no default arm size. A
+    /// unified dual-arm system concatenates the arms' axes. Only the first
+    /// `dof` entries are read; the fixed-size vectors keep padding beyond it
+    /// at zero.
     struct JointLimit
     {
-        std::size_t dof = constants::kNumArmAxes;
+        std::size_t dof = 0;
         JointPosition position_min{};
         JointPosition position_max{};
         JointPosition velocity_max{};

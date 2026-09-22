@@ -27,13 +27,16 @@ namespace microi_mpc::mpc
         kPSF = 1
     };
 
-    /// Which solver solves the window QP. Both are always compiled in; OSQP is
-    /// the product default and Clarabel is the one-shot (no warm start)
-    /// interior-point alternative -- see docs/clarabel.md.
+    /// Which solver solves the window QP. All three are always compiled in.
+    /// Clarabel is the product default (high-accuracy one-shot IPM, no warm
+    /// start); PIQP is the range-row IPM without cone doubling; OSQP remains
+    /// for warm-started comparison runs -- see docs/clarabel.md.
     enum class QpBackend
     {
         kOsqp = 0,
-        kClarabel
+        kClarabel,
+        /// Proximal IPM with native range rows (no cone row doubling).
+        kPiqp
     };
 
     /// Configuration for position-level MPC.
@@ -45,8 +48,9 @@ namespace microi_mpc::mpc
         /// Control period in seconds.
         double dt = constants::kAgilebotSegmentPeriodSeconds;
 
-        /// QP solver backend. kClarabel requires a build with Clarabel enabled.
-        QpBackend qp_backend = QpBackend::kOsqp;
+        /// QP solver backend. Clarabel is the default; OSQP is the
+        /// warm-started ADMM alternative.
+        QpBackend qp_backend = QpBackend::kClarabel;
 
         /// Weight on joint position tracking error.
         double weight_tracking = 100.0;
@@ -126,8 +130,23 @@ namespace microi_mpc::mpc
         /// factorization on the playback path.
         bool polish = false;
 
-        /// ADMM termination tolerances. These must stay well inside the tightest
-        /// constraint box, which is jerk: the box on one window is
+        /// Solver termination tolerances.
+        ///
+        /// `solver_eps_abs` is the active tolerance for the default Clarabel
+        /// backend (mapped to tol_gap_abs / tol_gap_rel / tol_feas) and OSQP's
+        /// absolute tolerance when OSQP is selected. The eps sweep in
+        /// tools/benchmark_solver_eps.py found 1e-6 costs ~0.5 ms over 1e-4 on
+        /// Clarabel and tightens the returned kinematic rows; 1e-8 changed
+        /// nothing measurable.
+        ///
+        /// `solver_eps_rel` is OSQP-only (Clarabel has no relative term), so a
+        /// selected OSQP keeps its practical stopping point near 1e-4. Both
+        /// values enter the QP kinematic inset through max(eps_abs, eps_rel),
+        /// so the acceptance allowance on the default Clarabel path stays at
+        /// the 1e-4 scale.
+        ///
+        /// The tolerances must stay well inside the tightest constraint box,
+        /// which is jerk: the box on one window is
         /// jerk * dt^3, while a tolerance of eps in the nondimensionalized
         /// variables is eps * v_max * dt of command. So the box shrinks as
         /// dt^3 and the allowance only as dt, and their ratio moves fast:
@@ -154,12 +173,20 @@ namespace microi_mpc::mpc
         /// or the jerk limits change, re-check the ratio above before trusting
         /// any clearance measurement.
         ///
-        /// The 16 ms x 16 sweep uses 1e-4: with weight_jerk=1 and linear slack
-        /// weight 1e3 it reduced capped windows to 4.1% while preserving the
-        /// wire boxes and 0.425 mm peak slack. Do not reuse it for a 1 ms QP
-        /// period, where it is too large relative to the jerk box.
-        double solver_eps_abs = 1e-4;
+        /// The 16 ms x 16 ADMM sweep used eps_abs = eps_rel = 1e-4: with
+        /// weight_jerk=1 and linear slack weight 1e3 it reduced capped windows
+        /// to 4.1% while preserving the wire boxes and 0.425 mm peak slack.
+        /// That value lives on as `solver_eps_rel` for OSQP; do not raise the
+        /// default abs tolerance back to 1e-4 for Clarabel.
+        double solver_eps_abs = 1e-6;
         double solver_eps_rel = 1e-4;
+
+        /// Clarabel wall-clock limit per solve [s]. 0 disables it (Clarabel's
+        /// own default is infinite). A timed-out solve returns failure, never a
+        /// capped candidate, so the cabinet path should set this to a fraction
+        /// of RealtimeLoopConfig::segment_wall_budget_s once the per-window
+        /// Clarabel cost is measured (6d: ~7 ms per arm QP, 12d: ~16 ms).
+        double clarabel_time_limit_s = 0.0;
 
         /// Passed straight to mpc::SolverOptions; see there. Must stay
         /// true: a cold solve per window looked cheaper on the gentle

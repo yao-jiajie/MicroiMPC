@@ -1,6 +1,4 @@
 #include "microi_mpc/mpc/mpc_solver.h"
-#include "microi_mpc/safety/analytic_limits.h"
-#include <cstdio>
 
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
@@ -8,9 +6,12 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 
 #include "microi_mpc/mpc/clarabel_solver.h"
 #include "microi_mpc/mpc/osqp_solver.h"
+#include "microi_mpc/mpc/piqp_solver.h"
+#include "microi_mpc/safety/analytic_limits.h"
 
 namespace microi_mpc::mpc
 {
@@ -132,10 +133,11 @@ namespace microi_mpc::mpc
         bool capture_rejected = false;
         std::unique_ptr<RejectedQpSnapshot> rejected;
         ClarabelSolver clarabel;
+        PiqpSolver piqp;
 
         // Problem dimensions. n_axes is the model dof: 6 for one arm, 12
         // for the unified dual-arm system.
-        Eigen::Index n_axes = static_cast<Eigen::Index>(constants::kNumArmAxes);
+        Eigen::Index n_axes = 0;   // set from JointLimit::dof in the constructor
         Eigen::Index n_u = 0;      // horizon * n_axes
         Eigen::Index n_slack = 0;  // reserved CBF rows
         Eigen::Index n_vars = 0;
@@ -216,7 +218,7 @@ namespace microi_mpc::mpc
     };
 
     MPCSolver::MPCSolver(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf,
-                             NullspaceCostConfig nullspace_cost)
+                         NullspaceCostConfig nullspace_cost)
         : impl_(std::make_unique<Impl>())
     {
         impl_->config = config;
@@ -548,8 +550,8 @@ namespace microi_mpc::mpc
     const std::vector<int>& MPCSolver::constrainedSteps() const noexcept { return impl_->constrained_steps; }
 
     Result<MpcOutput> MPCSolver::compute(const estimation::StateEstimator& estimator,
-                                           const reference::ReferenceBuffer& reference, size_t reference_start_index,
-                                           const std::vector<cbf::CbfRow>& cbf_rows)
+                                         const reference::ReferenceBuffer& reference, size_t reference_start_index,
+                                         const std::vector<cbf::CbfRow>& cbf_rows)
     {
         const auto start = std::chrono::steady_clock::now();
 
@@ -973,6 +975,7 @@ namespace microi_mpc::mpc
             ClarabelSolver::Options clarabel_options;
             clarabel_options.max_iterations = impl_->config.max_solver_iterations;
             clarabel_options.tolerance = impl_->config.solver_eps_abs;
+            clarabel_options.time_limit_s = impl_->config.clarabel_time_limit_s;
             impl_->clarabel.setOptions(clarabel_options);
             auto solved = impl_->clarabel.solve(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
             if (!solved)
@@ -981,6 +984,23 @@ namespace microi_mpc::mpc
             }
             solution = std::move(solved.value);
             info = impl_->clarabel.lastSolveInfo();
+        }
+        else if (impl_->config.qp_backend == QpBackend::kPiqp)
+        {
+            // One-shot IPM over range rows: h_l <= A x <= h_u, one row per
+            // MIM constraint, no cone row doubling.
+            PiqpSolver::Options piqp_options;
+            piqp_options.max_iterations = impl_->config.max_solver_iterations;
+            piqp_options.eps_abs = impl_->config.solver_eps_abs;
+            piqp_options.eps_rel = impl_->config.solver_eps_abs;
+            impl_->piqp.setOptions(piqp_options);
+            auto solved = impl_->piqp.solve(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
+            if (!solved)
+            {
+                return Result<MpcOutput>::failure(solved.code, std::move(solved.message));
+            }
+            solution = std::move(solved.value);
+            info = impl_->piqp.lastSolveInfo();
         }
         else
         {
@@ -1033,6 +1053,7 @@ namespace microi_mpc::mpc
         }
 
         MpcOutput out;
+        out.dof = static_cast<std::size_t>(impl_->n_axes);
         out.solver_success = true;
         out.active_cbf_rows = active_rows;
         out.solver_iterations = info.iterations;
@@ -1082,18 +1103,19 @@ namespace microi_mpc::mpc
                     double required = w_tilde[impl_->n_u + b];
                     for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
                     {
-                        const Eigen::Index slot = (r - impl_->row_cbf_safety) /
-                            static_cast<Eigen::Index>(impl_->constrained_steps.size());
+                        const Eigen::Index slot =
+                            (r - impl_->row_cbf_safety) / static_cast<Eigen::Index>(impl_->constrained_steps.size());
                         const Eigen::Index decay_start = impl_->row_cbf_decay;
                         const Eigen::Index decay_end = impl_->row_slack_bound;
                         const bool safety_row = slot == b;
-                        const bool decay_row = r >= decay_start && r < decay_end &&
+                        const bool decay_row =
+                            r >= decay_start && r < decay_end &&
                             ((r - decay_start) / std::max<Eigen::Index>(1, impl_->cbf.decay_full_horizon ? N : 1)) == b;
                         if ((safety_row || decay_row) && ax[r] < impl_->l[r])
                         {
-                            required = std::max(required,
-                                w_tilde[impl_->n_u + b] + (impl_->l[r] - ax[r]) *
-                                    impl_->barrier_scale / impl_->slack_scale);
+                            required = std::max(required, w_tilde[impl_->n_u + b] + (impl_->l[r] - ax[r]) *
+                                                                                        impl_->barrier_scale /
+                                                                                        impl_->slack_scale);
                         }
                     }
                     w_tilde[impl_->n_u + b] = std::max(0.0, required);
@@ -1127,8 +1149,8 @@ namespace microi_mpc::mpc
             {
                 const double scale = rowScale(r);
                 const double violation = std::isfinite(ax[r])
-                    ? std::max({0.0, impl_->l[r] - ax[r], ax[r] - impl_->u[r]}) * scale
-                    : std::numeric_limits<double>::infinity();
+                                             ? std::max({0.0, impl_->l[r] - ax[r], ax[r] - impl_->u[r]}) * scale
+                                             : std::numeric_limits<double>::infinity();
                 double magnitude = 1.0;
                 int axis = -1, knot = -1;
                 const char* quantity = r < impl_->row_slack_bound ? "barrier_m" : "slack_m";
@@ -1142,21 +1164,37 @@ namespace microi_mpc::mpc
                         magnitude = std::max(std::abs(impl_->limit.position_min[axis]),
                                              std::abs(impl_->limit.position_max[axis]));
                     }
-                    else if (r < 2 * n) { quantity = "velocity_rad_s"; magnitude = impl_->limit.velocity_max[axis]; }
-                    else if (r < 3 * n) { quantity = "acceleration_rad_s2"; magnitude = impl_->limit.acceleration_max[axis]; }
-                    else { quantity = "jerk_rad_s3"; magnitude = impl_->limit.jerk_max[axis]; }
+                    else if (r < 2 * n)
+                    {
+                        quantity = "velocity_rad_s";
+                        magnitude = impl_->limit.velocity_max[axis];
+                    }
+                    else if (r < 3 * n)
+                    {
+                        quantity = "acceleration_rad_s2";
+                        magnitude = impl_->limit.acceleration_max[axis];
+                    }
+                    else
+                    {
+                        quantity = "jerk_rad_s3";
+                        magnitude = impl_->limit.jerk_max[axis];
+                    }
                 }
                 double tolerance = safety::kLimitAbsoluteTolerance + safety::kLimitRelativeTolerance * magnitude;
                 // Rows are inset from the physical box. Spending that inset
                 // is allowed only because the decoded cubic is checked below.
-                if (r < n) tolerance += chordMargin(impl_->limit.acceleration_max[axis], dt);
-                else if (r < 2 * n) tolerance += chordMargin(impl_->limit.jerk_max[axis], dt);
+                if (r < n)
+                    tolerance += chordMargin(impl_->limit.acceleration_max[axis], dt);
+                else if (r < 2 * n)
+                    tolerance += chordMargin(impl_->limit.jerk_max[axis], dt);
                 else if (r < 3 * n)
-                    tolerance += kSolverResidualAllowance * std::max(impl_->config.solver_eps_abs,
-                        impl_->config.solver_eps_rel) * impl_->limit.jerk_max[axis] * dt;
+                    tolerance += kSolverResidualAllowance *
+                                 std::max(impl_->config.solver_eps_abs, impl_->config.solver_eps_rel) *
+                                 impl_->limit.jerk_max[axis] * dt;
                 // Preserve the existing hard-CBF physical row tolerance;
                 // this is a linearized-row accuracy contract, not clearance.
-                else if (r >= 4 * n) tolerance = 1e-5;
+                else if (r >= 4 * n)
+                    tolerance = 1e-5;
                 if (violation / tolerance > worst_ratio)
                 {
                     worst_ratio = violation / tolerance;
@@ -1203,8 +1241,9 @@ namespace microi_mpc::mpc
             const auto& r = out.output_worst_row;
             char message[320];
             std::snprintf(message, sizeof(message),
-                "QP candidate rejected: row=%d %s axis_index=%d knot=%d physical_violation=%.17g allowance=%.17g status=%d",
-                r.row, r.quantity, r.axis, r.knot, r.physical_violation, r.tolerance, info.status);
+                          "QP candidate rejected: row=%d %s axis_index=%d knot=%d physical_violation=%.17g "
+                          "allowance=%.17g status=%d",
+                          r.row, r.quantity, r.axis, r.knot, r.physical_violation, r.tolerance, info.status);
             return rejectCandidate(message);
         }
 
@@ -1217,7 +1256,8 @@ namespace microi_mpc::mpc
             for (size_t j = 0; j < kNumAxes; ++j)
                 jerk[j] = impl_->jerk_scale[j] * w_tilde[static_cast<Eigen::Index>(k * kNumAxes + j)];
             const auto checked = safety::checkCubicSegment(impl_->limit, segment_q, segment_v, segment_a, jerk, dt);
-            if (!checked.valid) return rejectCandidate("QP segment " + std::to_string(k + 1) + ": " + checked.message());
+            if (!checked.valid)
+                return rejectCandidate("QP segment " + std::to_string(k + 1) + ": " + checked.message());
             for (size_t j = 0; j < kNumAxes; ++j)
             {
                 segment_q[j] += segment_v[j] * dt + segment_a[j] * dt2 / 2 + jerk[j] * dt3 / 6;
@@ -1290,8 +1330,8 @@ namespace microi_mpc::mpc
 
         if (active_rows > 0)
         {
-                out.max_slack =
-                    std::max(out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
+            out.max_slack =
+                std::max(out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained: h_k = h_0 + g' s_k.
@@ -1336,9 +1376,122 @@ namespace microi_mpc::mpc
         impl_->rejected.reset();
     }
 
-    const RejectedQpSnapshot* MPCSolver::firstRejectedQp() const noexcept
+    const RejectedQpSnapshot* MPCSolver::firstRejectedQp() const noexcept { return impl_->rejected.get(); }
+
+    ReplayMetrics MPCSolver::replayRejectedQp(QpBackend backend, int max_iterations, double tolerance) const
     {
-        return impl_->rejected.get();
+        ReplayMetrics out;
+        const RejectedQpSnapshot* qp = impl_->rejected.get();
+        if (qp == nullptr)
+        {
+            return out;
+        }
+
+        const int max_iter = max_iterations > 0 ? max_iterations : qp->config.max_solver_iterations;
+        const double eps = tolerance > 0.0 ? tolerance : qp->config.solver_eps_abs;
+
+        const auto start = std::chrono::steady_clock::now();
+        Eigen::VectorXd x;
+        SolveInfo info;
+        if (backend == QpBackend::kClarabel)
+        {
+            ClarabelSolver solver;
+            ClarabelSolver::Options options;
+            options.max_iterations = max_iter;
+            options.tolerance = eps;
+            solver.setOptions(options);
+            auto solved = solver.solve(qp->P, qp->q, qp->A, qp->l, qp->u);
+            if (!solved)
+            {
+                return out;
+            }
+            x = std::move(solved.value);
+            info = solver.lastSolveInfo();
+        }
+        else if (backend == QpBackend::kPiqp)
+        {
+            PiqpSolver solver;
+            PiqpSolver::Options options;
+            options.max_iterations = max_iter;
+            options.eps_abs = eps;
+            options.eps_rel = eps;
+            solver.setOptions(options);
+            auto solved = solver.solve(qp->P, qp->q, qp->A, qp->l, qp->u);
+            if (!solved)
+            {
+                return out;  // no candidate; ran stays false
+            }
+            x = std::move(solved.value);
+            info = solver.lastSolveInfo();
+        }
+        else
+        {
+            OsqpSolver solver;
+            SolverOptions options;
+            options.max_iterations = max_iter;
+            options.eps_abs = eps;
+            options.eps_rel = eps;
+            options.polish = qp->config.polish;
+            options.warm_start = false;  // a frozen-QP replay is cold by definition
+            options.scaling = qp->config.solver_scaling;
+            options.rho = qp->config.solver_rho;
+            options.adaptive_rho = qp->config.solver_adaptive_rho;
+            solver.setOptions(options);
+            auto setup = solver.setup(qp->P, qp->q, qp->A, qp->l, qp->u);
+            if (!setup)
+            {
+                return out;
+            }
+            auto solved = solver.solve();
+            if (!solved)
+            {
+                return out;
+            }
+            x = std::move(solved.value);
+            info = solver.lastSolveInfo();
+        }
+        const auto end = std::chrono::steady_clock::now();
+
+        out.ran = true;
+        out.status = info.status;
+        out.iterations = info.iterations;
+        out.solve_time_ms = std::chrono::duration<double, std::milli>(end - start).count();
+
+        const Eigen::Index n =
+            static_cast<Eigen::Index>(qp->config.horizon) * static_cast<Eigen::Index>(qp->limits.dof);
+        const Eigen::VectorXd ax = qp->A * x;
+        for (Eigen::Index r = 0; r < ax.size(); ++r)
+        {
+            const double scale = r < qp->row_physical_scale.size() ? qp->row_physical_scale[r] : 1.0;
+            const double violation = std::isfinite(ax[r]) ? std::max({0.0, qp->l[r] - ax[r], ax[r] - qp->u[r]}) * scale
+                                                          : std::numeric_limits<double>::infinity();
+            if (r < 4 * n)
+            {
+                if (violation > out.kinematic_violation)
+                {
+                    out.kinematic_violation = violation;
+                    out.kinematic_row = static_cast<int>(r);
+                    if (r < n)
+                        out.kinematic_quantity = "position_rad";
+                    else if (r < 2 * n)
+                        out.kinematic_quantity = "velocity_rad_s";
+                    else if (r < 3 * n)
+                        out.kinematic_quantity = "acceleration_rad_s2";
+                    else
+                        out.kinematic_quantity = "jerk_rad_s3";
+                }
+            }
+            else if (violation > out.barrier_violation)
+            {
+                out.barrier_violation = violation;
+            }
+        }
+        const Eigen::Index n_slack = qp->q.size() - n;
+        if (n_slack > 0)
+        {
+            out.max_slack = (x.segment(n, n_slack) * qp->slack_scale).maxCoeff();
+        }
+        return out;
     }
 
 }  // namespace microi_mpc::mpc

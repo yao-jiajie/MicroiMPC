@@ -26,13 +26,14 @@
 #include "microi_mpc/constants.h"
 #include "microi_mpc/microi_mpc.h"
 #include "microi_mpc/planner/workspace_planner.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "scene_dir.h"
 
 namespace
 {
     using microi_mpc::JointPosition;
 
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     enum class Mode
     {
@@ -172,8 +173,7 @@ namespace
             result.solve_max_ms = std::max(result.solve_max_ms, step.value.solve_time_ms);
             if (have_previous_jerk)
             {
-                result.max_cross_jerk =
-                    std::max(result.max_cross_jerk, maxAbsDiff(step.value.jerk, previous_jerk));
+                result.max_cross_jerk = std::max(result.max_cross_jerk, maxAbsDiff(step.value.jerk, previous_jerk));
             }
             previous_jerk = step.value.jerk;
             have_previous_jerk = true;

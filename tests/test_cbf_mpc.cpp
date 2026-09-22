@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-#include "microi_mpc/mpc/osqp_solver.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,6 +6,7 @@
 
 #include "microi_mpc/cbf/cbf_constraint_builder.h"
 #include "microi_mpc/mpc/mpc_solver.h"
+#include "microi_mpc/mpc/osqp_solver.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/safety/safety_limiter.h"
 #include "test_support.h"
@@ -98,7 +98,7 @@ namespace
     /// from this reference needs -- the barrier would be asked to do something
     /// no admissible trajectory can do.
     constexpr double kDt = 0.032;
-    constexpr size_t kAxes = microi_mpc::constants::kNumArmAxes;
+    constexpr size_t kAxes = microi_mpc::robot_model::kC12aAxes;
 
     /// Frames spanning `seconds` at the control period. These tests are written
     /// in seconds so they keep their meaning when the period changes.
@@ -460,7 +460,8 @@ TEST(CbfMpcTest, SoftBarrierDoesNotMaskHardKinematicViolation)
     const auto limits = getJbtC12aDefaultLimits();
     const auto reference = rampReference(0.0, 0.32);
 
-    MPCSolver mpc(trackingConfig(), limits, enabledCbf());
+    // This regression targets the capped ADMM iterate: pin OSQP.
+    MPCSolver mpc(microi_mpc::test::osqpConfig(trackingConfig()), limits, enabledCbf());
     StateEstimator estimator(kDt);
     estimator.reset(JointPosition{});
 
@@ -484,7 +485,7 @@ TEST(CbfMpcTest, SoftBarrierDoesNotMaskHardKinematicViolation)
 TEST(CbfMpcTest, RejectedSoftCandidateRetainsExactProblemForColdReplay)
 {
     const auto limits = getJbtC12aDefaultLimits();
-    MPCSolver mpc(trackingConfig(), limits, enabledCbf());
+    MPCSolver mpc(microi_mpc::test::osqpConfig(trackingConfig()), limits, enabledCbf());
     mpc.captureFirstRejectedQp(true);
     StateEstimator estimator(kDt);
     estimator.reset(JointPosition{});
@@ -501,7 +502,7 @@ TEST(CbfMpcTest, RejectedSoftCandidateRetainsExactProblemForColdReplay)
     const int n = qp->config.horizon * static_cast<int>(limits.dof);
     for (int r = 2 * n; r < 3 * n; ++r)
         worst_acceleration = std::max(worst_acceleration,
-            std::max({0.0, qp->l[r] - ax[r], ax[r] - qp->u[r]}) * qp->row_physical_scale[r]);
+                                      std::max({0.0, qp->l[r] - ax[r], ax[r] - qp->u[r]}) * qp->row_physical_scale[r]);
     EXPECT_GT(worst_acceleration, 0.1);
     microi_mpc::mpc::OsqpSolver replay;
     microi_mpc::mpc::SolverOptions options;
@@ -515,16 +516,16 @@ TEST(CbfMpcTest, RejectedSoftCandidateRetainsExactProblemForColdReplay)
     const Eigen::VectorXd replay_ax = qp->A * solved.value;
     double worst = 0;
     for (Eigen::Index r = 0; r < replay_ax.size(); ++r)
-        worst = std::max(worst, std::max({0.0, qp->l[r] - replay_ax[r], replay_ax[r] - qp->u[r]}) *
-                                qp->row_physical_scale[r]);
+        worst = std::max(worst,
+                         std::max({0.0, qp->l[r] - replay_ax[r], replay_ax[r] - qp->u[r]}) * qp->row_physical_scale[r]);
     EXPECT_LE(worst, 1e-5) << "cold replay status=" << replay.lastSolveInfo().status
-                          << " iterations=" << replay.lastSolveInfo().iterations;
+                           << " iterations=" << replay.lastSolveInfo().iterations;
 }
 
 TEST(CbfMpcTest, SoftSlackDiagnosticIncludesPostClipRepair)
 {
     auto limits = getJbtC12aDefaultLimits();
-    auto cfg = trackingConfig();
+    auto cfg = microi_mpc::test::osqpConfig(trackingConfig());
     cfg.max_solver_iterations = 1;
     MPCSolver mpc(cfg, limits, enabledCbf());
     StateEstimator estimator(kDt);

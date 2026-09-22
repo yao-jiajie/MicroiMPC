@@ -8,13 +8,13 @@ namespace microi_mpc::safety
 {
     namespace
     {
-        void check(LimitCheck& out, size_t axis, const char* quantity, double t,
-                   double value, double lo, double hi) noexcept
+        void check(LimitCheck& out, size_t axis, const char* quantity, double t, double value, double lo,
+                   double hi) noexcept
         {
-            const double tolerance = kLimitAbsoluteTolerance +
-                                     kLimitRelativeTolerance * std::max(std::abs(lo), std::abs(hi));
-            if (out.valid && (!std::isfinite(value) || !std::isfinite(lo) || !std::isfinite(hi) ||
-                              lo > hi || value < lo - tolerance || value > hi + tolerance))
+            const double tolerance =
+                kLimitAbsoluteTolerance + kLimitRelativeTolerance * std::max(std::abs(lo), std::abs(hi));
+            if (out.valid && (!std::isfinite(value) || !std::isfinite(lo) || !std::isfinite(hi) || lo > hi ||
+                              value < lo - tolerance || value > hi + tolerance))
             {
                 out.valid = false;
                 out.axis = axis;
@@ -25,7 +25,7 @@ namespace microi_mpc::safety
                 out.upper = hi;
             }
         }
-    }
+    }  // namespace
 
     std::string LimitCheck::message() const
     {
@@ -35,9 +35,8 @@ namespace microi_mpc::safety
         return valid ? std::string{} : std::string(text);
     }
 
-    LimitCheck checkAnalyticState(const robot_model::JointLimit& limit, const JointPosition& q,
-                                 const JointPosition& v, const JointPosition& a,
-                                 const JointPosition& jerk) noexcept
+    LimitCheck checkAnalyticState(const robot_model::JointLimit& limit, const JointPosition& q, const JointPosition& v,
+                                  const JointPosition& a, const JointPosition& jerk) noexcept
     {
         LimitCheck out;
         if (limit.dof == 0 || limit.dof > q.size())
@@ -55,16 +54,16 @@ namespace microi_mpc::safety
             if (limit.velocity_max[j] > 0)
                 out.max_derivative_ratio = std::max(out.max_derivative_ratio, std::abs(v[j]) / limit.velocity_max[j]);
             if (limit.acceleration_max[j] > 0)
-                out.max_derivative_ratio = std::max(out.max_derivative_ratio, std::abs(a[j]) / limit.acceleration_max[j]);
+                out.max_derivative_ratio =
+                    std::max(out.max_derivative_ratio, std::abs(a[j]) / limit.acceleration_max[j]);
             if (limit.jerk_max[j] > 0)
                 out.max_derivative_ratio = std::max(out.max_derivative_ratio, std::abs(jerk[j]) / limit.jerk_max[j]);
         }
         return out;
     }
 
-    LimitCheck checkCubicSegment(const robot_model::JointLimit& limit, const JointPosition& q,
-                               const JointPosition& v, const JointPosition& a,
-                               const JointPosition& jerk, double duration_s) noexcept
+    LimitCheck checkCubicSegment(const robot_model::JointLimit& limit, const JointPosition& q, const JointPosition& v,
+                                 const JointPosition& a, const JointPosition& jerk, double duration_s) noexcept
     {
         auto out = checkAnalyticState(limit, q, v, a, jerk);
         if (!out.valid) return out;
@@ -89,7 +88,8 @@ namespace microi_mpc::safety
                 if (limit.velocity_max[j] > 0)
                     out.max_derivative_ratio = std::max(out.max_derivative_ratio, std::abs(vt) / limit.velocity_max[j]);
                 if (limit.acceleration_max[j] > 0)
-                    out.max_derivative_ratio = std::max(out.max_derivative_ratio, std::abs(at) / limit.acceleration_max[j]);
+                    out.max_derivative_ratio =
+                        std::max(out.max_derivative_ratio, std::abs(at) / limit.acceleration_max[j]);
             };
             evaluate(duration_s);
             if (jerk[j] != 0)
@@ -109,11 +109,13 @@ namespace microi_mpc::safety
                         evaluate(z / aa);
                         evaluate(cc / z);
                     }
-                    else evaluate(0);
+                    else
+                        evaluate(0);
                 }
             }
-            else if (a[j] != 0) evaluate(-v[j] / a[j]);
+            else if (a[j] != 0)
+                evaluate(-v[j] / a[j]);
         }
         return out;
     }
-}
+}  // namespace microi_mpc::safety

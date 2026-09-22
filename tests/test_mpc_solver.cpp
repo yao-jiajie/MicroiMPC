@@ -8,6 +8,7 @@
 #include "microi_mpc/mpc/mpc_solver.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
+#include "test_support.h"
 
 using microi_mpc::JointPosition;
 using microi_mpc::estimation::StateEstimator;
@@ -40,7 +41,9 @@ namespace
 
 TEST(MPCSolverTest, CapturesFirstRejectedCandidateAndClearsOnDisable)
 {
-    auto config = shortHorizonConfig();
+    // Capped-ADMM path: pin OSQP so a state with no usable iterate is the
+    // deterministic premise of the snapshot assertions.
+    auto config = microi_mpc::test::osqpConfig(shortHorizonConfig());
     config.max_solver_iterations = 1;
     auto limits = getJbtC12aDefaultLimits();
     MPCSolver solver(config, limits);
@@ -63,6 +66,33 @@ TEST(MPCSolverTest, CapturesFirstRejectedCandidateAndClearsOnDisable)
     EXPECT_EQ(solver.firstRejectedQp(), snapshot);
     solver.captureFirstRejectedQp(false);
     EXPECT_EQ(solver.firstRejectedQp(), nullptr);
+}
+
+TEST(MPCSolverTest, RejectedQpCanBeReplayedWithEitherBackend)
+{
+    // Capped-ADMM path: pin OSQP so a state with no usable iterate is the
+    // deterministic premise of the snapshot assertions.
+    auto config = microi_mpc::test::osqpConfig(shortHorizonConfig());
+    config.max_solver_iterations = 1;
+    auto limits = getJbtC12aDefaultLimits();
+    MPCSolver solver(config, limits);
+    solver.captureFirstRejectedQp(true);
+    StateEstimator est(config.dt);
+    JointPosition q{}, v{}, a{};
+    a[0] = limits.acceleration_max[0] + 1;
+    est.setCommandState(q, v, a);
+    ReferenceBuffer ref;
+    ref.setReference(std::vector<JointPosition>(10, q));
+    ASSERT_FALSE(solver.compute(est, ref, 0).ok());
+
+    const auto osqp = solver.replayRejectedQp(microi_mpc::mpc::QpBackend::kOsqp, 200, 1e-6);
+    EXPECT_TRUE(osqp.ran);
+    EXPECT_TRUE(std::isfinite(osqp.kinematic_violation));
+    EXPECT_NE(std::string(osqp.kinematic_quantity), "");
+
+    const auto clarabel = solver.replayRejectedQp(microi_mpc::mpc::QpBackend::kClarabel, 200, 1e-8);
+    EXPECT_TRUE(clarabel.ran);
+    EXPECT_TRUE(std::isfinite(clarabel.kinematic_violation));
 }
 
 // The decision variable is the window's constant jerk, so from rest the first
@@ -129,7 +159,7 @@ TEST(MPCSolverTest, ClipsAdmmJerkBackToTheBox)
 
     auto result = mpc.compute(est, ref, 0);
     ASSERT_TRUE(result.ok()) << result.message;
-    for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+    for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
     {
         EXPECT_LE(std::abs(result.value.next_jerk[j]), limits.jerk_max[j]) << "axis " << j;
     }
@@ -163,7 +193,7 @@ TEST(MPCSolverTest, ReachesAConstantSetpointAndStops)
         // the next solve would plan from a state this one never passes through.
         JointPosition v_end{};
         JointPosition a_end{};
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             const double w = result.value.next_jerk[j];
             v_end[j] = est.commandVelocity()[j] + est.commandAcceleration()[j] * config.dt + 0.5 * w * kDt * kDt;

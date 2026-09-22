@@ -93,7 +93,7 @@ namespace
     microi_mpc::robot_model::JointLimit scaledLimit(double speed)
     {
         auto limit = getJbtC12aDefaultLimits();
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             limit.velocity_max[j] *= speed;
             limit.acceleration_max[j] *= speed;
@@ -102,10 +102,10 @@ namespace
         return limit;
     }
 
-    JointPosition toJoint(const double (&values)[microi_mpc::constants::kNumArmAxes])
+    JointPosition toJoint(const double (&values)[microi_mpc::robot_model::kC12aAxes])
     {
         JointPosition q{};
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             q[j] = values[j];
         }
@@ -117,7 +117,7 @@ namespace
     void cubicEndState(const JointPosition& v0, const JointPosition& a0, const JointPosition& jerk, double dt,
                        JointPosition& v_end, JointPosition& a_end)
     {
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             v_end[j] = v0[j] + a0[j] * dt + 0.5 * jerk[j] * dt * dt;
             a_end[j] = a0[j] + jerk[j] * dt;
@@ -251,7 +251,7 @@ namespace
     {
         SyntheticStats out;
         auto limit = scaledLimit(1.0);
-        for (size_t j = 0; j < microi_mpc::constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
         {
             limit.acceleration_max[j] *= a_scale;
             limit.jerk_max[j] *= a_scale;
@@ -415,7 +415,7 @@ namespace
         auto jointError = [](const JointPosition& a, const JointPosition& b)
         {
             double worst = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
             {
                 worst = std::max(worst, std::abs(a[j] - b[j]));
             }
@@ -463,7 +463,7 @@ namespace
             }
 
             double vmax = 0.0;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
             {
                 vmax = std::max(vmax, std::abs(stream.estimator().commandVelocity()[j]));
             }

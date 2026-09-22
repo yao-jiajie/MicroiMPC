@@ -4,11 +4,11 @@
 
 #pragma once
 
+#include <Eigen/SparseCore>
 #include <limits>
 #include <memory>
 #include <string>
 #include <vector>
-#include <Eigen/SparseCore>
 
 #include "microi_mpc/cbf/cbf_config.h"
 #include "microi_mpc/cbf/cbf_row.h"
@@ -49,6 +49,23 @@ namespace microi_mpc::mpc
         std::string reason;
     };
 
+    /// Outcome of re-solving a captured rejected QP with a chosen backend.
+    /// Diagnostics only: nothing here is committed to the command state.
+    struct ReplayMetrics
+    {
+        bool ran = false;
+        int status = 0;
+        int iterations = 0;
+        double solve_time_ms = 0.0;
+        /// Worst hard q/v/a/j row violation after solving [rad-family SI].
+        double kinematic_violation = 0.0;
+        const char* kinematic_quantity = "";
+        int kinematic_row = -1;
+        /// Worst barrier/slack row violation including the returned slack [m].
+        double barrier_violation = 0.0;
+        double max_slack = 0.0;
+    };
+
     /// Position-level MPC output for one control step.
     struct MpcOutput
     {
@@ -65,6 +82,9 @@ namespace microi_mpc::mpc
         std::vector<JointPosition> predicted_velocities;
         bool solver_success = false;
         double solve_time_ms = 0.0;
+
+        /// Model dof the output was computed for (JointLimit::dof).
+        std::size_t dof = 0;
 
         /// Largest CBF slack in the solution [m]. A finite-weight objective can
         /// buy slack even when a zero-slack solution exists. Report it separately
@@ -112,11 +132,11 @@ namespace microi_mpc::mpc
     /// QP sparsity structure cannot change afterwards. With max_rows == 0 no
     /// slack variable and no barrier row exists at all, and the QP is the
     /// plain Regulate problem.
-     class MPCSolver
+    class MPCSolver
     {
        public:
         MPCSolver(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf = {},
-                    NullspaceCostConfig nullspace_cost = {});
+                  NullspaceCostConfig nullspace_cost = {});
         ~MPCSolver();
 
         MPCSolver(const MPCSolver&) = delete;
@@ -141,6 +161,13 @@ namespace microi_mpc::mpc
         /// Enabling clears an earlier capture; no file I/O occurs in compute().
         void captureFirstRejectedQp(bool enabled);
         [[nodiscard]] const RejectedQpSnapshot* firstRejectedQp() const noexcept;
+
+        /// Re-solve the captured rejected QP with `backend`, cold, and report
+        /// physical row violations. With max_iterations == 0 the snapshot's
+        /// configured cap is used; tolerance <= 0 uses its eps_abs. Diagnostics
+        /// only: no state, warm start or solver workspace is carried over.
+        [[nodiscard]] ReplayMetrics replayRejectedQp(QpBackend backend, int max_iterations = 0,
+                                                     double tolerance = 0.0) const;
 
        private:
         struct Impl;

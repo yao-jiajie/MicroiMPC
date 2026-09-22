@@ -8,8 +8,8 @@
 
 #include "microi_mpc/logger.h"
 
-using microi_mpc::LogLevel;
 using microi_mpc::Logger;
+using microi_mpc::LogLevel;
 
 namespace
 {

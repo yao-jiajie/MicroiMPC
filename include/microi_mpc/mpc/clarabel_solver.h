@@ -35,6 +35,8 @@ namespace microi_mpc::mpc
         {
             int max_iterations = 200;
             double tolerance = 1e-8;
+            /// Wall-clock limit [s]; <= 0 leaves Clarabel's infinite default.
+            double time_limit_s = 0.0;
             bool equilibrate = true;
             bool verbose = false;
         };
@@ -42,19 +44,19 @@ namespace microi_mpc::mpc
         ClarabelSolver();
         ~ClarabelSolver();
 
-        ClarabelSolver(const ClarabelSolver &) = delete;
-        ClarabelSolver &operator=(const ClarabelSolver &) = delete;
+        ClarabelSolver(const ClarabelSolver&) = delete;
+        ClarabelSolver& operator=(const ClarabelSolver&) = delete;
 
-        void setOptions(const Options &options) noexcept;
+        void setOptions(const Options& options) noexcept;
 
-        [[nodiscard]] Result<Eigen::VectorXd> solve(const Eigen::SparseMatrix<double> &P, const Eigen::VectorXd &q,
-                                                    const Eigen::SparseMatrix<double> &A, const Eigen::VectorXd &l,
-                                                    const Eigen::VectorXd &u);
+        [[nodiscard]] Result<Eigen::VectorXd> solve(const Eigen::SparseMatrix<double>& P, const Eigen::VectorXd& q,
+                                                    const Eigen::SparseMatrix<double>& A, const Eigen::VectorXd& l,
+                                                    const Eigen::VectorXd& u);
 
         /// Diagnostics from the most recent solve(). `status` is Clarabel's
         /// SolverStatus cast to int; `converged` is true only for Solved (not
         /// AlmostSolved), because barrier rows are checked against it.
-        [[nodiscard]] const SolveInfo &lastSolveInfo() const noexcept;
+        [[nodiscard]] const SolveInfo& lastSolveInfo() const noexcept;
 
        private:
         struct Impl;

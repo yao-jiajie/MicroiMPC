@@ -22,7 +22,7 @@ def test_activation_distance(
     act_dist: float, hard_cbf: bool, replan_every: bool = False
 ):
     print(
-        f"\n---> Testing act_dist={act_dist*1000:.0f}mm, hard_cbf={hard_cbf}, replan_every={replan_every}"
+        f"\n---> Testing act_dist={act_dist * 1000:.0f}mm, hard_cbf={hard_cbf}, replan_every={replan_every}"
     )
     mpc = mim.MicroiMPC()
     mpc.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
@@ -89,8 +89,8 @@ def test_activation_distance(
 
         if packet_idx % 25 == 0 or step.min_barrier_h < 0.03:
             print(
-                f"  pkt {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h*1000:6.1f}mm, "
-                f"slack={step.max_slack*1000:6.2f}mm, rows={step.active_cbf_rows}, err={err:6.4f}, |v|={vel:6.4f}"
+                f"  pkt {packet_idx:3d} (t={t_now:5.3f}s): h={step.min_barrier_h * 1000:6.1f}mm, "
+                f"slack={step.max_slack * 1000:6.2f}mm, rows={step.active_cbf_rows}, err={err:6.4f}, |v|={vel:6.4f}"
             )
 
         if err < 0.005 and vel < 0.01 and packet_idx > 30:

@@ -202,7 +202,9 @@ def test_batch_state_is_mirs_own_and_lands_in_the_estimator():
     # start from.
     assert np.asarray(stream.command_position())[:6] == pytest.approx(q[-1], abs=1e-12)
     assert np.asarray(stream.command_velocity())[:6] == pytest.approx(v[-1], abs=1e-9)
-    assert np.asarray(stream.command_acceleration())[:6] == pytest.approx(a[-1], abs=1e-6)
+    assert np.asarray(stream.command_acceleration())[:6] == pytest.approx(
+        a[-1], abs=1e-6
+    )
     assert result.max_limit_ratio <= 1.0 + 1e-9
     assert result.max_work_ms > 0.0
 

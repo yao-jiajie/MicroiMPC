@@ -135,7 +135,7 @@ kinematic boxes`），第 186 个返回窗口标记 `FallbackBraking`，写回�
 测试只覆盖记录式发送和检查链路，不能证明到达或双臂执行通过。
 
 当前 `realtime_loop.cpp::fillSegment` 等发送采样循环仍按
-`constants::kNumArmAxes`（6）遍历。本轮没有把统一 12D 的离线结果宣称为
+`constants::kNumArmAxes`（6）遍历；该常量现已被移除，活动轴数一律取 `JointLimit::dof`。本轮没有把统一 12D 的离线结果宣称为
 双柜 12D 实时发送验证，更没有进行真机测试。两台控制柜的同步、延迟、
 反馈误差及故障停止不在这份离线报告的已验证范围内。
 

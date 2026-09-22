@@ -45,6 +45,6 @@ namespace microi_mpc::estimation
     /// short (< 4 samples) or the servo window is empty.
     [[nodiscard]] std::optional<DelayEstimate> estimateDelaySamples(const std::vector<TimedPosition>& command,
                                                                     const std::vector<TimedPosition>& servo,
-                                                                    double max_delay_s = 0.2) noexcept;
+                                                                    std::size_t dof, double max_delay_s = 0.2) noexcept;
 
 }  // namespace microi_mpc::estimation

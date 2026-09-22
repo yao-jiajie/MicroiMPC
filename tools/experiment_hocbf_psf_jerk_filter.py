@@ -36,9 +36,9 @@ START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 SPEED = 1.0
 SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms
-POINTS = mim.constants.AGILEBOT_POINTS_PER_SEGMENT       # 16 points / window
-PLAN_DT = SAMPLE_DT * POINTS                             # 16 ms QP window
-AXES = mim.constants.NUM_ARM_AXES
+POINTS = mim.constants.AGILEBOT_POINTS_PER_SEGMENT  # 16 points / window
+PLAN_DT = SAMPLE_DT * POINTS  # 16 ms QP window
+AXES = len(mim.constants.DEFAULT_C12A_PARK)
 CBF_MAX_ROWS = 12
 SAFE_DISTANCE = 0.01  # 10 mm air gap
 ACTIVATION_DISTANCE = 0.15
@@ -60,9 +60,9 @@ class ExperimentResult:
     final_velocity_rad_s: float = 0.0
 
     # Jerk & smoothness metrics
-    mean_jerk_jump: float = 0.0        # Mean |w_k - w_{k-1}| across windows
-    max_jerk_jump: float = 0.0         # Max |w_k - w_{k-1}|
-    jerk_flip_count: int = 0           # Sign changes of jerk across windows
+    mean_jerk_jump: float = 0.0  # Mean |w_k - w_{k-1}| across windows
+    max_jerk_jump: float = 0.0  # Max |w_k - w_{k-1}|
+    jerk_flip_count: int = 0  # Sign changes of jerk across windows
     max_acc_rad_s2: float = 0.0
     max_jerk_rad_s3: float = 0.0
     mean_solve_ms: float = 0.0
@@ -133,12 +133,18 @@ def run_experiment(
     print(f"\n=======================================================")
     print(f"Running Experiment: {name}")
     print(f"Description: {description}")
-    print(f"Config: hard_cbf={hard_cbf}, brake_margin={enable_brake_margin}, "
-          f"post_filter_alpha={post_filter_alpha}, weight_track_jerk={weight_track_jerk}")
+    print(
+        f"Config: hard_cbf={hard_cbf}, brake_margin={enable_brake_margin}, "
+        f"post_filter_alpha={post_filter_alpha}, weight_track_jerk={weight_track_jerk}"
+    )
     print(f"=======================================================")
 
     result = ExperimentResult(name=name, description=description)
-    mpc = build_mpc(hard_cbf=hard_cbf, enable_brake_margin=enable_brake_margin, weight_track_jerk=weight_track_jerk)
+    mpc = build_mpc(
+        hard_cbf=hard_cbf,
+        enable_brake_margin=enable_brake_margin,
+        weight_track_jerk=weight_track_jerk,
+    )
 
     # 1. Plan initial MIR nominal window
     source_cfg = mim.MirNominalSourceConfig()
@@ -170,7 +176,9 @@ def run_experiment(
         except Exception as exc:
             result.infeasible_packet = packet_idx
             result.infeasible_reason = str(exc)
-            print(f"  [!] QP Infeasible/Failed at packet {packet_idx} (t={t_now:.3f}s): {exc}")
+            print(
+                f"  [!] QP Infeasible/Failed at packet {packet_idx} (t={t_now:.3f}s): {exc}"
+            )
             break
 
         solve_ms = (time.perf_counter() - t0) * 1000.0
@@ -183,7 +191,9 @@ def run_experiment(
             if packet_idx == 0:
                 applied_jerk = raw_jerk.copy()
             else:
-                applied_jerk = (1.0 - post_filter_alpha) * filtered_jerk + post_filter_alpha * raw_jerk
+                applied_jerk = (
+                    1.0 - post_filter_alpha
+                ) * filtered_jerk + post_filter_alpha * raw_jerk
             filtered_jerk = applied_jerk.copy()
         else:
             applied_jerk = raw_jerk.copy()
@@ -191,7 +201,9 @@ def run_experiment(
         # Record metrics
         h_val = step_val.min_barrier_h
         result.min_h_m = min(result.min_h_m, h_val)
-        result.min_predicted_h_m = min(result.min_predicted_h_m, step_val.min_predicted_h)
+        result.min_predicted_h_m = min(
+            result.min_predicted_h_m, step_val.min_predicted_h
+        )
         result.max_slack_mm = max(result.max_slack_mm, step_val.max_slack * 1000.0)
 
         # Jerk smoothness
@@ -199,7 +211,12 @@ def run_experiment(
             jump = np.max(np.abs(applied_jerk - prev_jerk))
             jerk_jumps.append(jump)
             # Count sign flips
-            flips += int(np.sum((applied_jerk * prev_jerk < -1e-3) & (np.abs(applied_jerk - prev_jerk) > 5.0)))
+            flips += int(
+                np.sum(
+                    (applied_jerk * prev_jerk < -1e-3)
+                    & (np.abs(applied_jerk - prev_jerk) > 5.0)
+                )
+            )
 
         prev_jerk = applied_jerk.copy()
 
@@ -217,9 +234,11 @@ def run_experiment(
         vel_norm = np.max(np.abs(v_cur))
 
         if packet_idx % 25 == 0:
-            print(f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={h_val*1000:6.1f}mm, "
-                  f"slack={step_val.max_slack*1000:6.2f}mm, err={err:6.4f}rad, |v|={vel_norm:6.4f}rad/s, "
-                  f"max_jerk={np.max(np.abs(applied_jerk)):6.1f}rad/s^3")
+            print(
+                f"  packet {packet_idx:3d} (t={t_now:5.3f}s): h={h_val * 1000:6.1f}mm, "
+                f"slack={step_val.max_slack * 1000:6.2f}mm, err={err:6.4f}rad, |v|={vel_norm:6.4f}rad/s, "
+                f"max_jerk={np.max(np.abs(applied_jerk)):6.1f}rad/s^3"
+            )
 
         if err < 0.005 and vel_norm < 0.01 and packet_idx > 50:
             result.completed = True
@@ -227,13 +246,19 @@ def run_experiment(
             result.duration_s = t_now
             result.final_error_rad = err
             result.final_velocity_rad_s = vel_norm
-            print(f"  [+] Target reached and settled at packet {packet_idx} ({t_now:.3f}s)!")
+            print(
+                f"  [+] Target reached and settled at packet {packet_idx} ({t_now:.3f}s)!"
+            )
             break
     else:
         result.total_packets = max_packets
         result.duration_s = max_packets * PLAN_DT
-        result.final_error_rad = np.max(np.abs(np.asarray(mpc.command_position())[:AXES] - np.array(GOAL)))
-        result.final_velocity_rad_s = np.max(np.abs(np.asarray(mpc.command_velocity())[:AXES]))
+        result.final_error_rad = np.max(
+            np.abs(np.asarray(mpc.command_position())[:AXES] - np.array(GOAL))
+        )
+        result.final_velocity_rad_s = np.max(
+            np.abs(np.asarray(mpc.command_velocity())[:AXES])
+        )
 
     if jerk_jumps:
         result.mean_jerk_jump = float(np.mean(jerk_jumps))
@@ -326,7 +351,11 @@ def main():
     print("-" * 105)
 
     for r in results:
-        status_str = "Completed" if r.completed else (f"Fail@{r.infeasible_packet}" if r.infeasible_packet else "Timeout")
+        status_str = (
+            "Completed"
+            if r.completed
+            else (f"Fail@{r.infeasible_packet}" if r.infeasible_packet else "Timeout")
+        )
         min_h_str = f"{r.min_h_m * 1000.0:7.2f}" if r.min_h_m < 1e5 else "N/A"
         print(
             f"{r.name:<32} | {status_str:<11} | {min_h_str:<10} | {r.max_slack_mm:10.2f} | "

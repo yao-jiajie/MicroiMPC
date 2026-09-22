@@ -235,7 +235,9 @@ def world_tcp(fk: ArmFk, q, base) -> np.ndarray:
 ARM_NAMES = ("left", "right")
 
 
-def make_track_arm(index: int, cbf: bool, mode: str = MODE, external: bool = False) -> mim.MicroiMPC:
+def make_track_arm(
+    index: int, cbf: bool, mode: str = MODE, external: bool = False
+) -> mim.MicroiMPC:
     """One 6-axis Track instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(common.ARM_URDF))
@@ -245,10 +247,17 @@ def make_track_arm(index: int, cbf: bool, mode: str = MODE, external: bool = Fal
         True,
         safe_distance_m=SAFE,
     )
-    cfg.reference_strategy = (mim.ReferenceStrategy.EXTERNAL_WINDOW if external else mim.ReferenceStrategy.MIR)
+    cfg.reference_strategy = (
+        mim.ReferenceStrategy.EXTERNAL_WINDOW if external else mim.ReferenceStrategy.MIR
+    )
     reactiveness, optimized = mode_config(mode)
-    cfg.mir.mode = (mim.MirTrackingMode.PREDICTIVE_OPTIMIZED if optimized else
-                    mim.MirTrackingMode.PREDICTIVE_FAST if reactiveness else mim.MirTrackingMode.DIRECT)
+    cfg.mir.mode = (
+        mim.MirTrackingMode.PREDICTIVE_OPTIMIZED
+        if optimized
+        else mim.MirTrackingMode.PREDICTIVE_FAST
+        if reactiveness
+        else mim.MirTrackingMode.DIRECT
+    )
     cfg.mir.window_frames = WINDOW_FRAMES
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
@@ -717,7 +726,9 @@ def main() -> int:
         help="run ruckig / fast / optimize on the same pair of ball signals",
     )
     parser.add_argument("--no-cbf", action="store_true")
-    parser.add_argument("--plot", action="store_true", help="save the matplotlib traces")
+    parser.add_argument(
+        "--plot", action="store_true", help="save the matplotlib traces"
+    )
     parser.add_argument("--duration", type=float, default=DURATION_S)
     args = parser.parse_args()
     common.PLOT = args.plot

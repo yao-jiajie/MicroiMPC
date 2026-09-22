@@ -163,6 +163,32 @@ target_link_libraries(
     microi_mpc_clarabel INTERFACE Threads::Threads ${CMAKE_DL_LIBS} m
 )
 
+# --- PIQP QP backend (vendored; see thirdparty/README.md) --------------------
+#
+# Proximal interior-point QP with native variable bounds and range constraints
+# (no cone row doubling) and allocation-free updates. The tree is header-only
+# C++14 plus compiled template instantiations from src/; no Rust and no
+# network. The MIM solver backend on top of it lands separately; until then
+# the target is only built on demand (`cmake --build build --target piqp`).
+set(_MICROI_MPC_BUNDLED_PIQP "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/piqp")
+if(EXISTS "${_MICROI_MPC_BUNDLED_PIQP}/CMakeLists.txt")
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(BUILD_WITH_TEMPLATE_INSTANTIATION ON CACHE BOOL "" FORCE)
+    set(BUILD_WITH_BLASFEO OFF CACHE BOOL "" FORCE)
+    set(BUILD_WITH_OPENMP OFF CACHE BOOL "" FORCE)
+    set(BUILD_C_INTERFACE OFF CACHE BOOL "" FORCE)
+    set(BUILD_PYTHON_INTERFACE OFF CACHE BOOL "" FORCE)
+    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+    set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${_MICROI_MPC_BUNDLED_PIQP}" EXCLUDE_FROM_ALL)
+    if(NOT TARGET piqp::piqp)
+        add_library(piqp::piqp ALIAS piqp)
+    endif()
+    message(STATUS "microi_mpc: using vendored PIQP")
+endif()
+
 if(MICROI_MPC_BUILD_VIZ)
     get_target_property(_mora_includes MORA::MORA INTERFACE_INCLUDE_DIRECTORIES)
     find_file(MICROI_MPC_MORA_OSG_HEADER
@@ -299,6 +325,7 @@ set(MICROI_MPC_SOURCES
     src/mpc/mpc_solver.cpp
     src/mpc/osqp_solver.cpp
     src/mpc/clarabel_solver.cpp
+    src/mpc/piqp_solver.cpp
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp
     src/safety/safety_limiter.cpp
@@ -318,6 +345,9 @@ set(MICROI_MPC_SOURCES
 
 set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads MORA::MORA
                          microi_ruckig::microi_ruckig microi_mpc_clarabel
+                         # Vendored in-tree target: build-only, so the
+                         # installed C++ export does not need it.
+                         $<BUILD_INTERFACE:piqp::piqp>
 )
 
 # --- Shared library ---

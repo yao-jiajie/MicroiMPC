@@ -10,6 +10,7 @@
 
 #include "microi_mpc/constants.h"
 #include "microi_mpc/microi_mpc.h"
+#include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
 namespace microi_mpc::test
 {
@@ -43,10 +44,10 @@ namespace microi_mpc::test
     inline JointPosition concat(const JointPosition &a, const JointPosition &b)
     {
         JointPosition out{};
-        for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+        for (size_t j = 0; j < robot_model::kC12aAxes; ++j)
         {
             out[j] = a[j];
-            out[constants::kNumArmAxes + j] = b[j];
+            out[robot_model::kC12aAxes + j] = b[j];
         }
         return out;
     }

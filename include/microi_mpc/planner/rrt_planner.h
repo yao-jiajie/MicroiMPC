@@ -173,6 +173,8 @@ namespace microi_mpc::planner
         /// goal included. Each interior waypoint is a rest point the fast
         /// layer is meant to reach before the next one is handed over.
         std::vector<JointPosition> waypoints_rad;
+        /// Model dof the plan was computed for (JointLimit::dof).
+        std::size_t dof = 0;
         /// Smallest clearance over the checked waypoints [m] (distance minus
         /// the query's deducted air gap).
         double min_clearance_m = -std::numeric_limits<double>::infinity();

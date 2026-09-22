@@ -16,7 +16,7 @@ namespace microi_mpc::estimation
 
         /// Linear interpolation of `history` (ascending time) at time_s; clamps
         /// to the ends. Positions are all six axes.
-        JointPosition sampleAt(const std::vector<TimedPosition>& history, double time_s) noexcept
+        JointPosition sampleAt(const std::vector<TimedPosition>& history, double time_s, std::size_t dof) noexcept
         {
             JointPosition out{};
             if (history.empty())
@@ -45,7 +45,7 @@ namespace microi_mpc::estimation
                 return lo.q;
             }
             const double w = (time_s - lo.time_s) / span;
-            for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+            for (size_t j = 0; j < dof; ++j)
             {
                 out[j] = lo.q[j] + w * (hi.q[j] - lo.q[j]);
             }
@@ -54,10 +54,10 @@ namespace microi_mpc::estimation
     }  // namespace
 
     std::optional<DelayEstimate> estimateDelaySamples(const std::vector<TimedPosition>& command,
-                                                      const std::vector<TimedPosition>& servo,
+                                                      const std::vector<TimedPosition>& servo, std::size_t dof,
                                                       double max_delay_s) noexcept
     {
-        if (command.size() < 4 || servo.size() < 4 || !(max_delay_s > 0.0) || !std::isfinite(max_delay_s))
+        if (command.size() < 4 || servo.size() < 4 || dof == 0 || !(max_delay_s > 0.0) || !std::isfinite(max_delay_s))
         {
             return std::nullopt;
         }
@@ -83,13 +83,13 @@ namespace microi_mpc::estimation
             std::int64_t n = 0;
             for (const auto& sv : servo)
             {
-                const JointPosition c = sampleAt(command, sv.time_s - delay);
-                for (size_t j = 0; j < constants::kNumArmAxes; ++j)
+                const JointPosition c = sampleAt(command, sv.time_s - delay, dof);
+                for (size_t j = 0; j < dof; ++j)
                 {
                     const double d = sv.q[j] - c[j];
                     sum_sq += d * d;
                 }
-                n += constants::kNumArmAxes;
+                n += static_cast<std::int64_t>(dof);
             }
             const double rms = std::sqrt(sum_sq / static_cast<double>(n));
             if (rms < best.rms_rad)

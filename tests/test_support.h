@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include <utility>
+
 #include "microi_mpc/cbf/cbf_config.h"
 #include "microi_mpc/cbf/cbf_row.h"
 #include "microi_mpc/collision/scene_loader.h"
@@ -62,6 +64,22 @@ namespace microi_mpc::test
         row.active = true;
         row.link_index = 1;
         return row;
+    }
+
+    /// Pin a config to one backend. Tests that assert ADMM-specific behaviour
+    /// (capped iterates, unconverged escalation, wall-clock timing) must pin
+    /// OSQP; Clarabel coverage lives in test_qp_backends.cpp.
+    inline mpc::MpcConfig withBackend(mpc::MpcConfig c, mpc::QpBackend backend)
+    {
+        c.qp_backend = backend;
+        return c;
+    }
+
+    inline mpc::MpcConfig osqpConfig(mpc::MpcConfig c) { return withBackend(std::move(c), mpc::QpBackend::kOsqp); }
+
+    inline mpc::MpcConfig clarabelConfig(mpc::MpcConfig c)
+    {
+        return withBackend(std::move(c), mpc::QpBackend::kClarabel);
     }
 
     /// Scene options the planner tests share: the table pieces excluded by the
