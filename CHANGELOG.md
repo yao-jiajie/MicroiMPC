@@ -4,9 +4,9 @@
 
 ---
 
-## V0.5.0（开发中）
+## V0.4.0
 
-**版本定位：** QP 求解器换代与安全验收收紧。Clarabel 从可选实验路径变为**产品默认**（`solver_eps_abs = 1e-6`，带 `clarabel_time_limit_s` 墙钟上限），新增 vendored **PIQP** 后端（`QpBackend::kPiqp`，原生双边行约束，无锥行翻倍）；OSQP 回到系统依赖并保留为热启动对照。运行时从 Track/Fallback 状态机彻底转为**无状态 PSF 安全滤波器**（内部 MIR 工作线程 + `updateTarget`），候选解由独立的物理验收决定能否执行，并支持**冻结被拒 QP 重放**定位。库级默认轴数被移除，活动轴数一律来自模型。本版含 API 破坏性变更。
+**版本定位：** QP 求解器换代与安全验收收紧，以及目标闭环的无状态 PSF 运行时。Clarabel 从可选实验路径变为**产品默认**（`solver_eps_abs = 1e-6`，带 `clarabel_time_limit_s` 墙钟上限），新增 vendored **PIQP** 后端（`QpBackend::kPiqp`，原生双边行约束，无锥行翻倍）；OSQP 回到系统依赖并保留为热启动对照。运行时从 Track/Fallback 状态机彻底转为**无状态 PSF 安全滤波器**（内部 MIR 工作线程 + `updateTarget`），候选解由独立的物理验收决定能否执行，并支持**冻结被拒 QP 重放**定位；慢线程 `MirRealtimeSource` 支持运动目标，Track 代价默认对齐 `track_realtime`。库级默认轴数被移除，活动轴数一律来自模型。本版含 API 破坏性变更。
 
 ### QP 求解器
 
@@ -18,7 +18,7 @@
 
 ### 候选解验收与诊断
 
-- **物理验收取代“求解成功即执行”**：新增 `safety::checkAnalyticState` / `checkCubicSegment`，runtime 提交与 1 ms 发送 gate 共用同一物理比较容差；恒 jerk 段检查端点及内部极值。MPCSolver 对原始解与 jerk 裁剪后解计算逐行物理残差，硬 q/v/a/j 行越界即拒绝。
+- **物理验收取代「求解成功即执行」**：新增 `safety::checkAnalyticState` / `checkCubicSegment`，runtime 提交与 1 ms 发送 gate 共用同一物理比较容差；恒 jerk 段检查端点及内部极值。MPCSolver 对原始解与 jerk 裁剪后解计算逐行物理残差，硬 q/v/a/j 行越界即拒绝。
 - **soft CBF 的 post-clip slack 修复**：jerk 裁剪后只对 soft CBF slack 做最小非负修复，不修改执行 q/v/a；hard CBF 不允许 slack 掩盖硬运动学行。
 - **runtime 不再单分量截断**：删除提交路径上的 `SafetyLimiter::clampCommand`（保留为独立工具），提交即 QP 验收通过的解析端点。
 - **被拒 QP 快照与重放**：C++ `captureFirstRejectedQp()` / `replayRejectedQp(backend, max_iter, tol)`，Python `capture_first_rejected_qp` / `has_rejected_qp` / `replay_rejected_qp`；可在同一个冻结 QP 上对比 OSQP / Clarabel / PIQP。
@@ -28,7 +28,12 @@
 
 - **无状态 PSF**：删除 `StoppableBackup`、`ExecutionState`、`ControlMode` 及 Track/Fallback 状态机；`computeStep()` 是 CBF 行 + 四阶限幅盒的预测安全滤波器，参考缺失/过期时用 SGR 可停车设定点。
 - **目标闭环**：`MicroiMPC::updateTarget()` + 内部 MIR 工作线程，`ReferenceStrategy::{kRegulate,kMir,kExternalWindow}` 是唯一选择器（`reference_policy` 退化为只读诊断）；发送路径 prepare/commit，`RealtimeLoop` 仅在发送成功后提交。
+- **`MirRealtimeSource`**：包装 MIR `RealtimeSignalTracker`。慢线程喂观测目标 $(q,v,a)$ 与最后已发 command 状态，采样出 `NominalWindow` 经只保留最新一窗的邮箱进入 PSF。`reactiveness=0` 为 MIR 的 direct Ruckig 行为，`optimized=true` 走 `RealtimeTrackingMode::Optimized`。Python：`MirRealtimeSource` / `MirRealtimeSourceConfig`。demo：`example/python/ball_track_demo.py`（双臂各追一球，`--mode ruckig|fast|optimize`、`--compare`）。
+- **Track 代价默认**：`weight_track_velocity` / `_acceleration` / `_jerk` 默认 5 / 1 / 0.1（位置仍用 `weight_tracking=100`），与 `track_realtime.py` 配方一致。
 - **双臂演示统一走 PSF + 内部 MIR**：`dual_arm.py --mode 6d/12d` 与 `dual_arm_logistics.py` 只调用 `update_target`/`compute_step`，删除外部 `MirNominalSource`、`submit_track_reference` 与 caller-side replan/slack 停线；新增 `--reference` 与 `--backend` 选择。
+- **SCP CBF 重线性化**（默认关）：`CbfConfig::scp_iterations` / `scp_stride`；大于 1 时对受约束结点用上一趟预测位形重查 MORA 并重解。流程见 `docs/scp_pipeline.md`。
+- **双臂速度盒**：示例把 URDF v/a/j 按 `SPEED_SCALE` 一次缩放，MIR `speed_scale` 保持 1.0，避免双重时间膨胀。
+- **双臂演示（物流 / 双球）**：`dual_arm_logistics.py`（两臂同时出发、到达即接下一段）；`ball_track_demo.py` 两实例 PSF + 每窗 `set_external_robot_joints` 刷新对臂位姿。`scene_viz` 允许 `--track` 与 `--dynamic` 同开，Left/Right 同步步进两臂轨迹和动态球。
 
 ### 模型轴数
 
@@ -49,20 +54,6 @@
 - `writeTrajectoryCsv` 的 `dof` 由默认参数改为必填。
 - `estimateDelaySamples` 新增必填 `dof` 参数。
 - 删除 `MicroiMPCConfig::reference_policy` 配置入口（改为只读诊断）与 `SafetyLimiter` 的 runtime 调用。
-
----
-
-## V0.4.0
-
-**版本定位：** 移动目标的 MIR 实时参考、可选 Clarabel 求解后端，以及双臂同时跟踪。0.3.0 的 `Track` / `Fallback` 合同不变；本版补上慢线程对运动目标的 `MirRealtimeSource`，把 Track 代价默认对齐 `track_realtime`，并把 Clarabel / SCP 作为默认关闭的实验路径。双臂演示从交叉 P2P 扩到物流往返和双球跟踪，`scene_viz --track` 可与 `--dynamic` 同步回放。
-
-- **`MirRealtimeSource`**：包装 MIR `RealtimeSignalTracker`。慢线程喂观测目标 $(q,v,a)$ 与最后已发 command 状态，采样出 `NominalWindow` 经只保留最新一窗的邮箱进入 Track；快层（CBF / `StoppableBackup`）不变。`reactiveness=0` 为 MIR 的 direct Ruckig 行为，`optimized=true` 走 `RealtimeTrackingMode::Optimized`。Python：`MirRealtimeSource` / `MirRealtimeSourceConfig`。demo：`example/python/ball_track_demo.py`（双臂各追一球，`--mode ruckig|fast|optimize`、`--compare`、`--viz`）。
-- **Track 代价默认**：`weight_track_velocity` / `_acceleration` / `_jerk` 默认 5 / 1 / 0.1（位置仍用 `weight_tracking=100`），与 `track_realtime.py` 配方一致。
-- **可选 Clarabel QP 后端**：`MICROI_MPC_BUILD_CLARABEL` + `MpcConfig::qp_backend` / Python `QpBackend`。OSQP 仍是产品默认；Clarabel 把盒子改写成非负锥，无热启动。能力对照见 `docs/clarabel.md`，实测见 `docs/experiments.md`。
-- **SCP CBF 重线性化**（默认关）：`CbfConfig::scp_iterations` / `scp_stride`；大于 1 时对受约束结点用上一趟预测位形重查 MORA 并重解。流程见 `docs/scp_pipeline.md`。
-- **双臂速度盒**：示例把 URDF v/a/j 按 `SPEED_SCALE` 一次缩放，MIR `speed_scale` 保持 1.0，避免双重时间膨胀。Track trip 与调用方 replan 共用一个 `DEVIATION_BUDGET_RAD`。
-- **双臂演示**：`dual_arm_logistics.py`（两臂同时出发、到达即接下一段）；`ball_track_demo.py` 两实例 Track + 每窗 `set_external_robot_joints` 刷新对臂位姿。`scene_viz` 允许 `--track` 与 `--dynamic` 同开，Left/Right 同步步进两臂轨迹和动态球。
-
 ---
 
 ## V0.3.0
