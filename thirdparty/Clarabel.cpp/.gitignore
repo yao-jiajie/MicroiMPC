@@ -12,6 +12,11 @@ CmakeFiles/*
 .*/
 !.vscode/
 !.github
+# MIM ships the lockfile and the cargo vendor config so sdist / fresh-clone
+# builds are reproducible and offline.
+!rust_wrapper/.cargo/
+!rust_wrapper/.cargo/config.toml
+!rust_wrapper/Cargo.lock
 
 CMakePresets.json
 
