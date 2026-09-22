@@ -129,11 +129,10 @@ $w_\xi=10^6$、$w_{\xi,1}=10^3$ 相对跟踪权 $10^2$，Hessian 条件数差几
 
 ### 5.0 构建：已作为 thirdparty 进库
 
-Clarabel.cpp（v0.11.1，含 Clarabel.rs 与 `cargo vendor` 的全部 crate）和 OSQP
-（v1.0.0-22，QDLDL v0.1.8 一并 vendored）现在都在仓库 `thirdparty/` 下：
+Clarabel.cpp（v0.11.1，含 Clarabel.rs 与 `cargo vendor` 的全部 crate）在仓库
+`thirdparty/` 下；OSQP 仍走系统 / vcpkg 的 `find_package(osqp)`：
 
-- 默认 `MICROI_MPC_USE_BUNDLED_DEPS=ON`，OSQP 静态构建，QDLDL 走
-  `FETCHCONTENT_SOURCE_DIR_QDLDL` 指到本地，不联网；
+- Clarabel 是必编依赖，crate 源码已 vendored，不联网；
 - Clarabel 是必编依赖（需要 rustc >= 1.70），Rust 侧只跑
   `cargo build --release --locked`，头文件已随树提供，不需要 cbindgen；
 - Rust 依赖已经 `cargo vendor` 到

@@ -1,6 +1,0 @@
-# MIM vendored tree: keep every source file; only local build outputs are
-# ignored. Root .gitignore's build*/ still matches crate build/ dirs, so the
-# vendor tree is re-included explicitly.
-rust_wrapper/target/
-rust_wrapper/headers/
-!rust_wrapper/vendor/**

@@ -24,7 +24,7 @@
 | :--- | :--- | :--- | :--- |
 | **C++ 编译标准** | $\ge \mathrm{C++17}$ | 原生编译 | 结构化绑定、`std::optional`、`std::string_view` 等强类型支持。 |
 | **Eigen3** | $\ge 3.4.0$ | 静态头文件 | 线性代数矩阵运算；强制定义 `EIGEN_MPL2_ONLY`，确保商业开源合规。 |
-| **OSQP** | `v1.0.0-22-g1572ae06` | 静态（thirdparty） | 生产级默认凸二次规划（QP）求解器；`thirdparty/osqp` + `thirdparty/qdldl` v0.1.8，默认离线构建。 |
+| **OSQP** | $\ge 0.6.2$ | 静态/动态库（系统 / vcpkg） | 生产级默认凸二次规划（QP）求解器；`find_package(osqp)`，沿用系统安装。 |
 | **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 可选高精度内点法后端（`MICROI_MPC_BUILD_CLARABEL`，有 `cargo` 时默认 `ON`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
 | **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
 | **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 终点最优停稳参数化、离线时序生成；**严禁侵入 16 ms 实时优化主热路径**。 |
@@ -44,8 +44,7 @@ ctest --test-dir build --output-on-failure
 # 3. Python 扩展模块就地安装 (PEP 517 / PEP 660)
 python3 -m pip install -e . --no-build-isolation
 
-# 依赖开关：thirdparty 默认构建 OSQP + Clarabel（Clarabel 需要 rustc >= 1.70）
-# cmake ... -DMICROI_MPC_USE_BUNDLED_DEPS=OFF   # 回到系统 OSQP / 外部 Clarabel.cpp
+# Clarabel（thirdparty）需要 rustc >= 1.70；可用 -DMICROI_MPC_CLARABEL_DIR 指向外部树
 ```
 
 ---
