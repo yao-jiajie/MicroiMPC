@@ -63,7 +63,6 @@ def standard_config(mode: str, speed_scale: float) -> mim.MicroiMPCConfig:
     cfg.mir.mode = mode_of(mode)
     cfg.mir.speed_scale = speed_scale
     cfg.mir.window_frames = 32
-    cfg.mir.look_ahead_cycles = 1
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -72,7 +71,6 @@ def standard_config(mode: str, speed_scale: float) -> mim.MicroiMPCConfig:
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
-    cfg.track.stale_after_s = 0.0
     cfg.cbf.enabled = True
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3

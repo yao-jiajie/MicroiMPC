@@ -233,7 +233,7 @@ def main():
         "--backend",
         choices=("osqp", "clarabel"),
         default="osqp",
-        help="QP solver backend; clarabel needs a build with MICROI_MPC_BUILD_CLARABEL",
+        help="QP solver backend (both compiled in)",
     )
     p.add_argument(
         "--dense", action="store_true", help="MORA replay at every analytic 1 ms sample"

@@ -78,7 +78,6 @@ WINDOW_FRAMES = 32  # samples per submitted window (512 ms ahead)
 MODE = "optimize"  # ruckig | fast | optimize; --mode overrides
 MODES = ("ruckig", "fast", "optimize")
 REACTIVENESS = 1.0  # fast / optimize only; ruckig uses 0.0
-LOOK_AHEAD_CYCLES = 1
 CATCH_TCP_TOL_M = 0.02  # "caught the ball" threshold for the catch-up metric
 BALL_RADIUS = 0.05
 # Environment CBF air gap [m]: h = d − SAFE. Self-collision always uses 1 mm
@@ -251,7 +250,6 @@ def make_track_arm(index: int, cbf: bool, mode: str = MODE, external: bool = Fal
     cfg.mir.mode = (mim.MirTrackingMode.PREDICTIVE_OPTIMIZED if optimized else
                     mim.MirTrackingMode.PREDICTIVE_FAST if reactiveness else mim.MirTrackingMode.DIRECT)
     cfg.mir.window_frames = WINDOW_FRAMES
-    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
     mpc.reset(ARM_START)

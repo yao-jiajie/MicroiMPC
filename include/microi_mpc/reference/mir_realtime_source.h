@@ -46,7 +46,8 @@ namespace microi_mpc::reference
             /// Samples kept per window, counted from t = 0. 0 keeps all.
             /// The window only has to cover the gap until the next submission.
             std::size_t max_frames = 32;
-            /// Prediction horizon in control cycles (>= 1).
+            /// MIR tracking-module prediction horizon, in control cycles (>= 1).
+            /// Library default is 1.
             int look_ahead_cycles = 1;
             /// Prediction scale in [0, 1]; zero is direct Ruckig behavior.
             double reactiveness = 1.0;

@@ -32,7 +32,7 @@ ARM_URDF = SCENE / "device_dual_c12a_left" / "robot_link.urdf"
 
 DT = 0.016
 HORIZON = 16  # Experimental single-window prediction; see docs/experiments.md.
-SAFE_DISTANCE_M = 0.03
+SAFE_DISTANCE_M = 0.05
 # Build barrier rows at 0.5 m, not 0.25 m: the row carries the brake-aware
 # margin v_n^2 / (2 * a_n), so the activation radius must leave room for the
 # stopping distance, or the first active window is born violated and the QP
@@ -41,11 +41,20 @@ ACTIVATION_M = 0.5
 # One speed knob: scale C12A URDF v/a/j after the model load. QP, limiter,
 # SGR, Track and MIR all share that box. MIR speed_scale stays 1.0 — no
 # second time dilation on top of the already-scaled limits.
-SPEED_SCALE = 0.4
+SPEED_SCALE = 1.0
 SETTLE_RAD = 0.02
 SETTLE_VEL = 0.05
+# Same CBF row budget as example/python/track_realtime.py.
+MAX_ROWS_PER_GROUP = 4
+CBF_MAX_ROWS = 24
 
 AXES = mim.constants.NUM_ARM_AXES
+
+# Reference the fast layer tracks. regulate = SGR rest setpoint (set_goal).
+# The other three are internal MIR: direct Ruckig, fast prediction, optimized
+# prediction. look_ahead_cycles stays at the library default.
+REFERENCES = ("regulate", "direct", "optimize-fast", "optimize")
+BACKENDS = ("osqp", "clarabel")
 
 DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 
@@ -55,25 +64,76 @@ DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
 # --------------------------------------------------------------------------- #
 
 
+def apply_reference(cfg: mim.MicroiMPCConfig, reference: str) -> None:
+    """Select Regulate or an internal MIR tracking mode. Call before configure()."""
+    modes = {
+        "direct": mim.MirTrackingMode.DIRECT,
+        "optimize-fast": mim.MirTrackingMode.PREDICTIVE_FAST,
+        "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+    }
+    if reference == "regulate":
+        cfg.reference_strategy = mim.ReferenceStrategy.REGULATE
+        return
+    mode = modes.get(reference)
+    if mode is None:
+        raise ValueError(
+            "unknown reference %r; choose from %s" % (reference, ", ".join(REFERENCES))
+        )
+    cfg.reference_strategy = mim.ReferenceStrategy.MIR
+    cfg.mir.mode = mode
+
+
+def apply_backend(cfg: mim.MicroiMPCConfig, backend: str) -> None:
+    """Select the QP backend; both are always compiled in."""
+    if backend == "osqp":
+        cfg.mpc.qp_backend = mim.QpBackend.OSQP
+        return
+    if backend == "clarabel":
+        cfg.mpc.qp_backend = mim.QpBackend.CLARABEL
+        return
+    raise ValueError(
+        "unknown backend %r; choose from %s" % (backend, ", ".join(BACKENDS))
+    )
+
+
 def base_config(
     cbf: bool,
     mir: bool = False,
     *,
-    max_rows: int = 16,
+    max_rows: int = CBF_MAX_ROWS,
     safe_distance_m: float = SAFE_DISTANCE_M,
+    reference: str | None = None,
+    backend: str = "osqp",
 ) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = DT
     cfg.mpc.dt = DT
     cfg.mpc.horizon = HORIZON
-    if mir:
-        cfg.reference_strategy = mim.ReferenceStrategy.MIR
+    if reference is not None:
+        apply_reference(cfg, reference)
+    elif mir:
+        cfg.reference_strategy = mim.ReferenceStrategy.REGULATE
+    apply_backend(cfg, backend)
     cfg.cbf.enabled = cbf
     cfg.cbf.max_rows = max_rows
-    cfg.cbf.scp_iterations = 2
-    cfg.mpc.max_solver_iterations = 2000
+    cfg.mpc.weight_tracking = 100.0
+    cfg.mpc.weight_track_velocity = 5.0
+    cfg.mpc.weight_track_acceleration = 1.0
+    cfg.mpc.weight_track_jerk = 0.1
+    cfg.mpc.solver_eps_abs = 1e-4
+    cfg.mpc.solver_eps_rel = 1e-4
+    cfg.mpc.max_solver_iterations = 200
+    cfg.mpc.polish = True
+    cfg.cbf.slack_weight_quadratic = 1e6
+    cfg.cbf.slack_weight_linear = 1e3
+    cfg.cbf.soft_min_temperature_m = 0.0
+    cfg.cbf.constrained_step_stride = 4
+    cfg.cbf.scp_iterations = 1
+    cfg.cbf.decay_gamma = 0.05
     cfg.collision.activation_distance_m = ACTIVATION_M
     cfg.collision.safe_distance_m = safe_distance_m
+    cfg.collision.max_rows = max_rows
+    cfg.collision.max_rows_per_group = MAX_ROWS_PER_GROUP
     # Keep self-collision protection on the library default self radius (5 cm;
     # the folded home pose already runs at 1.7 cm, so self rows are live from
     # the start but stay well clear of the 1 mm self air gap).
@@ -106,12 +166,22 @@ def make_arm(
     home: list[float] = DEFAULT_HOME,
     speed_scale: float | None = None,
     safe_distance_m: float = SAFE_DISTANCE_M,
+    reference: str | None = None,
+    backend: str = "osqp",
 ) -> mim.MicroiMPC:
     """One 6-axis instance driving arm `index` of the dual scene."""
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(urdf))
     apply_speed_scale(mpc, speed_scale)
-    mpc.configure(base_config(cbf, mir, safe_distance_m=safe_distance_m))
+    mpc.configure(
+        base_config(
+            cbf,
+            mir,
+            safe_distance_m=safe_distance_m,
+            reference=reference,
+            backend=backend,
+        )
+    )
     mpc.load_scene(str(scene), controlled_arm_index=index)
     mpc.reset(home)
     return mpc
@@ -124,12 +194,16 @@ def make_dual_arm12(
     scene: Path = SCENE,
     urdf: Path = ARM_URDF,
     speed_scale: float | None = None,
+    reference: str | None = None,
+    backend: str = "osqp",
 ) -> mim.MicroiMPC:
     """One unified 12-axis instance driving both arms in a single QP."""
     mpc = mim.MicroiMPC()
     mpc.load_dual_arm_model(str(urdf), str(urdf))
     apply_speed_scale(mpc, speed_scale)
-    mpc.configure(base_config(cbf, mir, max_rows=24))
+    mpc.configure(
+        base_config(cbf, mir, max_rows=24, reference=reference, backend=backend)
+    )
     mpc.load_scene(str(scene), drive_all_arms=True)
     mpc.reset(DEFAULT_HOME + DEFAULT_HOME)
     return mpc
@@ -166,15 +240,19 @@ class Arm:
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
         safe_distance_m: float = SAFE_DISTANCE_M,
+        reference: str | None = None,
+        backend: str = "osqp",
     ) -> None:
         self.index = index
         self.home = list(home)
         self.mpc = make_arm(
             index,
             cbf,
-            mir=True,
+            mir=False,
             speed_scale=speed_scale,
             safe_distance_m=safe_distance_m,
+            reference=reference,
+            backend=backend,
         )
         self.last_result = None
 
@@ -187,9 +265,16 @@ class Runner:
         cbf: bool,
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
+        reference: str | None = None,
+        backend: str = "osqp",
     ) -> None:
         self.home = list(home)
-        self.arms = [Arm(0, cbf, speed_scale, home), Arm(1, cbf, speed_scale, home)]
+        self.reference = reference
+        self.backend = backend
+        self.arms = [
+            Arm(0, cbf, speed_scale, home, reference=reference, backend=backend),
+            Arm(1, cbf, speed_scale, home, reference=reference, backend=backend),
+        ]
         # A second instance used only to measure arm-arm clearance, so the
         # comparison run can measure even with the control CBF switched off.
         self.measurer = make_arm(0, True, home=home, speed_scale=speed_scale)
@@ -210,7 +295,8 @@ class Runner:
 
     def set_goal(self, arm: int, goal: list[float]) -> None:
         self.goals[arm] = list(goal)
-        self.arms[arm].mpc.update_target(goal)
+        # set_goal is update_target when the instance was configured for MIR.
+        self.arms[arm].mpc.set_goal(goal)
 
     def hold(self, arm: int) -> None:
         self.set_goal(arm, list(self.home))
