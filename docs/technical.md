@@ -308,8 +308,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `RealtimeLoopTest` | 模拟总线：1 点与 16 点、回滚、取帧 |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
-| `example/python/regulate_realtime.py` | 同一条 C++ 实时环的 Python 封装 |
-| `example/python/track_realtime.py` | PSF 演示：`reference_strategy = MIR` + `update_target()`，内置 MIR 每周期从已提交 command 生成参考（`--mode direct|optimize-fast|optimize`），MPC-CBF 作为预测安全滤波器跟踪 |
+| `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize`）。`--plot` 写出松弛量和各轴指令的位置、速度、加速度、加加速度 |
 | `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference regulate|direct|optimize-fast|optimize`（6d 与 12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 

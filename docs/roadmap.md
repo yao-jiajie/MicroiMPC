@@ -131,8 +131,8 @@ ctest --test-dir build --output-on-failure
 | --- | --- |
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
-| `microi_mpc_rrt_regulate` / `python example/python/regulate_realtime.py` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选实机流程）；`USE_RRT=False` 保留直达 Regulate |
-| `python example/python/track_realtime.py` | PSF：每窗由 `MirRealtimeSource` 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ 最新窗缓存 → MPC-CBF 滤波，每窗 backup 验证与回退；离线预览 + 可选 scene_viz |
+| `microi_mpc_rrt_regulate` / `python example/python/realtime.py --strategy regulate` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选实机流程）；`USE_RRT=False` 保留直达 Regulate |
+| `python example/python/realtime.py --strategy psf` | PSF：每窗由内部 MIR 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ MPC-CBF 滤波；离线预览 + 可选 scene_viz。`--plot` 画松弛量和各轴 q/v/a/jerk |
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
@@ -364,7 +364,7 @@ SCM 实时层（每 via 仍是纯 SGR + CBF，看不到整条链）
 
 - `example/rrt_regulate.cpp` 提供 park→load 演示和 CSV 导出。
 
-- `example/python/regulate_realtime.py` 可通过 `USE_RRT` 选择 RRT 路点链或直达 Regulate；两者共用预览、可视化和可选实机流程。
+- `example/python/realtime.py --strategy regulate` 可通过 `USE_RRT` 选择 RRT 路点链或直达 Regulate；两者共用预览、可视化和可选实机流程。
 
 - C++ 测试覆盖深穿路径、直接连通路径、穿障起点拒绝和真实场景全链走行；Python 绑定由 `tests/python/test_rrt_planner.py` 覆盖。
 
@@ -526,7 +526,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 0.4.0 已交付：
 
 - **`MirRealtimeSource`**：慢线程把运动目标观测 $(q,v,a)$ 交给 MIR `RealtimeSignalTracker`，采样窗口经缓存进入 Track。`ball_track_demo.py` 用它让双臂各追一个球。
-- **Track 代价默认** 与 `track_realtime.py` 对齐（速度 / 加速度 / jerk = 5 / 1 / 0.1）。
+- **Track 代价默认** 与 `realtime.py --strategy psf` 对齐（速度 / 加速度 / jerk = 5 / 1 / 0.1）。
 - **可选 Clarabel QP 后端**（`MICROI_MPC_BUILD_CLARABEL`，产品默认仍是 OSQP）和 **SCP CBF 重线性化**（`scp_iterations=1` 即现状）。
 - **双臂演示**：`dual_arm_logistics.py`；`scene_viz --track` 可与 `--dynamic` 同步回放。
 

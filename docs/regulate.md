@@ -251,7 +251,7 @@ configure(cfg)
 | 入口                                           | 说明                           |
 | ---------------------------------------------- | ------------------------------ |
 | `example/regulate_realtime.cpp`              | 实机 16×1 ms                  |
-| `example/python/regulate_realtime.py`        | 预演后上实机                   |
+| `example/python/realtime.py --strategy regulate` | 预演后上实机                   |
 | `example/python/dynamic_obstacle_cbf.py`     | 固定拓扑动态障碍闭环与 MORA 点动 |
 | `example/python/teach_pendant.py`            | 示教器记关节（不是引导）       |
 

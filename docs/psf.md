@@ -169,7 +169,7 @@ MicroiRuckig（MIR）是 jerk 受限的时间最优轨迹生成库。在本库�
 
 **曾研究但未实现：不经 QP 的 MIR 候选修正。** 设想是扰动中间边界状态 $(v_{\mathrm{mid}}, a_{\mathrm{mid}}, \tau)$，让 MIR 重建时间最优段，再对候选做稠密净空与离散 CBF 衰减的后置验收并选优，从而绕开距离线性化和高阶几何导数。结论：这是非凸局部搜索，找不到合格候选并不证明安全轨迹不存在；几何查询次数随候选数成倍增加，16 ms 内能否完成没有数据；还需要一条可原样执行的制动约定，而本库已删除备刹机制。因此只适合作为离线研究分支，主路径仍是稀疏 QP 加 PSF。原稿归档在仓库根的 `archive/mir_nonconvex_cbf_filter.md`。
 
-示例：`example/python/track_realtime.py`（单臂，`--mode direct|optimize-fast|optimize`），`example/python/dual_arm.py --mode 6d|12d --reference ...`，`example/python/dual_arm_logistics.py`，`example/python/ball_track_demo.py`（双臂各追一球，`--compare` 对比三种模式，数据见 [experiments.md](experiments.md) §8.19）。
+示例：`example/python/realtime.py --strategy psf`（单臂，`--mode direct|optimize-fast|optimize`），`example/python/dual_arm.py --mode 6d|12d --reference ...`，`example/python/dual_arm_logistics.py`，`example/python/ball_track_demo.py`（双臂各追一球，`--compare` 对比三种模式，数据见 [experiments.md](experiments.md) §8.19）。
 
 ## 8. 输入准入
 
@@ -218,7 +218,7 @@ MicroiRuckig（MIR）是 jerk 受限的时间最优轨迹生成库。在本库�
 - `PositionMpc` 已更名为 `mpc::MPCSolver`（Python `MPCSolver`），头文件 `microi_mpc/mpc/mpc_solver.h`，不保留旧名；`MpcConfig` / `MpcOutput` 保留。
 - 预采样轨迹仍可用 `ReferenceStrategy.EXTERNAL_WINDOW` + `submitTrackReference()`：低层 / 离线入口，只保留最新一帧，不参与内部目标生成。
 - `MicroiMPCConfig` 不再有 `reference_policy` 字段；该枚举只作为 `runtime_status()` / `ControlStepResult` 的运行态诊断。
-- `track_realtime.py` 已不再构造 MIR 源或提交窗口。硬件启停与连接管理继续用 `RealtimeLoop` / transport，没有第二套生命周期。
+- `realtime.py --strategy psf` 已不再构造 MIR 源或提交窗口。硬件启停与连接管理继续用 `RealtimeLoop` / transport，没有第二套生命周期。
 
 ## 12. 原则
 

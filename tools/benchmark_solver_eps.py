@@ -11,7 +11,7 @@ acceleration inset, so it stays at the example default there).
 
 Usage:
     python3 tools/benchmark_solver_eps.py
-    python3 tools/benchmark_solver_eps.py --cases track,dual6d,dual12d --packets 100 \
+    python3 tools/benchmark_solver_eps.py --cases psf,dual6d,dual12d --packets 100 \
         --json /tmp/eps_sweep.json
 """
 
@@ -31,12 +31,12 @@ import microi_mpc as mim  # noqa: E402
 
 import dual_arm as demo  # noqa: E402
 import dual_arm_common as common  # noqa: E402
-import track_realtime as track  # noqa: E402
+import realtime as psf  # noqa: E402
 
 OSQP_EPS = (1e-3, 1e-4, 1e-5, 1e-6)
 CLARABEL_EPS = (1e-4, 1e-6, 1e-8)
 PIQP_EPS = (1e-4, 1e-6, 1e-8)
-CASES = ("track", "dual6d", "dual12d", "sgr")
+CASES = ("psf", "dual6d", "dual12d", "sgr")
 BACKENDS = ("osqp", "clarabel", "piqp")
 
 
@@ -84,11 +84,11 @@ def finish(st: dict) -> dict:
     return st
 
 
-def run_track(backend: str, eps: float, packets: int) -> dict:
+def run_psf(backend: str, eps: float, packets: int) -> dict:
     st = new_stats()
-    start = np.asarray(track.START, dtype=float)
-    goal = np.asarray(track.GOAL, dtype=float)
-    mpc = track.make_stream(
+    start = np.asarray(psf.START, dtype=float)
+    goal = np.asarray(psf.GOAL, dtype=float)
+    mpc = psf.make_psf_stream(
         start,
         True,
         "direct",
@@ -228,7 +228,7 @@ def run_sgr(backend: str, eps: float, packets: int) -> dict:
 
 
 RUNNERS = {
-    "track": run_track,
+    "psf": run_psf,
     "dual6d": run_dual6d,
     "dual12d": run_dual12d,
     "sgr": run_sgr,

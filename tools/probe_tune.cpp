@@ -1,4 +1,4 @@
-// One-factor sweep of the knobs in example/python/regulate_realtime.py.
+// One-factor sweep of the knobs in example/python/realtime.py --strategy regulate.
 // Hysteresis / ADMM clip / synthetic wall have their own probes.
 //
 //   cmake --build build -j$(nproc) --target microi_mpc_shared
