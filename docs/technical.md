@@ -242,7 +242,7 @@ QP 返回候选向量不等于允许提交。`MPCSolver` 与发送侧对候选�
 
 **已实现的契约**
 
-- 后端状态：OSQP 的 SOLVED、SOLVED_INACCURATE、MAX_ITER_REACHED 返回候选，其他状态拒绝；Clarabel 只接受 Solved / AlmostSolved；PIQP 的 MAX_ITER 同样返回候选。映射见 [qp_solver_backends.md](qp_solver_backends.md) §6；
+- 后端状态：OSQP 的 SOLVED、SOLVED_INACCURATE、MAX_ITER_REACHED 返回候选，其他状态拒绝；Clarabel 只接受 Solved / AlmostSolved；PIQP 的 MAX_ITER 同样返回候选。映射见 [qp_solver_backends.md](qp_solver_backends.md) §7.5；
 - 软 CBF 不会让数学 QP 变得不可行：只要硬 q/v/a/j 约束本身有可行解，每条激活的安全 / 衰减行都有一个非负、无上界的松弛，增大松弛总能满足有限的 CBF 下界。这里的「可行」不代表松弛小，也不代表几何安全；硬运动学行本身不可行时，松弛修不了；
 - 最坏行：分别计算原始向量与 jerk 裁剪后向量的最坏行，按 $\max(l-Ax,\ Ax-u,\ 0)$ 恢复成各自的 SI 单位（rad、rad/s、rad/s²、rad/s³ 或 m），按「违约量 / 允许量」挑最坏，不跨量纲直接比较绝对值；
 - 裕度不是物理盒外的允许量：q/v/a 内缩行可以消耗已装配的裕度，随后独立检查所有预测常 jerk 段的物理限值；

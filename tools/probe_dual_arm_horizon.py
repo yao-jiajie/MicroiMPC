@@ -131,6 +131,8 @@ class Recorder:
                 solve_ms=step.solve_time_ms,
                 iters=step.solver_iterations,
                 status=int(step.solver_status),
+                w_tilde=step.max_w_tilde,
+                w_outside=step.n_w_outside,
                 pred_h=step.min_predicted_h,
                 pred_knot=cubic(before, j, common.DT)[0],
             )
@@ -165,7 +167,7 @@ def main():
         "--solver-eps",
         type=float,
         default=None,
-        help="Set solver_eps_abs/rel for both backends (OSQP ADMM / Clarabel IPM tolerance)",
+        help="Set solver_eps_abs/rel for all three backends (OSQP ADMM / Clarabel / PIQP IPM tolerance)",
     )
     p.add_argument("--packets", type=int, default=1250, help="20 seconds at 16 ms")
     p.add_argument(
@@ -231,9 +233,9 @@ def main():
     )
     p.add_argument(
         "--backend",
-        choices=("osqp", "clarabel"),
+        choices=("osqp", "clarabel", "piqp"),
         default="osqp",
-        help="QP solver backend (both compiled in)",
+        help="QP solver backend (all three compiled in)",
     )
     p.add_argument(
         "--dense", action="store_true", help="MORA replay at every analytic 1 ms sample"
@@ -298,9 +300,11 @@ def main():
             cfg.cbf.slack_weight_quadratic = args.slack_quadratic
         if args.jerk_weight is not None:
             cfg.mpc.weight_track_jerk = args.jerk_weight
-        cfg.mpc.qp_backend = (
-            mim.QpBackend.CLARABEL if args.backend == "clarabel" else mim.QpBackend.OSQP
-        )
+        cfg.mpc.qp_backend = {
+            "osqp": mim.QpBackend.OSQP,
+            "clarabel": mim.QpBackend.CLARABEL,
+            "piqp": mim.QpBackend.PIQP,
+        }[args.backend]
         return cfg
 
     common.base_config = config
@@ -357,13 +361,14 @@ def main():
         Recorder.compute_step = strict_compute
     summary = dict(parameters=vars(args).copy(), error=None)
     summary["parameters"]["output"] = str(args.output)
+    reference = "direct" if args.policy == "track" else "regulate"
     try:
         run = (
-            demo.run_12d(args.policy == "track", not args.no_cbf, args.packets)
+            demo.run_12d(not args.no_cbf, args.packets, reference, args.backend)
             if args.mode == "12d"
-            else demo.run_6d(not args.no_cbf, args.packets)
+            else demo.run_6d(not args.no_cbf, args.packets, reference, args.backend)
         )
-        summary.update(reached=run.reached, blocked=run.blocked)
+        summary.update(reached=run.reached, blocked=getattr(run, "blocked", False))
     except Exception as exc:
         summary.update(error=str(exc), reached=False, blocked=False)
     active = [r for r in recorders if r.rows or r.failures]
@@ -373,6 +378,10 @@ def main():
     summary["cbf_active_windows"] = sum(1 for x in rows if x["active_cbf"])
     summary["max_slack_m"] = max((x["slack"] for x in rows), default=0)
     summary["nonconverged_windows"] = sum(not x["converged"] for x in rows)
+    # Pre-clamp |w / j_max| over the horizon: > 1 means the solver left the
+    # jerk box and only the decode clamp kept the fill legal.
+    summary["max_w_tilde"] = max((x["w_tilde"] for x in rows), default=0.0)
+    summary["windows_with_w_outside"] = sum(1 for x in rows if x["w_outside"] > 0)
     summary["first_slack_over_5mm"] = (
         next((i for i, x in enumerate(active[0].rows) if x["slack"] > 0.005), None)
         if active

@@ -72,9 +72,6 @@ DUMP_CSV = True  # write output/microi
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 
-SAMPLE_DT = (
-    mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS
-)  # 1 _stream_regulate.csv (USA_L5)
 VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
 VIZ_BIN = ""  # empty => look next to the build tree
 # --- end knobs ---

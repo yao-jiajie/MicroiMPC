@@ -45,9 +45,13 @@ PICK = list(common.DEFAULT_HOME)
 # -4 mm from the other arm's nominal leg, so the filter has a real detour.
 PLACE = (
     [0.6, 0.6, -1.68, 0.0, 0.54, 0.0],  # left arm place
-    [-0.3, 0.45, -1.32, 0.0, 0.55, 0.0],  # right arm place
+    [-0.5, 0.45, -1.32, 0.0, 0.55, 0.0],  # right arm place
 )
 LEGS = 4  # legs per arm; one leg is pick -> place or place -> pick
+# PSF: internal MIR nominal. direct | optimize-fast | optimize.
+REFERENCE = "direct"
+# QP backend for both arms. osqp | clarabel | piqp.
+BACKEND = "piqp"
 ARM_ARM_SAFE_M = 0.05  # deducted arm-arm gap [m]
 LEAD_WINDOWS = 1.0  # partner-pose prediction, not a start stagger
 PACKETS = 1700
@@ -114,12 +118,16 @@ def run(
             cbf,
             speed_scale=speed_scale,
             safe_distance_m=arm_arm_safe_m,
+            reference=REFERENCE,
+            backend=BACKEND,
         ),
         common.Arm(
             1,
             cbf,
             speed_scale=speed_scale,
             safe_distance_m=arm_arm_safe_m,
+            reference=REFERENCE,
+            backend=BACKEND,
         ),
     ]
     measurer = make_measurer(speed_scale)

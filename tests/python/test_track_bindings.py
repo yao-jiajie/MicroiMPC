@@ -16,6 +16,7 @@ def test_internal_target_tracking_and_solver_name() -> None:
     for strategy in (mim.ReferenceStrategy.REGULATE, mim.ReferenceStrategy.MIR):
         cfg = mim.MicroiMPCConfig()
         cfg.reference_strategy = strategy
+        assert not hasattr(cfg.mir, "window_frames")
         stream = mim.MicroiMPC()
         stream.configure(cfg)
         stream.reset([0.0] * 6)
@@ -23,7 +24,11 @@ def test_internal_target_tracking_and_solver_name() -> None:
         for _ in range(100):
             step = stream.compute_step()
             assert step.target_sequence == 1
+            if strategy == mim.ReferenceStrategy.MIR:
+                assert step.seed_command_sequence == step.command_sequence
         assert abs(stream.command_position()[0] - 0.1) < 0.02
+        stream.update_target([-0.1, 0, 0, 0, 0, 0])
+        assert stream.compute_step().target_sequence == 2
 
 
 def track_config() -> mim.MicroiMPCConfig:

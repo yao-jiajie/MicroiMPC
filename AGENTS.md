@@ -60,9 +60,9 @@ and no per-window brake veto; when there is no reference (or it is stale) the
 runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
 (slow-thread MIR realtime signal tracking for a moving target), the
-Clarabel QP backend (both solvers always built; `QpBackend` selects at
+Clarabel QP backend (all three solvers always built; `QpBackend` selects at
 runtime, Clarabel is the product default), vendored PIQP (v0.6.4, proximal IPM
-with native bounds; backend not wired yet), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+with native bounds, `QpBackend::kPiqp`), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
@@ -218,10 +218,11 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
   last command state in, sampled window out), `trajectory_csv`
   (offline CSV playback used by examples/tools)
-- `mpc/`: `MPCSolver` + `OsqpSolver` (decision = per-window constant jerk;
-  `ReferenceMode::{Regulate, PSF}` selects rest terminal vs nominal-state
-  tracking). Optional Clarabel backend (`QpBackend`, off by default).
-  Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+- `mpc/`: `MPCSolver` + `OsqpSolver` / `ClarabelSolver` / `PiqpSolver`
+  (decision = per-window constant jerk; `ReferenceMode::{Regulate, PSF}`
+  selects rest terminal vs nominal-state tracking; `QpBackend` selects the
+  solver, Clarabel is the product default and PIQP is the fast IPM
+  alternative). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`); a standalone utility for callers /
@@ -292,7 +293,9 @@ Python must not run the 1 ms wire loop.
 OSQP comes from the system / vcpkg prefix (`find_package(osqp)`). Clarabel is
 vendored under `thirdparty/Clarabel.cpp` (see `thirdparty/README.md`) and is a
 required part of the build (rustc >= 1.70); its crate sources are committed,
-so the cargo step needs no network.
+so the cargo step needs no network. PIQP is vendored under `thirdparty/piqp`
+(v0.6.4, header-only + template instantiation, no Rust) and is likewise always
+built.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

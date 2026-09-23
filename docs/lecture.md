@@ -5,7 +5,7 @@
 - 可停目标镇定（SGR）的完整推导：[regulate.md](regulate.md)
 - 预测安全滤波（PSF）的接口与数学：[psf.md](psf.md)
 - CBF 的几何、裕度、高相对阶与硬约束：[collision_avoidance_cbf.md](collision_avoidance_cbf.md)
-- QP 求解器原理与选型：[qp_solver_backends.md](qp_solver_backends.md)
+- 窗 QP 怎么写、三种求解器怎么解：[qp_solver_backends.md](qp_solver_backends.md)
 - 所有数字的出处：[experiments.md](experiments.md)
 
 读完应能回答四个问题：为什么决策量是 jerk；为什么追远目标要先投影到可停集合；为什么带时间的参考不截断也不容易过冲；CBF 能保证什么、不能保证什么。

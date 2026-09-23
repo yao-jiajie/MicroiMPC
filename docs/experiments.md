@@ -77,7 +77,7 @@ $$\Delta q_{\mathrm{box}} = \frac{1}{6} j_{\max} T^3 \approx 4.096 \times 10^{-5
 
 ## 5. 二次规划求解器后端对比：OSQP vs. Clarabel
 
-本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，产品默认还是 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认已于 2026-09-22 改为 Clarabel。PIQP 的计时是后来的双臂窗，见该文 §7.2。
+本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，产品默认还是 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认已于 2026-09-22 改为 Clarabel。PIQP 后来才接入：双臂窗见该文 §9.2，12 轴单臂窗的三后端同题计时（2026-09-23，`tools/probe_dual_arm_horizon.py --backend ...`）见 §9.4。
 
 在统一双臂 12 轴交叉运动基准场景（`assets/dual_demo`，时域 $N=16$）下对比一阶算子分裂法与二阶原对偶内点法：
 
@@ -138,7 +138,7 @@ OSQP 在默认上限下 slack 与最优差 7.4 mm；上限放到 1075 次后两�
 - Clarabel 所有窗口都报告收敛，hard 窗口 14–17 次迭代；OSQP 默认配方有 2–39 个截断窗口；
 - 大 QP（12D、N=16）mean 2.18 vs 8.14 ms，小 N=1 QP mean 0.16 vs 0.36 ms；小 QP 上 Clarabel 的 p99 更低（0.78 vs 1.27 ms）。
 
-当时的结论是「暂不换默认」；2026-09-22 改为 Clarabel 默认，理由见 [qp_solver_backends.md](qp_solver_backends.md) §9。
+当时的结论是「暂不换默认」；2026-09-22 改为 Clarabel 默认，理由见 [qp_solver_backends.md](qp_solver_backends.md) §11。
 
 复现：
 
@@ -159,7 +159,7 @@ PYTHONPATH=build-clarabel python3 tools/probe_dual_arm_horizon.py \
 
 ### 5.4 Clarabel 计时分解（2026-09-17）
 
-N=16 的 12D QP：由容差扫描估计固定开销约 3 ms、每次内点迭代约 0.37 ms；OSQP 52.3 次 / 2.18 ms（约 0.04 ms 一次），Clarabel 14.1 次 / 8.14 ms（摊销后约 0.58 ms 一次）；容差 1e-4 → 1e-8 只多约 2 次迭代。2026-09-22 在 `solver_eps_abs = 1e-6` 下，12D Clarabel mean 16.4 ms / p99 20.9 ms（`tools/benchmark_solver_eps.py`）。原因分析见 [qp_solver_backends.md](qp_solver_backends.md) §7.1。
+N=16 的 12D QP：由容差扫描估计固定开销约 3 ms、每次内点迭代约 0.37 ms；OSQP 52.3 次 / 2.18 ms（约 0.04 ms 一次），Clarabel 14.1 次 / 8.14 ms（摊销后约 0.58 ms 一次）；容差 1e-4 → 1e-8 只多约 2 次迭代。2026-09-22 在 `solver_eps_abs = 1e-6` 下，12D Clarabel mean 16.4 ms / p99 20.9 ms（`tools/benchmark_solver_eps.py`）。原因分析见 [qp_solver_backends.md](qp_solver_backends.md) §9.1。
 
 ## 6. SCP：每个碰撞结点都要重新线性化吗（2026-09-17）
 

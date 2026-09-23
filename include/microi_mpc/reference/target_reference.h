@@ -1,9 +1,7 @@
 #pragma once
 
-#include <condition_variable>
 #include <mutex>
 #include <optional>
-#include <thread>
 
 #include "microi_mpc/reference/mir_realtime_source.h"
 
@@ -36,7 +34,6 @@ namespace microi_mpc::reference
     {
         MirTrackingMode mode = MirTrackingMode::kDirect;
         double speed_scale = 1.0;
-        std::size_t window_frames = 32;
         /// MIR tracking-module prediction horizon, in control cycles.
         /// Library default is 1; callers leave this unset.
         int look_ahead_cycles = 1;
@@ -57,39 +54,26 @@ namespace microi_mpc::reference
         double seed_command_time_s = 0.0;
     };
 
-    /// Owns the latest target and (for MIR) the reference worker. No MORA or QP
-    /// object is shared with this thread. configure/reset require a stopped loop.
+    /// Latest target is thread-safe; MIR generation/reset belong to the control
+    /// thread. Each reference uses one target snapshot and the committed command.
     class TargetReferenceGenerator
     {
        public:
-        TargetReferenceGenerator(robot_model::JointLimit limit, double dt, std::optional<MirTrackingConfig> mir);
-        ~TargetReferenceGenerator();
+        TargetReferenceGenerator(robot_model::JointLimit limit, double dt, std::optional<MirTrackingConfig> mir,
+                                 std::size_t horizon);
         Result<void> update(TargetUpdate target);
         std::optional<TargetUpdate> target() const;
         /// Drop MIR's warm-start state, e.g. after the command was reset.
         void resetSource();
-        void request(const CommandSnapshot& command);
-        /// Offline / startup may wait; the send loop only polls.
-        Result<TargetReference> reference(const CommandSnapshot& command, bool wait);
+        Result<TargetReference> reference(const CommandSnapshot& command, const TargetUpdate& target);
 
        private:
-        void run();
         robot_model::JointLimit limit_;
         double dt_;
         std::optional<MirTrackingConfig> mir_;
         mutable std::mutex mutex_;
-        std::condition_variable cv_;
-        bool stop_ = false;
-        bool requested_ = false;
-        bool has_command_ = false;
-        bool reset_source_ = false;
         std::optional<TargetUpdate> target_;
-        CommandSnapshot command_;
-        Result<TargetReference> result_ = Result<TargetReference>::success({});
-        std::uint64_t finished_target_ = 0;
-        std::uint64_t finished_command_ = 0;
-        std::uint64_t requested_target_ = 0;
-        std::uint64_t requested_command_ = 0;
-        std::thread worker_;
+        std::unique_ptr<MirRealtimeSource> source_;
+        std::uint64_t window_sequence_ = 0;
     };
 }  // namespace microi_mpc::reference

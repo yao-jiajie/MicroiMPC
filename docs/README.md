@@ -37,8 +37,7 @@
 
 3. **安全约束与求解器**：
    - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 带符号距离、法向雅可比、离散 CBF 行、SCP 重线性化、松弛量含义，以及为什么不用 HOCBF、硬约束的几种做法。
-   - [qp_solver_backends.md](qp_solver_backends.md) — OSQP（ADMM）、Clarabel（齐次自对偶内点法）、PIQP（近端内点法）的原理与在本库的表现。
-   - [qp_form_report.md](qp_form_report.md) — QP 形式与条件数审计。
+   - [qp_solver_backends.md](qp_solver_backends.md) — 窗 QP 怎么写、OSQP / Clarabel / PIQP 怎么解、形式审计与选型。
 
 4. **验证、调参与协议**：
    - [experiments.md](experiments.md) — 全部实测数据：消融、求解器对照、SCP、零空间、刹车裕度、Hard-CBF 审计、双臂 N=1。
@@ -59,7 +58,7 @@
 | **入门** | [lecture.md](lecture.md)<br>[product.md](product.md) | 整体讲解、产品边界、感知快照约定 |
 | **控制理论与算法** | [regulate.md](regulate.md)<br>[psf.md](psf.md)<br>[survey.md](survey.md)<br>[sgr_nullspace_escape.md](sgr_nullspace_escape.md) | 可停车集合、预测安全滤波、方法选型、零空间切向机制 |
 | **安全与几何约束** | [collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 离散 CBF、SCP、松弛量、相对阶与硬约束 |
-| **优化计算与求解器** | [qp_solver_backends.md](qp_solver_backends.md)<br>[qp_form_report.md](qp_form_report.md) | ADMM 与两种内点法、QP 形式与条件数 |
+| **优化计算与求解器** | [qp_solver_backends.md](qp_solver_backends.md) | 窗 QP 形式、三种算法、条件数与屏障行审计 |
 | **实测验证** | [experiments.md](experiments.md) | 消融、求解器、SCP、零空间、刹车裕度、Hard-CBF、N=1 |
 | **系统架构与接口** | [technical.md](technical.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md)<br>[mora_todo.md](mora_todo.md) | C++17 接口、线程与邮箱、16 ms / 1 ms 传输时序、MORA 缺口 |
 | **工程调参与路线** | [tuning.md](tuning.md)<br>[roadmap.md](roadmap.md) | 推荐配方、诊断、里程碑 |

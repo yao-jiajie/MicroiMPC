@@ -62,7 +62,6 @@ def standard_config(mode: str, speed_scale: float) -> mim.MicroiMPCConfig:
     cfg.reference_strategy = mim.ReferenceStrategy.MIR
     cfg.mir.mode = mode_of(mode)
     cfg.mir.speed_scale = speed_scale
-    cfg.mir.window_frames = 32
     cfg.mpc.weight_tracking = 100.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
@@ -353,12 +352,12 @@ def main() -> int:
                     "timeouts": len(timeouts),
                     "collisions": len(collisions),
                     "barrier_breaches": len(breaches),
-                    "min_signed_distance_m": None
-                    if global_min == float("inf")
-                    else global_min,
-                    "min_barrier_h": None
-                    if global_min_h == float("inf")
-                    else global_min_h,
+                    "min_signed_distance_m": (
+                        None if global_min == float("inf") else global_min
+                    ),
+                    "min_barrier_h": (
+                        None if global_min_h == float("inf") else global_min_h
+                    ),
                     "max_slack": max_slack,
                     "wall_s": wall,
                     "results": results,

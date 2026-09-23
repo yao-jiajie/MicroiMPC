@@ -45,9 +45,12 @@ from mim_demo import (
 
 # --- edit these ---
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
+GOAL = [1.67742, 0.693756, -0.867501, 2.2125, 2.11843, -2.19253]
+
+START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # Known failing pair (benchmark pair 13,
-# tools/benchmark_track_p2p.py --pairs 50 --seed 7, docs/experiments.md §20):
+# tools/benchmark_track_p2p.py --pairs 50 --seed 7, docs/experiments.md §8.20):
 # both endpoints are barrier-clear, but direct 1x never reaches (the benchmark
 # gives up at 1250 windows / 20 s; this script's 30 s run still ends ~1.87 rad
 # away) and the executed cubic penetrates ~9-10 mm between link3 and the
@@ -68,10 +71,10 @@ SAFE = 0.02  # CBF air gap [m]
 ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
-MAX_ROWS_PER_GROUP = 4
+MAX_ROWS_PER_GROUP = 2
 # QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
 # dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 24
+CBF_MAX_ROWS = 12
 EXCLUDE = mim.default_excluded_devices()
 VIZ = True  # dump CSV and open scene_viz
 VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
@@ -136,6 +139,7 @@ def make_stream(
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.00
+    # cfg.cbf.hard_cbf = True
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     if eps_abs is not None:

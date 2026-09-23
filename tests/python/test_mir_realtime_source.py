@@ -8,15 +8,16 @@ cycles.
 from __future__ import annotations
 
 import math
+import pytest
 
 import microi_mpc as mim
 
 
-def make_source(dt: float = 0.016, max_frames: int = 16) -> mim.MirRealtimeSource:
+def make_source(dt: float = 0.016, horizon: int = 16) -> mim.MirRealtimeSource:
     cfg = mim.MirRealtimeSourceConfig()
     cfg.dt = dt
     cfg.speed_scale = 1.0
-    cfg.max_frames = max_frames
+    cfg.horizon = horizon
     cfg.look_ahead_cycles = 2
     return mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)
 
@@ -28,7 +29,7 @@ def test_window_follows_a_moving_target() -> None:
     target[0] = 0.1
     window = src.track_to(target, start, start, start, start, start, 3)
 
-    assert len(window) == 16
+    assert len(window) == 17
     assert window.dt == 0.016
     assert window.sequence == 3
     assert window.samples[0].position[0] == 0.0
@@ -45,7 +46,7 @@ def test_window_follows_a_moving_target() -> None:
 
 def test_window_steps_are_derivative_consistent() -> None:
     """Mirror the ReferenceValidator Taylor residuals the mailbox applies."""
-    src = make_source(max_frames=8)
+    src = make_source(horizon=8)
     start = [0.0] * 9
     target = list(start)
     target[1] = 0.15
@@ -76,12 +77,43 @@ def test_cycles_warm_start_and_reset() -> None:
         target = list(start)
         target[0] = offset
         window = src.track_to(target, start, start, start, start, start, sequence)
-        assert len(window) == 16
+        assert len(window) == 17
         assert window.samples[-1].position[0] > 0.0
     src.reset()
     target = list(start)
     target[0] = 0.05
-    assert len(src.track_to(target, start, start, start, start, start, 4)) == 16
+    assert len(src.track_to(target, start, start, start, start, start, 4)) == 17
+
+
+@pytest.mark.parametrize("horizon", [1, 8, 40])
+@pytest.mark.parametrize("goal", [0.0, 0.001, 0.5])
+def test_exact_horizon_grid_including_short_trajectories(
+    horizon: int, goal: float
+) -> None:
+    src = make_source(horizon=horizon)
+    zero = [0.0] * 6
+    target = [goal, 0, 0, 0, 0, 0]
+    window = src.track_to(target, zero, zero, zero, zero, zero, 1)
+    assert len(window) == horizon + 1
+    assert [s.time_s for s in window.samples] == [k * 0.016 for k in range(horizon + 1)]
+    if goal == 0.0:
+        for state in window.samples:
+            assert state.position[0] == 0.0
+            assert state.velocity[0] == 0.0
+            assert state.acceleration[0] == 0.0
+
+
+@pytest.mark.parametrize("horizon", [0, -1])
+def test_invalid_horizon_is_rejected(horizon: int) -> None:
+    with pytest.raises(ValueError, match="horizon"):
+        make_source(horizon=horizon)
+
+
+def test_realtime_config_has_one_horizon_setting() -> None:
+    cfg = mim.MirRealtimeSourceConfig()
+    assert cfg.horizon == mim.MpcConfig().horizon
+    assert not hasattr(cfg, "max_frames")
+    assert not hasattr(cfg, "horizon_frames")
 
 
 def test_invalid_dt_is_rejected() -> None:

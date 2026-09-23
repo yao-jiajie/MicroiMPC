@@ -2,10 +2,10 @@
 """Dual-arm ball tracking with a MicroiRuckig realtime reference.
 
 Each arm runs its own 6-axis PSF instance and chases its own ball. The
-moving reference is produced by MIR itself (`MirRealtimeSource`): the slow
-loop resubmits one sampled window every few control windows; the fast layer
-(PSF + CBF) walks it. Partner pose is refreshed once per
-window so each CBF sees the other arm as live geometry.
+moving reference is produced by MIR itself (`MirRealtimeSource`): each
+control window calls `update_target()`, and the fast layer (PSF + CBF)
+tracks that sample. Partner pose is refreshed once per window so each
+CBF sees the other arm as live geometry.
 
 The balls are the FK of two independent joint-space signals (a small URDF
 parser plus each arm's base pose), so the MORA replay shows both arms chasing
@@ -15,9 +15,9 @@ demo keeps the signals in joint space so the derivatives are exact.
 `--mode` picks the slow-side reference; the Track fast layer is identical in
 all three:
 
-  ruckig    reactiveness = 0, MIR's direct Ruckig behavior (no prediction)
-  fast      RealtimeTrackingMode::Fast
-  optimize  RealtimeTrackingMode::Optimized
+  ruckig    MirTrackingMode::DIRECT (no prediction)
+  fast      MirTrackingMode::PREDICTIVE_FAST
+  optimize  MirTrackingMode::PREDICTIVE_OPTIMIZED
 
 `--compare` runs all three on the same pair of ball signals.
 
@@ -69,21 +69,27 @@ BALLS = (
         "name": "dyn/ball1",
     },
 )
-ENVELOPE_S = 1.0  # smooth start so the ball begins at rest
+ENVELOPE_S = 5.0  # smooth start so the ball begins at rest
 DURATION_S = 10.0
-SLOW_TICK_PACKETS = 8  # resubmit a MIR window every 128 ms
-BALL_LEAD_S = 0.20  # phase lead that cancels the follower's ~0.2 s lag
-LEAD_WINDOWS = 1.0  # partner-pose prediction, in control windows
-WINDOW_FRAMES = 32  # samples per submitted window (512 ms ahead)
-MODE = "optimize"  # ruckig | fast | optimize; --mode overrides
-MODES = ("ruckig", "fast", "optimize")
-REACTIVENESS = 1.0  # fast / optimize only; ruckig uses 0.0
-CATCH_TCP_TOL_M = 0.02  # "caught the ball" threshold for the catch-up metric
-BALL_RADIUS = 0.05
+BALL_LEAD_S = 0.0  # phase lead that cancels the follower's ~0.2 s lag
+LEAD_WINDOWS = 0.0  # partner-pose prediction, in control windows
+MODE = "fast"  # ruckig | fast | optimize; --mode overrides
+# Scale the loaded URDF velocity / acceleration / jerk by this factor before
+# configure. The QP and MIR then share that box. (0, 1].
+SPEED_SCALE = 1.0
+# Extra time dilation for the MIR reference only, in (0, 1]. Velocity,
+# acceleration and jerk boxes are multiplied by s, s^2 and s^3. 1.0 leaves
+# the reference on the same box as the QP.
+MIR_SPEED_SCALE = 1.0
+# MIR prediction horizon in control cycles. fast uses the whole interval;
+# optimize searches inside it. Time is LOOK_AHEAD_CYCLES * DT. ruckig ignores
+# it. Keep this at 1 when BALL_LEAD_S already carries the measured lag.
+LOOK_AHEAD_CYCLES = 16
+BALL_RADIUS = 0.01
 # Environment CBF air gap [m]: h = d − SAFE. Self-collision always uses 1 mm
 # (not this knob). Keep ACTIVATION in dual_arm_common well above SAFE plus the
 # brake distance, or the first live window is already violated.
-SAFE = 0.05
+SAFE = 0.01
 DUMP = str(Path(__file__).resolve().parent / "output" / "ball_track")
 # --- end knobs ---
 
@@ -91,16 +97,19 @@ DT = common.DT
 AXES = common.AXES
 
 
-def mode_config(mode: str) -> tuple[float, bool]:
-    """`(reactiveness, optimized)` for one slow-side reference mode."""
-    if mode == "ruckig":
-        # MIR documents prediction scale zero as direct Ruckig behavior.
-        return 0.0, False
-    if mode == "fast":
-        return REACTIVENESS, False
-    if mode == "optimize":
-        return REACTIVENESS, True
-    raise ValueError("unknown mode: %s" % mode)
+_MODES = {
+    "ruckig": mim.MirTrackingMode.DIRECT,
+    "fast": mim.MirTrackingMode.PREDICTIVE_FAST,
+    "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+}
+
+
+def mir_mode(mode: str):
+    """MIR tracking mode for one slow-side reference name."""
+    try:
+        return _MODES[mode]
+    except KeyError:
+        raise ValueError("unknown mode: %s" % mode) from None
 
 
 # --------------------------------------------------------------------------- #
@@ -235,13 +244,26 @@ def world_tcp(fk: ArmFk, q, base) -> np.ndarray:
 ARM_NAMES = ("left", "right")
 
 
+def _speed_in_unit_interval(name: str, value: float) -> None:
+    if not math.isfinite(value) or not (0.0 < value <= 1.0):
+        raise ValueError("%s must lie in (0, 1], got %s" % (name, value))
+
+
+def _look_ahead_cycles(value: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("LOOK_AHEAD_CYCLES must be an integer >= 1, got %s" % (value,))
+
+
 def make_track_arm(
     index: int, cbf: bool, mode: str = MODE, external: bool = False
 ) -> mim.MicroiMPC:
     """One 6-axis Track instance driving arm `index` of the dual scene."""
+    _speed_in_unit_interval("SPEED_SCALE", SPEED_SCALE)
+    _speed_in_unit_interval("MIR_SPEED_SCALE", MIR_SPEED_SCALE)
+    _look_ahead_cycles(LOOK_AHEAD_CYCLES)
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(common.ARM_URDF))
-    common.apply_speed_scale(mpc)
+    common.apply_speed_scale(mpc, SPEED_SCALE)
     cfg = common.base_config(
         cbf,
         True,
@@ -250,15 +272,9 @@ def make_track_arm(
     cfg.reference_strategy = (
         mim.ReferenceStrategy.EXTERNAL_WINDOW if external else mim.ReferenceStrategy.MIR
     )
-    reactiveness, optimized = mode_config(mode)
-    cfg.mir.mode = (
-        mim.MirTrackingMode.PREDICTIVE_OPTIMIZED
-        if optimized
-        else mim.MirTrackingMode.PREDICTIVE_FAST
-        if reactiveness
-        else mim.MirTrackingMode.DIRECT
-    )
-    cfg.mir.window_frames = WINDOW_FRAMES
+    cfg.mir.mode = mir_mode(mode)
+    cfg.mir.speed_scale = MIR_SPEED_SCALE
+    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
     mpc.reset(ARM_START)
@@ -370,7 +386,7 @@ def run(
             log["nominal_error"][i].append(steps[i].nominal_error_rad)
             if (
                 log["catch_packet"][i] is None
-                and float(np.linalg.norm(p_cmd - p_ball)) < CATCH_TCP_TOL_M
+                and float(np.linalg.norm(p_cmd - p_ball)) < 0.02
             ):
                 log["catch_packet"][i] = k
         clearance, pair = common.measure_clearance(measurer, q_now[0], q_now[1])
@@ -615,7 +631,7 @@ def replay(log, open_viz: bool = True) -> int:
 
 def compare(logs, plot: bool = True) -> None:
     """Metrics table for the same pair of ball signals under every mode."""
-    rows = {mode: metrics(logs[mode]) for mode in MODES}
+    rows = {mode: metrics(logs[mode]) for mode in _MODES}
     header = "%-9s %-5s %9s %10s %11s %11s %9s %9s %10s" % (
         "mode",
         "arm",
@@ -630,7 +646,7 @@ def compare(logs, plot: bool = True) -> None:
     print("\n== mode comparison ==")
     print(header)
     print("-" * len(header))
-    for mode in MODES:
+    for mode in _MODES:
         m = rows[mode]
         for arm in m["arms"]:
             catch = "never" if arm["catch_s"] is None else "%.2f" % arm["catch_s"]
@@ -652,7 +668,7 @@ def compare(logs, plot: bool = True) -> None:
         "jointMax in mrad, solveP99 in ms (both QPs), CBF-active packets=%s"
         % {
             mode: {arm["name"]: arm["cbf_active"] for arm in rows[mode]["arms"]}
-            for mode in MODES
+            for mode in _MODES
         }
     )
     if not plot:
@@ -666,7 +682,7 @@ def compare(logs, plot: bool = True) -> None:
 
     colors = {"ruckig": "#111827", "fast": "#2563eb", "optimize": "#dc2626"}
     fig, axes = plt.subplots(2, 2, figsize=(11.0, 6.4), sharex=True)
-    for mode in MODES:
+    for mode in _MODES:
         m = rows[mode]
         for i, arm in enumerate(m["arms"]):
             axes[0, i].plot(
@@ -717,7 +733,7 @@ def main() -> int:
     parser.add_argument(
         "--mode",
         default=MODE,
-        choices=list(MODES),
+        choices=list(_MODES),
         help="slow-side MIR reference: ruckig (direct) | fast | optimize",
     )
     parser.add_argument(
@@ -742,16 +758,16 @@ def main() -> int:
             )
             return 2
         logs = {}
-        for mode in MODES:
+        for mode in _MODES:
             print("\n=== %s ===" % mode)
             logs[mode] = run(use_cbf, args.duration, mode)
             summarize(logs[mode])
         compare(logs, plot=args.plot)
         if args.dump_only:
-            for mode in MODES:
+            for mode in _MODES:
                 replay(logs[mode], open_viz=False)
         elif not args.no_viz:
-            for mode in MODES:
+            for mode in _MODES:
                 replay(logs[mode])
         return 0
 
