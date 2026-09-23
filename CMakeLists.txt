@@ -71,7 +71,7 @@ find_package(MORA REQUIRED)
 
 target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 
-# --- Clarabel QP backend (required; see docs/clarabel.md) ---
+# --- Clarabel QP backend (required; see docs/qp_solver_backends.md) ---
 #
 # The solver is a C++ wrapper over the Rust Clarabel crate. The vendored tree
 # ships the generated headers and a `cargo vendor` of every locked crate, so

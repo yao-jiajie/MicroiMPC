@@ -30,7 +30,7 @@ namespace microi_mpc::mpc
     /// Which solver solves the window QP. All three are always compiled in.
     /// Clarabel is the product default (high-accuracy one-shot IPM, no warm
     /// start); PIQP is the range-row IPM without cone doubling; OSQP remains
-    /// for warm-started comparison runs -- see docs/clarabel.md.
+    /// for warm-started comparison runs -- see docs/qp_solver_backends.md.
     enum class QpBackend
     {
         kOsqp = 0,

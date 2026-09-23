@@ -12,7 +12,7 @@
 
 ---
 
-## 控制架构设计基石与局部/全局边界
+## 设计前提
 
 根据机器人运动规划与局部控制的经典理论，**基于局部梯度的反应式控制器（Reactive Controller）不具备全局几何连通性感知能力**。本库的实时安全控制层（快层）仅依赖机器人当前构型邻域内的带符号欧几里得距离与局部法向梯度，其数学与工程职责被严格限定为：
 - 保证当前构型及其短期前瞻轨迹在动力学物理限幅与几何约束下的**局部安全不变性**；
@@ -25,43 +25,43 @@
 
 ## 推荐阅读路径
 
-1. **核心概念与架构导引**：
-   - [product.md](product.md) — 系统边界、输入/输出数据流、坐标系转换及与 MORA、MicroiRuckig（MIR）的接口隔离规范。
-   - [team_share.md](team_share.md) / [team_share_v2.md](team_share_v2.md) — 系统架构演进：从点镇定（SGR）到动态轨迹跟踪（Track）的形式化推导与设计哲学。
+1. **入门与产品边界**：
+   - [lecture.md](lecture.md) — 入门讲义：问题、两层结构、SGR 与 PSF、CBF、求解器与实测结论，一篇串起来。
+   - [product.md](product.md) — 系统边界、输入/输出数据流、感知快照约定，以及与 MORA、MicroiRuckig（MIR）的接口隔离。
 
 2. **方法论与控制理论**：
-   - [survey.md](survey.md) — 控制体系方法论选型：对比纯 MPC、速度级 CLF-CBF、序列凸化与当前窗口 MPC-CBF 方案；前沿理论对照与顺滑性机理分析。
-   - [regulate.md](regulate.md) — 可停目标镇定（SGR）理论正文：相空间可停车集合、人工平衡点投影、常加加速度参数化及相对阶处理。
-   - [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md) — 0.3.0 动态参考跟踪（Track）与确定性安全回退（Fallback）的理论与状态机规范。
-   - [target_tracking.md](target_tracking.md) — 当前目标闭环：`updateTarget()`、内部 MIR 参考工作线程、prepare/commit 与 MPCSolver 迁移。
+   - [survey.md](survey.md) — 方法选型：纯 MPC、速度级 CLF-CBF、序列凸化与当前窗口 MPC-CBF 方案的对照。
+   - [regulate.md](regulate.md) — 可停目标镇定（SGR）正文：可停车集合、设定点投影、常加加速度参数化。
+   - [psf.md](psf.md) — 预测安全滤波（PSF）正文：`updateTarget()`、三种参考来源、prepare/commit、结束/缺失/过期处理与 MIR 边界。
+   - [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — 零空间切向机制为什么不能代替选择绕行方向（研究专题）。
 
-3. **安全理论深度专题与求解器**：
-   - [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md) — 三阶高相对阶屏障函数（HOCBF）几何瓶颈、硬约束 CBF-MPC 递归可行性理论与双臂 N=1 实验机理分析。
-   - [hocbf_psf_hard_cbf_jerk_filter_report.md](hocbf_psf_hard_cbf_jerk_filter_report.md) — HOCBF 预测安全滤波（PSF）路线、硬约束 CBF 机制与加加速度（Jerk）滤波模式实测研究报告。
-   - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 构型空间带符号距离、法向雅可比投影与离散时间安全约束构建。
-   - [admm_vs_clarabel.md](admm_vs_clarabel.md) — ADMM（OSQP）和 Clarabel 内点法在这道窗 QP 上各走哪一步、截断和热启动差在哪里。
-   - [clarabel.md](clarabel.md) / [scp_pipeline.md](scp_pipeline.md) / [qp_form_report.md](qp_form_report.md) — 二次规划求解器能力对照、序列凸规划（SCP）重线性化与优化问题条件数审计。
+3. **安全约束与求解器**：
+   - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 带符号距离、法向雅可比、离散 CBF 行、SCP 重线性化、松弛量含义，以及为什么不用 HOCBF、硬约束的几种做法。
+   - [qp_solver_backends.md](qp_solver_backends.md) — 窗 QP 怎么写、OSQP / Clarabel / PIQP 怎么解、形式审计与选型。
 
-4. **系统验证、实机调参与软硬件协议**：
-   - [experiments.md](experiments.md) / [n1_dual_arm_experiments.md](n1_dual_arm_experiments.md) / [brake_margin_evaluation.md](brake_margin_evaluation.md) — 实测实验数据矩阵、参数消融对比与减速裕度有效性分析。
-   - [tuning.md](tuning.md) — 工业机柜部署调参指南、参数敏感度分析与异常诊断手册。
-   - [threads.md](threads.md) / [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — 实时线程拓扑结构、无锁数据缓存协议与 Agilebot 实时底层通信规程。
-   - [roadmap.md](roadmap.md) — 当前实现全景、功能完备度审计与演进路线图。
+4. **验证、调参与协议**：
+   - [experiments.md](experiments.md) — 全部实测数据：消融、求解器对照、SCP、零空间、刹车裕度、Hard-CBF 审计、双臂 N=1。
+   - [tuning.md](tuning.md) — 参数地图、推荐配方与现象诊断。
+   - [technical.md](technical.md) — 构建、C++/Python API、错误码与候选解接受规则。
+   - [threads.md](threads.md) / [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) — 线程角色、邮箱与 Agilebot 实时通信协议。
+   - [mora_todo.md](mora_todo.md) — 需要 MORA 补齐的环境 / IK 能力。
+   - [roadmap.md](roadmap.md) — 现在在跑什么、下一步做什么。
+
+已不再适用的设计（0.3.0 Track/Fallback 状态机、QP-free MIR 候选修正）放在仓库根的 `archive/`，只作追溯。
 
 ---
 
 ## 专题索引矩阵
 
-| 专题领域 | 核心文档 | 核心理论/技术内容 |
+| 专题领域 | 核心文档 | 内容 |
 | :--- | :--- | :--- |
-| **控制理论与算法** | [regulate.md](regulate.md)<br>[survey.md](survey.md)<br>[sgr_nullspace_escape.md](sgr_nullspace_escape.md) | 可停车集合（Rest-Reachable Set）、相空间投影、零空间切向避障机制、方法论选型对比 |
-| **动态参考与安全滤波**| [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)<br>[nominal_trajectory_filter.md](nominal_trajectory_filter.md)<br>[mir_nonconvex_cbf_filter.md](mir_nonconvex_cbf_filter.md) | 预测安全滤波器（PSF）、MIR 在线时间参数化、动态窗口校验、非凸流形安全验收 |
-| **高阶安全与几何约束**| [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)<br>[collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 相对阶 3 理论推导、递归可行性（Recursive Feasibility）、终端不变集、接触对连续性 |
-| **优化计算与求解器** | [admm_vs_clarabel.md](admm_vs_clarabel.md)<br>[qp_form_report.md](qp_form_report.md)<br>[clarabel.md](clarabel.md)<br>[scp_pipeline.md](scp_pipeline.md) | 稀疏二次规划重构、内点法（IPM）与 ADMM 对比、序列凸化逐点重新线性化 |
-| **实测验证与性能审计**| [experiments.md](experiments.md)<br>[n1_dual_arm_experiments.md](n1_dual_arm_experiments.md)<br>[brake_margin_evaluation.md](brake_margin_evaluation.md) | 完整实验消融记录、N=1 单步控制破坏性测试、离线仿真下减速裕度承重边界 |
-| **系统架构与接口规程**| [product.md](product.md)<br>[technical.md](technical.md)<br>[target_tracking.md](target_tracking.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) | 跨库职责划分、C++17 接口抽象、目标更新与参考闭环、实时线程安全性、16 ms/1 ms 混合周期传输时序 |
-| **感知与外部环境集成**| [perception.md](perception.md)<br>[mora_todo.md](mora_todo.md) | MORA 碰撞环境接入约定、动态拓扑快照机制、逆运动学求解器要求 |
-| **工程调参手册** | [tuning.md](tuning.md)<br>[roadmap.md](roadmap.md) | 推荐参数配方、现象诊断决策树、开发里程碑审计 |
+| **入门** | [lecture.md](lecture.md)<br>[product.md](product.md) | 整体讲解、产品边界、感知快照约定 |
+| **控制理论与算法** | [regulate.md](regulate.md)<br>[psf.md](psf.md)<br>[survey.md](survey.md)<br>[sgr_nullspace_escape.md](sgr_nullspace_escape.md) | 可停车集合、预测安全滤波、方法选型、零空间切向机制 |
+| **安全与几何约束** | [collision_avoidance_cbf.md](collision_avoidance_cbf.md) | 离散 CBF、SCP、松弛量、相对阶与硬约束 |
+| **优化计算与求解器** | [qp_solver_backends.md](qp_solver_backends.md) | 窗 QP 形式、三种算法、条件数与屏障行审计 |
+| **实测验证** | [experiments.md](experiments.md) | 消融、求解器、SCP、零空间、刹车裕度、Hard-CBF、N=1 |
+| **系统架构与接口** | [technical.md](technical.md)<br>[threads.md](threads.md)<br>[protocol_agilebot_realtime.md](protocol_agilebot_realtime.md)<br>[mora_todo.md](mora_todo.md) | C++17 接口、线程与邮箱、16 ms / 1 ms 传输时序、MORA 缺口 |
+| **工程调参与路线** | [tuning.md](tuning.md)<br>[roadmap.md](roadmap.md) | 推荐配方、诊断、里程碑 |
 
 ---
 

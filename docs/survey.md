@@ -80,11 +80,11 @@
 
 ### 4.2 轨迹优化与序列凸规划（Trajectory Optimization & SCP）
 - **学术界定**：以连续全时域轨迹为优化变量，将避障表述为非凸距离不等式约束，通过多次序列二次规划（SQP）或信赖域序列凸规划（SCP）迭代逼近局部最优。
-- **局限分析**：全时域 SCP 强依赖初值猜测；在障碍物附近，梯度反向易诱发非凸解的局部振荡，且优化迭代耗时通常达数十毫秒，无法满足 1 ms 连续插补流的确定性时间预算。本库仅在单预测步的雅可比重线性化（`scp_pipeline.md`）中局部吸收其数学思想。
+- **局限分析**：全时域 SCP 强依赖初值猜测；在障碍物附近，梯度反向易诱发非凸解的局部振荡，且优化迭代耗时通常达数十毫秒，无法满足 1 ms 连续插补流的确定性时间预算。本库仅在单预测步的雅可比重线性化（[collision_avoidance_cbf.md](collision_avoidance_cbf.md) §4.3）中局部吸收其数学思想。
 
 ### 4.3 高相对阶控制屏障函数（HOCBF）与受控不变集（Viability Kernel）
 - **理论契合度**：针对相对阶为 3 的系统，Xiao & Belta (TAC 2021) 提出的连续时间 HOCBF 理论给出了严格的高阶导数级联约束。
-- **现实落地瓶颈**：由于现有几何引擎（FCL/MORA）无法高效提供二阶距离 Hessian 矩阵与三阶导数张量，且凸体表面见证点的离散跳变会破坏 $C^3$ 光滑性假设（详见 [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)），当前工业系统无法直接求解解析三阶 HOCBF。
+- **现实落地瓶颈**：由于现有几何引擎（FCL/MORA）无法高效提供二阶距离 Hessian 矩阵与三阶导数张量，且凸体表面见证点的离散跳变会破坏 $C^3$ 光滑性假设（详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md) §6），当前工业系统无法直接求解解析三阶 HOCBF。
 - **本库折中方案**：在预测步离散空间中引入基于物理刹车极限的显式**减速预留裕度（Brake-Aware Margin: $\frac{v_n^2}{2 a_n}$）**，将三阶可停性先验降维投影至一阶约束行中。
 
 ---
@@ -98,7 +98,7 @@
 3. **活动见证对（Active Witness Pair）的离散切换冲击**：机械臂快速扫过复杂几何体时，最近几何点在不同凸面间跳跃，导致一阶距离梯度 $\nabla h$ 发生非光滑跳变。
 
 **前沿技术演进路线（2025–2026）**：
-- **引入双层预测安全滤波（PSF: Predictive Safety Filter）**：由独立时间参数化模块（MIR）生成绝对光滑的名义加加速度参考，滚动 QP 退化为仅在安全余量告警时提供有界正交偏离的滤波盾层（详见 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)）；
+- **引入双层预测安全滤波（PSF: Predictive Safety Filter）**：由独立时间参数化模块（MIR）生成绝对光滑的名义加加速度参考，滚动 QP 退化为仅在安全余量告警时提供有界正交偏离的滤波盾层（详见 [psf.md](psf.md)）；
 - **软最小（Soft-Min）连续化对聚合**：引入基于 Log-Sum-Exp 势场的连续距离聚合公式（`CbfConfig::soft_min_temperature_m`），彻底抹平几何对交替带来的梯度导数冲激。
 
 ---

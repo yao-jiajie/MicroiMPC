@@ -4,7 +4,9 @@
 
 本文档系统定义 **MicroiMPC** 软件工程架构规范、核心 C++17 命名空间与公开接口、跨语言 Python（pybind11）绑定机制、系统依赖拓扑以及自动化测试套件。
 
-遵循现代工业控制软件工程原则（严格对齐 MISRA C++ 与 ISO C++17 内存安全规范），实时控制主路径严格实现**零动态内存申请（Zero-Allocation）**、强类型状态机隔离与基于 RAII 的资源生命周期管理。
+实时控制主路径以预分配为目标（QP 工作区在 `configure` 时固定；MORA 碰撞查询仍有分配，见 §11），错误走 `Result<T>`，资源用 RAII 管理。
+
+章节：§1 构件；§2 依赖与构建；§3 核心 API；§4 错误码；§5 CI；§6 仓库布局；§7 常量；§8 `MicroiMPC` 方法与候选解验收；§9 Python；§10 测试与示例；§11 实机。
 
 ---
 
@@ -12,7 +14,7 @@
 
 - **发行版本号**：`MICROI_MPC_VERSION` 与 CMake、`pyproject.toml` 统一对齐为 **0.4.0**；
 - **C++ 核心命名空间**：`microi_mpc`；
-- **顶层调度类**：`microi_mpc::MicroiMPC`（主入口，管理状态机、估计器、规划与安全调度）；
+- **顶层调度类**：`microi_mpc::MicroiMPC`（主入口，管理估计器、参考生成、MPC 与 CBF；运行时无执行状态机）；
 - **公用总头文件**：`#include <microi_mpc/microi_mpc.h>`；
 - **Python 模块导入规范**：`import microi_mpc as mim`。
 
@@ -28,7 +30,7 @@
 | **PIQP** | `v0.6.4` | 静态库（thirdparty，header-only + 模板实例化） | `QpBackend::kPiqp`：原生双边行约束（无锥行翻倍）的近端内点法；12d 实测 mean 11.0 / p99 14.8 ms，6d 每 QP 4.2 ms。 |
 | **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 默认高精度内点法后端（`QpBackend::kClarabel`，`solver_eps_abs = 1e-6`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
 | **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
-| **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 终点最优停稳参数化、离线时序生成；**严禁侵入 16 ms 实时优化主热路径**。 |
+| **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 每周期在 QP 前同步生成目标参考，计入 16 ms 工作预算；另支持离线时序生成。 |
 | **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |
 | **nng (nanomsg-next-gen)**| $\ge 1.8.0$ | 静态链接 | 底层 Agilebot 硬件控制柜 RPC 辅助通信协议栈（WebSocket）。 |
 
@@ -50,7 +52,7 @@ python3 -m pip install -e . --no-build-isolation
 
 ---
 
-## 3. 核心 C++17 公开 API 与状态机交互规范
+## 3. 核心 C++17 公开 API
 
 ### 3.1 顶层 `MicroiMPC` 核心生命周期接口
 
@@ -72,11 +74,16 @@ public:
     void reset(const JointPosition& initial_command_rad);
 
     // 4. 参考目标设定
-    Result<void> setGoal(const JointPosition& goal_rad); // SGR 目标
-    reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window); // Track 动态参考
+    Result<void> setGoal(const JointPosition& goal_rad);            // 关节目标
+    Result<void> updateTarget(const JointPosition& q,
+                              const JointPosition& v = {},
+                              const JointPosition& a = {});         // 最新目标（线程安全）
+    reference::ReferenceRejectReason submitTrackReference(reference::NominalWindow window); // 低层外部窗口
 
-    // 5. 核心单步推进流水线 (16 ms 周期内调用一次)
-    Result<ControlStepResult> computeStep();
+    // 5. 单步推进 (16 ms 周期内调用一次)
+    Result<ControlStepResult> prepareStep(bool wait_for_reference = true); // 不提交
+    Result<void> commitStep(const ControlStepResult& step);                 // 发送成功后提交
+    Result<ControlStepResult> computeStep();                                // 离线：准备并立即提交
 
     // 6. 状态观测与几何审计接口
     [[nodiscard]] const estimation::StateEstimator& estimator() const noexcept;
@@ -94,27 +101,32 @@ public:
 
 ```cpp
 template <typename T>
-class Result {
-public:
-    bool ok() const noexcept;
-    ErrorCode code() const noexcept;
-    const std::string& message() const noexcept;
-    const T& value() const; // 若 !ok() 则触发断言防御
+struct Result {
+    ErrorCode code = ErrorCode::kOk;
+    T value{};
+    std::string message;
+
+    [[nodiscard]] bool ok() const noexcept;
+    explicit operator bool() const noexcept;
+    static Result success(T v);
+    static Result failure(ErrorCode c, std::string msg = {});
 };
+// Result<void> 同形，无 value 字段
 ```
 
 | 核心错误码 (`ErrorCode`) | 触发代数与物理语义 | 系统规定恢复行为 |
 | :--- | :--- | :--- |
 | `kInvalidArgument` | 构型包含 NaN、越界或矩阵维度不匹配。 | 拦截并丢弃当前帧，维持上一合法指令。 |
-| `kSolverFailed` | OSQP 达到最大迭代上限仍发散，或约束矩阵奇异。 | 上报失败并交由调用方处理（无隐藏回退）。 |
-| `kCollisionDetected` | 构型进入死锁对向区且松弛量超出硬停门限。 | 立即停发新指令，触发控制柜二类停止并上报调度。 |
-| `kSessionNotReady` | 未调用 `loadScene` 即开启安全约束运算。 | 阻断执行并提示初始化顺序违规。 |
+| `kSolverFailed` | QP 后端报告不可行、数值失败或未返回候选。 | 上报失败并交由调用方处理（无隐藏回退）。 |
+| `kLimitViolation` | 候选解的解析 q/v/a/j 超出物理限幅（见 §8.1）。 | 整窗拒绝，不提交，不做单分量截断。 |
+| `kInfeasible` | 几何上不可行：目标 / 起点在碰撞里、直线穿障。 | 上报，由调用方换目标或交给慢层。 |
+| `kSessionNotReady` | 会话顺序错误，例如未 `configure` / `loadScene` / `setGoal` 就调用。 | 阻断执行并提示初始化顺序违规。 |
+| `kModelError` | 模型或场景几何不完整（声明的片段注册失败等）。 | 硬错误，不静默丢弃几何。 |
+| `kNotConnected` / `kTimeout` / `kCommunicationError` / `kProtocolError` | 实时传输层错误。 | 回滚窗口状态并发送二类停止。 |
 
-# 或：--shape box；--no-viz 只跑控制和导出
-# 默认四障碍；单障碍归因模式：--obstacles 1
-```
+完整枚举见 `include/microi_mpc/error.h`；松弛量超限不是错误码，而是 `ControlStepResult::max_slack` 诊断，由调用方决定停止或改目标。
 
-### CI（GitLab）
+## 5. CI（GitLab）
 
 当前 CI 只产出两类 x86_64 Linux 产物：一个 Ubuntu 24.04 `.deb`，以及 CPython 3.10–3.14 的 `manylinux_2_34` wheels。见 [`.gitlab-ci.yml`](../.gitlab-ci.yml)。不发布产物，也不构建 Windows 包。
 
@@ -135,7 +147,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMICROI_MPC_BUILD_PYTHON_MODULE=
 
 ---
 
-## 2. 仓库布局
+## 6. 仓库布局
 
 ```text
 include/microi_mpc/   公共头
@@ -156,7 +168,7 @@ config/                  scene.json + scene.local.json.example
 
 ---
 
-## 3. 常量
+## 7. 常量
 
 `JointPosition` = `std::array<double, kMaxAxes>`（12 格存储上界），前 `JointLimit::dof` 格为活动轴，单位 rad。
 
@@ -170,7 +182,7 @@ config/                  scene.json + scene.local.json.example
 
 ---
 
-## 4. `MicroiMPC`
+## 8. `MicroiMPC`
 
 | 方法 | 说明 |
 | --- | --- |
@@ -206,7 +218,7 @@ auto& r = step.value;  // r.reference_policy / r.active_cbf
 ```
 
 目标驱动 PSF 使用 `reference_strategy = reference::ReferenceStrategy::kMir`
-和 `updateTarget()`，详见 [target_tracking.md](target_tracking.md)。
+和 `updateTarget()`，详见 [psf.md](psf.md)。
 低层外部窗口接口（默认关）：
 
 ```cpp
@@ -224,9 +236,37 @@ auto window = source.planToGoal(stream.estimator().commandPosition(),
 stream.submitTrackReference(std::move(window.value));
 ```
 
+### 8.1 候选解验收
+
+QP 返回候选向量不等于允许提交。`MPCSolver` 与发送侧对候选做独立的物理检查，任何一项不过都整窗拒绝，command 状态不提交。
+
+**已实现的契约**
+
+- 后端状态：OSQP 的 SOLVED、SOLVED_INACCURATE、MAX_ITER_REACHED 返回候选，其他状态拒绝；Clarabel 只接受 Solved / AlmostSolved；PIQP 的 MAX_ITER 同样返回候选。映射见 [qp_solver_backends.md](qp_solver_backends.md) §7.5；
+- 软 CBF 不会让数学 QP 变得不可行：只要硬 q/v/a/j 约束本身有可行解，每条激活的安全 / 衰减行都有一个非负、无上界的松弛，增大松弛总能满足有限的 CBF 下界。这里的「可行」不代表松弛小，也不代表几何安全；硬运动学行本身不可行时，松弛修不了；
+- 最坏行：分别计算原始向量与 jerk 裁剪后向量的最坏行，按 $\max(l-Ax,\ Ax-u,\ 0)$ 恢复成各自的 SI 单位（rad、rad/s、rad/s²、rad/s³ 或 m），按「违约量 / 允许量」挑最坏，不跨量纲直接比较绝对值；
+- 裕度不是物理盒外的允许量：q/v/a 内缩行可以消耗已装配的裕度，随后独立检查所有预测常 jerk 段的物理限值；
+- 物理 q/v/a/j 比较容差为 `1e-9 + 1e-9 * max(abs(lo), abs(hi))`，各量用自身 SI 单位，独立于求解器 eps；离线提交与发送采样共用同一个检查器；
+- 常 jerk 段检查起点、终点、$a(t)=0$ 的速度极值点与 $v(t)=0$ 的位置极值点；不修改 q/v/a，也不代表连续碰撞或持续可行性证明；
+- CBF / 松弛行用 10 μm 的物理行精度。软行检查**包含返回松弛**的不等式；jerk 盒裁剪后，软松弛会被增大到执行 jerk 对应的最小非负修复值，不改变执行的 q/v/a，也不要求松弛为零。硬 CBF 在验收前把松弛置零。
+
+**诊断接口**
+
+`MicroiMPC::captureFirstRejectedQp(true)` 在 `configure` 后调用（也可直接用于 `mpc::MPCSolver`）；`firstRejectedQp()` 返回第一次验收失败的只读快照，生命周期到关闭 / 重新启用捕获或对象销毁为止，不得与 compute 并发使用。快照包含 P/A/q/l/u、原始与输出解、行物理缩放、初始 q/v/a、jerk / 松弛 / 屏障缩放、MPC 配置、物理限值、求解状态与残差、拒绝原因。关闭时不复制矩阵；开启后在首次拒绝时分配内存，不适合产品实时运行。快照不含后端内部的 warm start 与自适应 ρ 历史，可用于同一数学 QP 的冷启动比较，不能声称精确复现原 ADMM 迭代；后端在返回候选前直接报不可行时不捕获快照。
+
+**已有测量**
+
+- 合成的深度违反屏障用例有冻结矩阵的冷启动重放回归：原候选加速度行违约超过 1 rad/s²；20000 次迭代、eps = 1e-9、开 polish 的离线重放可把逐行物理残差压到各自 SI 单位的 1e-5 以内。这只说明该合成 QP 能达到这个精度；
+- 双臂 6D 受控运行（80 包）：默认 200 次迭代在第二个预测结点报 axis 3 加速度硬行违约约 1.64e-3 rad/s²；eps 调到 1e-6 仍用 200 次，改为第 16 个结点速度硬行违约约 6.51e-3 rad/s；临时用 5000 次、eps = 1e-6 能跑完，但最终误差约 0.0108 rad、最大软松弛约 70.48 mm，未收敛到目标。加大迭代只说明问题需要更多数值工作量，不是实时路径的修复；默认预算拒绝的是有限迭代返回的出盒候选，不是报告 QP 不可行；
+- jerk 裁剪后的软松弛修复已验证：只增大对应松弛，不改变实际 jerk/q/v/a，解决了裁剪造成的 CBF 行假拒绝；硬运动学行仍不能由松弛掩盖。
+
+**未完成**
+
+严格验收会拒绝过去默认成功的截断 CBF 候选。需要冻结同一个 QP，检查行缩放、装配、硬运动学可行性、warm / cold start 与后端交叉验证；不能把不同闭环调参结果当作同一个 QP 的因果结论。当前没有把截断迭代宣称为 QP 不可行，也没有加入自动加迭代、jerk 修复或回退。加速度行的 $10\times\max(\varepsilon_{\mathrm{abs}},\varepsilon_{\mathrm{rel}})\times j_{\max}T$ 内缩是工程启发式，不是后端终止准则在物理单位下的严格误差上界。大松弛时的停止 / 改目标策略仍需明确，当前没有隐式阈值或自动恢复。
+
 ---
 
-## 5. Python
+## 9. Python
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
@@ -234,7 +274,7 @@ stream.submitTrackReference(std::move(window.value));
 
 实时环、编解码、套接字都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
-### 5.1 错误约定
+### 9.1 错误约定
 
 C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/microi_mpc/error.h`）。Python 侧同一错误抛 `microi_mpc.Error`（`RuntimeError` 子类）：`str(err)` 是 `"CodeName: message"`，`err.code` 是机器可读码，`error_code_to_string(code)` 换回名字。
 
@@ -250,7 +290,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 
 ---
 
-## 6. 测试与示例
+## 10. 测试与示例
 
 | 目标 | 覆盖 |
 | --- | --- |
@@ -269,13 +309,13 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
 | `example/python/regulate_realtime.py` | 同一条 C++ 实时环的 Python 封装 |
-| `example/python/track_realtime.py` | PSF 演示：每窗 `MirRealtimeSource` 从当前 command 状态生成名义参考（`--mode direct|optimize-fast|optimize`）→ 最新窗缓存 → MPC-CBF 作为预测安全滤波器跟踪，每窗 backup 验证与回退 |
+| `example/python/track_realtime.py` | PSF 演示：`reference_strategy = MIR` + `update_target()`，内置 MIR 每周期从已提交 command 生成参考（`--mode direct|optimize-fast|optimize`），MPC-CBF 作为预测安全滤波器跟踪 |
 | `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference regulate|direct|optimize-fast|optimize`（6d 与 12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---
 
-## 7. 实机
+## 11. 实机
 
 1. `AgilebotRealtimeClient`：默认 TCP :5604 / UDP :5605。实机上 16 × 1 ms、16 ms QP 窗、恒定 jerk 填充。
 

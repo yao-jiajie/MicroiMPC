@@ -451,7 +451,6 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(py::init<>())
         .def_readwrite("mode", &microi_mpc::reference::MirTrackingConfig::mode)
         .def_readwrite("speed_scale", &microi_mpc::reference::MirTrackingConfig::speed_scale)
-        .def_readwrite("window_frames", &microi_mpc::reference::MirTrackingConfig::window_frames)
         .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirTrackingConfig::look_ahead_cycles,
                        "MIR tracking-module prediction horizon in control cycles. Library default 1.");
 
@@ -550,6 +549,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_property_readonly("nominal_position", [](const microi_mpc::ControlStepResult& self)
                                { return fromJointPosition(self.nominal_position); })
         .def_readonly("target_sequence", &microi_mpc::ControlStepResult::target_sequence)
+        .def_readonly("command_sequence", &microi_mpc::ControlStepResult::command_sequence)
         .def_readonly("seed_command_sequence", &microi_mpc::ControlStepResult::seed_command_sequence)
         .def_property_readonly("command_rad", [](const microi_mpc::ControlStepResult& self)
                                { return fromJointPosition(self.command_rad); })
@@ -693,8 +693,8 @@ PYBIND11_MODULE(microi_mpc, m)
                        "Sampling period [s]; normally the control period.")
         .def_readwrite("speed_scale", &microi_mpc::reference::MirRealtimeSource::Config::speed_scale,
                        "MIR time dilation in (0, 1].")
-        .def_readwrite("max_frames", &microi_mpc::reference::MirRealtimeSource::Config::max_frames,
-                       "Samples kept per window; 0 keeps all.")
+        .def_readwrite("horizon", &microi_mpc::reference::MirRealtimeSource::Config::horizon,
+                       "Positive prediction steps N; returns N+1 analytic states at t=0,...,N*dt.")
         .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_cycles,
                        "MIR tracking-module prediction horizon in control cycles. Library default 1.")
         .def_readwrite("reactiveness", &microi_mpc::reference::MirRealtimeSource::Config::reactiveness,
@@ -703,7 +703,7 @@ PYBIND11_MODULE(microi_mpc, m)
                        "Fixed-budget search over a shared prediction time.");
 
     py::class_<microi_mpc::reference::MirRealtimeSource>(m, "MirRealtimeSource",
-                                                         "MicroiRuckig realtime signal tracking on the slow thread.")
+                                                          "MicroiRuckig signal tracking sampled over a fixed horizon.")
         .def(py::init<microi_mpc::robot_model::JointLimit>(), py::arg("limit"))
         .def(py::init<microi_mpc::robot_model::JointLimit, microi_mpc::reference::MirRealtimeSource::Config>(),
              py::arg("limit"), py::arg("config"))

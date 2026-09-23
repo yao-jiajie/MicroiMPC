@@ -69,17 +69,16 @@ out = stream.compute_step()
 | [docs/product.md](docs/product.md) | 产品：手眼协同、关节目标、动态障碍 |
 | [docs/survey.md](docs/survey.md) | 方法调研：为什么是窗口 MPC + CBF |
 | [docs/regulate.md](docs/regulate.md) | 可停目标镇定 SGR / SCM（算法正文） |
-| [docs/trajectory_tracking_visual_guidance.md](docs/trajectory_tracking_visual_guidance.md) | Track / Fallback 架构（移动参考） |
-| [docs/nominal_trajectory_filter.md](docs/nominal_trajectory_filter.md) | 名义轨迹 + 窗口 QP 安全滤波（B 方案） |
+| [docs/psf.md](docs/psf.md) | 预测安全滤波 PSF（移动目标跟踪） |
 | [docs/roadmap.md](docs/roadmap.md) | 现在代码在跑什么、下一步做什么 |
 | [docs/experiments.md](docs/experiments.md) | 实验与选型依据 |
 | [docs/tuning.md](docs/tuning.md) | 参数地图与调参 |
 | [docs/sgr_nullspace_escape.md](docs/sgr_nullspace_escape.md) | 零空间为什么不能替代换边 |
-| [docs/perception.md](docs/perception.md) | 本库只读 MORA 环境快照 |
 | [docs/mora_todo.md](docs/mora_todo.md) | MORA 要补的环境 / IK 缺口 |
 | [docs/collision_avoidance_cbf.md](docs/collision_avoidance_cbf.md) | 屏障几何查询 |
 | [docs/threads.md](docs/threads.md) | 线程角色与邮箱 |
-| [docs/team_share.md](docs/team_share.md) | 组内分享主线 |
+| [docs/lecture.md](docs/lecture.md) | 入门讲义 |
+| [docs/qp_solver_backends.md](docs/qp_solver_backends.md) | QP 求解器原理与对照 |
 | [docs/technical.md](docs/technical.md) | 构建与 API |
 | [docs/protocol_agilebot_realtime.md](docs/protocol_agilebot_realtime.md) | Agilebot 实时轨迹协议 |
 | [AGENTS.md](AGENTS.md) | 给实现 / Agent 的硬规则 |

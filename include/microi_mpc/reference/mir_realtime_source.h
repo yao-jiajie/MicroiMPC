@@ -1,5 +1,5 @@
 /*
- * microi_mpc - MIR realtime signal tracking (slow thread)
+ * microi_mpc - MIR realtime signal tracking
  *
  * The one-shot MirNominalSource plans to a fixed goal. A moving target (a ball
  * from perception, a hand-over point on a conveyor, a partner arm's flange)
@@ -10,11 +10,10 @@
  *
  * MirRealtimeSource wraps that cycle: feed the observed target (q, v, a) and
  * the follower's actual command state, get the next sampled NominalWindow back
- * and submit it through the usual latest-only mailbox. The fast layer (PSF +
- * CBF filtering) does not change.
+ * for synchronous target tracking or an external-window producer.
  *
- * Not RT-safe: MIR allocates and solves. Call it on the slow thread and plan
- * from the last command state the fast layer actually sent.
+ * MIR allocates and solves; synchronous use is charged to the control-cycle
+ * work budget. Plan from the last committed analytic command state.
  */
 
 #pragma once
@@ -32,7 +31,7 @@
 namespace microi_mpc::reference
 {
 
-    /// Slow-thread producer of moving windows from a live target observation.
+    /// Producer of moving windows from a live target observation.
     class MirRealtimeSource
     {
        public:
@@ -43,9 +42,9 @@ namespace microi_mpc::reference
             /// Uniform time dilation in (0, 1]; scales the vel / acc / jerk
             /// boxes by s, s^2, s^3 exactly like MirPlanOptions::speed_scale.
             double speed_scale = constants::kDefaultReferenceSpeedScale;
-            /// Samples kept per window, counted from t = 0. 0 keeps all.
-            /// The window only has to cover the gap until the next submission.
-            std::size_t max_frames = 32;
+            /// Positive prediction step count N; returns N+1 analytic states
+            /// at t=0,...,N*dt, with MIR's terminal continuation past arrival.
+            int horizon = constants::kDefaultMpcHorizon;
             /// MIR tracking-module prediction horizon, in control cycles (>= 1).
             /// Library default is 1.
             int look_ahead_cycles = 1;

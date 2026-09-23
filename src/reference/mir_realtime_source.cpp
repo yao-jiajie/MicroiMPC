@@ -71,8 +71,8 @@ namespace microi_mpc::reference
             return Result<void>::success();
         }
 
-        /// A live command state can sit a solver tolerance outside the scaled
-        /// box; project it in rather than failing the tracking cycle.
+        /// Limit the desired target derivatives to the nominal speed box.
+        /// The committed command seed is never projected.
         void clampStateToBox(Eigen::VectorXd& velocity, Eigen::VectorXd& acceleration,
                              const robot_model::JointLimit& limit, double speed_scale)
         {
@@ -84,36 +84,6 @@ namespace microi_mpc::reference
                 velocity[ax] = std::clamp(velocity[ax], -vmax, vmax);
                 acceleration[ax] = std::clamp(acceleration[ax], -amax, amax);
             }
-        }
-
-        microi_ruckig::SamplingResult sampleTrajectory(microi_ruckig::MicroiRuckig& planner, double dt,
-                                                       microi_ruckig::RuckigTrajectory trajectory)
-        {
-            std::vector<microi_ruckig::RuckigTrajectory> segments;
-            segments.push_back(std::move(trajectory));
-            return planner.sampleTrajectorySegments(dt, segments, microi_ruckig::SamplingMode::Continuous);
-        }
-
-        JointPosition toJoint(const Eigen::MatrixXd& values, Eigen::Index column, size_t n)
-        {
-            JointPosition q{};
-            for (size_t j = 0; j < n; ++j)
-            {
-                q[j] = values(static_cast<Eigen::Index>(j), column);
-            }
-            return q;
-        }
-
-        /// Some MIR builds leave the jerk matrix empty when nothing asks for
-        /// it; a missing derivative is reported as zero rather than read out
-        /// of bounds.
-        JointPosition toJointOrZero(const Eigen::MatrixXd& values, Eigen::Index column, size_t n)
-        {
-            if (values.rows() < static_cast<Eigen::Index>(n) || column >= values.cols())
-            {
-                return JointPosition{};
-            }
-            return toJoint(values, column, n);
         }
 
     }  // namespace
@@ -157,6 +127,10 @@ namespace microi_mpc::reference
         {
             throw std::invalid_argument("MirRealtimeSource dt must be positive and finite");
         }
+        if (config_.horizon <= 0)
+        {
+            throw std::invalid_argument("MirRealtimeSource horizon must be positive");
+        }
         quietMirLoggerOnce();
         impl_ = std::make_unique<Impl>(limit_, config_);
     }
@@ -191,7 +165,6 @@ namespace microi_mpc::reference
         Eigen::VectorXd current_v = toVec(velocity, 1.0, n);
         Eigen::VectorXd current_a = toVec(acceleration, 1.0, n);
         clampStateToBox(target_v, target_a, limit_, config_.speed_scale);
-        clampStateToBox(current_v, current_a, limit_, config_.speed_scale);
 
         for (size_t j = 0; j < n; ++j)
         {
@@ -219,30 +192,25 @@ namespace microi_mpc::reference
                     "MIR realtime update failed (status " + std::to_string(static_cast<int>(update.status)) + ")");
             }
 
-            auto sampled = sampleTrajectory(impl_->planner, config_.dt, std::move(update.trajectory));
-            const auto columns = static_cast<size_t>(sampled.positions.cols());
-            if (columns == 0)
-            {
-                return Out::failure(ErrorCode::kSolverFailed, "MIR realtime update returned no samples");
-            }
-            const size_t keep = (config_.max_frames > 0) ? std::min(columns, config_.max_frames) : columns;
-
             NominalWindow window;
             window.dt = config_.dt;
             window.sequence = sequence;
-            // Left at zero: the mailbox stamps its own monotonic clock so age
-            // has one basis.
-            window.source_time_s = 0.0;
-            window.samples.reserve(keep);
-            for (size_t k = 0; k < keep; ++k)
+            const auto samples = static_cast<size_t>(config_.horizon) + 1;
+            window.samples.reserve(samples);
+            std::vector<double> q(n), v(n), a(n), j(n);
+            size_t section = 0;
+            for (size_t k = 0; k < samples; ++k)
             {
-                const auto col = static_cast<Eigen::Index>(k);
                 NominalState state;
-                state.time_s = (k < sampled.times.size()) ? sampled.times[k] : static_cast<double>(k) * config_.dt;
-                state.position = toJoint(sampled.positions, col, n);
-                state.velocity = toJointOrZero(sampled.velocities, col, n);
-                state.acceleration = toJointOrZero(sampled.accelerations, col, n);
-                state.jerk = toJointOrZero(sampled.jerks, col, n);
+                state.time_s = static_cast<double>(k) * config_.dt;
+                update.trajectory.at_time(state.time_s, q, v, a, j, section);
+                for (size_t axis = 0; axis < n; ++axis)
+                {
+                    state.position[axis] = q[axis];
+                    state.velocity[axis] = v[axis];
+                    state.acceleration[axis] = a[axis];
+                    state.jerk[axis] = j[axis];
+                }
                 window.samples.push_back(state);
             }
             return Out::success(std::move(window));

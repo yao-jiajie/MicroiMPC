@@ -38,7 +38,7 @@ TEST(TargetTracking, MirRefreshesFromCommittedCommandWithoutExternalWindows)
     for (int i = 0; i < 100; ++i)
     {
         const auto before = stream.estimator().commandPosition();
-        auto step = stream.prepareStep();
+        auto step = stream.prepareStep(false);
         ASSERT_TRUE(step) << step.message;
         EXPECT_EQ(stream.estimator().commandPosition(), before);
         EXPECT_EQ(step.value.seed_command_sequence, step.value.command_sequence);
@@ -52,6 +52,91 @@ TEST(TargetTracking, MirRefreshesFromCommittedCommandWithoutExternalWindows)
     auto retargeted = stream.computeStep();
     ASSERT_TRUE(retargeted) << retargeted.message;
     EXPECT_EQ(retargeted.value.target_sequence, 2u);
+}
+
+TEST(TargetTracking, MirUsesLatestTargetEveryCycleAndDoesNotCommitPreparedState)
+{
+    MicroiMPCConfig config;
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kMir;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    for (int i = 0; i < 12; ++i)
+    {
+        JointPosition goal{};
+        goal[0] = i % 2 == 0 ? 0.2 : -0.2;
+        ASSERT_TRUE(stream.updateTarget(goal));
+        const auto before = stream.estimator().commandPosition();
+        auto first = stream.prepareStep(false);
+        ASSERT_TRUE(first) << first.message;
+        EXPECT_EQ(first.value.target_sequence, static_cast<unsigned>(i + 1));
+        EXPECT_EQ(first.value.seed_command_sequence, first.value.command_sequence);
+        auto retry = stream.prepareStep(false);
+        ASSERT_TRUE(retry) << retry.message;
+        EXPECT_EQ(retry.value.command_sequence, first.value.command_sequence);
+        EXPECT_EQ(retry.value.seed_command_sequence, retry.value.command_sequence);
+        EXPECT_GT(retry.value.reference_sequence, first.value.reference_sequence);
+        EXPECT_EQ(stream.estimator().commandPosition(), before);
+        ASSERT_TRUE(stream.commitStep(retry.value));
+    }
+}
+
+TEST(TargetTracking, MirReferenceCoversHorizonIncludingShortRestTrajectory)
+{
+    using namespace microi_mpc::reference;
+    for (const size_t horizon : {4u, 16u, 40u})
+    {
+        TargetReferenceGenerator generator(getJbtC12aDefaultLimits(), 0.016, MirTrackingConfig{}, horizon);
+        CommandSnapshot command;
+        command.sequence = 7;
+        TargetUpdate target;
+        target.sequence = 3;
+        for (double position : {0.0, 0.001, 0.5})
+        {
+            target.position[0] = position;
+            auto ref = generator.reference(command, target);
+            ASSERT_TRUE(ref) << ref.message;
+            ASSERT_EQ(ref.value.window->size(), horizon + 1);
+            EXPECT_EQ(ref.value.seed_command_sequence, command.sequence);
+            EXPECT_EQ(ref.value.window->samples.front().position, command.position);
+            for (size_t k = 0; k <= horizon; ++k)
+                EXPECT_DOUBLE_EQ(ref.value.window->samples[k].time_s, k * 0.016);
+        }
+    }
+}
+
+TEST(TargetTracking, MirPreservesMovingSeedAndMatchesFirstFutureKnot)
+{
+    using namespace microi_mpc::reference;
+    const auto limits = getJbtC12aDefaultLimits();
+    MirTrackingConfig mir;
+    mir.speed_scale = 0.5;
+    TargetReferenceGenerator generator(limits, 0.016, mir, 16);
+    CommandSnapshot command;
+    command.velocity[0] = limits.velocity_max[0] * 0.6;
+    TargetUpdate target;
+    target.position[0] = 0.5;
+    auto ref = generator.reference(command, target);
+    // MIR rejects an out-of-scaled-box seed rather than silently repairing it.
+    EXPECT_FALSE(ref);
+    command.velocity[0] = limits.velocity_max[0] * 0.4;
+    generator.resetSource();
+    ref = generator.reference(command, target);
+    ASSERT_TRUE(ref) << ref.message;
+    EXPECT_DOUBLE_EQ(ref.value.window->samples.front().velocity[0], command.velocity[0]);
+
+    MicroiMPCConfig config;
+    config.reference_strategy = ReferenceStrategy::kMir;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    ASSERT_TRUE(stream.updateTarget(target));
+    auto step = stream.prepareStep(false);
+    ASSERT_TRUE(step) << step.message;
+    TargetReferenceGenerator direct(limits, config.control_period, config.mir, config.mpc.horizon);
+    auto expected = direct.reference(CommandSnapshot{}, target);
+    ASSERT_TRUE(expected) << expected.message;
+    EXPECT_EQ(step.value.nominal_position, expected.value.window->samples[1].position);
 }
 
 TEST(TargetTracking, RegulateLatestTargetAndInvalidUpdatePreserveCommand)

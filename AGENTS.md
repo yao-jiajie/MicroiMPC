@@ -31,12 +31,14 @@ Engineering style (layout, naming, docs) follows **MicroiRuckig (MIR)**.
 
 Target-driven runtime: `updateTarget(q,v,a)` publishes the latest target.
 `ReferenceStrategy::{kRegulate,kMir,kExternalWindow}` selects generation;
-MIR runs on an owned C++ reference worker, not in the QP or send hot path.
-Offline `computeStep()` waits for a current reference and commits; cabinet
-`RealtimeLoop` warms up then polls via `prepareStep(false)` and commits only
+MIR runs synchronously before the QP on each control cycle, from one latest
+target snapshot and the committed command. Its N+1 analytic samples align
+with the MPC horizon; generation is included in the segment work budget.
+Offline `computeStep()` generates, filters and commits; cabinet
+`RealtimeLoop` warms up then calls `prepareStep()` and commits only
 after send success. The sender no longer overrides QP output with MIR landing.
 `PositionMpc` is now `mpc::MPCSolver` (`mpc/mpc_solver.h`). See
-`docs/target_tracking.md`; this supersedes older landing/caller-side MIR notes below.
+`docs/psf.md`; this supersedes older landing/caller-side MIR notes below.
 
 Implemented: estimator, safety, OSQP window jerk MPC, `computeStep()`,
 tracking-layer CBF, offline `WorkspacePlanner` (line or refuse),
@@ -58,9 +60,9 @@ and no per-window brake veto; when there is no reference (or it is stale) the
 runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
 (slow-thread MIR realtime signal tracking for a moving target), the
-Clarabel QP backend (both solvers always built; `QpBackend` selects at
+Clarabel QP backend (all three solvers always built; `QpBackend` selects at
 runtime, Clarabel is the product default), vendored PIQP (v0.6.4, proximal IPM
-with native bounds; backend not wired yet), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
+with native bounds, `QpBackend::kPiqp`), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
@@ -78,13 +80,13 @@ Reading map: `docs/README.md`.
 | Reading map | `docs/README.md` |
 | Product (hand-eye, joint goals, dynamic obstacles) | `docs/product.md` |
 | Method survey (why window MPC + CBF; §7 frontier map) | `docs/survey.md` |
-| Clarabel vs OSQP (capability map, not a swap) | `docs/clarabel.md` |
+| Intro lecture (whole system in one pass) | `docs/lecture.md` |
 | SGR / SCM algorithm (stoppable-goal regulation) | `docs/regulate.md` |
-| Track / Fallback architecture (moving reference) | `docs/trajectory_tracking_visual_guidance.md` |
-| Window QP as a safety filter (B-plan detail) | `docs/nominal_trajectory_filter.md` |
+| PSF (moving target, prepare/commit, MIR boundary) | `docs/psf.md` |
+| QP solvers (OSQP / Clarabel / PIQP) | `docs/qp_solver_backends.md` |
 | What runs now / what is next | `docs/roadmap.md` |
 | Measured numbers behind the choices | `docs/experiments.md` |
-| Perception contract (this lib reads snapshots) | `docs/perception.md` |
+| Perception contract (this lib reads snapshots) | `docs/product.md` §3.3 |
 | MORA environment / IK gaps | `docs/mora_todo.md` |
 | Threads (roles, mailboxes, OSQP / MORA) | `docs/threads.md` |
 | CBF | `docs/collision_avoidance_cbf.md` |
@@ -216,10 +218,11 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
   last command state in, sampled window out), `trajectory_csv`
   (offline CSV playback used by examples/tools)
-- `mpc/`: `MPCSolver` + `OsqpSolver` (decision = per-window constant jerk;
-  `ReferenceMode::{Regulate, PSF}` selects rest terminal vs nominal-state
-  tracking). Optional Clarabel backend (`QpBackend`, off by default).
-  Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+- `mpc/`: `MPCSolver` + `OsqpSolver` / `ClarabelSolver` / `PiqpSolver`
+  (decision = per-window constant jerk; `ReferenceMode::{Regulate, PSF}`
+  selects rest terminal vs nominal-state tracking; `QpBackend` selects the
+  solver, Clarabel is the product default and PIQP is the fast IPM
+  alternative). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`); a standalone utility for callers /
@@ -280,17 +283,19 @@ Python must not run the 1 ms wire loop.
   (`scripts/generate_stubs_with_docs.py`) and refresh Python tests.
 - Keep public naming aligned with MIR conventions.
 - Define `EIGEN_MPL2_ONLY` when Eigen is introduced.
-- QP path: no MIR replan on the hot path, minimal logging, preallocated
-  solver workspace. The cabinet window is budgeted by
-  `RealtimeLoopConfig::segment_wall_budget_s` (a `MirNominalSource` window is
-  produced on the slow thread).
+- QP path: MIR generates the nominal synchronously before the QP, never
+  inside the solver. Keep logging minimal and solver workspace preallocated.
+  `RealtimeLoopConfig::segment_wall_budget_s` includes MIR generation,
+  reference validation, CBF/QP and fill; external windows may have a slow producer.
 
 ## Build
 
 OSQP comes from the system / vcpkg prefix (`find_package(osqp)`). Clarabel is
 vendored under `thirdparty/Clarabel.cpp` (see `thirdparty/README.md`) and is a
 required part of the build (rustc >= 1.70); its crate sources are committed,
-so the cargo step needs no network.
+so the cargo step needs no network. PIQP is vendored under `thirdparty/piqp`
+(v0.6.4, header-only + template instantiation, no Rust) and is likewise always
+built.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

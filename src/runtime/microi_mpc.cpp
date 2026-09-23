@@ -91,9 +91,7 @@ namespace microi_mpc
         MicroiMPCConfig config = requested;
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
-            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) || config.mir.look_ahead_cycles < 1 ||
-             (config.mir.window_frames != 0 &&
-              config.mir.window_frames < static_cast<size_t>(std::max(1, config.mpc.horizon)) + 1)))
+            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) || config.mir.look_ahead_cycles < 1))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid MIR reference configuration");
         config.mpc.reference_mode = psf ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
@@ -161,7 +159,8 @@ namespace microi_mpc
             model_.jointLimit(), dt,
             config_.reference_strategy == reference::ReferenceStrategy::kMir
                 ? std::optional<reference::MirTrackingConfig>(config_.mir)
-                : std::nullopt);
+                : std::nullopt,
+            static_cast<size_t>(std::max(1, config.mpc.horizon)));
         command_sequence_ = 0;
         applied_target_sequence_ = 0;
         internal_window_sequence_ = 0;
@@ -202,7 +201,6 @@ namespace microi_mpc
         {
             if (config_.reference_strategy == reference::ReferenceStrategy::kMir)
             {
-                target_generator_->request(commandSnapshot());
                 return updateTarget(goal_);
             }
             if (auto installed = installRegulateReference(); !installed)
@@ -308,7 +306,6 @@ namespace microi_mpc
         if (target_generator_)
         {
             target_generator_->resetSource();
-            target_generator_->request(commandSnapshot());
         }
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         opposing_rows_ = false;
@@ -702,7 +699,7 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::warmupReference() { return refreshTargetReference(true); }
 
-    Result<void> MicroiMPC::refreshTargetReference(bool wait)
+    Result<void> MicroiMPC::refreshTargetReference(bool /*wait*/)
     {
         if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
             return Result<void>::success();
@@ -718,28 +715,18 @@ namespace microi_mpc
             return Result<void>::success();
         }
         const auto snapshot = commandSnapshot();
-        auto produced = target_generator_->reference(snapshot, wait);
+        auto produced = target_generator_->reference(snapshot, *target);
         if (!produced) return Result<void>::failure(produced.code, produced.message);
         const auto& ref = produced.value;
-        if (ref.window && ref.target_sequence == target->sequence && ref.seed_command_sequence <= command_sequence_ &&
-            ref.window->sequence != internal_window_sequence_)
+        if (ref.window)
         {
             installTrackReference(ref.window);
-            track_index_ = static_cast<size_t>(command_sequence_ - ref.seed_command_sequence);
+            // MIR includes x(0); QP knot 1 tracks x(dt), not the seed.
+            track_index_ = 1;
             internal_window_sequence_ = ref.window->sequence;
             applied_target_sequence_ = ref.target_sequence;
             seed_command_sequence_ = ref.seed_command_sequence;
         }
-        else if (applied_target_sequence_ != target->sequence && !wait)
-        {
-            // A superseded target's trajectory is not a reference for the new target.
-            has_track_reference_ = false;
-            track_landing_ = true;
-            has_hold_anchor_ = false;
-            installHoldReference();
-            reference_policy_ = ReferencePolicy::kPSF;
-        }
-        target_generator_->request(snapshot);
         return Result<void>::success();
     }
 
@@ -757,7 +744,6 @@ namespace microi_mpc
         last_reference_deviation_rad_ = step.nominal_error_rad;
         last_reference_sequence_ = step.reference_sequence;
         last_max_slack_ = step.max_slack;
-        if (target_generator_) target_generator_->request(commandSnapshot());
         return Result<void>::success();
     }
 
@@ -914,7 +900,9 @@ namespace microi_mpc
             }
             else
             {
-                const auto error_index = std::min(track_index_ + 1, reference_.size() > 0 ? reference_.size() - 1 : 0);
+                const auto offset = config_.reference_strategy == reference::ReferenceStrategy::kMir ? 0u : 1u;
+                const auto error_index =
+                    std::min(track_index_ + offset, reference_.size() > 0 ? reference_.size() - 1 : 0);
                 if (reference_.getState(error_index, reference_state))
                 {
                     nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, reference_state.position);
@@ -945,8 +933,10 @@ namespace microi_mpc
         out.command_sequence = command_sequence_;
         out.target_sequence = applied_target_sequence_;
         out.seed_command_sequence = seed_command_sequence_;
-        static_cast<void>(reference_.get(std::min(reference_index + 1, reference_.size() ? reference_.size() - 1 : 0),
-                                         out.nominal_position));
+        const auto nominal_offset = config_.reference_strategy == reference::ReferenceStrategy::kMir ? 0u : 1u;
+        static_cast<void>(
+            reference_.get(std::min(reference_index + nominal_offset, reference_.size() ? reference_.size() - 1 : 0),
+                           out.nominal_position));
         out.command_rad = safe_cmd;
         out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;

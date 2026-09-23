@@ -8,10 +8,10 @@
 1. **二次规划求解器代数层（MpcConfig）**：决定 ADMM / 内点法数值收敛精度与加加速度平滑度；
 2. **控制屏障函数几何层（CbfConfig）**：决定构型空间安全余量衰减率与减速预留裕度；
 3. **碰撞检测拓扑层（CollisionQuery::Config）**：决定候选几何特征对采样率与激活包络；
-4. **运行时状态机层（MicroiMPCConfig）**：决定人工平衡设定点投影与异常降级策略；
-5. **动态参考跟踪与前向验证层（TrackConfig）**：决定名义时序跟随带宽与确定性刹停准入。
+4. **运行时层（MicroiMPCConfig）**：参考策略（`reference_strategy`）与 SGR 设定点投影；
+5. **参考层（TrackConfig / MirTrackingConfig）**：参考的过期判定与 MIR 跟踪模式（运行时无状态，没有刹停准入）。
 
-所有推荐参数均基于 [experiments.md](experiments.md) 的实测消融数据。
+另有离线 RRT 规划参数（§4）。所有推荐参数均基于 [experiments.md](experiments.md) 的实测消融数据；旧配方的对照数据已移到 [experiments.md](experiments.md) §12。
 
 ---
 
@@ -21,7 +21,8 @@
 ┌──────────────────────────────── 工业生产标称推荐配置 ────────────────────────────────┐
 │  • 控制时域步长: POINTS = 16, dt = 16 ms, horizon = 16 (绝对前瞻 256 ms)              │
 │  • 目标跟踪加权: weight_tracking = 100.0, weight_jerk = 1.0 (平抑窗间加速度符号翻转)   │
-│  • 求解器容差: solver_eps_abs = solver_eps_rel = 1e-4, max_solver_iterations = 200    │
+│  • 求解器: qp_backend = Clarabel, solver_eps_abs = 1e-6, max_solver_iterations = 200  │
+│           (solver_eps_rel = 1e-4 只对 OSQP 生效)                                      │
 │  • 安全松弛加权: slack_weight_quadratic = 1e6, slack_weight_linear = 1e3 (精确罚函数) │
 │  • 几何安全包络: safe_distance_m = 0.015 m, activation_distance_m = 0.500 m          │
 │  • 离散衰减约束: decay_gamma = 0.05, constrained_step_stride = 4                     │
@@ -37,14 +38,15 @@
 
 | 参数配置项 | 生产标称值 | 理论调节机制与物理含义 | 经验选型依据与实测结论 |
 | :--- | :---: | :--- | :--- |
-| `solver_eps_abs`<br>`solver_eps_rel` | **$10^{-4}$** | ADMM 算子分裂算法原始与对偶终止公差。 | **必须严格落入单步加加速度盒内**（$16\,\mathrm{ms}$ 下对应 $40\,\mu\mathrm{rad}$）。若放宽至 $10^{-3}$，限幅盒被击穿；若设为 $10^{-6}$，未收敛率激增至 $94\%$。 |
+| `qp_backend` | **`kClarabel`** | QP 后端：`kClarabel` / `kOsqp` / `kPiqp`。 | 选型与计时见 [qp_solver_backends.md](qp_solver_backends.md)。以下 `solver_*` 中标注 OSQP 的项只对 OSQP 生效。 |
+| `solver_eps_abs`<br>`solver_eps_rel` | **$10^{-6}$**<br>**$10^{-4}$** | 终止容差。`eps_abs` 对三个后端都生效（Clarabel 映射到 gap / feas 容差）；`eps_rel` 只对 OSQP。 | **必须严格落入单步加加速度盒内**（$16\,\mathrm{ms}$ 下对应 $40\,\mu\mathrm{rad}$）。OSQP 旧配方中放宽至 $10^{-3}$ 限幅盒被击穿，收紧到 $10^{-6}$ 未收敛率激增至 $94\%$；内点法对容差不敏感（1e-4 → 1e-8 只多约 2 次迭代）。 |
 | `max_solver_iterations` | **$200$** | 单控制窗口内 ADMM 最大投影迭代步数上限。 | 达到上限通常源于矩阵病态条件数，单纯增大上限会导致单步耗时达 $173\,\mathrm{ms}$，不可作为实时修复手段。 |
 | `weight_jerk` | **$1.0$** | 决策量常加加速度的能量耗散惩罚（$\|w T\|^2$）。 | **消除平坦极小值超曲面上解的非唯一性**。由 0.5 升至 1.0 将大跳窗由 6 降至 2、符号反转由 9 降至 1；若设为 2.0，动作过分平缓，执行时间延长 $60\%$。 |
 | `weight_tracking` | **$100.0$** | 关节空间位置目标偏差的二次型惩罚。 | 与 `weight_jerk = 1.0` 形成灵敏度与顺滑性的帕累托最优折中；设为 50 会产生明显跟随滞后。 |
 | `weight_velocity`<br>`weight_acceleration` | **$0.0$ / $0.0$** | 速度与加速度导数状态的中间正则化项。 | 在 $16\,\mathrm{ms}$ 预测步长下实测对平滑无正向贡献，导数平抑完全由加加速度正则承担。 |
-| `solver_warm_start` | **`true`** | 利用上一时域最优解作为当前优化初始迭代点。 | **工业环境强制常开**。关闭后在深度干涉场景下解质量急剧崩塌（末端构型误差由 $10.8\,\mathrm{mrad}$ 恶化至 $635\,\mathrm{mrad}$）。 |
+| `solver_warm_start` | **`true`** | 利用上一时域最优解作为当前优化初始迭代点（OSQP）。 | **用 OSQP 时强制常开**。关闭后在深度干涉场景下解质量急剧崩塌（末端构型误差由 $10.8\,\mathrm{mrad}$ 恶化至 $635\,\mathrm{mrad}$）。 |
 | `solver_scaling` | **$0$** | OSQP 内部集成的 Ruiz 等比矩阵平衡。 | **强制保持关闭**。矩阵预处理因数在初始化阶段按全零约束行固化，动态环境下反而恶化条件数，耗时翻倍。 |
-| `solver_adaptive_rho` | **`true`** | ADMM 增广拉格朗日步长自适应调节。 | **强制常开**。关闭自适应后，超过 $99\%$ 的控制周期触发最大迭代截断，极值加加速度失控越界。 |
+| `solver_adaptive_rho` | **`true`** | ADMM 增广拉格朗日步长自适应调节（OSQP）。 | **用 OSQP 时强制常开**。关闭自适应后，超过 $99\%$ 的控制周期触发最大迭代截断，极值加加速度失控越界。 |
 
 ---
 
@@ -100,8 +102,12 @@
   【第四阶段：死锁、相向夹击与全局调度联动验证】
     • 动作：构造对向狭缝或完全阻挡工况
     • 目标：核查 opposing_rows 与 stalled 状态位触发逻辑
-    • 验收准则：机械臂在安全距离外平稳停稳并上报停滞，全局规划线程正确接管并重规划。
+    • 验收准则：机械臂在安全距离外平稳停稳并上报停滞，由调用方交给慢层（离线 RRT）重规划。
 ```
+
+---
+
+## 4. RrtPlanner 参数（离线慢层）
 
 RRT（快速扩展随机树，一种采样规划方法）只在离线 / 规划线程跑，不进 16 ms 窗；这些参数影响的是**能否解出路径、路径长短、路点能不能走通**，不影响实时预算。`configure()` 逐项校验；MORA 侧字段的映射见 `planner/rrt_planner.cpp::solveRrt`。规划余量 `safe_distance_m` 与实时层安全距离 `collision.safe_distance_m` 必须一致（roadmap §8.2）。
 
@@ -134,48 +140,9 @@ RRT（快速扩展随机树，一种采样规划方法）只在离线 / 规划�
 
 **三个必须同步的参数**（沿路点链逐个执行时交接的前提，roadmap §8.2）：`safe_distance_m` = 实时层安全距离；`control_period × horizon` = 实机配方（16 ms × 16）；两端 `SceneLoaderOptions` 一致（尤其 `load_flange_tools`）。
 
-## 2. 旧配方对照实验数据（只用于追溯）
+旧配方（4 ms / 32 ms 窗）的对照数据只用于追溯默认值来源，见 [experiments.md](experiments.md) §12。
 
-本节解释现有默认值的来源，不提供当前实机参数。现行 16 ms × 16 配方以文首默认表和 [experiments.md](experiments.md) §16 为准；不同窗长、预测步数或求解容差之间不能横向比较收敛率。
-
-表中缩写：`conv` 是求解器正常收敛的窗口比例；$\xi_{\max}$ 是最大安全约束松弛量；`opp` 是检测到对向安全约束的窗口数；`Δw50` 是 jerk 跨窗口变化超过 50% 上限的次数；`remain` 是结束时仍未到达终点的最大关节距离。
-
-**eps（200 迭代，4 ms 窗，`direct_p2p_cbf`）**：
-
-| eps | 无 CBF 时达到迭代上限 | 有 CBF 时达到迭代上限 | 间隙 | 松弛量 | 目标误差 |
-| --- | --- | --- | --- | --- | --- |
-| 1e-6 | 69% | 94% | +9.8 mm | 0.008 mm | 14.1 mrad |
-| 1e-5 | 7% | 70% | +10.1 mm | 0.006 mm | 13.0 mrad |
-| **3e-5** | **2%** | **66%** | +10.4 mm | 0.007 mm | 12.9 mrad |
-| 1e-4 | 1% | 52% | +12.6 mm | 1.570 mm | 11.9 mrad |
-
-**weight_jerk（eps 3e-5）**：从 0 增至 0.5 后，无 CBF 时达到迭代上限的窗口从 42 降至 0；启用 CBF 时从 1332 降至 780。跨窗口大幅 jerk 跳变消失，目标误差从 0.05 mrad 增至 9.9 mrad。
-
-**已排除的方案**：重新启用 scaling、按梯度范数逐窗归一化 CBF 行、增大 rho、关闭 adaptive rho、只提高迭代上限。polish 在当前 16×16 配方中没有观察到平滑收益，因此默认关闭；这是计算成本取舍，不属于错误方案。
-
-**weight_jerk 的速度不变性（CBF off，park→load，T=32 ms，N=16，wt=100，四个 SPEED × 三个 wj）**：wj=0.5 在 speed 1.0/0.4/0.1/0.05 下全部 conv≈100%、求解最快（0.26 vs 1.07 ms）、Δw50 降 40–70%、沉降窗数更少（99→79）。原因：决策量是 $w/j_{\max}$，代价比 $(w_t/w_j)\cdot\mathrm dt^4$ 与限幅缩放无关。残余 Δw50（52–78 次）是 SGR 可停设定点重投影的合法换向，不是求解器噪声。wj=0.1 是中间值，效果不如 0.5 好。
-
-**probe_jerk_clip（park→load，speed 0.4，T=16 ms，wj=0）**：归一化 jerk 超过 $1+10^{-6}$ 的窗口占比，随迭代上限 200 / 400 / 1000 / 4000 分别为 48.9% / 25.8% / 19.7% / 23.2%。当 $w_j\ge 0.05$ 时不再超过上界，且所有窗口均正常收敛。eps 3e-5 与 1e-6 的结果接近，说明 jerk 权重是主要因素。注意在该旧配方中，$w_j=0.5$ 会使运动变慢，8 s 内未到达目标。
-
-**probe_tune（产品配方 park→load，speed 0.05，T=32 ms，N=32，CBF on，stride 1）**：
-
-| 组 | 关键读数 |
-| --- | --- |
-| base as-script | conv 0%、opp 187/187（对向安全约束每窗都在）、ξmax 2.24 mm、均值 18.8 ms、Δw50=46、未沉降（remain 1.9） |
-| cbf-off | conv 54.5%、均值 2.3 ms、Δw50=31 |
-| wj=0 / 0.05 / 0.5 | Δw50 **82 / 60 / 46**，maxΔw/j 2.9/2.9/2.8——wj 只能减轻、不能消除（CBF 行本身的换向还在） |
-| stride=4 | 均值 **7.6 ms**（stride 1 为 18.8）、ξ 2.67——该旧配方的 stride 1 让均值逼近 32 ms 窗预算，conv 仍是 0% |
-| K=1（max_rows_per_group） | ξmax 23 mm、**hmin −13.8 mm 穿透**——该配方至少 K=2 |
-| act=50mm | ξmax 45 mm、hmin −7.6 mm——激活半径放大反而更差 |
-| Q=1e4 | ξmax 11.7 mm、**hmin −1.0 mm**——松弛量惩罚太弱，安全约束守不住 |
-| grow=2mm | ξmax 42.7 mm、Δw50 135——余量增长是负担 |
-| scale=1mm | 归一化 $\lVert w_0\rVert$ 达到 **1.31**，超过上界 1，说明行系数放大后矩阵条件变差；scale=100mm 时安全约束相对更弱，$\xi=3.6$ mm |
-| term（tf/tv/ta） | 与基线近似相同；终端权重组在该扫描范围内没有可重复影响 |
-| solver adap-off | 归一化 $\lVert w_0\rVert$ 达到 **1.10**，超过上界 1；关闭热启动时 Δw50 从 46 降至 32，但深度穿透场景的安全指标明显恶化；rho=1 时 Δw50 增至 57 |
-| window N=8 | conv 96.3%、均值 0.30 ms、Δw50=1、但 remain 2.7（进度差）；N=64 均值 76 ms 超预算 |
-| window T=64ms | Δw50=90、ξ 4.8——长窗更多跳变 |
-
-## 3. 工具与症状对照
+## 5. 工具与症状对照
 
 | 症状 | 工具 | 参数 |
 | --- | --- | --- |
@@ -188,20 +155,20 @@ RRT（快速扩展随机树，一种采样规划方法）只在离线 / 规划�
 | 墙案例回退验证 | `probe_cbf_wall`、`probe_solver_sensitivity` | — |
 | 新旧版本行为差异 | `compare_head_cbf`（同源双编译对比） | — |
 
-## 4. 已完成工作与剩余问题
+## 6. 已完成工作与剩余问题
 
-### 已完成
+### 6.1 已完成
 
 - 已加入跨窗口 jerk 变化、终端权重、求解器设置、窗长和 stride 的自动扫参。
 - soft-min 行聚合已经实现并完成保守性、接触对切换和对向保护测试；当前默认关闭。
 - 当前 16×16 默认值已经通过完整 `RealtimeLoop` 和 1 ms 填充复测。
 
-### 剩余问题
+### 6.2 剩余问题
 
 - 停到终点前偶尔会出现单窗口 `stalled`，需要区分真正停滞和接近终点时的低速状态。
 - 旧 32 ms 配方曾在所有窗口报告对向安全约束。将 `opposing_rows` 用作自动重规划触发器前，必须在当前 16×16 配方上重新测量连续窗口分布。
 
-## 5. 实机前调参顺序
+## 7. 实机前调参要点（§3 的简版）
 
 1. **先关闭 CBF（`--no-cbf` / `probe_tune cbf-off`）**：先调整 eps 和 $w_j$，使求解器基本收敛且跨窗口 jerk 没有异常跳变。这样可以先排除几何因素。
 
@@ -211,4 +178,4 @@ RRT（快速扩展随机树，一种采样规划方法）只在离线 / 规划�
 
 4. **改变绕行方向或更换目标**：出现持续 `opposing_rows`，或 `max_slack>1 mm` 时，停止并交给上层重新规划；不要通过放宽 QP 安全约束继续接近。
 
-5. 数字变了就重跑对应 probe 并更新 §2 与 experiments.md。
+5. 数字变了就重跑对应 probe 并更新本文 §1–§2 与 [experiments.md](experiments.md)。

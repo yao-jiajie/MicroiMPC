@@ -247,8 +247,9 @@ namespace microi_mpc
         [[nodiscard]] Result<void> updateTarget(const JointPosition& position, const JointPosition& velocity = {},
                                                 const JointPosition& acceleration = {});
 
-        /// Prepare without committing. wait_for_reference is for offline/startup
-        /// only. RealtimeLoop polls the internal worker after startup.
+        /// Prepare without committing. MIR is generated synchronously from this
+        /// cycle's target/command snapshot. The bool is retained for source
+        /// compatibility; both values now perform the same synchronous work.
         [[nodiscard]] Result<ControlStepResult> prepareStep(bool wait_for_reference = true);
         [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
 

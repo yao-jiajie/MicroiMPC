@@ -4,7 +4,7 @@
 This tool re-implements the MPCSolver assembly (src/mpc/mpc_solver.cpp) in
 Python over OSQP 1.0.5, adds switches for the choices the library hard-codes,
 validates the replica against the C++ binding, and runs the A/B experiments
-behind docs/qp_form_report.md.
+behind docs/qp_solver_backends.md §2.
 
 Experiments:
   validate   replica vs microi_mpc.MPCSolver (Regulate, no CBF rows)

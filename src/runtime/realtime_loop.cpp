@@ -402,7 +402,8 @@ namespace microi_mpc
             const CommandState before = snapshotCommand(stream);
 
             const auto solve_start = Clock::now();
-            auto step = stream.prepareStep(false);
+            // Includes synchronous MIR generation in the segment work budget.
+            auto step = stream.prepareStep();
             diag.solve_ms = elapsedMs(solve_start);
             if (!step)
             {

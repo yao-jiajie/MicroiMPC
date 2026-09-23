@@ -68,7 +68,7 @@ TEST(MPCSolverTest, CapturesFirstRejectedCandidateAndClearsOnDisable)
     EXPECT_EQ(solver.firstRejectedQp(), nullptr);
 }
 
-TEST(MPCSolverTest, RejectedQpCanBeReplayedWithEitherBackend)
+TEST(MPCSolverTest, RejectedQpCanBeReplayedAcrossBackends)
 {
     // Capped-ADMM path: pin OSQP so a state with no usable iterate is the
     // deterministic premise of the snapshot assertions.
@@ -93,6 +93,10 @@ TEST(MPCSolverTest, RejectedQpCanBeReplayedWithEitherBackend)
     const auto clarabel = solver.replayRejectedQp(microi_mpc::mpc::QpBackend::kClarabel, 200, 1e-8);
     EXPECT_TRUE(clarabel.ran);
     EXPECT_TRUE(std::isfinite(clarabel.kinematic_violation));
+
+    const auto piqp = solver.replayRejectedQp(microi_mpc::mpc::QpBackend::kPiqp, 200, 1e-8);
+    EXPECT_TRUE(piqp.ran);
+    EXPECT_TRUE(std::isfinite(piqp.kinematic_violation));
 }
 
 // The decision variable is the window's constant jerk, so from rest the first

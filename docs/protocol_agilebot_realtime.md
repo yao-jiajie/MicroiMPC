@@ -71,23 +71,14 @@
 - `accelerations`：解析计算前馈加速度（$\mathrm{rad/s^2}$）；
 - `time_from_start`：自本轮轨迹启动起的累计微秒时间戳（严格满足 $t_{k+1} - t_k = 1000\,\mu\mathrm{s}$）。
 
----
+### 3.2 应答
 
-## 4. 异常终止与安全排空（Drain）规程
-
-在正常任务结束或触发急停时，必须遵循严格的收尾握手时序：
-1. **最后数据段标记**：在下发的最后一个轨迹包中置位 `last_fragment = 1`；
-2. **底层执行排空（Buffer Draining）**：
-   若发送完最后一包后立即强行切断 TCP 连接，底层控制柜内部队列中残留的未执行采样点在失去连接时会突发触发硬件急停报障。
-   - **闭环反馈排空**：若开启 UDP 反馈，监控 `FeedbackJointState.time_stamp`，直到其实际回显时间戳超越末帧目标时间戳，判定物理执行完毕；
-   - **开环时延等待**：若未开启反馈，实时线程必须阻塞等待排空窗口时长（标称 `drain_after_last_s = 60 ms`，对应上两包时长加通信安全裕度），随后安全优雅释放套接字连接。
-
-应答：UTF-8 文本
+控制柜以 UTF-8 文本应答：
 
 - 正常：`ACK{seq}`（`seq` 为该段 `TrajectorySegment.seq`）
 - 停止：`ACK`
 
-### 3.1 `TrajectorySegment` 要点
+### 3.3 `TrajectorySegment` 要点
 
 见 proto。实机上每段默认 **16 个 1 ms 点**（`total_points=16`），`seq` 按段递增，一段一个 ACK。单测 / dry-run 可走 `points_per_segment=1`，但 GBT 真机仍要求相邻轨迹点为 1 ms。`last_fragment=1` 表示整条轨迹结束（最后一包不等 ACK）。
 
@@ -103,11 +94,20 @@
 
 - `trajectory_time_stamp` — 整段轨迹起始墙钟（本库目前发 0）
 
-### 3.2 二类停止（SDK `stop_trajectory_control`）
+### 3.4 二类停止（SDK `stop_trajectory_control`）
 
 - 长度前缀为 `-1`（signed int32）
 - `TrajectorySegment`：空 `point_list`，`total_points=0`，`seq=0`，`last_fragment=0`，时间戳 0
 - 期望应答：`ACK`
+
+### 3.5 异常终止与安全排空（Drain）
+
+在正常任务结束或触发急停时，必须遵循严格的收尾握手时序：
+1. **最后数据段标记**：在下发的最后一个轨迹包中置位 `last_fragment = 1`；
+2. **底层执行排空（Buffer Draining）**：
+   若发送完最后一包后立即强行切断 TCP 连接，底层控制柜内部队列中残留的未执行采样点在失去连接时会突发触发硬件急停报障。
+   - **闭环反馈排空**：若开启 UDP 反馈，监控 `FeedbackJointState.time_stamp`，直到其实际回显时间戳超越末帧目标时间戳，判定物理执行完毕；
+   - **开环时延等待**：若未开启反馈，实时线程必须阻塞等待排空窗口时长（标称 `drain_after_last_s = 60 ms`，对应上两包时长加通信安全裕度），随后安全优雅释放套接字连接。
 
 ---
 
