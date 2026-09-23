@@ -161,7 +161,7 @@
 
 `RealtimeLoop` 握手时先发送当前 command（seq 0，实机上为保持点），再执行 `computeStep`。碰撞约束只作用于 QP 预测点，1 ms 填充默认不逐点查询净空。QP 失败或 ACK 超时时发送二类停止，不空转，也不重复发送同一 seq。
 
-上机入口：`example/regulate_realtime.cpp`。Python 封装是 `example/python/regulate_realtime.py`（改文件里的大写变量；默认先 `scene_viz`，关掉窗口后再发），调用同一个 `RealtimeLoop` / `AgilebotRealtimeClient`。OSQP（一种二次规划求解器）的 polish 在这条路径上关掉（`polish.c` 的 `printf` 不受 `verbose` 控制）。`CollisionQuery` 仍会分配，不是实时（RT）安全的；先低速短程。
+上机入口：`example/regulate_realtime.cpp`。Python 封装是 `example/python/realtime.py --strategy regulate`（柜子地址是 `CONTROLLER_IP`，其余上柜旋钮在文件顶部；默认先 `scene_viz`，关掉窗口后再发），调用同一个 `RealtimeLoop` / `AgilebotRealtimeClient`。OSQP（一种二次规划求解器）的 polish 在这条路径上关掉（`polish.c` 的 `printf` 不受 `verbose` 控制）。`CollisionQuery` 仍会分配，不是实时（RT）安全的；先低速短程。
 
 分四步验收，每步都带 `--trace`（Python 里 `TRACE = True`）并留下抓包、ACK 延迟和示教器报警记录。前两步不含在线 QP，所以它们报警只可能是控制柜端消费线程、组帧或 ACK 记账的问题：
 
@@ -173,7 +173,7 @@
 
 4. 再开 `--cbf`。碰撞只在 `computeStep()` 的 QP 预测点上；不要把 `cbf_check_stride` 开回 1 来「更安全」——那会占用播放窗的时间。看 `work` 是否稳定低于一窗，不要靠调大 `ack_timeout_s` 掩盖。
 
-本机不带控制柜跑同一条路径：`microi_mpc_regulate_realtime --dry-run`（无套接字，`computeStep` 对录放总线）或 Python 侧 `CONTROLLER_IP = ""`（只预演 + `scene_viz`）。TCP 收发（`ACK{seq}`、1 ms 抽点、FIFO 满压 ACK、缓存空停 ACK）的行为由 `tests/python/test_regulate_realtime_mock.py` 覆盖。
+本机不带控制柜跑同一条路径：`microi_mpc_regulate_realtime --dry-run`（无套接字，`computeStep` 对录放总线）或 Python 侧 `CONTROLLER_IP = ""`（`realtime.py --strategy regulate`，只预演 + `scene_viz`）。TCP 收发（`ACK{seq}`、1 ms 抽点、FIFO 满压 ACK、缓存空停 ACK）的行为由 `tests/python/test_regulate_realtime_mock.py` 覆盖。
 
 原则：实时环、编解码、套接字只在 C++；Python 只配置并调用 `RealtimeLoop.run`。不要用 IR.A Python SDK 发轨迹。
 

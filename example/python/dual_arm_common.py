@@ -44,7 +44,7 @@ ACTIVATION_M = 0.5
 SPEED_SCALE = 1.0
 SETTLE_RAD = 0.02
 SETTLE_VEL = 0.05
-# Same CBF row budget as example/python/track_realtime.py.
+# Same CBF row budget as example/python/realtime.py --strategy psf.
 MAX_ROWS_PER_GROUP = 4
 CBF_MAX_ROWS = 24
 

@@ -1,4 +1,4 @@
-// Sweep CollisionQuery::witness_hysteresis_m on the regulate_realtime.py recipe
+// Sweep CollisionQuery::witness_hysteresis_m on the realtime.py regulate recipe
 // (park→load, SPEED=0.05, SAFE=15 mm, 32 ms window, CBF on).
 //
 //   cmake --build build -j$(nproc) --target microi_mpc_shared
@@ -28,7 +28,7 @@ using microi_mpc::collision::SceneLoaderOptions;
 namespace
 {
 
-    // Same joints / knobs as example/python/regulate_realtime.py
+    // Same joints / knobs as example/python/realtime.py --strategy regulate
     const JointPosition kParkStart{2.03518, 1.07961, -0.84365, 0.693947, -1.15733, -1.56964};
     const JointPosition kParkGoal{1.63518, 0.929613, -1.59365, 2.84395, 1.64267, -1.56964};
     // direct_p2p_cbf: straight line through the machine frame.

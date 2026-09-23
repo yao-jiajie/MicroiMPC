@@ -24,7 +24,10 @@ ctest --test-dir build --output-on-failure
 ./build/example/microi_mpc_direct_p2p_cbf
 
 # Regulate 上柜封装：先 scene_viz，再按 CONTROLLER_IP 发送
-python3 example/python/regulate_realtime.py
+python3 example/python/realtime.py --strategy regulate
+
+# PSF 跟踪：--plot 写出松弛量和各轴指令的 q / v / a / jerk
+python3 example/python/realtime.py --strategy psf --mode direct --plot
 
 # 固定拓扑动态障碍闭环 + MORA Left/Right 同步点动
 python3 example/python/dynamic_obstacle_cbf.py

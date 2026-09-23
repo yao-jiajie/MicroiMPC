@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """When CBF slack rises, how much of (q_pref - q) survives P_G.
 
-Offline diagnostic on the regulate_realtime.py recipe (poses, 16 ms x 16,
+Offline diagnostic on the realtime.py regulate recipe (poses, 16 ms x 16,
 SAFE, nullspace_cost enabled). Every window the script re-queries the
 geometry itself (the runtime does not expose its rows) and measures how much
 of the preference direction delta = q_pref - q survives the closest-row
@@ -29,7 +29,7 @@ import microi_mpc as mim
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import regulate_realtime as demo  # noqa: E402
+import realtime as demo  # noqa: E402
 
 PREFERRED = np.array(
     [1.53518, 2.22961, -2.29365, 0.693947, -0.107332, -1.56964], dtype=float
@@ -64,7 +64,7 @@ def project_stats(P: np.ndarray, delta: np.ndarray) -> tuple[float, float, float
 def main() -> int:
     start = demo.arr(demo.START)
     goal = demo.arr(demo.GOAL)
-    stream = demo.make_stream(start, goal)
+    stream = demo.make_regulate_stream(start, goal)
 
     qcfg = mim.CollisionQueryConfig()
     qcfg.safe_distance_m = demo.SAFE
