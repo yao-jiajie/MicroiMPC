@@ -181,7 +181,7 @@ def main() -> int:
     cfg.mpc.polish = False
     # The 32 ms window with live CBF rows occasionally stops OSQP at the
     # default 200-iteration cap with an inaccurate iterate (box leak ~0.3%).
-    # 400 iterations is the value probed in experiments §16 and converges here.
+    # 400 iterations is the value probed in experiments §8.16 and converges here.
     cfg.mpc.max_solver_iterations = 400
 
     cfg.cbf.enabled = True

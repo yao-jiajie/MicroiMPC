@@ -2,10 +2,10 @@
 
 ## 摘要
 
-本规程阐述 **MicroiMPC** 在点对点运动引导下的核心控制算法——**可停目标镇定**（Stoppable-Goal Regulation, SGR，代码枚举对应 `ReferencePolicy::kRegulate` 模式）。
+本规程阐述 **MicroiMPC** 在点对点运动引导下的核心控制算法——**可停目标镇定**（Stoppable-Goal Regulation, SGR，由 `ReferenceStrategy::kRegulate` 选择）。它是两条参考策略之一，另一条是带时间参考的预测安全滤波，见 [psf.md](psf.md)。
 当上层调度系统或视觉感知仅给出单一的远端关节目标构型 $q_g \in \mathbb{R}^n$ 而不提供连续时序参数化轨迹时，算法在每个离散控制窗口（实机标称 $T = 16\,\mathrm{ms}$）内，首先基于加加速度（jerk）物理饱和限制，将目标点**严格非线性投影至当前构型的相空间可停车集合（Rest-Reachable Set）**内，构造无超调的人工平衡设定点 $q^\star$；继而建立包含预测时域常加加速度二次规划（QP）与离散控制屏障函数（CBF），通过末端导数收敛约束 $(v_N, a_N) \to (0, 0)$，实现严格有界、无过冲且局部无碰的连续控制输出。
 
-当激活环境碰撞安全约束时，整套闭环控制架构定义为 **SCM（SGR-CBF-MPC）**。理论背景见 [survey.md](survey.md)，高相对阶理论分析见 [hocbf_and_hard_cbf_analysis.md](hocbf_and_hard_cbf_analysis.md)。
+当激活环境碰撞安全约束时，整套闭环控制架构定义为 **SCM（SGR-CBF-MPC）**。理论背景见 [survey.md](survey.md)，CBF 行与高相对阶分析见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
 
 ---
 
@@ -66,7 +66,19 @@ $$t_{\mathrm{brake}} \approx \frac{2.0}{6.0} + \frac{6.0}{60.0} = 0.333 + 0.100 
 2. 由于时域末端不足以容纳完整的减速弧段，控制器无法在时域边界规划出足以归零速度的反向减速控制曲线；
 3. 滚动优化执行首步后，机械臂携带有极高的无法在剩余距离内停稳的残余动量，当距离目标较近时必然冲过目标点，诱发大幅度反向振荡（Overshoot）。
 
-该缺陷源于**有限预测时域对高阶积分系统的截断效应**，无法通过调节加权矩阵权重消除。解决此问题的严谨理论途径，是对目标施加相空间可停车集合投影。
+该缺陷源于**有限预测时域对高阶积分系统的截断效应**，无法通过调节加权矩阵权重消除。增大 jerk 权重可以让运动整体变慢，但补不上预测时域里缺失的停车过程；若目标方向上还有障碍，提前耗尽的制动余量会迫使 CBF 动用松弛量。解决此问题的途径是改变设定点，即对目标施加相空间可停车集合投影，而不是继续调跟踪权重。
+
+### 3.2 三种「可停性」不能混用
+
+「可停」在本库里指三件不同的事，SGR 只用到第一种：
+
+| 层级 | 含义 | 本库对应 |
+| :--- | :--- | :--- |
+| 时域内可停的设定点 | 给定当前 $(v_0, a_0)$，在时域 $H$ 内能让速度、加速度都归零的位移区间 | SGR 的 `regulateSetpoint`，$q^\star \in \mathcal{X}_{\mathrm{rest}}(q_0, v_0, a_0, H)$ |
+| 参考自带的减速 | 参考本身是带时间的 $(q_r, v_r, a_r, j_r)$，减速段和换向时刻已经排好 | PSF 与 MIR 名义窗口，见 [psf.md](psf.md) |
+| 受控不变集 | 预测末端状态是否存在一条无碰撞、有界输入的刹停轨迹 | 理论对照；原来的 `StoppableBackup` 已删除 |
+
+「当前状态存在一条可行的刹停轨迹」不等于「能停在目标点前」。受控不变集只检查无碰撞与执行器有界：冲过 $q_g$ 但没有撞、没有超限，它仍判安全。所以 SGR 的无过冲来自设定点投影，不来自任何刹停校验；PSF 的无过冲来自参考自带的减速。
 
 ---
 
@@ -90,7 +102,15 @@ $$t_{\mathrm{brake}} \approx \frac{2.0}{6.0} + \frac{6.0}{60.0} = 0.333 + 0.100 
 $$q^\star_j = \mathrm{sat}_{\left[q_{\min,j}, \, q_{\max,j}\right]} \left( q_{0,j} + \mathrm{sat}_{\left[\underline{d}_j, \, \overline{d}_j\right]} \left( q_{g,j} - q_{0,j} \right) \right)$$
 
 - **目标在可停集内**：$q^\star = q_g$，设定点保持静止，预测末端约束驱动机械臂以极低抖动平滑入场；
-- **目标在可停集外**：设定点被限制在相轨迹边界上，随着机械臂前行，设定点以光滑相速度滚动向前推进，从机理上杜绝超调。
+- **目标在可停集外**：设定点被限制在相轨迹边界上，随着机械臂前行，设定点以光滑相速度滚动向前推进，从机理上杜绝超调；
+- **当前速度背离目标**：若投影会让设定点进一步远离目标，设定点锁在当前位置，先制动；
+- **时域内停不住**（`can_stop = false`）：同样优先制动。
+
+区间必须显式计入 jerk 限幅。只用速度、加速度两层约束时，短时域下的集合明显偏大：设定点落在近似集合内，真实 QP 却未必停得住。
+
+### 4.3 滚动执行不是一串独立的静止到静止轨迹
+
+每个窗口都规划一条「从当前运动状态到预测末端静止」的轨迹，但只执行第一窗。下一窗从实际发出的解析末态重新投影、重新求解。整体是一串首尾相接的 to-rest 计划，设定点随运动前推，速度不会在窗与窗之间归零。代价是巡航速度受限：设定点必须一直保持在时域内可停的范围里，时域越短，允许的巡航速度越低。
 
 ---
 
@@ -117,18 +137,15 @@ $$J = \sum_{k=1}^N w_{t,k} \|q_k - q^\star\|_2^2 + \sum_{k=0}^{N-1} w_j \|w_k T\
 
 ## 6. 碰撞安全约束与离散时间控制屏障函数（CBF）
 
-### 6.1 离散时间屏障不等式构建
-设当前几何模块返回第 $b$ 个活动接触对在当前构型处的距离值 $h_0$ 与法向雅可比 $g = \nabla_q h(q_0) \in \mathbb{R}^n$。
-对预测步 $k$ 处的位移增量 $s_k = q_k - q_0$ 进行一阶泰勒展开，并结合系统相对阶为 3 的物理事实引入**制动预留裕度（Brake-Aware Margin）**：
-$$\tilde{h}_0 = h(q_0) - \frac{v_n^2}{2 a_n} - v_n \cdot t_{\mathrm{delay}}$$
-其中 $v_n = \max(0, -g^\top v_0)$ 为沿接触法向的闭合速度，$a_n$ 为沿该法向投影的保守极值减速度。
+### 6.1 CBF 行（接口）
 
-在优化问题中注入两类屏障约束行：
-1. **多步预测安全包络行**（针对预测点 $k \in \{1, 5, 9, 13, 16\}$，采用步长抽样降低维度）：
-   $$g^\top s_k + \xi_b \ge \varepsilon_k - \tilde{h}_0, \quad \varepsilon_k = \varepsilon_0 + k \cdot \delta_{\mathrm{margin}}$$
-2. **首步衰减行（Decay Constraint）**：
-   $$g^\top s_1 + \xi_b \ge -\gamma_{\mathrm{cbf}} \tilde{h}_0, \quad \gamma_{\mathrm{cbf}} = 0.05$$
-   该项对应连续时间一阶 CBF 条件 $\dot{h} \ge -\beta h$ 在宏步 $T$ 下的离散等价形式。
+SGR 与 PSF 共用同一组 CBF 行，推导在 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。对 SGR 只需要知道三件事：
+
+- 每个活动接触对给出距离 $h_0$ 与梯度 $g = \nabla_q h(q_0)$，预测步上的约束是 $g^\top (q_k - q_0) + \xi_b \ge \cdots$，右端扣掉制动预留裕度 $v_n^2 / (2 a_n)$；
+- 另有一条首步衰减行 $h_1 \ge (1-\gamma) h_0$，默认 $\gamma = 0.05$；
+- 松弛量 $\xi_b$ 由第 5 节的二次与线性罚项定价；`max_slack` 上升说明 QP 在「买」屏障，应上报并停止或改目标。
+
+打开 CBF 时整套称 SCM（SGR-CBF-MPC）。
 
 ### 6.2 动力学四阶限幅盒约束（Kinematic Box Constraints）
 对于所有预测点 $k = 1, \dots, N$ 及所有关节自由度 $j = 1, \dots, n$，严格施加动力学多胞体硬边界：
@@ -140,23 +157,27 @@ $$-j_{\max,j} \le w_{k,j} \le j_{\max,j}$$
 
 ---
 
-## 7. 实时生成、连续性保证与收尾停稳工作流
+## 7. 实时生成与连续性
 
 ### 7.1 滚动窗口执行循环（Receding Horizon Loop）
-每个标称 $16\,\mathrm{ms}$ 控制周期执行如下严格时序操作：
-1. **状态更新**：自状态估计器中提取上一控制窗末端的解析状态 $(q_0, v_0, a_0)$；
-2. **设定点投影**：计算相空间可停车区间 $[\underline{d}, \overline{d}]$，映射生成单窗人工平衡点 $q^\star$；
-3. **环境碰撞查询**：在当前位形下执行 FCL 凸多面体包围盒查询，获取前 $B$ 个最近距离与雅可比；
-4. **QP 增量更新与求解**：更新稀疏矩阵向量线性项，通过 OSQP 实施热启动（Warm-start）迭代求解，输出最优加加速度 $w_0^*$ 并截断至饱和界；
-5. **解析展开插值**：利用解析积分公式，将首窗区间 $t \in [0, T]$ 均匀离散采样生成 16 个 $1\,\mathrm{ms}$ 连续位置指令点；
-6. **状态回写**：将 $t = T$ 处的解析状态 $(q(T), v(T), a(T))$ 闭环写回状态估计器，作为下一周期的递推起点。
 
-### 7.2 终局收尾停稳（Terminal Landing）
-当剩余行程最大关节（Lead Joint）进入精确可停车区间且满足可停判定时，系统触发终局停稳协议：
-- 脱离滚动二次规划循环，调用 MIR（MicroiRuckig）时间最优规划器生成一条单段高阶解析刹停轨迹；
-- 沿时间轴完整播放该停稳轨迹，直至机械臂完全静止于目标构型。该机制消除了二次规划在终点平衡邻域因梯度过小产生的数值爬行（Creeping）现象。
+每个 16 ms 控制周期执行：
 
-绕行需要选择从障碍哪一侧通过，窗口 QP 无法仅凭当前梯度作出这个离散决策。0.2.0 已支持离线 RRT（快速扩展随机树，一种采样式路径规划方法）路点链，再由 `walkViaChain` 沿路点链逐个调用 `setGoal`；在线规划线程和停滞触发重规划尚未实现。零空间方法为什么不能替代绕行方向的选择，见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)；整体能力边界见[设计前提](README.md#设计前提)。
+1. **状态读取**：从状态估计器取上一窗实际发出的解析末态 $(q_0, v_0, a_0)$，不用伺服反馈；
+2. **设定点投影**：计算可停区间 $[\underline{d}, \overline{d}]$，得到本窗的 $q^\star$；目标的 $v, a$ 在 Regulate 下被忽略；
+3. **碰撞查询**：CBF 打开时，在当前位形查询 MORA 凸体最近点对，得到距离与梯度；
+4. **QP 求解**：装配第 5、6 节的问题，由 `MpcConfig::qp_backend` 选定的后端求解（默认 Clarabel，见 [qp_solver_backends.md](qp_solver_backends.md)）；
+5. **候选验收**：解码出的解析 $q/v/a/j$ 过物理行检查，越出数值余量则整窗 `kLimitViolation`，不改单个分量；
+6. **1 ms 展开**：用首窗常 jerk 三次式生成 16 个 1 ms 位置点，线上的速度、加速度取解析值；
+7. **提交**：离线 `computeStep()` 直接提交；柜上 `RealtimeLoop` 先 `prepareStep()`，发送成功后才 `commitStep()`，把 $t = T$ 的解析状态写回状态估计器。
+
+### 7.2 末端收敛
+
+末端不再切到单独的 MIR 收尾轨迹，发送层也不会覆盖 QP 输出。目标进入可停集后 $q^\star = q_g$，终端速度、加速度罚项继续把 $(v_N, a_N)$ 拉向零，QP 自己完成入场。
+
+## 8. 局部性与慢层衔接
+
+绕行需要选择从障碍哪一侧通过，窗口 QP 无法仅凭当前梯度作出这个离散决策。0.2.0 已支持离线 RRT（快速扩展随机树，一种采样式路径规划方法）路点链，再由 `walkViaChain` 沿路点链逐个调用 `setGoal`；在线规划线程和停滞触发重规划尚未实现。整体能力边界见 [README.md](README.md) 的「控制架构设计基石」一节。
 
 不要在实时层注入切向偏置或多种子 $\nabla h$。单层把 $H$ 拉到 2 s 变量上千、求解数十至数百毫秒，而且窗后段线性化失真。缺的是绕行方向的选择，不是把预测时域拉长，也不是再叠一层慢速层的 QP。
 
@@ -172,7 +193,7 @@ MORA（本项目使用的运动学与碰撞库）已有 RRT-Connect、lazy 校�
 
 不要用标量速度增益去「补偿」控制柜的跟随特性（旧原型量级 2）。求解器看到的 $v$ 和实机上的不一致，安全约束的论证从这里断。控制柜特性用延迟和制动裕度显式建模。
 
-## 12. 与相关方法
+## 9. 与相关方法
 
 - Zeng 等（ACC 2021）的「目标进每步代价」在开阔空间、低阶模型、时域够制动时成立。这里针对位置命令层、时域短于制动、且带 jerk 盒。
 
@@ -186,11 +207,13 @@ MORA（本项目使用的运动学与碰撞库）已有 RRT-Connect、lazy 校�
 
 - 速度级 CLF（控制李雅普诺夫函数）-CBF 形态上「只给目标」，但相对阶不匹配：假定速度可瞬变，失败退路「发零速」在位置流上是 jerk 违规。不借控制律，可留作离线对照基线。详细对比见 [survey.md](survey.md)。
 
-## 13. 调用入口与代码地图
+- 零空间与切向滑动：CBF 行激活时，QP 的修正是最小干预，只削减法向分量，切向不受罚，所以目标本身带切向分量时机械臂会沿障碍表面滑动。但正面受阻时，局部一阶信息里没有能减小目标误差的方向，「往哪边绕」是离散决策；6 轴臂上任务零空间与安全零空间的交集只有零，任何避障动作都会改变末端位姿。零空间代价（`NullspaceCostConfig`，实验开关，默认关）只能改善局部滑动，不能替代慢层重规划。推导、定理与实验见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)。
 
-### 13.1 入口
+## 10. 调用入口与代码地图
 
-命名目标一律 `setGoal`（Regulate）。0.3.0 的移动参考走 `submitTrackReference(window)`，两者互斥：`setGoal` 会切回 Regulate。除 Track 外不要注入时间轴参考。笛卡尔位姿先 MORA 逆解，再 `setGoal`。
+### 10.1 入口
+
+`ReferenceStrategy::kRegulate` 下，命名目标用 `setGoal(q)`，等价的新入口是 `updateTarget(q)`（目标的 $v, a$ 被忽略）。策略为 `kMir` 时 `setGoal` 等价于 `updateTarget(goal)`，走 PSF；`kExternalWindow` 用 `submitTrackReference(window)`。笛卡尔位姿先 MORA 逆解，再给关节目标。
 
 ```text
 configure(cfg)
@@ -202,25 +225,25 @@ configure(cfg)
 - 没有 `setGoal` 就 `computeStep()`，返回 `kSessionNotReady`。
 - `reference()` 里是本窗跟踪目标：SGR 开时是可停设定点，关时是未截断的 $q_g$。不是时间轴。
 
-### 13.2 不是引导的东西
+### 10.2 不是引导的东西
 
 | 名字                            | 实际是什么                                                                   |
 | ------------------------------- | ---------------------------------------------------------------------------- |
 | `WorkspacePlanner`            | 离线评起点→终点直线，穿障拒绝                                               |
-| `mirPlan` / `mirPlanStates` | 只排时间（路点 q/v/a 固定不变）：收尾停稳、离线时间参数化与对照基准，不进每窗 QP |
+| `mirPlan` / `mirPlanStates` | 只排时间（路点 q/v/a 固定不变）：离线时间参数化与对照基准，不进每窗 QP |
 | MORA IK                         | 笛卡尔 → 关节，发生在 `setGoal` 之前                                      |
 
-### 13.3 代码地图
+### 10.3 代码地图
 
 | 路径 | 内容 |
 | ------------------------------------------ | ----------------------------- |
 | `src/reference/regulate_setpoint.cpp` | 可停区间与$q^\star$ |
 | `include/microi_mpc/mpc/mpc_config.h` | 权重与求解器容差 |
 | `src/mpc/mpc_solver.cpp` | 基函数、$P,A$、按限幅范围裁剪、CBF 行 |
-| `src/mpc/osqp_solver.cpp` | setup / update / solve |
+| `src/mpc/clarabel_solver.cpp` / `piqp_solver.cpp` / `osqp_solver.cpp` | 三个 QP 后端 |
 | `src/cbf/cbf_constraint_builder.cpp` | 制动裕度、截行 |
-| `src/runtime/microi_mpc.cpp` | `setGoal` / `computeStep` |
-| `src/runtime/realtime_loop.cpp` | 1 ms 填充、lead 轴收尾停稳、校验 |
+| `src/runtime/microi_mpc.cpp` | `setGoal` / `updateTarget` / `computeStep` |
+| `src/runtime/realtime_loop.cpp` | 1 ms 填充、prepare/commit、发送校验 |
 | `tests/test_regulate_setpoint.cpp` | 可停区间单测 |
 
 示例入口：
@@ -232,8 +255,18 @@ configure(cfg)
 | `example/python/dynamic_obstacle_cbf.py`     | 固定拓扑动态障碍闭环与 MORA 点动 |
 | `example/python/teach_pendant.py`            | 示教器记关节（不是引导）       |
 
-## 14. 0.3.0 Track 与 SGR 的关系
+## 11. SGR 与 PSF 的关系
 
-0.2.0 的 Regulate 是 0.3.0 Track（现名 PSF，预测安全滤波）的静止特例：参考窗口 $\{q_{r,k}\equiv q^\star\}$（$v_r=a_r=j_r=0$）+ 静终端。PSF 把参考换成带时间的状态序列，代价增加 $q/v/a/j$ 前馈与偏差项，终端跟踪参考轨迹（nominal，即 MIR 生成的期望轨迹）而不是强制 $(v_N,a_N)\to0$；CBF 行、四个限幅范围、松弛量、限幅与 1 ms 填充完全复用（`ReferenceMode::{Regulate, PSF}`）。参考失效（缺失或 `stale_after_s` 过期）时，运行时用 SGR 的可停车保持设定点把当前 command 停在原地；`StoppableBackup` 与 `Fallback` 执行状态已在 PSF 重构中删除。
+SGR 可以看成 PSF 的静止特例：参考窗口取 $\{q_{r,k} \equiv q^\star\}$、$v_r = a_r = j_r = 0$，再加静止终端。PSF 把参考换成带时间的状态序列 $(q_r, v_r, a_r, j_r)$，代价里加上速度、加速度、jerk 的前馈偏差项，终端跟踪参考而不是强制 $(v_N, a_N) \to 0$。两者在 `MPCSolver` 里由 `ReferenceMode::{Regulate, PSF}` 区分；CBF 行、四阶限幅盒、松弛量、候选验收与 1 ms 填充完全共用。
 
-安全边界不因 Track 变化：CBF 只约束预测 command，参考轨迹只进代价；`max_slack` 阈值、发送校验和二类停止不变。参考的准入检查与参考窗口缓存见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)。
+| | SGR | PSF |
+| --- | --- | --- |
+| 选择 | `ReferenceStrategy::kRegulate` | `kMir` 或 `kExternalWindow` |
+| 输入 | 目标位置 $q_g$ | 目标 $(q, v, a)$，MIR 同步生成 $N+1$ 个参考点；或外部窗口 |
+| 无过冲来自 | 可停设定点投影 | 参考自带的减速 |
+| 终端 | $(v_N, a_N) \to 0$ | 跟踪参考末态，可以非零 |
+| 巡航速度 | 受时域内可停的范围限制 | 由参考决定 |
+
+运行时是无状态的：没有执行状态机，也没有逐窗刹停否决（原来的 `StoppableBackup` 与 Fallback 已删除）。PSF 的参考缺失或过期（只在 `stale_after_s > 0` 时判过期）时，运行时用本节的可停设定点把当前 command 保持在原地，这是 SGR 在 PSF 里唯一的角色。
+
+安全边界不因策略变化：CBF 只约束预测 command，参考只进代价；`max_slack` 阈值、发送校验和二类停止不变。PSF 的参考生成、校验和时序见 [psf.md](psf.md)。

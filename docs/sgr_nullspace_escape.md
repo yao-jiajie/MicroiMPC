@@ -7,7 +7,13 @@
 2. **在控制屏障函数（CBF）约束的切向超平面上，零空间投影的微分代数结构是什么，存在哪些控制量注入途径？**
 3. **在非冗余机械臂（标准 6 自由度 JBT C12A）上，为何任何形式的局部切向逃逸偏置都会不可避免地退化为对全局同伦路线的伪启发式猜测？**
 
-实测数据见 [experiments.md](experiments.md) §17，数学结论支撑了本库架构准则：“实时层专注于局部动力学安全，全局绕行同伦决策严格交由上层拓扑规划器”。
+实测数据见 [experiments.md](experiments.md) §7，数学结论支撑了本库架构准则：“实时层专注于局部动力学安全，全局绕行同伦决策严格交由上层拓扑规划器”。
+
+> **现状与历史（2026-09）**
+>
+> - **现状**：代码里只保留一个次级代价机制 `mpc::NullspaceCostConfig`（§5、§6.2），实现在 `src/mpc/mpc_solver.cpp`，默认关闭，只作研究接口；6 轴 C12A 上没有实测收益。对照程序：`example/nullspace_escape_experiment.cpp`、`example/nullspace_finite_obstacle.cpp`。
+> - **历史**：设定点偏置（bias）机制曾实现，实测有害，已删除（§3.1、§6.1）。§4.1 的速度级代价注入从未实现。
+> - SGR 本身的推导见 [regulate.md](regulate.md)；松弛量与 CBF 行的关系见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md) §5.3。
 
 ---
 
@@ -108,7 +114,7 @@ $$\ker g^\top = \underbrace{\ker J_v}_{\text{不动最近点自运动子空间}}
 
 ### 4.2 有界次级 cost——受控实验参数（已实现，§6.2）
 
-SGR 设定点不变，QP 代价加入有界切向半正定项（`NullspaceCostConfig`）；公式、gain 语义与实验数据见 §6.2。6 轴实验未观察到收益，见[当前零空间实验](experiments.md#当前零空间实验)，仅保留为研究接口。
+SGR 设定点不变，QP 代价加入有界切向半正定项（`NullspaceCostConfig`）；公式、gain 语义与实验数据见 §6.2。6 轴实验未观察到收益，见 [experiments.md](experiments.md) §7，仅保留为研究接口。
 
 ### 4.3 停到终点 / IK 冗余解析——慢速层正确入口
 
@@ -268,11 +274,11 @@ $$
 
 ## 6. 现状实现与实验数据
 
-唯一保留的实验参数是 **cost**（`mpc::NullspaceCostConfig`：`position_mpc.cpp` 里的 Hessian 稠密化 + 逐窗 P 更新），默认关。`example/nullspace_escape_experiment.cpp` / `nullspace_finite_obstacle.cpp` 做对照；诊断量经 `ControlStepResult` / Python 绑定暴露。曾实现过的 bias 机制已删除，教训见下。
+唯一保留的实验参数是 **cost**（`mpc::NullspaceCostConfig`：`mpc_solver.cpp` 里的 Hessian 稠密化 + 逐窗 P 更新），默认关。`example/nullspace_escape_experiment.cpp` / `nullspace_finite_obstacle.cpp` 做对照；诊断量经 `ControlStepResult` / Python 绑定暴露。曾实现过的 bias 机制已删除，教训见下。
 
 ### 6.1 已删除的 bias 机制与它的教训
 
-基于可停点镇定的偏置（`q_{goal} \to q_{goal} + gain\cdot P(q_{pref}-q_{goal})` 再经过 `regulateSetpoint`）曾实现并测试，结论是有害，已从库中删除，数据见[当前零空间实验](experiments.md#当前零空间实验)。它留下三条设计约束：
+基于可停点镇定的偏置（`q_{goal} \to q_{goal} + gain\cdot P(q_{pref}-q_{goal})` 再经过 `regulateSetpoint`）曾实现并测试，结论是有害，已从库中删除，数据见 [experiments.md](experiments.md) §7.1。它留下三条设计约束：
 
 1. **小 gain ≠ 低通**：gain 只缩小幅度，没有时间记忆，无法过滤投影方向的高频切换（见证对每窗跳时 $P\delta$ 方向照样逐窗跳）。
 
@@ -287,9 +293,9 @@ q_s = R(q, v, q_g) 不变，
 J = J_SGR + (beta/2) Σ_k || P_G (q_k - q_0) - d_perp,k ||^2
 ```
 
-$G$ 为本窗强制 CBF 约束行的梯度堆叠，$P_G = I - G^\dagger G$（公共零空间投影）；$d_{\perp,k} = k\cdot d_\perp$，$d_\perp$ 是 `P_G(q_{pref}-q_0)` 按 `tangent_step_rad` 限幅的有界切向步。CBF 约束行、动力学限幅、松弛量阈值全都不动；代价是半正定（PSD）二次项，QP 保持凸。实现要点（`position_mpc.cpp`）：
+$G$ 为本窗强制 CBF 约束行的梯度堆叠，$P_G = I - G^\dagger G$（公共零空间投影）；$d_{\perp,k} = k\cdot d_\perp$，$d_\perp$ 是 `P_G(q_{pref}-q_0)` 按 `tangent_step_rad` 限幅的有界切向步。CBF 约束行、动力学限幅、松弛量阈值全都不动；代价是半正定（PSD）二次项，QP 保持凸。实现要点（`mpc_solver.cpp`）：
 
-- 稠密 6×6 耦合块**在构造时以结构零预留**（窗口对 × 关节对，共 $\sum_k \tfrac{k(k+1)}2\cdot 36$ 个上三角槽位），逐窗改写数值、`updateMatrixValues(&P, &A)`——P 每窗变化迫使 OSQP 每窗重新分解。
+- 稠密 6×6 耦合块**在构造时以结构零预留**（窗口对 × 关节对，共 $\sum_k \tfrac{k(k+1)}2\cdot 36$ 个上三角槽位），逐窗改写数值、`updateMatrixValues(&P, &A)`——P 每窗变化迫使 OSQP 每窗重新分解（内点法后端本来就每窗分解）。
 
 - 无强制行 / gain=0 / 预算=0 时整项写零（含与跟踪模式重叠的槽位写回 `base` 常值），等于不存在。
 
@@ -301,17 +307,11 @@ $G$ 为本窗强制 CBF 约束行的梯度堆叠，$P_G = I - G^\dagger G$（公
 
 ### 6.3 实验结论
 
-固定 park→load 正面阻挡（直线深穿机器框架约 37 mm），16 ms × 16（16 个预测点 × 16 ms 窗长）、5 mm 安全距离，方向来源取关节限幅范围中心，不提供 RRT 路点，按产品阈值 `max_slack > 1 mm` 立即停止：
+数据表只在 [experiments.md](experiments.md) §7 保留一份，这里只记读法。
 
-| 模式 | 结果 | 停止窗 | 进度 | 最小 $h$ | 最大松弛量 | 跨窗 jerk | 设定点跳变 | solve mean/max |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| baseline | safety-stop | 103 | 33.755% | +14.460 mm | 1.020878 mm | 6.6 | 52.9 mrad | 0.88 / 3.50 ms |
-| cost β=50 | safety-stop | 112 | 31.673% | +14.459 mm | 1.140759 mm | 7.3 | 52.9 mrad | 1.04 / 4.07 ms |
-| cost β=500 | safety-stop | 150 | 19.436% | +14.845 mm | 1.039816 mm | 39.0 | 52.9 mrad | 1.10 / 3.96 ms |
+**正面阻挡**（park→load 直线深穿机器框架约 37 mm，16 ms × 16、5 mm 安全距离，方向来源取关节限幅范围中心，不提供 RRT 路点，`max_slack > 1 mm` 立即停止；§7.1）：cost 的设定点跳变与 baseline 相同、β=50 时跨窗 jerk 同量级（比已删除的 bias 干净），但 Hessian 稠密化让 solve mean +18%（max 4.07 ms，仍在 16 ms 窗内）；cost β=500 沿墙切向滑了 150 窗（min h 14.46→14.85 mm，确实远离墙）但进度更差（19.4%）——**切向滑发生了，方向没人选**。
 
-结果解读：cost 的设定点跳变与 baseline 相同、β=50 时跨窗 jerk 同量级（比已删除的 bias 干净），但 Hessian 稠密化让 solve mean +18%（max 4.07 ms，仍在 16 ms 窗内）；cost β=500 沿墙切向滑了 150 窗（min h 14.46→14.85 mm，确实远离墙）但进度更差（19.4%）——**切向滑发生了，方向没人选**。
-
-**有限障碍实验**：将有限箱放在一条原本无阻挡的直线路径上，并扫描 7 个偏好方向。无次级代价的基线均能到达目标，说明被动切向运动已经覆盖该场景；加入次级代价后的结果与基线相当，没有可重复收益。完整数据见[当前零空间实验](experiments.md#当前零空间实验)。
+**有限障碍实验**：将有限箱放在一条原本无阻挡的直线路径上，并扫描 7 个偏好方向。无次级代价的基线均能到达目标，说明被动切向运动已经覆盖该场景；加入次级代价后的结果与基线相当，没有可重复收益（experiments §7.2）。
 
 **结论：单个正面阻挡实验不能证明切向绕行数学上无解，只能证明实时层机制不会自己选绕行方向。** 默认保持关闭；到达能力由 RRT 提供绕行方向。下一步有价值的 A/B 应使用相同方向来源、相同运动预算、相同安全阈值和完整 `RealtimeLoop`，同时比较到达率、1 ms 净空、松弛量、跨窗 jerk、目标跳变和计算耗时。
 
@@ -325,4 +325,4 @@ $G$ 为本窗强制 CBF 约束行的梯度堆叠，$P_G = I - G^\dagger G$（公
 
 - 冗余臂（7 轴）是主动零空间机制作为受控实验的唯一正当场景（任务零空间与安全约束零空间有交集）；与现状 6 轴无关。
 
-- 与既有结论一致："实时层不加切向偏置"（regulate.md §11.1、survey.md §4、AGENTS 硬规则）。
+- 与既有结论一致："实时层不加切向偏置"（[regulate.md](regulate.md) §8、[survey.md](survey.md) §4、AGENTS 硬规则）。

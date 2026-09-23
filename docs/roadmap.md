@@ -9,7 +9,7 @@ q/v 极值。MPC 对原始/裁剪后解计算物理单位行残差，并检查�
 残差问题，尚未完成收敛修复，不能视为已通过全量回归的产品版本。
 C++ 的 `captureFirstRejectedQp(true)` 可在 configure 后启用首个拒绝候选的
 内存快照（诊断用途，有分配，无文件 I/O）；尚未捕获 solver 内部 warm-start
-历史，也未完成同一失败 QP 的重放归因。详见 [candidate_acceptance.md](candidate_acceptance.md)。
+历史，也未完成同一失败 QP 的重放归因。详见 [technical.md](technical.md) §8.1。
 soft CBF 的 post-clip slack 修复已加入：只修复执行 jerk 造成的 barrier 行残差，
 不修复硬 q/v/a/j 行；双臂 6d 默认 200 次迭代仍会因真实硬运动学出盒而拒绝。
 这表示有限迭代候选未通过验收，不表示 soft CBF 使 QP 不可行；只要硬运动学
@@ -21,7 +21,7 @@ soft CBF 的 post-clip slack 修复已加入：只修复执行 jerk 造成的 ba
 2026-09-21 hard-CBF 审计：`MPCSolver` 对 jerk 裁剪后的预测方案置零 slack 并复核
 CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 capped iterate。
 这不是持续可行性保证。
-实验及原始 QP 独立可行性检查见 [hard_cbf_no_softmin_probe.md](hard_cbf_no_softmin_probe.md)。
+实验及原始 QP 独立可行性检查见 [experiments.md](experiments.md) §10。
 `CbfConfig::enable_safety_rows` / `enable_decay_rows` 现已通过 C++ 和 Python
 独立控制两类约束，默认均开启，供消融实验使用。
 默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
@@ -32,10 +32,15 @@ CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 c
 `reference_policy` 退化为 `runtime_status()` / `ControlStepResult` 的运行态诊断，
 不再可配置。`mpc.reference_mode` 与外部窗口 mailbox 均由策略单向派生。
 
-**目标闭环（2026-09）**：新增 `updateTarget()` 与内部 MIR 参考工作线程，
+**目标闭环（2026-09）**：`updateTarget()` 发布最新目标；每个控制周期同步执行
+MIR → 校验 → MPC/CBF，从已提交 command 接续，窗口固定为 horizon+1 个状态。
+取消内部参考工作线程和异步进度补偿，MIR 纳入 16 ms 工作预算；详见
+[psf.md](psf.md)。
+低层 `MirRealtimeSource` 同样统一为 `horizon=N` → N+1 个解析状态，
+删除实时源的 frame 上限配置、双采样分支和 command 起始状态裁剪。
 新应用以 `reference_strategy` 选择 Regulate/MIR；`PositionMpc` 更名为 `MPCSolver`。
 发送路径拆为 prepare/commit，移除发送层独立 MIR landing 覆盖。
-接口、并发边界和迁移见 [target_tracking.md](target_tracking.md)。
+接口、并发边界和迁移见 [psf.md](psf.md) §2–§3、§11。
 
 **冗余清理（2026-09，历史记录）**：删除 `TrackConfig::enabled`，不再从
 `mpc.reference_mode` 反推策略；独立 QP 保留 `ReferenceMode`。`ReferenceBuffer`
@@ -151,9 +156,9 @@ ctest --test-dir build --output-on-failure
 
 ⑤ 不依赖 ①–④；⑥ 的离线部分（0.2.0，见 §8）不依赖动态快照，上线版还需要 ④ 的动态快照与停滞诊断；⑦ 贯穿始终。感知线程与实时层的角色边界在 [threads.md](threads.md)。
 
-顺滑（快速抖动）的根因与分期路线见 [survey.md](survey.md) §8：短期修求解器截断与窗间 jerk 连续性，中期参考轨迹 + QP 安全滤波分层，长期 HOCBF / 终端约束。不改变 ①–⑦ 的排期，短期项可穿插进行。
+顺滑（快速抖动）的根因与分期路线见 [survey.md](survey.md) §5：短期修求解器截断与窗间 jerk 连续性，中期参考轨迹 + QP 安全滤波分层，长期 HOCBF / 终端约束。不改变 ①–⑦ 的排期，短期项可穿插进行。
 
-被明确排除的东西：把预测时域拉到秒级、在实时层注入切向偏置（零空间逃逸率的完整注入点分析见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)）、把 OcTree / ESDF 当实时层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §11.1、[survey.md](survey.md) §4。
+被明确排除的东西：把预测时域拉到秒级、在实时层注入切向偏置（零空间逃逸率的完整注入点分析见 [sgr_nullspace_escape.md](sgr_nullspace_escape.md)）、把 OcTree / ESDF 当实时层几何、在本库实现凸分解或第二份场景图。理由分别见 [regulate.md](regulate.md) §8、[survey.md](survey.md) §4。
 
 实时层与规划层的职责边界见[设计前提](README.md#设计前提)。
 
@@ -401,11 +406,11 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 - 规划线程、路点缓存和停滞触发；接口约束已经写入 `threads.md` 第 3、4 节，计划在后续版本接入。
 - 实机上 RRT（`RealtimeLoop` 不动；0.2.0 的走行是离线 `computeStep`）。
 - RRT 在线重规划 / 经验库（`RetrieveRepairRRT`）、动态障碍参与规划（规划层仍看静态场景 clone）。
-- 绕行路线类别锁定与绕行方向翻转抑制（`regulate.md` §11.1；离线链天然锁定绕行方向，上线才需要）。
+- 绕行路线类别锁定与绕行方向翻转抑制（`regulate.md` §8；离线链天然锁定绕行方向，上线才需要）。
 
 ## 9. 0.3.0 轨迹能力与安全执行（已实现）
 
-本节是 0.3.0 的**实施计划与状态记录**；架构与论证见 [trajectory_tracking_visual_guidance.md](trajectory_tracking_visual_guidance.md)，QP 与接口的工程展开见 [nominal_trajectory_filter.md](nominal_trajectory_filter.md)。它把 [survey.md](survey.md) §8.3 的中期方向（参考轨迹生成运动、QP 退回安全滤波）实施：`Regulate`（静止目标）保留，新增 `Track`（移动参考轨迹跟踪），持续可回退能力抽为独立安全约定 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
+本节是 0.3.0 的**实施计划与状态记录**；现行 PSF 设计见 [psf.md](psf.md)，当时的 Track/Fallback 状态机归档在仓库根 `archive/track_fallback_state_machine_0_3_0.md`。它把 [survey.md](survey.md) §5 的中期方向（参考轨迹生成运动、QP 退回安全滤波）实施：`Regulate`（静止目标）保留，新增 `Track`（移动参考轨迹跟踪），持续可回退能力抽为独立安全约定 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
 
 **实施状态**：前置（`ReferenceValidator` / `StoppableBackup`）、A（`PositionMpc::ReferenceMode::kTrack`）、B（`NominalSource` / `MirNominalSource`）以及 C 的 sequence / source time / age、只保留最新一帧的参考窗口缓存、从 command 状态重接续已实现，C++ 测试覆盖前置契约、制动验证、Track 跟踪与运行时模式机，Python 绑定覆盖端到端。**参考走完是正常结束**：在窗口末端停到终点并继续跟踪该端点直到 command 收敛；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效），`backup_message` 报告回退拒绝原因。`TrackConfig` 默认关闭，`Regulate`（SGR）行为不变；本节的“后续阶段”（几何路径、进度管理、在线路径更新）未做，逐轴可停车投影仍不等于碰撞环境下的递归安全证明。
 
@@ -430,7 +435,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 ```
 
 - **三种状态**分开维护：`NominalState`（参考，只读）、`FilteredState`（候选，待发）、`CommandState`（已发，下一窗唯一真实起点）；MPC 与参考轨迹生成都从 `CommandState` 接续，不用 nominal 或 servo 当起点。
-- **状态机**：参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`Fallback` 属于执行状态，不是第三种参考。异常制动从最后实际发送的 command 边界接续已验证刹停，policy 保持 Track，制动力走完后进 Held 等待重接续。`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作兼容压缩视图，见 [reference_execution_architecture_refactor.md](reference_execution_architecture_refactor.md)。
+- **状态机**：参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`Fallback` 属于执行状态，不是第三种参考。异常制动从最后实际发送的 command 边界接续已验证刹停，policy 保持 Track，制动力走完后进 Held 等待重接续。`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作兼容压缩视图。（0.3.0 状态机已删除，原文见 `archive/track_fallback_state_machine_0_3_0.md`。）
 - **输入准入** `ReferenceValidator`：NaN/Inf、维度错误、时间倒退、非法版本、越界静止目标拒绝并保留上一合法参考；声称可直接执行但导数不一致或超限的轨迹不静默重定时。
 - **参考轨迹源** `NominalSource`：包装 MIR（`mirPlanStates` / `RealtimeSignalTracker`）；MIM 实时路径不依赖 MIR 内部状态机，MIR 不读障碍、不决定 CBF 是否满足、不直接改 `CommandState`。
 - **诊断**：参考策略 / 执行状态、偏离量、`max_slack`、真实净空、fallback 次数、回退有效性 / 拒绝原因（`backup_message`）、参考 sequence/age 进 TRACE。
@@ -461,7 +466,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 引入移动参考和每窗 nominal 重算涉及现有架构边界，编码前先完成文档变更：
 
 - `AGENTS.md` 硬规则与 `product.md` §7：把「MIR 不进每窗 QP / 不做每窗重规划」改为新边界——参考轨迹可每窗重算，安全仍归 CBF，MIR 不读障碍、不参与避障。
-- `survey.md` §8.3、`regulate.md`：写清 SGR 与 Track / Fallback 的关系（SGR 是静止参考 + 静止终端的特例，继续服务静止目标和 Fallback）。
+- `survey.md` §5、`regulate.md`：写清 SGR 与 Track / Fallback 的关系（SGR 是静止参考 + 静止终端的特例，继续服务静止目标和 Fallback）。
 - `docs/README.md` 阅读地图补上本节与设计文档的链接。
 
 ### 9.5 分阶段实施
@@ -504,7 +509,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 | 数值回归 | solve p99 与 SGR 模式同量级；fallback 次数、偏离量、模式进 TRACE |
 | 实机回归 | SGR-only 配方四步验收不变；Track 由独立配置开关启用 |
 
-实测（[experiments.md](experiments.md) §18）：擦边、完全阻挡、动态障碍移开已闭环；**空旷到达为 MIR 基线的 1.45×，尚未达到 < 5% 的目标**，回归测试守 1.6×。
+实测（[experiments.md](experiments.md) §8.18）：擦边、完全阻挡、动态障碍移开已闭环；**空旷到达为 MIR 基线的 1.45×，尚未达到 < 5% 的目标**，回归测试守 1.6×。
 
 ### 9.7 版本边界
 

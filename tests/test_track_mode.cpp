@@ -374,7 +374,7 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
 
     ReferenceBuffer ref;
     ref.setStateReference(states);
-    // experiments.md §18 measured this acceptance at weight_track_jerk = 1;
+    // experiments.md §8.18 measured this acceptance at weight_track_jerk = 1;
     // the shipped default 0.1 trades the grazing budget margin for realtime
     // following, so the budget pass condition pins the validated recipe.
     auto config = trackConfig();

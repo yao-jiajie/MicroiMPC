@@ -1,5 +1,7 @@
 # 基于时间参数化重构的非凸无二次规划（QP-Free）轨迹修正架构
 
+> 归档（2026-09）：这是一份未实现的方案研究，原在 `docs/`。文中提到的 `StoppableBackup`、Track 参考窗口缓存与 Fallback 已随 PSF 无状态重构删除；SCP、N=1 等引用的文档已并入 `docs/collision_avoidance_cbf.md` 与 `docs/experiments.md`。结论摘要见 `docs/psf.md` §7。
+
 ## 摘要
 
 本架构设计探讨一种脱离标准二次规划（QP）显式求解的替代性反应式滤波路径：**利用 MicroiRuckig（MIR）的底层非凸优化内核重构参数化轨迹边界状态，结合非凸非线性碰撞检测与离散控制屏障函数（CBF）进行后置显式验收**。
@@ -188,4 +190,4 @@ $$
 
 它直接检验用户提出的核心思路：能否让 MIR 自己生成修正后的解析运动，而非在 Ruckig 参考轨迹之外再用 QP 生成另一条常 jerk 运动。最重要的新增工作是安全优先的候选选择、完整时间轴验收与可原样执行的制动约定，而不是高阶碰撞导数。
 
-相关：[现有 Track 方案](nominal_trajectory_filter.md)、[SCP pipeline](scp_pipeline.md)、[CBF 几何约定](collision_avoidance_cbf.md)、[N=1 实验与回退边界](n1_dual_arm_experiments.md)。
+相关：[现行 PSF](../docs/psf.md)、[CBF 几何约定与 SCP](../docs/collision_avoidance_cbf.md)（§4.3）、[N=1 实验](../docs/experiments.md)（§11）。
