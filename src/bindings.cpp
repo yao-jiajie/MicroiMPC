@@ -325,9 +325,9 @@ PYBIND11_MODULE(microi_mpc, m)
                "Predictive Safety Filter (PSF): timed nominal state sequence.");
     py::enum_<microi_mpc::mpc::QpBackend>(m, "QpBackend")
         .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Warm-started OSQP ADMM.")
-        .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel, "Default: one-shot Clarabel interior-point backend.")
+        .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel, "One-shot Clarabel interior-point backend.")
         .value("PIQP", microi_mpc::mpc::QpBackend::kPiqp,
-               "PIQP proximal interior-point backend with native range rows.");
+               "Default: PIQP proximal interior-point backend with native range rows.");
 
     m.def(
         "error_code_to_string",
@@ -344,7 +344,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("horizon", &microi_mpc::mpc::MpcConfig::horizon)
         .def_readwrite("dt", &microi_mpc::mpc::MpcConfig::dt)
         .def_readwrite("qp_backend", &microi_mpc::mpc::MpcConfig::qp_backend,
-                       "QP solver backend (OSQP default; CLARABEL experimental).")
+                       "QP solver backend (PIQP default; CLARABEL and OSQP selectable).")
         .def_readwrite("weight_tracking", &microi_mpc::mpc::MpcConfig::weight_tracking)
         .def_readwrite("weight_velocity", &microi_mpc::mpc::MpcConfig::weight_velocity)
         .def_readwrite("weight_acceleration", &microi_mpc::mpc::MpcConfig::weight_acceleration)

@@ -56,7 +56,7 @@ namespace microi_mpc
         double first_time_s = 0.0;
         double last_time_s = 0.0;
 
-        double plan_ms = 0.0;   ///< Cubic fill or terminal MIR landing.
+        double plan_ms = 0.0;   ///< Analytic fill of the accepted QP cubic.
         double solve_ms = 0.0;  ///< computeStep().
         double gate_ms = 0.0;   ///< Analytic state + CBF checks.
         double ack_ms = 0.0;    ///< blocked on the segment ACK.

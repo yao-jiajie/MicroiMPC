@@ -477,14 +477,14 @@ PYTHONPATH=build-py python3 tools/probe_dual_arm_horizon.py \
 
 | 需求与工况特征 | 推荐求解器 | 选型权衡依据 |
 | :--- | :---: | :--- |
-| **标准工业交付（默认规范）** | **Clarabel** | 严谨的原对偶解收敛判别；拒绝不确定性越界解；具备扩展至二阶锥（SOCP）的能力 |
-| **高自由度协同 / 计算资源受限** | **PIQP** | 原生支持双边约束，矩阵规模小，计算耗时显著低于 Clarabel，近端正则化保障数值稳定性 |
+| **标准工业交付（默认规范）** | **PIQP** | 原生双边约束，矩阵规模小于 Clarabel，近端正则化保障数值稳定性；`MpcConfig` 默认 `kPiqp` |
+| **高精度原对偶收敛判别** | **Clarabel** | 拒绝不确定性越界解；具备扩展至二阶锥（SOCP）的能力；耗时高于 PIQP |
 | **无障碍自由平滑 / 极高控制频度** | **OSQP** | 依托连续轨迹时序热启动，单步微秒级计算耗时，适合点对点自由空间插补 |
 
 ### 11.2 参数调谐与接口映射
 
 - **C++ 核心配置**：`MpcConfig::qp_backend = QpBackend::kClarabel / kPiqp / kOsqp;`
-- **Python 控制流配置**：`cfg.mpc.qp_backend = mim.QpBackend.CLARABEL`
+- **Python 控制流配置**：`cfg.mpc.qp_backend = mim.QpBackend.PIQP`
 - **容差参数解耦**：
   - `solver_eps_abs`：三类求解器通用。在 Clarabel 中映射为对偶间隙与可行性容差；在 PIQP 中同时赋给绝对与相对容差；在 OSQP 中作为绝对容差。
   - `solver_eps_rel`：仅对 OSQP 生效。

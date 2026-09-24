@@ -166,7 +166,7 @@ $$-j_{\max,j} \le w_{k,j} \le j_{\max,j}$$
 1. **状态读取**：从状态估计器取上一窗实际发出的解析末态 $(q_0, v_0, a_0)$，不用伺服反馈；
 2. **设定点投影**：计算可停区间 $[\underline{d}, \overline{d}]$，得到本窗的 $q^\star$；目标的 $v, a$ 在 Regulate 下被忽略；
 3. **碰撞查询**：CBF 打开时，在当前位形查询 MORA 凸体最近点对，得到距离与梯度；
-4. **QP 求解**：装配第 5、6 节的问题，由 `MpcConfig::qp_backend` 选定的后端求解（默认 Clarabel，见 [qp_solver_backends.md](qp_solver_backends.md)）；
+4. **QP 求解**：装配第 5、6 节的问题，由 `MpcConfig::qp_backend` 选定的后端求解（默认 PIQP，见 [qp_solver_backends.md](qp_solver_backends.md)）；
 5. **候选验收**：解码出的解析 $q/v/a/j$ 过物理行检查，越出数值余量则整窗 `kLimitViolation`，不改单个分量；
 6. **1 ms 展开**：用首窗常 jerk 三次式生成 16 个 1 ms 位置点，线上的速度、加速度取解析值；
 7. **提交**：离线 `computeStep()` 直接提交；柜上 `RealtimeLoop` 先 `prepareStep()`，发送成功后才 `commitStep()`，把 $t = T$ 的解析状态写回状态估计器。

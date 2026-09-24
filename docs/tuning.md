@@ -21,7 +21,7 @@
 ┌──────────────────────────────── 工业生产标称推荐配置 ────────────────────────────────┐
 │  • 控制时域步长: POINTS = 16, dt = 16 ms, horizon = 16 (绝对前瞻 256 ms)              │
 │  • 目标跟踪加权: weight_tracking = 100.0, weight_jerk = 1.0 (平抑窗间加速度符号翻转)   │
-│  • 求解器: qp_backend = Clarabel, solver_eps_abs = 1e-6, max_solver_iterations = 200  │
+│  • 求解器: qp_backend = PIQP, solver_eps_abs = 1e-6, max_solver_iterations = 200      │
 │           (solver_eps_rel = 1e-4 只对 OSQP 生效)                                      │
 │  • 安全松弛加权: slack_weight_quadratic = 1e6, slack_weight_linear = 1e3 (精确罚函数) │
 │  • 几何安全包络: safe_distance_m = 0.015 m, activation_distance_m = 0.500 m          │
@@ -38,7 +38,7 @@
 
 | 参数配置项 | 生产标称值 | 理论调节机制与物理含义 | 经验选型依据与实测结论 |
 | :--- | :---: | :--- | :--- |
-| `qp_backend` | **`kClarabel`** | QP 后端：`kClarabel` / `kOsqp` / `kPiqp`。 | 选型与计时见 [qp_solver_backends.md](qp_solver_backends.md)。以下 `solver_*` 中标注 OSQP 的项只对 OSQP 生效。 |
+| `qp_backend` | **`kPiqp`** | QP 后端：`kPiqp` / `kClarabel` / `kOsqp`。 | 选型与计时见 [qp_solver_backends.md](qp_solver_backends.md)。以下 `solver_*` 中标注 OSQP 的项只对 OSQP 生效。 |
 | `solver_eps_abs`<br>`solver_eps_rel` | **$10^{-6}$**<br>**$10^{-4}$** | 终止容差。`eps_abs` 对三个后端都生效（Clarabel 映射到 gap / feas 容差）；`eps_rel` 只对 OSQP。 | **必须严格落入单步加加速度盒内**（$16\,\mathrm{ms}$ 下对应 $40\,\mu\mathrm{rad}$）。OSQP 旧配方中放宽至 $10^{-3}$ 限幅盒被击穿，收紧到 $10^{-6}$ 未收敛率激增至 $94\%$；内点法对容差不敏感（1e-4 → 1e-8 只多约 2 次迭代）。 |
 | `max_solver_iterations` | **$200$** | 单控制窗口内 ADMM 最大投影迭代步数上限。 | 达到上限通常源于矩阵病态条件数，单纯增大上限会导致单步耗时达 $173\,\mathrm{ms}$，不可作为实时修复手段。 |
 | `weight_jerk` | **$1.0$** | 决策量常加加速度的能量耗散惩罚（$\|w T\|^2$）。 | **消除平坦极小值超曲面上解的非唯一性**。由 0.5 升至 1.0 将大跳窗由 6 降至 2、符号反转由 9 降至 1；若设为 2.0，动作过分平缓，执行时间延长 $60\%$。 |

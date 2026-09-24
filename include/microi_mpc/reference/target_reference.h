@@ -43,7 +43,6 @@ namespace microi_mpc::reference
     {
         JointPosition position{}, velocity{}, acceleration{};
         std::uint64_t sequence = 0;
-        double time_s = 0.0;
     };
 
     struct TargetReference
@@ -51,7 +50,6 @@ namespace microi_mpc::reference
         std::shared_ptr<const NominalWindow> window;
         std::uint64_t target_sequence = 0;
         std::uint64_t seed_command_sequence = 0;
-        double seed_command_time_s = 0.0;
     };
 
     /// Latest target is thread-safe; MIR generation/reset belong to the control

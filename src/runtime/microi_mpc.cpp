@@ -163,7 +163,7 @@ namespace microi_mpc
             static_cast<size_t>(std::max(1, config.mpc.horizon)));
         command_sequence_ = 0;
         applied_target_sequence_ = 0;
-        internal_window_sequence_ = 0;
+        seed_command_sequence_ = 0;
         pending_step_ = false;
         estimator_ = estimation::StateEstimator(dt);
         safety_ = std::make_unique<safety::SafetyLimiter>(model_.jointLimit(), dt);
@@ -179,7 +179,8 @@ namespace microi_mpc
         // strategy uses the built-in target generator instead.
         if (config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
         {
-            track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit());
+            track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(
+                model_.jointLimit(), reference::ReferenceValidator{}, dt);
         }
         else
         {
@@ -302,7 +303,7 @@ namespace microi_mpc
         ++command_sequence_;
         pending_step_ = false;
         applied_target_sequence_ = 0;
-        internal_window_sequence_ = 0;
+        seed_command_sequence_ = 0;
         if (target_generator_)
         {
             target_generator_->resetSource();
@@ -452,7 +453,9 @@ namespace microi_mpc
         reference_.setStateReference(std::move(samples));
         reference_policy_ = ReferencePolicy::kPSF;
         has_track_reference_ = true;
-        track_index_ = 0;
+        // Sample zero anchors the reference at installation. QP knot one and
+        // endpoint diagnostics both use the first future sample.
+        track_index_ = 1;
         track_sequence_ = window->sequence;
         track_source_time_s_ = window->source_time_s;
         has_hold_anchor_ = false;
@@ -678,7 +681,7 @@ namespace microi_mpc
     reference::CommandSnapshot MicroiMPC::commandSnapshot() const
     {
         return {estimator_.commandPosition(), estimator_.commandVelocity(), estimator_.commandAcceleration(),
-                command_sequence_, command_sequence_ * config_.control_period};
+                command_sequence_};
     }
 
     Result<void> MicroiMPC::updateTarget(const JointPosition& q, const JointPosition& v, const JointPosition& a)
@@ -697,9 +700,9 @@ namespace microi_mpc
         return target_generator_->update(target);
     }
 
-    Result<void> MicroiMPC::warmupReference() { return refreshTargetReference(true); }
+    Result<void> MicroiMPC::warmupReference() { return refreshTargetReference(); }
 
-    Result<void> MicroiMPC::refreshTargetReference(bool /*wait*/)
+    Result<void> MicroiMPC::refreshTargetReference()
     {
         if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
             return Result<void>::success();
@@ -721,9 +724,6 @@ namespace microi_mpc
         if (ref.window)
         {
             installTrackReference(ref.window);
-            // MIR includes x(0); QP knot 1 tracks x(dt), not the seed.
-            track_index_ = 1;
-            internal_window_sequence_ = ref.window->sequence;
             applied_target_sequence_ = ref.target_sequence;
             seed_command_sequence_ = ref.seed_command_sequence;
         }
@@ -737,7 +737,9 @@ namespace microi_mpc
             step.velocity != pending_result_.velocity || step.acceleration != pending_result_.acceleration)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "stale or modified prepared step");
         estimator_.setCommandState(step.command_rad, step.velocity, step.acceleration);
-        if (reference_policy_ == ReferencePolicy::kPSF && !track_landing_) ++track_index_;
+        if (config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow &&
+            reference_policy_ == ReferencePolicy::kPSF && !track_landing_)
+            ++track_index_;
         ++command_sequence_;
         pending_step_ = false;
         last_reference_age_s_ = step.reference_age_s;
@@ -747,7 +749,7 @@ namespace microi_mpc
         return Result<void>::success();
     }
 
-    Result<ControlStepResult> MicroiMPC::prepareStep(bool wait_for_reference)
+    Result<ControlStepResult> MicroiMPC::prepareStep(bool /*wait_for_reference*/)
     {
         pending_step_ = false;
         if (!isConfigured())
@@ -755,7 +757,7 @@ namespace microi_mpc
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
                                                       "call configure() before computeStep()");
         }
-        if (auto refreshed = refreshTargetReference(wait_for_reference); !refreshed)
+        if (auto refreshed = refreshTargetReference(); !refreshed)
             return Result<ControlStepResult>::failure(refreshed.code, refreshed.message);
         if (!has_goal_ && !has_track_reference_ && track_mailbox_ == nullptr &&
             config_.reference_strategy != reference::ReferenceStrategy::kMir)
@@ -794,7 +796,8 @@ namespace microi_mpc
             }
         }
         const int horizon = std::max(1, config_.mpc.horizon);
-        if (reference_policy_ == ReferencePolicy::kPSF && has_track_reference_)
+        if (config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow &&
+            reference_policy_ == ReferencePolicy::kPSF && has_track_reference_)
         {
             if (!track_landing_)
             {
@@ -900,17 +903,14 @@ namespace microi_mpc
             }
             else
             {
-                const auto offset = config_.reference_strategy == reference::ReferenceStrategy::kMir ? 0u : 1u;
-                const auto error_index =
-                    std::min(track_index_ + offset, reference_.size() > 0 ? reference_.size() - 1 : 0);
-                if (reference_.getState(error_index, reference_state))
+                if (reference_.getState(reference_index, reference_state))
                 {
                     nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, reference_state.position);
                 }
             }
         }
 
-        // Commit the end state of the cubic the QP just solved.
+        // Prepare the analytic endpoint; only commitStep writes it back.
         JointPosition v_end{};
         JointPosition a_end{};
         cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
@@ -933,10 +933,7 @@ namespace microi_mpc
         out.command_sequence = command_sequence_;
         out.target_sequence = applied_target_sequence_;
         out.seed_command_sequence = seed_command_sequence_;
-        const auto nominal_offset = config_.reference_strategy == reference::ReferenceStrategy::kMir ? 0u : 1u;
-        static_cast<void>(
-            reference_.get(std::min(reference_index + nominal_offset, reference_.size() ? reference_.size() - 1 : 0),
-                           out.nominal_position));
+        static_cast<void>(reference_.get(reference_index, out.nominal_position));
         out.command_rad = safe_cmd;
         out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;

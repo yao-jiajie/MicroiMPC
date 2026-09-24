@@ -25,6 +25,32 @@ using microi_mpc::reference::NominalWindow;
 using microi_mpc::reference::ReferenceRejectReason;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 
+TEST(TargetTracking, ExternalWindowRejectsDifferentControlPeriodWithoutReplacingPendingWindow)
+{
+    MicroiMPCConfig config;
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kExternalWindow;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    NominalWindow window;
+    window.dt = config.control_period;
+    window.sequence = 1;
+    window.samples.resize(config.mpc.horizon + 1);
+    for (size_t i = 0; i < window.size(); ++i)
+        window.samples[i].time_s = i * window.dt;
+    ASSERT_EQ(stream.submitTrackReference(window), ReferenceRejectReason::None);
+    window.sequence = 2;
+    window.dt *= 0.5;
+    for (size_t i = 0; i < window.size(); ++i)
+        window.samples[i].time_s = i * window.dt;
+    EXPECT_EQ(stream.submitTrackReference(window), ReferenceRejectReason::TimeInconsistent);
+    EXPECT_EQ(stream.trackReferenceDiagnostics().accepted, 1u);
+    EXPECT_EQ(stream.trackReferenceDiagnostics().rejected(), 1u);
+    auto step = stream.computeStep();
+    ASSERT_TRUE(step) << step.message;
+    EXPECT_EQ(step.value.reference_sequence, 1u);
+}
+
 TEST(TargetTracking, MirRefreshesFromCommittedCommandWithoutExternalWindows)
 {
     MicroiMPCConfig config;
@@ -268,6 +294,62 @@ namespace
     }
 
 }  // namespace
+
+TEST(MicroiMpcTrack, ExternalWindowAlignsSolverAndDiagnosticsAndAdvancesOnlyOnCommit)
+{
+    MicroiMPC stream;
+    const auto config = trackConfig();
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    JointPosition goal{};
+    goal[0] = 0.3;
+    const auto window = mirWindow({}, goal, 1);
+    ASSERT_EQ(stream.submitTrackReference(window), ReferenceRejectReason::None);
+    microi_mpc::mpc::MPCSolver expected_solver(stream.config().mpc, stream.model().jointLimit());
+    for (size_t index = 1; index <= 3; ++index)
+    {
+        const auto before = stream.estimator().commandPosition();
+        auto step = stream.prepareStep();
+        ASSERT_TRUE(step) << step.message;
+        auto expected = expected_solver.compute(stream.estimator(), stream.reference(), index);
+        ASSERT_TRUE(expected) << expected.message;
+        EXPECT_EQ(step.value.nominal_position, window.samples[index].position);
+        for (size_t axis = 0; axis < stream.model().jointLimit().dof; ++axis)
+            EXPECT_NEAR(step.value.jerk[axis], expected.value.next_jerk[axis], 1e-8);
+        auto retry = stream.prepareStep();
+        ASSERT_TRUE(retry) << retry.message;
+        EXPECT_EQ(retry.value.nominal_position, step.value.nominal_position);
+        EXPECT_EQ(stream.estimator().commandPosition(), before);
+        EXPECT_NEAR(retry.value.nominal_error_rad,
+                    microi_mpc::jointMaxAbsDiff(retry.value.command_rad, retry.value.nominal_position), 1e-12);
+        ASSERT_TRUE(stream.commitStep(retry.value));
+    }
+    const auto replacement = mirWindowFromState(stream, goal, 2);
+    ASSERT_EQ(stream.submitTrackReference(replacement), ReferenceRejectReason::None);
+    auto step = stream.prepareStep();
+    ASSERT_TRUE(step) << step.message;
+    EXPECT_EQ(step.value.nominal_position, replacement.samples[1].position);
+}
+
+TEST(TargetTracking, ReconfigureClearsMirSeedDiagnostics)
+{
+    MicroiMPC stream;
+    MicroiMPCConfig config;
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kMir;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    JointPosition goal{};
+    goal[0] = 0.1;
+    ASSERT_TRUE(stream.updateTarget(goal));
+    auto mir = stream.computeStep();
+    ASSERT_TRUE(mir) << mir.message;
+    ASSERT_GT(mir.value.seed_command_sequence, 0u);
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kRegulate;
+    ASSERT_TRUE(stream.configure(config));
+    auto regulate = stream.computeStep();
+    ASSERT_TRUE(regulate) << regulate.message;
+    EXPECT_EQ(regulate.value.seed_command_sequence, 0u);
+}
 
 TEST(MicroiMpcTrack, FollowsReferenceAndConvergesOnItsEndpoint)
 {

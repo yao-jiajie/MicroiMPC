@@ -108,6 +108,29 @@ namespace
     };
 }  // namespace
 
+TEST(RealtimeLoop, ExternalWindowDoesNotSettleOnPreviousPointGoal)
+{
+    auto config = batchConfig();
+    config.reference_strategy = microi_mpc::reference::ReferenceStrategy::kExternalWindow;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(config));
+    stream.reset({});
+    ASSERT_TRUE(stream.setGoal({}));
+    microi_mpc::reference::NominalWindow window;
+    window.dt = config.control_period;
+    window.sequence = 1;
+    window.samples.resize(config.mpc.horizon + 4);
+    for (size_t i = 0; i < window.size(); ++i)
+        window.samples[i].time_s = i * window.dt;
+    ASSERT_EQ(stream.submitTrackReference(window), microi_mpc::reference::ReferenceRejectReason::None);
+    RecordingTransport bus;
+    RealtimeLoop loop;
+    auto result = loop.run(stream, bus, dryBatchLoop(2 * kBatchSegment, true));
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_FALSE(result.value.settled);
+    EXPECT_EQ(result.value.steps, 2u);
+}
+
 TEST(RealtimeLoop, MirTargetUsesPreparedCubicAndCommitsOnlyAfterSend)
 {
     auto config = batchConfig();

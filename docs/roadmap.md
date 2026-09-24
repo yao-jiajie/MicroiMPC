@@ -2,6 +2,11 @@
 
 ## 摘要
 
+**参考时间契约统一**：内置 MIR 与外部窗口都包含样本 0 锚点，QP 首个未来结点和
+误差诊断统一使用样本 1。外部窗口仅在成功 commit 后推进；内置 MIR 每周期重建，
+不再参与外部窗口的过期/耗尽处理。清除异步参考遗留计数和未使用的 seed 时间，
+重新配置或 reset 时清零 seed 序号诊断。详见 [psf.md](psf.md) §4。
+
 **候选解验收（2026-09-22，开发中）**：新增共享 `safety::checkAnalyticState` /
 `checkCubicSegment`；离线和发送路径统一比较容差，恒 jerk 段检查端点及内部
 q/v 极值。MPC 对原始/裁剪后解计算物理单位行残差，并检查整段预测轨迹。
@@ -76,7 +81,7 @@ MIR → 校验 → MPC/CBF，从已提交 command 接续，窗口固定为 horiz
 
 | 功能子系统 | 生产已就绪基线 (Implemented) | 演进中技术缺口 (Roadmap Target) |
 | :--- | :--- | :--- |
-| **预测控制求解器** | • 窗口常 jerk 稀疏二次规划 + OSQP 求解器<br>• 可选 Clarabel 原对偶内点法后端（`QpBackend::kClarabel`） | • 基于自适应步长的实时 SQP 求解器 |
+| **预测控制求解器** | • 窗口常 jerk 稀疏二次规划，默认 PIQP（`QpBackend::kPiqp`）<br>• Clarabel 与 OSQP 同库可选 | • 基于自适应步长的实时 SQP 求解器 |
 | **点目标镇定** | • SGR 相空间可停车集合解析投影算子<br>• 终局时间最优收尾停稳协议（MIR 状态接续） | • 笛卡尔空间直接目标输入封装（`setCartesianGoal`） |
 | **几何安全屏障** | • 构型空间离散时间一阶 CBF 不等式<br>• 基于极限减速度投影的动态制动预留裕度（Brake Margin）<br>• 序列凸规划（SCP）多步重锚点迭代机制 | • 三阶高阶屏障函数（HOCBF）代数约束<br>• 显式终端可停车集合硬约束消除软松弛 |
 | **动态参考滤波** | • Track / PSF 模式与 `MirRealtimeSource` 实时信号跟踪源<br>• 无状态预测安全滤波（CBF 行 + 限幅盒） | • 弧长几何路径参数化与动态进度调度（RMPCC / `Yielding`）<br>• 跨同伦分支的在线路径自适应更新 |
@@ -131,8 +136,8 @@ ctest --test-dir build --output-on-failure
 | --- | --- |
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
-| `microi_mpc_rrt_regulate` / `python example/python/realtime.py --strategy regulate` | 可选离线 RRT 路点链 → SCM 逐路点走行（preview + viz + 可选实机流程）；`USE_RRT=False` 保留直达 Regulate |
-| `python example/python/realtime.py --strategy psf` | PSF：每窗由内部 MIR 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ MPC-CBF 滤波；离线预览 + 可选 scene_viz。`--plot` 画松弛量和各轴 q/v/a/jerk |
+| `microi_mpc_rrt_regulate` / `python example/python/realtime.py` | `USE_RRT` 对 PSF 和 Regulate 是同一条离线路点链。Regulate 逐点 `set_goal`；PSF 逐点 `update_target`。`USE_RRT=False` 时两条都是起点直达终点 |
+| `python example/python/realtime.py --strategy psf` | PSF：每窗由内部 MIR 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ MPC-CBF 滤波；离线预览 + 可选 scene_viz。`--plot` 画每步命令态的最小距离和各轴 q/v/a/jerk |
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
@@ -364,7 +369,7 @@ SCM 实时层（每 via 仍是纯 SGR + CBF，看不到整条链）
 
 - `example/rrt_regulate.cpp` 提供 park→load 演示和 CSV 导出。
 
-- `example/python/realtime.py --strategy regulate` 可通过 `USE_RRT` 选择 RRT 路点链或直达 Regulate；两者共用预览、可视化和可选实机流程。
+- `example/python/realtime.py` 的 `USE_RRT` 对 PSF 和 Regulate 是同一条路点链。Regulate 逐点 `set_goal` 并走预览、可视化和可选实机；PSF 逐点 `update_target`。`USE_RRT=False` 时两条都是起点直达终点。
 
 - C++ 测试覆盖深穿路径、直接连通路径、穿障起点拒绝和真实场景全链走行；Python 绑定由 `tests/python/test_rrt_planner.py` 覆盖。
 

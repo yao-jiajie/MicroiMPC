@@ -336,7 +336,7 @@ namespace microi_mpc
         /// Install a rest setpoint as the reference: one static setpoint in
         /// Regulate, a zero-derivative state sequence in PSF.
         void installRestSetpointReference(const JointPosition& q_s);
-        /// Static hold at the current command (no active reference).
+        /// Rest-reachable hold at the current command or external endpoint anchor.
         void installHoldReference();
         /// Apply a drained mailbox window to the reference buffer and select
         /// the PSF policy.
@@ -344,7 +344,7 @@ namespace microi_mpc
         void rebuildMpc();
         [[nodiscard]] Result<void> collectCbfRows();
         reference::CommandSnapshot commandSnapshot() const;
-        [[nodiscard]] Result<void> refreshTargetReference(bool wait);
+        [[nodiscard]] Result<void> refreshTargetReference();
         /// SCP pass: re-query geometry at each constrained knot of `plan` and
         /// attach per-step (h, grad, anchor) to the active rows. Returns how
         /// many (row, step) pairs were refreshed; 0 means nothing changed.
@@ -387,6 +387,7 @@ namespace microi_mpc
         /// Runtime view of the applied reference for diagnostics.
         ReferencePolicy reference_policy_ = ReferencePolicy::kRegulate;
         bool has_track_reference_ = false;
+        /// First future sample: starts at 1; advances only on external-window commit.
         std::size_t track_index_ = 0;
         bool track_landing_ = false;
         std::uint64_t track_sequence_ = 0;
@@ -404,7 +405,6 @@ namespace microi_mpc
         std::uint64_t command_sequence_ = 0;
         std::uint64_t applied_target_sequence_ = 0;
         std::uint64_t seed_command_sequence_ = 0;
-        std::uint64_t internal_window_sequence_ = 0;
         bool pending_step_ = false;
         ControlStepResult pending_result_{};
     };

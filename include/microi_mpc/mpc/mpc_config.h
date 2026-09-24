@@ -28,8 +28,8 @@ namespace microi_mpc::mpc
     };
 
     /// Which solver solves the window QP. All three are always compiled in.
-    /// Clarabel is the product default (high-accuracy one-shot IPM, no warm
-    /// start); PIQP is the range-row IPM without cone doubling; OSQP remains
+    /// PIQP is the product default (proximal IPM, native range rows, no cone
+    /// doubling); Clarabel is the high-accuracy one-shot IPM; OSQP remains
     /// for warm-started comparison runs -- see docs/qp_solver_backends.md.
     enum class QpBackend
     {
@@ -48,9 +48,9 @@ namespace microi_mpc::mpc
         /// Control period in seconds.
         double dt = constants::kAgilebotSegmentPeriodSeconds;
 
-        /// QP solver backend. Clarabel is the default; OSQP is the
-        /// warm-started ADMM alternative.
-        QpBackend qp_backend = QpBackend::kClarabel;
+        /// QP solver backend. PIQP is the default; Clarabel is the
+        /// high-accuracy IPM alternative, OSQP the warm-started ADMM one.
+        QpBackend qp_backend = QpBackend::kPiqp;
 
         /// Weight on joint position tracking error.
         double weight_tracking = 100.0;
