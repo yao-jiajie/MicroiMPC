@@ -27,9 +27,9 @@
 | **C++ 编译标准** | $\ge \mathrm{C++17}$ | 原生编译 | 结构化绑定、`std::optional`、`std::string_view` 等强类型支持。 |
 | **Eigen3** | $\ge 3.4.0$ | 静态头文件 | 线性代数矩阵运算；强制定义 `EIGEN_MPL2_ONLY`，确保商业开源合规。 |
 | **OSQP** | $\ge 0.6.2$ | 静态/动态库（系统 / vcpkg） | 热启动 ADMM 备选后端（`QpBackend::kOsqp`）；`find_package(osqp)`，沿用系统安装。 |
-| **PIQP** | `v0.6.4` | 静态库（thirdparty，header-only + 模板实例化） | `QpBackend::kPiqp`：原生双边行约束（无锥行翻倍）的近端内点法；12d 实测 mean 11.0 / p99 14.8 ms，6d 每 QP 4.2 ms。 |
-| **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 默认高精度内点法后端（`QpBackend::kClarabel`，`solver_eps_abs = 1e-6`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
-| **MORA (cpp_mora)**| 最新主线 | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。 |
+| **PIQP** | `v0.6.4` | 静态库（thirdparty，header-only + 模板实例化） | 默认后端（`QpBackend::kPiqp`）：原生双边行约束（无锥行翻倍）的近端内点法；12d 实测 mean 11.0 / p99 14.8 ms，6d 每 QP 4.2 ms。 |
+| **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 高精度内点法备选（`QpBackend::kClarabel`，`solver_eps_abs = 1e-6`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
+| **MORA (cpp_mora)**| $\ge 1.6$ | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。`find_package(MORA 1.6)`。 |
 | **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 每周期在 QP 前同步生成目标参考，计入 16 ms 工作预算；另支持离线时序生成。 |
 | **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |
 | **nng (nanomsg-next-gen)**| $\ge 1.8.0$ | 静态链接 | 底层 Agilebot 硬件控制柜 RPC 辅助通信协议栈（WebSocket）。 |
@@ -187,10 +187,10 @@ config/                  scene.json + scene.local.json.example
 | 方法 | 说明 |
 | --- | --- |
 | `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF；dual 版本组合成单个 12 轴模型（命令轴 0-5 左臂、6-11 右臂） |
-| `configure(config)` | 建 MPC（模型预测控制）/ Safety / Estimator；CBF 行容量在此固定；`config.reference_strategy` 是唯一运行时策略入口，单向派生 QP 的 `mpc.reference_mode`、内部 MIR 工作线程与外部窗口 mailbox |
+| `configure(config)` | 建 MPC / Safety / Estimator，固定 CBF 行容量；`reference_strategy` 派生 QP 模式，内置 MIR 在控制线程同步生成，只有外部窗口使用 mailbox |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 PSF 参考状态 |
-| `setGoal(q_rad)` | 关节目标；超出关节限幅就拒绝；Regulate 策略下等价于 `updateTarget(q)`，ExternalWindow 下保留旧的同步设定点语义 |
+| `setGoal(q_rad)` | 关节目标；超出关节限幅就拒绝；Regulate / MIR 策略下等价于 `updateTarget(q)`；ExternalWindow 只接受 `submitTrackReference(window)`，点目标不会驱动外部窗口的结束判据 |
 | `updateTarget(q, v, a)` | 最新关节目标；Regulate 用位置，MIR 用完整状态；参考生成在 C++ 内部 |
 | `prepareStep(wait)` / `commitStep(step)` | 准备但不提交 / 发送成功后提交同一解析状态 |
 | `submitTrackReference(window)` | 慢线程提交一窗移动参考轨迹；返回拒绝原因（0 = 接受），只保留最新一帧 |
@@ -270,7 +270,14 @@ QP 返回候选向量不等于允许提交。`MPCSolver` 与发送侧对候选�
 
 模块名 `microi_mpc`，日常 `import microi_mpc as mim`。
 
-已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`（起始/终端状态 `start_velocity` / `start_acceleration` / `goal_velocity` / `goal_acceleration` 均可选；多点路径可用 `optimize_intermediate_states=True` 固定路点位置并优化中间点通过速度/加速度）、线编解码、`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景 `load_site_config` / `resolve_scene_dir` / `inspect_scene`；目标闭环：`ReferenceStrategy` / `MirTrackingMode` / `MirTrackingConfig`、`MicroiMPC.update_target` / `prepare_step` / `commit_step`；低层窗口：`ReferenceMode` / `ReferenceRejectReason`、`TrackConfig`、`NominalState` / `NominalWindow`、`MirNominalSource`、`MicroiMPC.submit_track_reference` / `track_reference_diagnostics`；0.4.0：`MirRealtimeSource` / `MirRealtimeSourceConfig`、`QpBackend`（可选 Clarabel）；诊断：`ReferencePolicy` / `RuntimeStatus`、`MicroiMPC.reference_policy` / `runtime_status`；多臂场景：`load_scene(..., controlled_arm_index)`、`set_external_robot_joints`、`barrier_clearance_at` / `BarrierClearance`、`SceneInfo.arm_device_ids` / `controlled_arm_index`。
+已导出：配置与 runtime、`mir_plan` / `mir_plan_states` / `mir_plan_csv`、线编解码、
+`WorkspacePlanner`、`AgilebotRealtimeClient` / `RecordingTransport` / `RealtimeLoop`、场景加载与检查。
+目标闭环入口是 `MicroiMPC.update_target` / `compute_step`；`prepareStep` / `commitStep`
+为 C++ 接口，Python 不导出。外部窗口使用 `NominalWindow`、`MirNominalSource`、
+`submit_track_reference` / `track_reference_diagnostics`。`MirRealtimeSourceConfig.horizon`
+指定预测步数，`QpBackend` 可选 OSQP / Clarabel / PIQP，默认 PIQP。
+运行态诊断包括 `reference_policy` / `runtime_status`；多臂接口包括
+`load_scene(..., controlled_arm_index)`、`set_external_robot_joints` 和 `barrier_clearance_at`。
 
 实时环、编解码、套接字都在 C++。存根：`scripts/generate_stubs_with_docs.py`。
 
@@ -308,7 +315,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `RealtimeLoopTest` | 模拟总线：1 点与 16 点、回滚、取帧 |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
-| `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize`）。`--plot` 写出松弛量和各轴指令的位置、速度、加速度、加加速度 |
+| `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize`）。`--plot` 写出每步命令态的最小距离和各轴指令的位置、速度、加速度、加加速度 |
 | `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference regulate|direct|optimize-fast|optimize`（6d 与 12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 

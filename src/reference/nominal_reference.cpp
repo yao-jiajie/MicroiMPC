@@ -272,8 +272,9 @@ namespace microi_mpc::reference
         return out;
     }
 
-    NominalReferenceMailbox::NominalReferenceMailbox(robot_model::JointLimit limit, ReferenceValidator validator)
-        : limit_(std::move(limit)), validator_(std::move(validator))
+    NominalReferenceMailbox::NominalReferenceMailbox(robot_model::JointLimit limit, ReferenceValidator validator,
+                                                     double expected_dt)
+        : limit_(std::move(limit)), validator_(std::move(validator)), expected_dt_(expected_dt)
     {
     }
 
@@ -298,6 +299,11 @@ namespace microi_mpc::reference
         {
             ++diag_.rejected_by_reason[static_cast<size_t>(validation.reason)];
             return validation.reason;
+        }
+        if (expected_dt_ > 0.0 && std::abs(window.dt - expected_dt_) > 1e-12)
+        {
+            ++diag_.rejected_by_reason[static_cast<size_t>(ReferenceRejectReason::TimeInconsistent)];
+            return ReferenceRejectReason::TimeInconsistent;
         }
 
         if (pending_ != nullptr)

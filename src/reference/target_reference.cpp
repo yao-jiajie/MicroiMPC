@@ -66,6 +66,6 @@ namespace microi_mpc::reference
         window.value.source_time_s = steadyNowSeconds();
         return Result<TargetReference>::success(
             {std::make_shared<const NominalWindow>(std::move(window.value)), target.sequence,
-             command.sequence, command.time_s});
+             command.sequence});
     }
 }  // namespace microi_mpc::reference

@@ -9,7 +9,7 @@
 
 产品定义见 [docs/product.md](docs/product.md)。阅读顺序见 [docs/README.md](docs/README.md)。
 
-当前能跑：关节 `setGoal`、可停目标镇定（SGR）、移动参考跟踪（`Track` / `Fallback`，默认关闭）、0.4.0 `MirRealtimeSource`（慢线程 MIR 实时信号跟踪）、跟踪层 CBF（开 CBF 即 SCM）、离线 RRT 路点链（`RrtPlanner` + `walkViaChain`）、`AgilebotRealtimeClient` / `RealtimeLoop`、双臂 6d / 12d 演示，以及固定形状/数量动态障碍的世界位姿更新。可选 Clarabel QP 后端与 SCP 重线性化默认关闭。笛卡尔逆解入口、在线规划线程、动态场景拓扑替换、点云凸分解还没有。
+当前能跑：关节 `setGoal`、可停目标镇定（SGR）、移动参考跟踪（PSF，默认关闭）、0.4.0 `MirRealtimeSource`（慢线程 MIR 实时信号跟踪）、跟踪层 CBF（开 CBF 即 SCM）、离线 RRT 路点链（`RrtPlanner` + `walkViaChain`）、`AgilebotRealtimeClient` / `RealtimeLoop`、双臂 6d / 12d 演示，以及固定形状/数量动态障碍的世界位姿更新。QP 默认 PIQP，Clarabel / OSQP 可切换；SCP 重线性化默认关闭。笛卡尔逆解入口、在线规划线程、动态场景拓扑替换、点云凸分解还没有。
 
 ## 快速开始
 
@@ -26,7 +26,7 @@ ctest --test-dir build --output-on-failure
 # Regulate 上柜封装：先 scene_viz，再按 CONTROLLER_IP 发送
 python3 example/python/realtime.py --strategy regulate
 
-# PSF 跟踪：--plot 写出松弛量和各轴指令的 q / v / a / jerk
+# PSF 跟踪：--plot 写出每步最小距离和各轴指令的 q / v / a / jerk
 python3 example/python/realtime.py --strategy psf --mode direct --plot
 
 # 固定拓扑动态障碍闭环 + MORA Left/Right 同步点动
@@ -38,7 +38,7 @@ URDF 声明的凸包片段加载（与 planning 一致），不需要排除。
 
 ## Python 绑定
 
-依赖系统已安装的 **MORA / Eigen / OSQP**，以及 `pybind11>=3.0.4`。
+依赖系统已安装的 **MORA ≥ 1.6 / Eigen / OSQP**，以及 `pybind11>=3.0.4`。
 
 ```bash
 pip install -e .

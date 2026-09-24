@@ -77,7 +77,7 @@ $$\Delta q_{\mathrm{box}} = \frac{1}{6} j_{\max} T^3 \approx 4.096 \times 10^{-5
 
 ## 5. 二次规划求解器后端对比：OSQP vs. Clarabel
 
-本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，产品默认还是 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认已于 2026-09-22 改为 Clarabel。PIQP 后来才接入：双臂窗见该文 §9.2，12 轴单臂窗的三后端同题计时（2026-09-23，`tools/probe_dual_arm_horizon.py --backend ...`）见 §9.4。
+本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，产品默认还是 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认已于 2026-09-22 改为 Clarabel，随后改为 PIQP。PIQP 后来才接入：双臂窗见该文 §9.2，12 轴单臂窗的三后端同题计时（2026-09-23，`tools/probe_dual_arm_horizon.py --backend ...`）见 §9.4。
 
 在统一双臂 12 轴交叉运动基准场景（`assets/dual_demo`，时域 $N=16$）下对比一阶算子分裂法与二阶原对偶内点法：
 

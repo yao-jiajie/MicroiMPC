@@ -137,7 +137,7 @@ MIR 回答「希望怎么运动」，不读障碍；MPC-CBF 回答「当前场�
 
 ## 6. 求解与发送
 
-- 三个 QP 后端都编进库：Clarabel（内点法，产品默认）、OSQP（ADMM，热启动）、PIQP（近端内点法），由 `MpcConfig::qp_backend` 选择。稀疏结构在构造时一次确定，运行时只更新数值（[qp_solver_backends.md](qp_solver_backends.md)）；
+- 三个 QP 后端都编进库：PIQP（近端内点法，产品默认）、Clarabel（内点法）、OSQP（ADMM，热启动），由 `MpcConfig::qp_backend` 选择。稀疏结构在构造时一次确定，运行时只更新数值（[qp_solver_backends.md](qp_solver_backends.md)）；
 - 候选验收：提交的是 QP 三次式的解析末端，不做单分量截断；越限的候选整窗拒绝（`kLimitViolation`）；
 - 实时路径拆为 `prepareStep()` 与 `commitStep()`：先生成参考、查几何、解 QP、填 16 个 1 ms 点并做解析状态检查，**发送成功后**才提交。离线 `computeStep()` 立即提交；
 - TCP :5604 发轨迹段收 ACK，UDP :5605 收伺服反馈。ACK 只表示入队，不表示播完；

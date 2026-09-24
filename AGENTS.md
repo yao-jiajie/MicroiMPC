@@ -61,7 +61,7 @@ runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
 (slow-thread MIR realtime signal tracking for a moving target), the
 Clarabel QP backend (all three solvers always built; `QpBackend` selects at
-runtime, Clarabel is the product default), vendored PIQP (v0.6.4, proximal IPM
+runtime, PIQP is the product default), vendored PIQP (v0.6.4, proximal IPM
 with native bounds, `QpBackend::kPiqp`), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
 `ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
@@ -157,15 +157,15 @@ Reading map: `docs/README.md`.
    argument. The runtime is a stateless filter: safety is the CBF rows and the
    box limits, there is no per-window brake veto. A raised `max_slack` means the
    QP is buying the barrier — report it and stop or retarget.
-9. **The QP output is a guide target, not an endpoint**
-   On the cabinet batch path `computeStep()` re-aims once per playback window
-   (points × 1 ms). The window is filled by a constant-jerk cubic whose end
-   velocity is the window average dq/T, clamped to the jerk box, the
-   end-acceleration box and the stoppable invariant. After OSQP, clip
-   `w / j_max` back to [-1, 1] before fill. Regulate: only when the goal
-   enters `restReachableInterval` on every axis is a single MIR landing
-   planned and played out. PSF: the applied `NominalWindow` advances one
-   sample per committed window; running out of reference is a normal ending:
+9. **Send and commit the accepted QP cubic**
+   Each playback window (points × 1 ms) applies the QP's first constant jerk
+   from the committed analytic q/v/a. The solver projects jerk into its box
+   before acceptance; the sender evaluates that same cubic without changing
+   its endpoint. Regulate converges through the QP, with no separate MIR landing.
+   MIR regenerates N+1 reference states each cycle. External sampled windows
+   include an initial anchor at sample 0, track sample 1 at the first future
+   knot, and advance one sample per successful commit. For external windows,
+   insufficient remaining horizon is a normal ending:
    the runtime lands on the window's endpoint and keeps tracking it until the
    command converges; a stale reference (only when `stale_after_s > 0`)
    switches to a rest-reachable hold on the current command. Leaving the
@@ -173,7 +173,7 @@ Reading map: `docs/README.md`.
    filter working); the deviation (`nominal_error_rad`) is a diagnostic, never
    a fallback trigger. The next window starts from the last sample actually
    sent (`StateEstimator::setCommandState`). Wire velocity / acceleration are
-   the cubic's analytic values (or MIR's on the landing), never a backward
+   the cubic's analytic values, never a backward
    difference of positions. GBT supports only fixed 1 ms trajectory samples.
    The CBF guarantee lives on the QP knots; a clearance dip between two clear
    knots is diagnostics (`min_barrier_h`), not a fault
@@ -221,8 +221,8 @@ Implemented modules under `include/microi_mpc/` and `src/`:
 - `mpc/`: `MPCSolver` + `OsqpSolver` / `ClarabelSolver` / `PiqpSolver`
   (decision = per-window constant jerk; `ReferenceMode::{Regulate, PSF}`
   selects rest terminal vs nominal-state tracking; `QpBackend` selects the
-  solver, Clarabel is the product default and PIQP is the fast IPM
-  alternative). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
+  solver, PIQP is the product default and Clarabel is the high-accuracy
+  IPM alternative). Dimensions follow `JointLimit::dof`: 6 for one arm, 12 for the
   unified dual-arm model (`loadDualArmModel`)
 - `safety/`: `SafetyLimiter` (the one-step boxes are the exact constant-jerk
   plant interval `v T + a T²/2 ± j T³/6`); a standalone utility for callers /

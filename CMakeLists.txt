@@ -67,7 +67,7 @@ if(NOT TARGET osqp::osqp)
     endif()
 endif()
 find_package(Threads REQUIRED)
-find_package(MORA REQUIRED)
+find_package(MORA 1.6 REQUIRED)
 
 target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 

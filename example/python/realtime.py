@@ -2,16 +2,18 @@
 """PSF or Regulate on one offline / cabinet entry.
 
 Pick the recipe with STRATEGY or ``--strategy``. The cabinet, the motion,
-the limits, the scene and the viewer are one setup. A strategy only keeps
-the switch that defines it: PSF mode, or Regulate's SGR / RRT / hold.
+the limits, the scene and the viewer are one setup. `USE_RRT` is shared:
+both strategies walk one chain. A strategy only keeps the switch that
+defines it: PSF mode, or Regulate's SGR / hold.
 
     python3 example/python/realtime.py --strategy psf --mode direct --plot
     python3 example/python/realtime.py --strategy psf --no-viz --no-cbf
     python3 example/python/realtime.py --strategy regulate
     python3 example/python/realtime.py --strategy regulate --no-viz --plot
 
-``--plot`` writes the CBF slack trace and, for every joint, the executed
-command position, velocity, acceleration and jerk. PSF samples those states
+``--plot`` writes the closest-pair distance at each committed command, and,
+for every joint, the executed command position, velocity, acceleration and
+jerk. PSF samples those states
 from the same constant-jerk cubic the 1 ms fill uses. Regulate reads the 1 ms
 wire state; jerk on that path is the interval difference of the recorded
 acceleration, with the last sample holding the previous interval.
@@ -55,10 +57,12 @@ HORIZON = 16
 CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 USE_RPC = True  # compat only; the cabinet path is TCP-only
 SPEED = 1.0  # scale URDF vel/acc/jerk limits, in (0, 1]
-MAX_S = 40.0  # give up after this many seconds of playback
+MAX_S = 20.0  # give up after this many seconds of playback
 BACKEND = "piqp"  # "osqp", "clarabel", or "piqp"
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
+
+
 # Known failing pair (benchmark pair 13,
 # tools/benchmark_track_p2p.py --pairs 50 --seed 7, docs/experiments.md §8.20):
 # both endpoints are barrier-clear, but PSF direct never reaches (the benchmark
@@ -68,7 +72,7 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # not a working demo target.
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
-SAFE = 0.02  # CBF air gap, RRT margin, and scene_viz threshold [m]
+SAFE = 0.015  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
@@ -77,13 +81,13 @@ CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
 ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
-MAX_ROWS_PER_GROUP = 4
+MAX_ROWS_PER_GROUP = 2
 # QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
 # dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 24
+CBF_MAX_ROWS = 12
 DECAY_GAMMA = 0.05
 SCP_ITERATIONS = 1
-CONSTRAINED_STEP_STRIDE = 2
+CONSTRAINED_STEP_STRIDE = 8
 SLACK_WEIGHT_QUADRATIC = 1e6
 SLACK_WEIGHT_LINEAR = 1e3
 VIZ = True  # dump traces and open scene_viz
@@ -91,6 +95,7 @@ VIZ_DT = 0.1  # scene_viz samples the finished 1 ms command at this period [s]
 VIZ_BIN = ""  # empty => look next to the build tree
 OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 DUMP_CSV = True
+USE_RRT = False  # False: start→goal. True: one RRT chain, then either strategy walks it
 TRACE = True  # one line per TrajectorySegment while sending
 STARTUP_HOLD_PACKETS = 1  # 1 × 16 ms = 16 ms queued before the first live QP
 
@@ -100,7 +105,6 @@ PSF_MODES = ("direct", "optimize-fast", "optimize")
 
 # --- Regulate. Unused when --strategy psf. ---
 SGR = True  # False tracks the raw setGoal() (short-horizon overshoot form)
-USE_RRT = False  # False keeps the direct Regulate start-to-goal path
 HOLD_S = 0.0  # >0 streams the start pose that many seconds
 
 
@@ -122,7 +126,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--plot",
         action="store_true",
-        help="save CBF slack and per-joint command q/v/a/jerk",
+        help="save per-step min distance and per-joint command q/v/a/jerk",
     )
     parser.add_argument(
         "--no-cbf",
@@ -157,6 +161,7 @@ def apply_shared_cfg(cfg, use_cbf: bool) -> None:
     cfg.cbf.scp_iterations = SCP_ITERATIONS
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.constrained_step_stride = CONSTRAINED_STEP_STRIDE
+    cfg.cbf.enable_brake_margin = True
     cfg.cbf.slack_weight_quadratic = SLACK_WEIGHT_QUADRATIC
     cfg.cbf.slack_weight_linear = SLACK_WEIGHT_LINEAR
     cfg.collision.safe_distance_m = SAFE
@@ -191,7 +196,7 @@ def make_psf_stream(
     cfg.mpc.weight_track_jerk = 0.1
     cfg.mpc.solver_eps_abs = 1e-6
     cfg.mpc.solver_eps_rel = 1e-6
-    cfg.mpc.max_solver_iterations = 50
+    cfg.mpc.max_solver_iterations = 30
     cfg.cbf.soft_min_temperature_m = 0.00
     cfg.cbf.hard_cbf = False
     # cfg.cbf.decay_full_horizon = True
@@ -277,31 +282,47 @@ def _matplotlib():
     return plt
 
 
-def plot_slack_and_state(
+def _distance_mm(distance) -> np.ndarray:
+    out = np.asarray(distance, dtype=float) * 1000.0
+    out[~np.isfinite(out)] = np.nan
+    return out
+
+
+def _min_distance_mm(distance) -> float:
+    finite = _distance_mm(distance)
+    finite = finite[np.isfinite(finite)]
+    if finite.size == 0:
+        return float("nan")
+    return float(finite.min())
+
+
+def plot_clearance_and_state(
     prefix: str,
-    slack_t,
-    slack,
+    clearance_t,
+    clearance,
     state_t,
     position,
     velocity,
     acceleration,
     jerk,
 ) -> None:
-    """Slack trace, plus each joint's executed q / v / a / jerk."""
+    """Closest-pair distance at each committed command, plus q / v / a / jerk."""
     plt = _matplotlib()
     if plt is None:
         return
-    slack_t = np.asarray(slack_t, dtype=float)
-    slack = np.asarray(slack, dtype=float)
-    if slack_t.size and slack.size:
+    clearance_t = np.asarray(clearance_t, dtype=float)
+    clearance_mm = _distance_mm(clearance)
+    if clearance_t.size and np.any(np.isfinite(clearance_mm)):
         fig, ax = plt.subplots(figsize=(10.5, 3.2))
-        ax.plot(slack_t, slack * 1000.0, lw=1.0, color="#2563eb")
-        ax.set_ylabel("CBF slack [mm]")
+        ax.plot(clearance_t, clearance_mm, lw=1.0, color="#2563eb")
+        ax.axhline(SAFE * 1000.0, color="#b91c1c", lw=0.8, ls="--", label="safe gap")
+        ax.set_ylabel("min distance [mm]")
         ax.set_xlabel("time [s]")
-        ax.set_title("CBF slack")
+        ax.set_title("closest-pair distance at the committed command")
+        ax.legend(frameon=False)
         ax.grid(True, alpha=0.3)
         fig.tight_layout()
-        out = Path(prefix + "_slack.png")
+        out = Path(prefix + "_clearance.png")
         fig.savefig(str(out), dpi=120)
         plt.close(fig)
         print(f"wrote {out}")
@@ -345,8 +366,10 @@ def run_psf(args) -> int:
         use_cbf = False
 
     stream = make_psf_stream(start, use_cbf, args.mode)
-    stream.update_target(goal)
-    print(f"PSF mode: {args.mode}")
+    vias = motion_vias(start, goal)
+    via_i = 1
+    stream.update_target(vias[via_i])
+    print(f"PSF mode: {args.mode}  vias={len(vias)}")
 
     times: list[float] = []
     positions: list[np.ndarray] = []
@@ -356,6 +379,7 @@ def run_psf(args) -> int:
     nominal_series: list[np.ndarray] = []
     nominal_errors: list[float] = []
     slacks: list[float] = []
+    clearances: list[float] = []
     active_cbf: list[int] = []
     pack = 0
     result = None
@@ -381,22 +405,31 @@ def run_psf(args) -> int:
         command_velocity = arr(stream.command_velocity())[:AXES]
         nominal_errors.append(result.nominal_error_rad)
         slacks.append(result.max_slack)
+        if use_cbf:
+            clearances.append(float(stream.clearance_at(command_position.tolist())))
+        else:
+            clearances.append(float("nan"))
         active_cbf.append(1 if result.active_cbf else 0)
         pack += 1
 
         if pack % 25 == 0:
             print(
-                f"packet {pack:4d}  t={times[-1]:6.3f}s  "
+                f"packet {pack:4d}  t={times[-1]:6.3f}s  via={via_i}/{len(vias) - 1}  "
                 f"cbf={int(result.active_cbf)}  err={result.nominal_error_rad * 1000.0:7.3f} mrad  "
                 f"slack={result.max_slack * 1000.0:.3f} mm  "
                 f"h={result.min_barrier_h:.4f} m"
             )
 
-        if (
-            float(np.max(np.abs(command_position - goal))) < 0.01
+        at_via = (
+            float(np.max(np.abs(command_position - vias[via_i]))) < 0.01
             and float(np.max(np.abs(command_velocity))) < 0.02
             and pack > HORIZON
-        ):
+        )
+        if at_via and via_i + 1 < len(vias):
+            via_i += 1
+            stream.update_target(vias[via_i])
+            print(f"via {via_i - 1} -> {via_i}  t={times[-1]:.3f}s", flush=True)
+        elif at_via:
             break
 
     final = arr(stream.command_position())[:AXES]
@@ -409,7 +442,8 @@ def run_psf(args) -> int:
     print(
         f"state  cbf_active={sum(active_cbf)}/{pack}  "
         f"max nominal error={max(nominal_errors) * 1000.0:.1f} mrad  "
-        f"max slack={max(slacks) * 1000.0:.3f} mm"
+        f"max slack={max(slacks) * 1000.0:.3f} mm  "
+        f"min distance={_min_distance_mm(clearances):.1f} mm"
     )
     if result is not None:
         print(
@@ -418,10 +452,10 @@ def run_psf(args) -> int:
 
     prefix = output_prefix("psf", args.mode)
     if args.plot and pack:
-        plot_slack_and_state(
+        plot_clearance_and_state(
             prefix,
             (np.arange(pack, dtype=float) + 1.0) * PLAN_DT,
-            slacks,
+            clearances,
             times,
             positions,
             velocities,
@@ -449,8 +483,9 @@ def _print_joints(label: str, q) -> None:
 def plan_rrt(start, goal) -> np.ndarray:
     cfg = mim.RrtPlannerConfig()
     cfg.safe_distance_m = SAFE
+    cfg.simplify_level = mim.RrtSimplifyLevel.Strong
     cfg.number_of_multithreading = 0
-    cfg.max_time_s = 0.1
+    cfg.max_time_s = 2
     cfg.seed_mode = mim.RrtSeedMode.Fixed
     cfg.random_seed = 202
 
@@ -467,6 +502,14 @@ def plan_rrt(start, goal) -> np.ndarray:
         f"direct {int(plan.direct_connect)}"
     )
     return vias
+
+
+def motion_vias(start, goal) -> np.ndarray:
+    if USE_RRT and not np.allclose(start, goal):
+        vias = plan_rrt(start, goal)
+        if len(vias) >= 2:
+            return vias
+    return np.asarray([start, goal], dtype=float)
 
 
 def make_regulate_stream(start, goal, use_cbf: bool | None = None) -> mim.MicroiMPC:
@@ -653,11 +696,16 @@ def preview(start, vias, max_s: float, check_settle: bool, use_cbf: bool):
     stepper, _, errors = make_stepper(stream, vias)
     slack_t: list[float] = []
     slack: list[float] = []
+    clearance: list[float] = []
 
     def on_segment(diag):
         stepper(diag)
         slack_t.append(float(diag.last_time_s))
         slack.append(float(diag.max_slack))
+        if use_cbf:
+            clearance.append(float(stream.clearance_at(diag.last_rad)))
+        else:
+            clearance.append(float("nan"))
 
     bus = mim.RecordingTransport()
     runner = mim.RealtimeLoop()
@@ -683,7 +731,7 @@ def preview(start, vias, max_s: float, check_settle: bool, use_cbf: bool):
         raise error
     if errors:
         raise errors[0]
-    return result, states, np.asarray(slack_t), np.asarray(slack)
+    return result, states, np.asarray(slack_t), np.asarray(slack), np.asarray(clearance)
 
 
 def dump_command_viz(prefix: str, viz_commands) -> str:
@@ -893,7 +941,7 @@ def run_regulate(args) -> int:
 
         need_preview = client is None or viz or args.plot
         if need_preview:
-            preview_result, states, slack_t, slack = preview(
+            preview_result, states, slack_t, slack, clearance = preview(
                 start, vias, max_s, check_settle, use_cbf
             )
             commands = np.asarray(states["position"], dtype=float)
@@ -905,17 +953,18 @@ def run_regulate(args) -> int:
                 f"preview  steps={preview_result.steps} "
                 f"settled={int(preview_result.settled)} {preview_result.message} "
                 f"points={len(commands)}  "
-                f"slack={preview_result.max_slack * 1000.0:.3f} mm"
+                f"slack={preview_result.max_slack * 1000.0:.3f} mm  "
+                f"min distance={_min_distance_mm(clearance):.1f} mm"
             )
             if args.plot:
                 jerk = np.asarray(states["jerk"], dtype=float)
                 if len(jerk) > 1:
                     jerk = jerk.copy()
                     jerk[-1] = jerk[-2]
-                plot_slack_and_state(
+                plot_clearance_and_state(
                     output_prefix("regulate"),
                     slack_t,
-                    slack,
+                    clearance,
                     states["time_s"],
                     states["position"],
                     states["velocity"],

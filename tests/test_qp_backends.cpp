@@ -48,10 +48,10 @@ namespace
     }
 }  // namespace
 
-TEST(QpBackends, DefaultsAreClarabelWithTightAbsoluteTolerance)
+TEST(QpBackends, DefaultsArePiqpWithTightAbsoluteTolerance)
 {
     MpcConfig config;
-    EXPECT_EQ(config.qp_backend, QpBackend::kClarabel);
+    EXPECT_EQ(config.qp_backend, QpBackend::kPiqp);
     EXPECT_DOUBLE_EQ(config.solver_eps_abs, 1e-6);
     // OSQP-only relative term keeps the ADMM practical stopping point at the
     // 16 ms recipe value and keeps the QP kinematic inset at the 1e-4 scale.

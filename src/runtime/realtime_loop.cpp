@@ -134,8 +134,8 @@ namespace microi_mpc
         }
 
         /// Validate the analytic state carried by every wire frame. Cubic
-        /// fills use the QP jerk directly; MIR landings carry MIR's native
-        /// derivatives, so reconstructing them from position samples would
+        /// fills use the QP jerk directly; reconstructing derivatives from
+        /// position samples would
         /// discard the state that is actually sent and committed.
         Result<double> gateAnalyticStates(const Frames& frames, const robot_model::JointLimit& limit)
         {
@@ -503,7 +503,13 @@ namespace microi_mpc
                 points.push_back(cmd);
             }
 
-            const bool settled = config.check_settle && stream.hasGoal() &&
+            // An external window owns its own endpoint; a previous setGoal
+            // must not terminate or mark stalls in that trajectory.
+            const bool point_goal = stream.hasGoal() &&
+                                    !(stream.config().reference_strategy ==
+                                          reference::ReferenceStrategy::kExternalWindow &&
+                                      step.value.reference_policy == ReferencePolicy::kPSF);
+            const bool settled = config.check_settle && point_goal &&
                                  nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
                                  nearRest(points.back().velocity, 2.0 * config.settle_rad / segment_dt);
             const bool last_fragment = batch && settled;
@@ -512,7 +518,7 @@ namespace microi_mpc
             // a nonzero acceleration, so this only fires when the QP is
             // genuinely frozen (opposing barriers, flat cost) -- the signal
             // the replanning layer keys on.
-            diag.stalled = !settled && stream.hasGoal() &&
+            diag.stalled = !settled && point_goal &&
                            !nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
                            jointMaxAbsValue(points.back().velocity) < kStallVelocityEps &&
                            jointMaxAbsValue(points.back().acceleration) < kStallAccelerationEps;

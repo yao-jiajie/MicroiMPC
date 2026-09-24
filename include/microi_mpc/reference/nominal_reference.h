@@ -46,6 +46,10 @@ namespace microi_mpc::reference
     /// One window of moving reference. Sample k is the state at
     /// `samples[0].time_s + k * dt`; the window is long enough for at least
     /// one QP horizon so the fast layer can walk it without a new submission.
+    /// At runtime installation sample 0 is the reference anchor, not a future
+    /// knot. Knot 1 tracks sample 1. A full horizon needs N+1 samples; external
+    /// consumption advances by one only after a successful command commit.
+    /// The time origin may be nonzero; it is relative, not a wall-clock schedule.
     struct NominalWindow
     {
         std::vector<NominalState> samples;
@@ -234,7 +238,8 @@ namespace microi_mpc::reference
     {
        public:
         explicit NominalReferenceMailbox(robot_model::JointLimit limit = {},
-                                         ReferenceValidator validator = ReferenceValidator{});
+                                         ReferenceValidator validator = ReferenceValidator{},
+                                         double expected_dt = 0.0);
 
         /// Slow thread: validate and store the newest window. On rejection the
         /// mailbox state is unchanged. A zero / non-finite `source_time_s` is
@@ -251,6 +256,8 @@ namespace microi_mpc::reference
        private:
         robot_model::JointLimit limit_;
         ReferenceValidator validator_;
+        // Zero leaves the mailbox independent of a runtime control period.
+        double expected_dt_ = 0.0;
         mutable std::mutex mutex_;
         std::shared_ptr<const NominalWindow> pending_;
         bool has_last_ = false;
