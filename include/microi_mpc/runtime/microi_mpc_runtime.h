@@ -113,7 +113,9 @@ namespace microi_mpc
     struct ControlStepResult
     {
         JointPosition velocity{}, acceleration{};
-        JointPosition nominal_position{};
+        JointPosition nominal_position{}, nominal_velocity{}, nominal_acceleration{}, nominal_jerk{};
+        /// nominal_jerk is instantaneous at the first future knot, not a window average.
+        bool mir_diagnostics_valid = false;
         std::uint64_t command_sequence = 0;
         std::uint64_t target_sequence = 0;
         std::uint64_t seed_command_sequence = 0;
@@ -160,6 +162,9 @@ namespace microi_mpc
         /// Sequence and age of the applied moving reference. 0 in Regulate.
         std::uint64_t reference_sequence = 0;
         double reference_age_s = 0.0;
+        /// MIR diagnostics for this synchronous reference generation; zero for non-MIR references.
+        double mir_prediction_time_s = 0.0;
+        double mir_segment_duration_s = 0.0;
     };
 
     struct BarrierClearance
@@ -248,9 +253,11 @@ namespace microi_mpc
                                                 const JointPosition& acceleration = {});
 
         /// Prepare without committing. MIR is generated synchronously from this
-        /// cycle's target/command snapshot. The bool is retained for source
-        /// compatibility; both values now perform the same synchronous work.
-        [[nodiscard]] Result<ControlStepResult> prepareStep(bool wait_for_reference = true);
+        /// cycle's target/command snapshot. The deprecated bool overload is a
+        /// source compatibility wrapper with identical synchronous behavior.
+        [[nodiscard]] Result<ControlStepResult> prepareStep();
+        [[deprecated("Reference generation is synchronous; use prepareStep()")]]
+        [[nodiscard]] Result<ControlStepResult> prepareStep(bool) { return prepareStep(); }
         [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
 
         /// Offline diagnostics; call after configure(), never concurrently with stepping.
@@ -405,6 +412,7 @@ namespace microi_mpc
         std::uint64_t command_sequence_ = 0;
         std::uint64_t applied_target_sequence_ = 0;
         std::uint64_t seed_command_sequence_ = 0;
+        reference::MirRealtimeSource::Diagnostics mir_diagnostics_{};
         bool pending_step_ = false;
         ControlStepResult pending_result_{};
     };

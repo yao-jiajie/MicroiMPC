@@ -86,6 +86,7 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::configure(const MicroiMPCConfig& requested)
     {
+        mir_diagnostics_ = {};
         // The reference strategy is the sole runtime selector; derive the QP
         // interpretation and the external-window mailbox from it.
         MicroiMPCConfig config = requested;
@@ -299,6 +300,7 @@ namespace microi_mpc
 
     void MicroiMPC::reset(const JointPosition& initial_command_rad)
     {
+        mir_diagnostics_ = {};
         estimator_.reset(initial_command_rad);
         ++command_sequence_;
         pending_step_ = false;
@@ -671,7 +673,7 @@ namespace microi_mpc
 
     Result<ControlStepResult> MicroiMPC::computeStep()
     {
-        auto step = prepareStep(true);
+        auto step = prepareStep();
         if (!step) return step;
         auto committed = commitStep(step.value);
         if (!committed) return Result<ControlStepResult>::failure(committed.code, committed.message);
@@ -704,6 +706,7 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::refreshTargetReference()
     {
+        mir_diagnostics_ = {};
         if (!target_generator_ || config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
             return Result<void>::success();
         auto target = target_generator_->target();
@@ -726,6 +729,7 @@ namespace microi_mpc
             installTrackReference(ref.window);
             applied_target_sequence_ = ref.target_sequence;
             seed_command_sequence_ = ref.seed_command_sequence;
+            mir_diagnostics_ = ref.mir_diagnostics;
         }
         return Result<void>::success();
     }
@@ -749,7 +753,7 @@ namespace microi_mpc
         return Result<void>::success();
     }
 
-    Result<ControlStepResult> MicroiMPC::prepareStep(bool /*wait_for_reference*/)
+    Result<ControlStepResult> MicroiMPC::prepareStep()
     {
         pending_step_ = false;
         if (!isConfigured())
@@ -838,9 +842,11 @@ namespace microi_mpc
         }
         else if (has_goal_)
         {
-            if (auto aimed = installRegulateReference(); !aimed)
+            // Target-driven Regulate was already installed by refreshTargetReference.
+            if (config_.reference_strategy != reference::ReferenceStrategy::kRegulate)
             {
-                return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
+                if (auto aimed = installRegulateReference(); !aimed)
+                    return Result<ControlStepResult>::failure(aimed.code, std::move(aimed.message));
             }
         }
         else
@@ -934,6 +940,13 @@ namespace microi_mpc
         out.target_sequence = applied_target_sequence_;
         out.seed_command_sequence = seed_command_sequence_;
         static_cast<void>(reference_.get(reference_index, out.nominal_position));
+        reference::NominalState nominal_state{};
+        if (reference_.getState(reference_index, nominal_state))
+        {
+            out.nominal_velocity = nominal_state.velocity;
+            out.nominal_acceleration = nominal_state.acceleration;
+            out.nominal_jerk = nominal_state.jerk;
+        }
         out.command_rad = safe_cmd;
         out.jerk = mpc_out.value.next_jerk;
         out.solver_success = mpc_out.value.solver_success;
@@ -956,6 +969,9 @@ namespace microi_mpc
         out.nominal_error_rad = nominal_error;
         out.reference_sequence = has_track_reference_ ? track_sequence_ : 0;
         out.reference_age_s = has_track_reference_ ? (reference::steadyNowSeconds() - track_source_time_s_) : 0.0;
+        out.mir_prediction_time_s = mir_diagnostics_.prediction_time_s;
+        out.mir_diagnostics_valid = mir_diagnostics_.valid;
+        out.mir_segment_duration_s = mir_diagnostics_.segment_duration_s;
         pending_result_ = out;
         pending_step_ = true;
 

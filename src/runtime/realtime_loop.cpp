@@ -60,11 +60,6 @@ namespace microi_mpc
                                 stream.estimator().commandAcceleration()};
         }
 
-        void restoreCommand(MicroiMPC& stream, const CommandState& state)
-        {
-            stream.estimator().setCommandState(state.q, state.v, state.a);
-        }
-
         std::string at(size_t sample, size_t axis)
         {
             return " (sample " + std::to_string(sample + 1) + ", axis " + std::to_string(axis) + ")";
@@ -407,7 +402,6 @@ namespace microi_mpc
             diag.solve_ms = elapsedMs(solve_start);
             if (!step)
             {
-                restoreCommand(stream, before);
                 auto st = faultStop(transport, step.message.c_str());
                 return Result<RealtimeLoopResult>::failure(st.code, "computeStep: " + step.message);
             }
@@ -432,7 +426,6 @@ namespace microi_mpc
                 if (config.max_consecutive_unconverged > 0 &&
                     consecutive_unconverged > config.max_consecutive_unconverged)
                 {
-                    restoreCommand(stream, before);
                     const std::string why =
                         "QP did not converge for " + std::to_string(consecutive_unconverged) + " consecutive windows";
                     auto st = faultStop(transport, why.c_str());
@@ -457,7 +450,6 @@ namespace microi_mpc
                     auto ratio = gateAnalyticStates(frames, stream.model().jointLimit());
                     if (!ratio)
                     {
-                        restoreCommand(stream, before);
                         auto st = faultStop(transport, ratio.message.c_str());
                         return Result<RealtimeLoopResult>::failure(st.code, "micro-trajectory gate: " + ratio.message);
                     }
@@ -470,7 +462,6 @@ namespace microi_mpc
                         gateBarrier(stream, frames, config.cbf_check_stride, config.stop_on_sample_penetration);
                     if (!barrier)
                     {
-                        restoreCommand(stream, before);
                         auto st = faultStop(transport, barrier.message.c_str());
                         return Result<RealtimeLoopResult>::failure(st.code, "clearance gate: " + barrier.message);
                     }
@@ -531,7 +522,6 @@ namespace microi_mpc
             const auto ack_start = Clock::now();
             if (auto st = sendSegmentAndAck(transport, points, !last_fragment, &sent_); !st)
             {
-                restoreCommand(stream, before);
                 static_cast<void>(transport.sendStop());
                 return Result<RealtimeLoopResult>::failure(st.code, "send/ACK: " + st.message);
             }

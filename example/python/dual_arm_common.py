@@ -7,7 +7,7 @@
     configure. MIR `speed_scale` stays 1.0 so the window uses the same box;
   * `measure_clearance` – arm-arm clearance through a CBF-enabled instance;
   * `Arm` / `Runner` – the per-arm PSF runners for `--mode 6d`: each instance
-    owns its MIR target worker, partner pose refreshed once per window;
+     generates its MIR reference synchronously, partner pose refreshed once per window;
   * `write_two_track_csv` / `launch_track_replay` – split a 12-D command into
     two 6-axis tracks and open the MORA OSG replay.
 

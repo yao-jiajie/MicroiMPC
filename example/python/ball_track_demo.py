@@ -84,7 +84,7 @@ MIR_SPEED_SCALE = 1.0
 # MIR prediction horizon in control cycles. fast uses the whole interval;
 # optimize searches inside it. Time is LOOK_AHEAD_CYCLES * DT. ruckig ignores
 # it. Keep this at 1 when BALL_LEAD_S already carries the measured lag.
-LOOK_AHEAD_CYCLES = 16
+LOOK_AHEAD_CYCLES = 8
 BALL_RADIUS = 0.01
 # Environment CBF air gap [m]: h = d − SAFE. Self-collision always uses 1 mm
 # (not this knob). Keep ACTIVATION in dual_arm_common well above SAFE plus the
@@ -197,7 +197,7 @@ class ArmFk:
 
 
 def _envelope(t: float):
-    """Quintic 0 -> 1 ramp; s, s', s'', s''' vanish cleanly at both ends."""
+    """Quintic 0 -> 1 ramp; first two derivatives vanish at both ends."""
     if t >= ENVELOPE_S:
         return 1.0, 0.0, 0.0, 0.0
     u = t / ENVELOPE_S
@@ -373,7 +373,7 @@ def run(
         q_now = []
         for i in range(2):
             q = np.asarray(arms[i].command_position())[:AXES]
-            ball_q = ball_state(k * DT, BALLS[i])[0]
+            ball_q = ball_state((k + 1) * DT, BALLS[i])[0]
             p_cmd = world_tcp(fk, q, ARM_BASE[i])
             p_ball = world_tcp(fk, ball_q, ARM_BASE[i])
             q_now.append(q)

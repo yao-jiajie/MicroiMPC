@@ -125,3 +125,21 @@ def test_invalid_dt_is_rejected() -> None:
         assert "dt" in str(exc)
     else:
         raise AssertionError("MirRealtimeSource accepted dt = 0")
+
+
+@pytest.mark.parametrize("dt", [0.008, 0.016, 0.032])
+def test_prediction_uses_control_period(dt: float) -> None:
+    src = make_source(dt=dt)
+    zero = [0.0] * 6
+    q = [0.1, 0, 0, 0, 0, 0]
+    v = [0.2, 0, 0, 0, 0, 0]
+    a = [0.1, 0, 0, 0, 0, 0]
+    src.track_to(q, v, a, zero, zero, zero, 1)
+    d = src.diagnostics()
+    tau = 2 * dt
+    assert d["valid"]
+    assert d["prediction_time_s"] == pytest.approx(tau)
+    assert d["predicted_position"][0] == pytest.approx(0.1 + 0.2 * tau + 0.05 * tau**2)
+    assert d["segment_duration_s"] > dt
+    src.reset()
+    assert not src.diagnostics()["valid"]

@@ -63,10 +63,16 @@ step = motion.compute_step()  # 同步生成参考、滤波并提交
 - `ReferenceStrategy.REGULATE` 只用目标位置生成 SGR 设定点，忽略 $v, a$；`MIR` 用目标的 $q, v, a$，从已提交 command 刷新参考。
 - `MirTrackingMode`：`DIRECT`（direct Ruckig 行为）、`PREDICTIVE_FAST`、`PREDICTIVE_OPTIMIZED`（MIR 的两种预测跟踪）。三种都要经过 MPC-CBF，不是 Ruckig 直出。
 - `mir.look_ahead_cycles` 是 MIR 跟踪模块的目标预测步数，库默认 1，调用方一般不设。
+- MIR 的 `sampling_time_step` 与 `control_time_step` 都显式设为控制周期；前者不能代替后者。Fast 的预测时间为 `reactiveness * look_ahead_cycles * control_period`，Optimized 在该区间内搜索。预测终点不是下一窗输出：输出仍采样 P2P 轨迹的开头。低层 `MirRealtimeSource::diagnostics()`（Python 同名）报告实际选中的预测时间、P2P 时长和预测位置，reset/失败后无效。
+- 小的单窗 `nominal_error_rad` 不证明 MIR→QP 闭环与纯 MIR 等价：下一窗参考从已提交 QP 状态重生，需另外比较同时间的目标误差与有符号时间偏差。
 - 目标不更新时保留最后的目标状态，不按墙钟无限外推位置。
 - `setGoal(q)` 在 `kMir` 下等价于 `updateTarget(q)`。
 
 ## 3. 所有权与时序
+
+实现整理：`prepareStep()` 是同步主入口，旧 bool 重载仅作弃用兼容包装。Regulate 在周期开始生成一次参考，后续求解不重复生成。MIR 生成诊断集中保存，在 configure/reset/每次刷新时清空；`ControlStepResult.mir_diagnostics_valid` 区分有效 MIR 诊断与非 MIR 路径。`nominal_jerk` 是首未来结点的瞬时值，不能当作整个窗口的平均 jerk。
+
+发送前的 prepare/gate/send-ACK 失败不需要恢复 command，因为这些步骤没有 commit。发送循环仍从已提交状态快照填充三次式；只有 send/ACK 成功后 commit，错误路径保留停止命令。
 
 - 上层（如视觉线程）只写最新目标。每次 `prepareStep()` 读一次目标快照，然后同步执行 MIR → 参考校验 → MPC-CBF；**没有独立的 MIR 工作线程**。
 - 目标快照用短临界区 mutex；MIR 计算期间不持锁。周期中途更新的目标下一周期生效。

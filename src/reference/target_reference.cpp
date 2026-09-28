@@ -64,8 +64,9 @@ namespace microi_mpc::reference
         const auto checked = ReferenceValidator{}.validateWindow(window.value, limit_);
         if (!checked.ok()) return Result<TargetReference>::failure(ErrorCode::kInvalidArgument, checked.message);
         window.value.source_time_s = steadyNowSeconds();
+        const auto diagnostics = source_->diagnostics();
         return Result<TargetReference>::success(
             {std::make_shared<const NominalWindow>(std::move(window.value)), target.sequence,
-             command.sequence});
+             command.sequence, diagnostics});
     }
 }  // namespace microi_mpc::reference
