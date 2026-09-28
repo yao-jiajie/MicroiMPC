@@ -106,7 +106,7 @@ def base_config(
     max_rows: int = CBF_MAX_ROWS,
     safe_distance_m: float = SAFE_DISTANCE_M,
     reference: str | None = None,
-    backend: str = "osqp",
+    backend: str = "piqp",
     eps_abs: float | None = None,
     eps_rel: float | None = None,
 ) -> mim.MicroiMPCConfig:
@@ -121,21 +121,23 @@ def base_config(
     apply_backend(cfg, backend)
     cfg.cbf.enabled = cbf
     cfg.cbf.max_rows = max_rows
-    cfg.mpc.weight_tracking = 100.0
+    cfg.mpc.weight_tracking = 10.0
     cfg.mpc.weight_track_velocity = 5.0
     cfg.mpc.weight_track_acceleration = 1.0
     cfg.mpc.weight_track_jerk = 0.1
-    cfg.mpc.solver_eps_abs = 1e-4
-    cfg.mpc.solver_eps_rel = 1e-4
+    cfg.mpc.solver_eps_abs = 1e-6
+    cfg.mpc.solver_eps_rel = 1e-6
     if eps_abs is not None:
         cfg.mpc.solver_eps_abs = eps_abs
     if eps_rel is not None:
         cfg.mpc.solver_eps_rel = eps_rel
     cfg.mpc.max_solver_iterations = 200
-    cfg.mpc.polish = True
+    cfg.mpc.polish = False
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.0
+    cfg.cbf.enable_brake_margin = True
+    cfg.cbf.enable_external_motion = False
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.scp_iterations = 1
     cfg.cbf.decay_gamma = 0.05
@@ -176,7 +178,7 @@ def make_arm(
     speed_scale: float | None = None,
     safe_distance_m: float = SAFE_DISTANCE_M,
     reference: str | None = None,
-    backend: str = "osqp",
+    backend: str = "piqp",
     eps_abs: float | None = None,
     eps_rel: float | None = None,
 ) -> mim.MicroiMPC:
@@ -208,7 +210,7 @@ def make_dual_arm12(
     urdf: Path = ARM_URDF,
     speed_scale: float | None = None,
     reference: str | None = None,
-    backend: str = "osqp",
+    backend: str = "piqp",
     eps_abs: float | None = None,
     eps_rel: float | None = None,
 ) -> mim.MicroiMPC:
@@ -226,7 +228,9 @@ def make_dual_arm12(
 
 def measure_clearance(measurer: mim.MicroiMPC, q_left, q_right):
     """True min distance and pair identity for (left, right) commands."""
-    measurer.set_external_robot_joints(1, np.asarray(q_right)[:AXES].tolist())
+    measurer.set_external_robot_joints(
+        1, np.asarray(q_right)[:AXES].tolist(), [0.0] * AXES
+    )
     c = measurer.barrier_clearance_at(np.asarray(q_left)[:AXES].tolist())
     return c.signed_distance_m, c.closest_pair
 
@@ -256,7 +260,7 @@ class Arm:
         home: list[float] = DEFAULT_HOME,
         safe_distance_m: float = SAFE_DISTANCE_M,
         reference: str | None = None,
-        backend: str = "osqp",
+        backend: str = "piqp",
     ) -> None:
         self.index = index
         self.home = list(home)
@@ -281,7 +285,7 @@ class Runner:
         speed_scale: float | None = None,
         home: list[float] = DEFAULT_HOME,
         reference: str | None = None,
-        backend: str = "osqp",
+        backend: str = "piqp",
     ) -> None:
         self.home = list(home)
         self.reference = reference
@@ -327,9 +331,10 @@ class Runner:
             q_before = [
                 np.asarray(self.arms[i].mpc.command_position()) for i in range(2)
             ]
+            v_before = [self.arms[i].mpc.command_velocity() for i in range(2)]
             for i in range(2):
                 self.arms[i].mpc.set_external_robot_joints(
-                    1 - i, q_before[1 - i].tolist()
+                    1 - i, q_before[1 - i].tolist(), v_before[1 - i]
                 )
             results = [self.arms[i].mpc.compute_step() for i in range(2)]
 

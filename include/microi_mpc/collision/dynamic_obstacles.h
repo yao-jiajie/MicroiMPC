@@ -2,7 +2,8 @@
  * microi_mpc - Dynamic obstacle frames (pose-mailbox contract)
  *
  * Caller slow thread (default 5 Hz) produces one DynamicObstacleFrame per
- * tick: world poses for every registered dynamic device, each exactly once.
+ * tick: world poses and optional world twists for every registered dynamic
+ * device, each exactly once.
  * The mailbox is single-producer / single-consumer and latest-only: the fast
  * thread drains the newest frame at the start of a playback window, applies
  * it with SetTransform, and re-queries. Older frames are dropped, not queued.
@@ -40,6 +41,10 @@ namespace microi_mpc::collision
         /// Scene device id (config.json key), stable across the run.
         std::string device_id;
         mora::SE3 tf_world_obstacle = mora::SE3::Identity();
+        /// World twist at tf_world_obstacle.translation(); zero preserves static callers.
+        mora::Vector3 linear_velocity_world = mora::Vector3::Zero();
+        mora::Vector3 angular_velocity_world = mora::Vector3::Zero();
+        bool has_twist = false;
     };
 
     /// One tick from the slow thread: every registered device exactly once.
@@ -65,6 +70,8 @@ namespace microi_mpc::collision
         DuplicateDeviceId,
         /// a pose contains NaN or infinity.
         NonFinitePose,
+        /// A dynamic pose did not provide an explicit world twist.
+        MissingTwist,
         /// sequence is not strictly greater than the last accepted one.
         SequenceRegression,
         /// source_time is not strictly greater than the last accepted one.

@@ -121,6 +121,9 @@ namespace microi_mpc::collision
         /// (FK / collision / viz). Tools on other arms are mounted on those
         /// robots but stay environment geometry here.
         std::vector<FlangeTool> flange_tools;
+        /// Non-controlled mountables: geometry stays owned by MORA; metadata
+        /// supplies the mount-link Jacobian for external witness velocity.
+        std::vector<FlangeTool> external_flange_tools;
         int num_static_pieces = 0;
         /// Static devices that contributed at least one piece; a device whose
         /// pieces are all excluded is not counted.

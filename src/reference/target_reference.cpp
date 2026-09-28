@@ -55,7 +55,7 @@ namespace microi_mpc::reference
     }
 
     Result<TargetReference> TargetReferenceGenerator::reference(const CommandSnapshot& command,
-                                                              const TargetUpdate& target)
+                                                                const TargetUpdate& target)
     {
         if (!source_) return Result<TargetReference>::success({});
         auto window = source_->trackTo(target.position, target.velocity, target.acceleration, command.position,
@@ -65,8 +65,7 @@ namespace microi_mpc::reference
         if (!checked.ok()) return Result<TargetReference>::failure(ErrorCode::kInvalidArgument, checked.message);
         window.value.source_time_s = steadyNowSeconds();
         const auto diagnostics = source_->diagnostics();
-        return Result<TargetReference>::success(
-            {std::make_shared<const NominalWindow>(std::move(window.value)), target.sequence,
-             command.sequence, diagnostics});
+        return Result<TargetReference>::success({std::make_shared<const NominalWindow>(std::move(window.value)),
+                                                 target.sequence, command.sequence, diagnostics});
     }
 }  // namespace microi_mpc::reference

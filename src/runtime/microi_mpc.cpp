@@ -180,8 +180,8 @@ namespace microi_mpc
         // strategy uses the built-in target generator instead.
         if (config_.reference_strategy == reference::ReferenceStrategy::kExternalWindow)
         {
-            track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(
-                model_.jointLimit(), reference::ReferenceValidator{}, dt);
+            track_mailbox_ = std::make_unique<reference::NominalReferenceMailbox>(model_.jointLimit(),
+                                                                                  reference::ReferenceValidator{}, dt);
         }
         else
         {
@@ -548,6 +548,8 @@ namespace microi_mpc
             // that is stride-skipped or has no matching pair keeps the base
             // linearization rather than a stale one from the previous pass.
             row.step_h.assign(steps.size(), row.h);
+            const double external_h_dot = config_.cbf.enable_external_motion ? row.external_h_dot_m_s : 0.0;
+            row.step_external_h_dot.assign(steps.size(), external_h_dot);
             row.step_grad.assign(steps.size(), row.grad);
             row.step_anchor.assign(steps.size(), JointPosition{});
             row.step_anchored.assign(steps.size(), 0);
@@ -603,7 +605,7 @@ namespace microi_mpc
                 // CbfConstraintBuilder::finalize (charge the stopping distance
                 // from the *current* command velocity), so this pass changes
                 // the geometry anchor and nothing else.
-                double v_n = 0.0;
+                double v_n = config_.cbf.enable_external_motion ? -best->external_h_dot_m_s : 0.0;
                 const JointPosition v_cmd = estimator_.commandVelocity();
                 const size_t dof = model_.jointLimit().dof;
                 for (size_t j = 0; j < dof; ++j)
@@ -613,6 +615,7 @@ namespace microi_mpc
                 const double grad_norm = std::sqrt(cbf::gradientNormSq(*best));
                 row.step_h[s] = cbf_builder_.brakeAwareMargin(best->h, grad_norm, v_n);
                 row.step_grad[s] = best->grad;
+                row.step_external_h_dot[s] = config_.cbf.enable_external_motion ? best->external_h_dot_m_s : 0.0;
                 row.step_anchor[s] = q_cmd;
                 row.step_anchored[s] = 1;
                 ++updated;
@@ -662,13 +665,33 @@ namespace microi_mpc
         return Result<BarrierClearance>::success(out);
     }
 
-    Result<void> MicroiMPC::setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad)
+    Result<void> MicroiMPC::setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad,
+                                                   const JointPosition& velocity_rad_s)
     {
         if (query_ == nullptr || !query_->initialized())
         {
             return Result<void>::failure(ErrorCode::kSessionNotReady, "setExternalRobotJoints() needs loadScene()");
         }
-        return query_->setExternalRobotJoints(arm_index, model_.commandToModel(command_rad));
+        // This API shares the controlled arm's command convention. The first
+        // velocity-aware version supports identity command/model coordinates.
+        const auto q_model = model_.commandToModel(command_rad);
+        if (jointMaxAbsValue(velocity_rad_s) > 0.0)
+        {
+            // Probe every coordinate, not just this pose (a coupled map can
+            // coincide with identity at the current pose). No time differencing.
+            for (size_t j = 0; j < model_.jointLimit().dof; ++j)
+            {
+                auto basis = command_rad;
+                basis[j] += 1.0;
+                auto expected = q_model;
+                expected[j] += 1.0;
+                if (jointMaxAbsDiff(model_.commandToModel(basis), expected) > 1e-10)
+                    return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                                 "external velocity requires uncoupled unit command/model axes; use "
+                                                 "model-space CollisionQuery API");
+            }
+        }
+        return query_->setExternalRobotJoints(arm_index, q_model, velocity_rad_s);
     }
 
     Result<ControlStepResult> MicroiMPC::computeStep()

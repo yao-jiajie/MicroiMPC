@@ -2,6 +2,14 @@
 
 ## 摘要
 
+**外部运动专项跟进**：非受控附属工具保留 mount-link 元数据并接入外生速度投影；真实双臂间隙导数测试、统一 12 轴去重入口测试和 N=8 动态约束开关测试通过。附属工具专用场景验收仍待补齐。
+
+**外生运动集成跟进**：预测屏障诊断与 SCP/外生位移保持一致；三个双臂 demo 路径接入同时间 q/v 快照，取消额外对臂位姿前推。单结点 safety/decay 动态接近回归通过。
+
+**外生相对运动首版**：动态帧支持世界线/角速度，分实例外部机器人支持解析关节速度；CBF 裕度和 safety/decay 下界使用外生间隙导数，SCP 与 soft-min 同步传递。静态输入默认零速度。自动激活范围、速度过期与完整动态几何验收仍待完成，详见 [relative_motion_cbf.md](relative_motion_cbf.md)。
+
+**外生运动开关**：`CbfConfig::enable_external_motion` 可独立关闭外生速度/位移项；`enable_brake_margin` 不再承担该兼容开关的职责。
+
 **参考与实验逻辑整理**：统一 MIR 诊断快照及有效标志，清理 reset/configure 生命周期；每周期只生成一次 Regulate 参考；同步 `prepareStep()` 成为主入口，bool 重载弃用；发送前失败不再重复写回未改变的 command。扫描组合一旦失败即终止并报告原因，不把部分双臂提交后的轨迹混入成功统计；区分 command–ball 与 command–nominal 状态误差。
 
 **追球预测周期修正（2026-09-25）**：MIR 内部控制步长现在与参考采样周期一起设为控制周期，修复只设 sampling 导致预测仍乘默认 10 ms 的问题。追球误差按命令窗末时刻比较目标。新增低层 MIR 预测诊断与 `tools/probe_ball_prediction.py`；单窗 nominal 偏差小不能排除闭环相位偏差，见 experiments §8.19.1。
@@ -536,7 +544,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 
 - **`MirRealtimeSource`**：慢线程把运动目标观测 $(q,v,a)$ 交给 MIR `RealtimeSignalTracker`，采样窗口经缓存进入 Track。`ball_track_demo.py` 用它让双臂各追一个球。
 - **Track 代价默认** 与 `realtime.py --strategy psf` 对齐（速度 / 加速度 / jerk = 5 / 1 / 0.1）。
-- **可选 Clarabel QP 后端**（`MICROI_MPC_BUILD_CLARABEL`，产品默认仍是 OSQP）和 **SCP CBF 重线性化**（`scp_iterations=1` 即现状）。
+- **PIQP 为产品默认 QP 后端**（Clarabel / OSQP 同库可选）和 **SCP CBF 重线性化**（`scp_iterations=1` 即现状）。
 - **双臂演示**：`dual_arm_logistics.py`；`scene_viz --track` 可与 `--dynamic` 同步回放。
 
 未做：几何路径进度、在线路径更新、规划线程、IK 入口、动态拓扑 / 点云快照。Clarabel 与 SCP 不是产品默认。

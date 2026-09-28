@@ -61,6 +61,7 @@ namespace microi_mpc::collision
         /// kFlangeToolGroupBase + tool slot for a tool-led pair.
         int group_id = -1;
         double h = 0.0;  // signed_distance minus env or self air gap [m]
+        double external_h_dot_m_s = 0.0;
         /// Witness point on the primary side, world frame.
         Eigen::Vector3d point_world = Eigen::Vector3d::Zero();
         /// Witness point on the other side, world frame (multi-arm rows need
@@ -127,7 +128,8 @@ namespace microi_mpc::collision
         /// index into Scene::robots. Callers refresh it once per control window
         /// (from the other MicroiMPC's command state) on the same thread that
         /// calls query()/queryCbfRows().
-        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& q_model_rad);
+        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& q_model_rad,
+                                                        const JointPosition& velocity_model);
 
         /// Exhaustive distance query at q (model-space radians).
         /// Returns number of ContactRows written to out (<= max_rows).
@@ -204,6 +206,8 @@ namespace microi_mpc::collision
         [[nodiscard]] int sideRank(const ContactSide& side) const noexcept;
 
         Scene scene_{};
+        DynamicObstacleFrame motion_frame_{};
+        std::unordered_map<size_t, JointPosition> external_q_, external_v_;
         /// Object name -> flange tool slot, built once at initialize().
         std::unordered_map<std::string, int> tool_slot_by_name_;
         Config config_{};

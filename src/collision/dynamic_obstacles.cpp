@@ -47,9 +47,16 @@ namespace microi_mpc::collision
                 }
             }
             seen[i] = id;
-            if (!poseIsFinite(frame.poses[i].tf_world_obstacle))
+            if (!poseIsFinite(frame.poses[i].tf_world_obstacle) ||
+                !frame.poses[i].linear_velocity_world.allFinite() ||
+                !frame.poses[i].angular_velocity_world.allFinite())
             {
                 *reason = DynamicFrameRejectReason::NonFinitePose;
+                return false;
+            }
+            if (!frame.poses[i].has_twist)
+            {
+                *reason = DynamicFrameRejectReason::MissingTwist;
                 return false;
             }
         }

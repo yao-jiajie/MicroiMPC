@@ -351,6 +351,7 @@ TEST(MicroiMPCRuntime, SubmitDynamicObstacleFrameAppliesOnTheNextStep)
     onto_wrist(1, 3) = wrist(1, 3);
     onto_wrist(2, 3) = wrist(2, 3);
     frame.poses[0].tf_world_obstacle = onto_wrist;
+    frame.poses[0].has_twist = true;
     EXPECT_EQ(stream.submitDynamicObstacleFrame(frame), microi_mpc::collision::DynamicFrameRejectReason::None);
 
     auto step = stream.computeStep();

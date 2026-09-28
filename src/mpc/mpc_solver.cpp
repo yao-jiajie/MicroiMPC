@@ -915,8 +915,13 @@ namespace microi_mpc::mpc
                     const double* anchor = nullptr;
                     double h = 0.0;
                     stepData(s, &grad, &h, &anchor);
-                    impl_->l[qp_row] =
-                        (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k)) / impl_->barrier_scale;
+                    const double b_ext =
+                        impl_->cbf.enable_external_motion
+                            ? (static_cast<size_t>(s) < row->step_external_h_dot.size() ? row->step_external_h_dot[s]
+                                                                                        : row->external_h_dot_m_s)
+                            : 0.0;
+                    impl_->l[qp_row] = (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k) - b_ext * k * dt) /
+                                       impl_->barrier_scale;
                     impl_->u[qp_row] = kInf;
                 }
 
@@ -940,9 +945,15 @@ namespace microi_mpc::mpc
                         }
                         else
                             stepData(0, &grad, &h, &anchor);
+                        const double b_ext = impl_->cbf.enable_external_motion
+                                                 ? (!impl_->cbf.decay_full_horizon && !row->step_external_h_dot.empty()
+                                                        ? row->step_external_h_dot[0]
+                                                        : row->external_h_dot_m_s)
+                                                 : 0.0;
                         impl_->l[decay_row] =
                             (-impl_->cbf.decay_gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, k) +
-                             (1.0 - impl_->cbf.decay_gamma) * freeResponse(grad, k - 1)) /
+                             (1.0 - impl_->cbf.decay_gamma) * freeResponse(grad, k - 1) -
+                             b_ext * dt * (1.0 + impl_->cbf.decay_gamma * (k - 1))) /
                             impl_->barrier_scale;
                     }
                     impl_->u[decay_row] = kInf;
@@ -1334,7 +1345,8 @@ namespace microi_mpc::mpc
                 std::max(out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
-            // were constrained: h_k = h_0 + g' s_k.
+            // were constrained, using the same SCP anchor and external motion
+            // as the safety lower bound (without adding slack).
             const auto num_steps = static_cast<Eigen::Index>(impl_->constrained_steps.size());
             for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
             {
@@ -1347,6 +1359,17 @@ namespace microi_mpc::mpc
                 {
                     const int k = impl_->constrained_steps[static_cast<size_t>(s)];
                     const double t_k = static_cast<double>(k) * dt;
+                    const auto& row = cbf_rows[slot];
+                    const bool scp = row.hasStepAnchors() && static_cast<size_t>(s) < row.step_h.size();
+                    const auto& grad = scp ? row.step_grad[s] : row.grad;
+                    const double h = scp ? row.step_h[s] : row.h;
+                    const double b_ext =
+                        impl_->cbf.enable_external_motion
+                            ? (static_cast<size_t>(s) < row.step_external_h_dot.size() ? row.step_external_h_dot[s]
+                                                                                       : row.external_h_dot_m_s)
+                            : 0.0;
+                    const bool anchored = scp && static_cast<size_t>(s) < row.step_anchored.size() &&
+                                          row.step_anchored[s] && static_cast<size_t>(s) < row.step_anchor.size();
                     double g_dot_s = 0.0;
                     for (size_t j = 0; j < kNumAxes; ++j)
                     {
@@ -1357,9 +1380,10 @@ namespace microi_mpc::mpc
                             dq += impl_->jerk_scale[j] * dt3 * basisAt(k, t).pos *
                                   w_tilde[static_cast<Eigen::Index>(t * kNumAxes + j)];
                         }
-                        g_dot_s += cbf_rows[slot].grad[j] * dq;
+                        if (anchored) dq += q0[ax] - row.step_anchor[s][j];
+                        g_dot_s += grad[j] * dq;
                     }
-                    out.min_predicted_h = std::min(out.min_predicted_h, cbf_rows[slot].h + g_dot_s);
+                    out.min_predicted_h = std::min(out.min_predicted_h, h + g_dot_s + b_ext * t_k);
                 }
             }
         }

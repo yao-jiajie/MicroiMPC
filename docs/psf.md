@@ -72,6 +72,8 @@ step = motion.compute_step()  # 同步生成参考、滤波并提交
 
 实现整理：`prepareStep()` 是同步主入口，旧 bool 重载仅作弃用兼容包装。Regulate 在周期开始生成一次参考，后续求解不重复生成。MIR 生成诊断集中保存，在 configure/reset/每次刷新时清空；`ControlStepResult.mir_diagnostics_valid` 区分有效 MIR 诊断与非 MIR 路径。`nominal_jerk` 是首未来结点的瞬时值，不能当作整个窗口的平均 jerk。
 
+CBF 外生运动与制动裕度是两个独立开关：`CbfConfig::enable_external_motion` 控制动态障碍/分实例对方臂的外生速度与位移项；`enable_brake_margin` 仅控制相对闭合速度产生的制动距离和延迟距离。
+
 发送前的 prepare/gate/send-ACK 失败不需要恢复 command，因为这些步骤没有 commit。发送循环仍从已提交状态快照填充三次式；只有 send/ACK 成功后 commit，错误路径保留停止命令。
 
 - 上层（如视觉线程）只写最新目标。每次 `prepareStep()` 读一次目标快照，然后同步执行 MIR → 参考校验 → MPC-CBF；**没有独立的 MIR 工作线程**。

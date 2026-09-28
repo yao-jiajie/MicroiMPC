@@ -34,6 +34,7 @@ namespace
             auto tf = mora::SE3::Identity();
             tf(1, 3) = y;
             f.poses[i].tf_world_obstacle = tf;
+            f.poses[i].has_twist = true;
             ++i;
         }
         return f;

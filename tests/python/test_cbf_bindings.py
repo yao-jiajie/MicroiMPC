@@ -38,6 +38,84 @@ def wall_on_joint0(h_at_zero: float, q0_now: float) -> mim.CbfRow:
     return row
 
 
+def test_external_closing_speed_changes_brake_margin() -> None:
+    limit = mim.get_jbt_c12a_default_limits()
+    cfg = mim.CbfConfig()
+    cfg.enable_brake_margin = True
+    cfg.brake_delay_s = 0.01
+    cfg.enable_external_motion = True
+    builder = mim.CbfConstraintBuilder(cfg, limit)
+    estimator = mim.StateEstimator(0.016)
+    estimator.reset([0.0] * 6)
+    row = wall_on_joint0(0.2, 0.0)
+    row.grad = [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    row.external_h_dot_m_s = -0.2
+    out = builder.finalize(estimator, [row])
+    a_n = min(limit.acceleration_max[:6])
+    expected = 0.2 - 0.2**2 / (2.0 * a_n) - 0.2 * cfg.brake_delay_s
+    assert out[0].h == pytest.approx(expected)
+    estimator.set_command_state([0.0] * 6, [-0.1, 0, 0, 0, 0, 0], [0.0] * 6)
+    slow_retreat = builder.finalize(estimator, [row])[0]
+    assert slow_retreat.h == pytest.approx(0.2 - 0.1**2 / (2 * a_n) - 0.1 * cfg.brake_delay_s)
+
+
+def test_external_motion_switch_is_independent_from_brake_margin() -> None:
+    limit = mim.get_jbt_c12a_default_limits()
+    cfg = mim.CbfConfig()
+    cfg.enable_brake_margin = True
+    cfg.enable_external_motion = False
+    builder = mim.CbfConstraintBuilder(cfg, limit)
+    estimator = mim.StateEstimator(0.016)
+    estimator.reset([0.0] * 6)
+    row = wall_on_joint0(0.2, 0.0)
+    row.external_h_dot_m_s = -0.2
+    assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
+    cfg.enable_brake_margin = False
+    cfg.enable_external_motion = True
+    builder = mim.CbfConstraintBuilder(cfg, limit)
+    assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
+
+
+def test_receding_external_motion_does_not_charge_margin() -> None:
+    limit = mim.get_jbt_c12a_default_limits()
+    cfg = mim.CbfConfig()
+    cfg.enable_brake_margin = True
+    builder = mim.CbfConstraintBuilder(cfg, limit)
+    estimator = mim.StateEstimator(0.016)
+    estimator.reset([0.0] * 6)
+    row = wall_on_joint0(0.2, 0.0)
+    row.external_h_dot_m_s = 0.2
+    assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize("safety,decay,full", [(True, False, False), (False, True, False), (False, True, True)])
+@pytest.mark.parametrize("horizon", [1, 8])
+def test_external_approach_tightens_qp(safety, decay, full, horizon):
+    cfg = tracking_config()
+    cfg.horizon = horizon
+    cbf = enabled_cbf()
+    cbf.enable_safety_rows = safety
+    cbf.enable_decay_rows = decay
+    cbf.decay_full_horizon = full
+    cbf.margin_epsilon_m = 0.0
+    limits = mim.get_jbt_c12a_default_limits()
+    estimator = mim.StateEstimator(DT)
+    estimator.reset([0.0] * 6)
+    reference = mim.ReferenceBuffer()
+    reference.set_reference(np.zeros((horizon + 1, 6)))
+    results = []
+    for external in (0.0, -0.001):
+        row = wall_on_joint0(0.0, 0.0)
+        row.external_h_dot_m_s = external
+        solver = mim.MPCSolver(cfg, limits, cbf)
+        out = solver.compute(estimator, reference, 0, [row])
+        if horizon == 1:
+            assert out.min_predicted_h == pytest.approx(-out.next_command[0] + external * DT, abs=1e-10)
+        assert np.isfinite(out.min_predicted_h)
+        results.append(out.next_command[0])
+    assert results[1] < results[0] - 1e-6
+
+
 def ramp_reference(target: float, span_s: float, ramp_s: float = 1.5) -> np.ndarray:
     frames = frames_for(span_s)
     t = np.arange(frames, dtype=float) * DT

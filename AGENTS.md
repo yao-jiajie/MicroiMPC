@@ -64,12 +64,17 @@ Clarabel QP backend (all three solvers always built; `QpBackend` selects at
 runtime, PIQP is the product default), vendored PIQP (v0.6.4, proximal IPM
 with native bounds, `QpBackend::kPiqp`), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
-`ball_track_demo.py`). The runtime has no planner thread and no IK entry, and the
+`ball_track_demo.py`). 0.5.0 charges exogenous normal speed — a dynamic
+obstacle's world twist, or a per-instance partner arm's analytic joint
+velocity — into the brake margin and the safety/decay bounds. Unified
+12-axis contacts already include both arms and are not counted again.
+The runtime has no planner thread and no IK entry, and the
 walk is caller-side orchestration, not part of the fast layer. Scene
 geometry is loaded once; up to four pre-registered, fixed-shape dynamic
-obstacles may update world pose through the latest-only mailbox. Dynamic
-topology replacement, point-cloud ingest, online convex decomposition and
-nominal path-progress management are not built.
+obstacles may update world pose and twist through the latest-only mailbox.
+Dynamic topology replacement, point-cloud ingest, online convex decomposition and
+nominal path-progress management are not built. Activation radius and
+velocity expiry stay caller-side.
 
 Reading map: `docs/README.md`.
 

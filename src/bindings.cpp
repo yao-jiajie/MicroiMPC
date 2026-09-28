@@ -396,6 +396,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("scp_stride", &microi_mpc::cbf::CbfConfig::scp_stride,
                        "Re-anchor every N-th constrained step; the last step is always included.")
         .def_readwrite("enable_brake_margin", &microi_mpc::cbf::CbfConfig::enable_brake_margin)
+        .def_readwrite("enable_external_motion", &microi_mpc::cbf::CbfConfig::enable_external_motion,
+                       "Include external obstacle/partner-arm motion in CBF margins and prediction rows.")
         .def_readwrite("soft_min_temperature_m", &microi_mpc::cbf::CbfConfig::soft_min_temperature_m)
         .def_readwrite("barrier_length_scale_m", &microi_mpc::cbf::CbfConfig::barrier_length_scale_m);
 
@@ -584,8 +586,8 @@ PYBIND11_MODULE(microi_mpc, m)
                       "|command - reference| at the committed endpoint [rad]; 0 in Regulate.")
         .def_readonly("reference_sequence", &microi_mpc::ControlStepResult::reference_sequence)
         .def_readonly("reference_age_s", &microi_mpc::ControlStepResult::reference_age_s)
-          .def_readonly("mir_prediction_time_s", &microi_mpc::ControlStepResult::mir_prediction_time_s)
-          .def_readonly("mir_diagnostics_valid", &microi_mpc::ControlStepResult::mir_diagnostics_valid)
+        .def_readonly("mir_prediction_time_s", &microi_mpc::ControlStepResult::mir_prediction_time_s)
+        .def_readonly("mir_diagnostics_valid", &microi_mpc::ControlStepResult::mir_diagnostics_valid)
         .def_readonly("mir_segment_duration_s", &microi_mpc::ControlStepResult::mir_segment_duration_s);
 
     py::class_<microi_mpc::BarrierClearance>(m, "BarrierClearance",
@@ -812,7 +814,7 @@ PYBIND11_MODULE(microi_mpc, m)
             "at runtime (pose mailbox). For a multi-arm scene, "
             "controlled_arm_index selects the arm this instance drives; the "
             "other arms stay in the environment as collision geometry (refresh "
-            "them with set_external_robot_joints()). drive_all_arms keeps every "
+            "them with set_external_robot_joints(..., velocity_rad_s)). drive_all_arms keeps every "
             "arm active and drives them from one 12-axis command vector.")
         .def(
             "submit_dynamic_obstacle_frame",
@@ -829,8 +831,18 @@ PYBIND11_MODULE(microi_mpc, m)
                 for (std::size_t i = 0; i < frame.size; ++i)
                 {
                     const auto item = poses[static_cast<py::ssize_t>(i)].cast<py::tuple>();
+                    if (item.size() != 4)
+                        throw py::value_error("pose entry must be (id, transform, world_v, world_omega)");
                     frame.poses[i].device_id = item[0].cast<std::string>();
                     frame.poses[i].tf_world_obstacle = toMatrix4d(item[1].cast<std::vector<std::vector<double>>>());
+                    const auto v = item[2].cast<std::array<double, 3>>();
+                    const auto w = item[3].cast<std::array<double, 3>>();
+                    for (size_t axis = 0; axis < 3; ++axis)
+                    {
+                        frame.poses[i].linear_velocity_world[axis] = v[axis];
+                        frame.poses[i].angular_velocity_world[axis] = w[axis];
+                    }
+                    frame.poses[i].has_twist = true;
                 }
                 return static_cast<int>(self.submitDynamicObstacleFrame(frame));
             },
@@ -991,15 +1003,16 @@ PYBIND11_MODULE(microi_mpc, m)
             "from one geometry query.")
         .def(
             "set_external_robot_joints",
-            [](microi_mpc::MicroiMPC& self, std::size_t arm_index, const py::object& q)
+            [](microi_mpc::MicroiMPC& self, std::size_t arm_index, const py::object& q, const py::object& v)
             {
                 const auto joints = toJointPosition(q);
+                const auto velocity = v.is_none() ? microi_mpc::JointPosition{} : toJointPosition(v);
                 {
                     py::gil_scoped_release release;
-                    checkResult(self.setExternalRobotJoints(arm_index, joints));
+                    checkResult(self.setExternalRobotJoints(arm_index, joints, velocity));
                 }
             },
-            py::arg("arm_index"), py::arg("command_rad"),
+            py::arg("arm_index"), py::arg("command_rad"), py::arg("velocity_rad_s"),
             "Move a non-controlled arm of a multi-robot scene to a command "
             "position [rad] (arm_index indexes load_scene()'s robot_arm "
             "entries). Call once per window from the other arm's command state "
@@ -1080,6 +1093,7 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::cbf::CbfRow>(m, "CbfRow")
         .def(py::init<>())
+        .def_readwrite("external_h_dot_m_s", &microi_mpc::cbf::CbfRow::external_h_dot_m_s)
         .def_readwrite("h", &microi_mpc::cbf::CbfRow::h,
                        "Barrier value [m]. From CollisionQuery this is "
                        "distance minus the pair air gap; after "

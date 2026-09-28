@@ -142,7 +142,7 @@ def run_dual6d(backend: str, eps: float, packets: int) -> dict:
     for _ in range(packets):
         q_before = [np.asarray(arm.command_position()) for arm in arms]
         for i in (0, 1):
-            arms[i].set_external_robot_joints(1 - i, q_before[1 - i].tolist())
+            arms[i].set_external_robot_joints(1 - i, q_before[1 - i].tolist(), [0.0] * len(q_before[1 - i]))
         rejected = None
         for i, arm in enumerate(arms):
             try:

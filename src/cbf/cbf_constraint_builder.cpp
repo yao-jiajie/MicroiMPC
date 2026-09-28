@@ -60,7 +60,7 @@ namespace microi_mpc::cbf
                 continue;
             }
 
-            double h_dot = 0.0;  // grad h . qdot = rate of change of clearance
+            double h_dot = config_.enable_external_motion ? row.external_h_dot_m_s : 0.0;
             for (size_t j = 0; j < limit_.dof; ++j)
             {
                 h_dot += row.grad[j] * v_cmd[j];
@@ -155,6 +155,7 @@ namespace microi_mpc::cbf
                 {
                     const double w = std::exp(-(rows[k].h - h_min) * inv_t);
                     sum += w;
+                    agg.external_h_dot_m_s += w * rows[k].external_h_dot_m_s;
                     for (size_t a = 0; a < agg.grad.size(); ++a)
                     {
                         agg.grad[a] += w * rows[k].grad[a];
@@ -168,6 +169,7 @@ namespace microi_mpc::cbf
                 }
 
                 agg.h = h_min - temperature_m * std::log(sum);
+                agg.external_h_dot_m_s /= sum;
                 for (size_t a = 0; a < agg.grad.size(); ++a)
                 {
                     agg.grad[a] /= sum;

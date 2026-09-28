@@ -62,6 +62,39 @@ namespace
 
 }  // namespace
 
+TEST(DualArmScene, ExternalVelocityMatchesClearanceDerivative)
+{
+    const auto dir = dualSceneDir();
+    if (dir.empty()) GTEST_SKIP();
+    auto loaded = SceneLoader::load(dir, 0u, SceneLoaderOptions{});
+    ASSERT_TRUE(loaded.ok());
+    CollisionQuery query;
+    ASSERT_TRUE(query.initialize(std::move(loaded.value)).ok());
+    JointPosition velocity{};
+    velocity[0] = 0.1;
+    ASSERT_TRUE(query.setExternalRobotJoints(1, kRightZone, velocity).ok());
+    std::vector<microi_mpc::collision::ContactRow> base, moved;
+    ASSERT_TRUE(query.query(kLeftZone, base).ok());
+    auto next = kRightZone;
+    constexpr double epsilon = 1e-5;
+    next[0] += epsilon * velocity[0];
+    ASSERT_TRUE(query.setExternalRobotJoints(1, next, velocity).ok());
+    ASSERT_TRUE(query.query(kLeftZone, moved).ok());
+    size_t checked = 0;
+    for (const auto& a : base)
+    {
+        if (std::abs(a.external_h_dot_m_s) < 1e-6) continue;
+        for (const auto& b : moved)
+            if (a.pair_key == b.pair_key)
+            {
+                EXPECT_NEAR((b.h - a.h) / epsilon, a.external_h_dot_m_s, 2e-3);
+                ++checked;
+                break;
+            }
+    }
+    EXPECT_GT(checked, 0u);
+}
+
 TEST(DualArmScene, LoadsBothRobotsAndPlacesTheSecondBaseFromConfig)
 {
     const std::string dual_dir = dualSceneDir();
@@ -105,7 +138,7 @@ TEST(DualArmScene, ExternalRobotJointsDriveArmArmClearance)
 
     const auto min_h = [&](const JointPosition &controlled, const JointPosition &external) -> double
     {
-        EXPECT_TRUE(query.setExternalRobotJoints(1u, external).ok());
+        EXPECT_TRUE(query.setExternalRobotJoints(1u, external, JointPosition{}).ok());
         std::vector<microi_mpc::collision::ContactRow> rows;
         auto queried = query.query(controlled, rows);
         EXPECT_TRUE(queried.ok()) << queried.message;
@@ -126,8 +159,8 @@ TEST(DualArmScene, ExternalRobotJointsDriveArmArmClearance)
 
     // Guard rails: the controlled arm cannot be driven through the external
     // setter, and an out-of-range index is refused.
-    EXPECT_FALSE(query.setExternalRobotJoints(0u, kHome).ok());
-    EXPECT_FALSE(query.setExternalRobotJoints(2u, kHome).ok());
+        EXPECT_FALSE(query.setExternalRobotJoints(0u, kHome, JointPosition{}).ok());
+        EXPECT_FALSE(query.setExternalRobotJoints(2u, kHome, JointPosition{}).ok());
 }
 
 // End-to-end dual-arm safety: both instances command their arm into the shared
@@ -149,8 +182,8 @@ TEST(DualArmScene, RuntimeBarrierBlocksTheSharedZoneAndTheTokenAdmitsOneArm)
 
     const auto sync_and_step = [&]()
     {
-        EXPECT_TRUE(left->setExternalRobotJoints(1u, right->estimator().commandPosition()).ok());
-        EXPECT_TRUE(right->setExternalRobotJoints(0u, left->estimator().commandPosition()).ok());
+        EXPECT_TRUE(left->setExternalRobotJoints(1u, right->estimator().commandPosition(), right->estimator().commandVelocity()).ok());
+        EXPECT_TRUE(right->setExternalRobotJoints(0u, left->estimator().commandPosition(), left->estimator().commandVelocity()).ok());
         auto l = left->computeStep();
         auto r = right->computeStep();
         EXPECT_TRUE(l.ok()) << l.message;
@@ -158,7 +191,7 @@ TEST(DualArmScene, RuntimeBarrierBlocksTheSharedZoneAndTheTokenAdmitsOneArm)
     };
     const auto clearance = [&]()
     {
-        EXPECT_TRUE(left->setExternalRobotJoints(1u, right->estimator().commandPosition()).ok());
+        EXPECT_TRUE(left->setExternalRobotJoints(1u, right->estimator().commandPosition(), right->estimator().commandVelocity()).ok());
         auto c = left->barrierClearanceAt(left->estimator().commandPosition());
         EXPECT_TRUE(c.ok()) << c.message;
         return c.value.signed_distance_m;
