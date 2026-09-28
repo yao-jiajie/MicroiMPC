@@ -323,7 +323,8 @@ namespace microi_mpc
         /// is assumed to share the command joint semantics (e.g. a mirrored
         /// twin). Call once per control window, on the same thread as
         /// computeStep().
-        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad);
+        [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad,
+                                                        const JointPosition& velocity_rad_s);
 
         /// Access subsystems for advanced use.
         [[nodiscard]] const MicroiMPCConfig& config() const noexcept { return config_; }

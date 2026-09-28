@@ -77,7 +77,7 @@ $$\Delta q_{\mathrm{box}} = \frac{1}{6} j_{\max} T^3 \approx 4.096 \times 10^{-5
 
 ## 5. 二次规划求解器后端对比：OSQP vs. Clarabel
 
-本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，产品默认还是 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认已于 2026-09-22 改为 Clarabel，随后改为 PIQP。PIQP 后来才接入：双臂窗见该文 §9.2，12 轴单臂窗的三后端同题计时（2026-09-23，`tools/probe_dual_arm_horizon.py --backend ...`）见 §9.4。
+本节只记数据（2026-09-17，当时两边容差都是 $10^{-4}$，历史配方使用 OSQP）。算法原理、这些数字的解释与现在的选型见 [qp_solver_backends.md](qp_solver_backends.md)；产品默认随后经过 Clarabel，现为 PIQP。PIQP 后来才接入：双臂窗见该文 §9.2，12 轴单臂窗的三后端同题计时（2026-09-23，`tools/probe_dual_arm_horizon.py --backend ...`）见 §9.4。
 
 在统一双臂 12 轴交叉运动基准场景（`assets/dual_demo`，时域 $N=16$）下对比一阶算子分裂法与二阶原对偶内点法：
 
@@ -118,7 +118,7 @@ Clarabel 的最小 h 分别为 +29.0 mm / +15.2 mm，无未知查询，和 OSQP
 
 | 后端 | 迭代 | solve | slack | 与对方的 |Δjerk|∞ |
 | --- | ---: | ---: | ---: | --- |
-| OSQP，200 次上限（产品默认） | 200（截断） | 7.81 ms | 38.54 mm | 32.9 rad/s³（\|jerk\|∞ = 74.2） |
+| OSQP，200 次上限（历史配方） | 200（截断） | 7.81 ms | 38.54 mm | 32.9 rad/s³（\|jerk\|∞ = 74.2） |
 | OSQP，2000 次上限 | 1075 | 31.90 ms | 45.894 mm | 0.53 rad/s³（\|jerk\|∞ = 80） |
 | Clarabel | 14 | 9.60 ms | 45.899 mm | 同上 |
 

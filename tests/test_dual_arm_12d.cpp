@@ -77,7 +77,7 @@ TEST(DualArm12D, UnifiedSceneMatchesThePerInstanceGeometry)
         ASSERT_TRUE(per_instance->loadScene(dual_dir, options).ok());
     }
     per_instance->reset(kHome);
-    ASSERT_TRUE(per_instance->setExternalRobotJoints(1u, kRightGoal).ok());
+    ASSERT_TRUE(per_instance->setExternalRobotJoints(1u, kRightGoal, JointPosition{}).ok());
     auto per_clear = per_instance->barrierClearanceAt(kLeftGoal);
     ASSERT_TRUE(per_clear.ok()) << per_clear.message;
 
@@ -112,6 +112,12 @@ TEST(DualArm12D, ArmArmBarrierRowCarriesBothJacobianBlocks)
     std::vector<CbfRow> rows;
     ASSERT_TRUE(query.queryCbfRows(q12, rows).ok());
     ASSERT_FALSE(rows.empty());
+    // Both robots are already controlled decision blocks. No second external
+    // velocity may be installed, and geometry rows have no external drift.
+    JointPosition other_velocity{};
+    other_velocity[0] = 0.2;
+    EXPECT_FALSE(query.setExternalRobotJoints(1u, kHome, other_velocity).ok());
+    for (const auto& row : rows) EXPECT_DOUBLE_EQ(row.external_h_dot_m_s, 0.0);
 
     bool both_blocks = false;
     for (const auto &row : rows)

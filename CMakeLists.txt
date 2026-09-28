@@ -5,7 +5,7 @@
 
 cmake_minimum_required(VERSION 3.18)
 
-project(microi_mpc VERSION 0.4.0 LANGUAGES CXX)
+project(microi_mpc VERSION 0.5.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -81,8 +81,7 @@ target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 set(_MICROI_MPC_BUNDLED_CLARABEL
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Clarabel.cpp"
 )
-set(MICROI_MPC_CLARABEL_DIR
-    "${_MICROI_MPC_BUNDLED_CLARABEL}"
+set(MICROI_MPC_CLARABEL_DIR "${_MICROI_MPC_BUNDLED_CLARABEL}"
     CACHE PATH "Clarabel.cpp source tree (with rust_wrapper/ and Clarabel.rs)"
 )
 if(NOT MICROI_MPC_CLARABEL_DIR)
@@ -111,20 +110,21 @@ if(RUSTC_EXECUTABLE)
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
     if(_MICROI_MPC_RUSTC_VERSION MATCHES "rustc ([0-9]+)\\.([0-9]+)")
-        if(CMAKE_MATCH_1 EQUAL 0 OR (CMAKE_MATCH_1 EQUAL 1
-                                     AND CMAKE_MATCH_2 LESS 70)
+        if(CMAKE_MATCH_1 EQUAL 0 OR (CMAKE_MATCH_1 EQUAL 1 AND CMAKE_MATCH_2
+                                                               LESS 70)
         )
             message(
-                FATAL_ERROR
-                    "microi_mpc: Clarabel needs rustc >= 1.70, found "
-                    "${_MICROI_MPC_RUSTC_VERSION}"
+                FATAL_ERROR "microi_mpc: Clarabel needs rustc >= 1.70, found "
+                            "${_MICROI_MPC_RUSTC_VERSION}"
             )
         endif()
     endif()
     message(STATUS "microi_mpc: ${_MICROI_MPC_RUSTC_VERSION} for Clarabel")
 endif()
 if(EXISTS "${MICROI_MPC_CLARABEL_DIR}/rust_wrapper/vendor")
-    message(STATUS "microi_mpc: Clarabel Rust deps are vendored (offline build)")
+    message(
+        STATUS "microi_mpc: Clarabel Rust deps are vendored (offline build)"
+    )
 endif()
 if(CMAKE_BUILD_TYPE MATCHES "[Rr]elease")
     set(MICROI_MPC_CLARABEL_CARGO_FLAGS --release)
@@ -343,19 +343,22 @@ set(MICROI_MPC_SOURCES
     src/runtime/realtime_loop.cpp
 )
 
-set(MICROI_MPC_LINK_LIBS Eigen3::Eigen osqp::osqp Threads::Threads MORA::MORA
-                         microi_ruckig::microi_ruckig microi_mpc_clarabel
-                         # Vendored in-tree target: build-only, so the
-                         # installed C++ export does not need it.
-                         $<BUILD_INTERFACE:piqp::piqp>
+set(MICROI_MPC_LINK_LIBS
+    Eigen3::Eigen
+    osqp::osqp
+    Threads::Threads
+    MORA::MORA
+    microi_ruckig::microi_ruckig
+    microi_mpc_clarabel
+    # Vendored in-tree target: build-only, so the
+    # installed C++ export does not need it.
+    $<BUILD_INTERFACE:piqp::piqp>
 )
 
 # --- Shared library ---
 add_library(microi_mpc_shared SHARED ${MICROI_MPC_SOURCES})
 add_library(microi_mpc::microi_mpc ALIAS microi_mpc_shared)
-target_compile_definitions(
-    microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY
-)
+target_compile_definitions(microi_mpc_shared PUBLIC EIGEN_MPL2_ONLY)
 target_include_directories(
     microi_mpc_shared
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -368,9 +371,7 @@ set_target_properties(microi_mpc_shared PROPERTIES OUTPUT_NAME microi_mpc)
 
 # --- Static library ---
 add_library(microi_mpc_static STATIC ${MICROI_MPC_SOURCES})
-target_compile_definitions(
-    microi_mpc_static PUBLIC EIGEN_MPL2_ONLY
-)
+target_compile_definitions(microi_mpc_static PUBLIC EIGEN_MPL2_ONLY)
 target_include_directories(
     microi_mpc_static
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

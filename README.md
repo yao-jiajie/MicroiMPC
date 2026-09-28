@@ -2,14 +2,14 @@
 
 <!-- markdownlint-disable MD060 -->
 
-[![Version](https://img.shields.io/badge/version-0.4.0-2ea44f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-2ea44f)](CHANGELOG.md)
 [![C++17](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/17)
 
 **MicroiMPC**（工程标识 `microi_mpc`）是面向 **JBT（Agilebot GBT）C12A** 的 **C++17 关节空间运动库**：手眼协同的目标先变成关节目标，再由位置层 MPC + CBF 下发 1 ms 关节位置流。默认关节限幅来自 C12A URDF；单位为 **rad / m**。
 
 产品定义见 [docs/product.md](docs/product.md)。阅读顺序见 [docs/README.md](docs/README.md)。
 
-当前能跑：关节 `setGoal`、可停目标镇定（SGR）、移动参考跟踪（PSF，默认关闭）、0.4.0 `MirRealtimeSource`（慢线程 MIR 实时信号跟踪）、跟踪层 CBF（开 CBF 即 SCM）、离线 RRT 路点链（`RrtPlanner` + `walkViaChain`）、`AgilebotRealtimeClient` / `RealtimeLoop`、双臂 6d / 12d 演示，以及固定形状/数量动态障碍的世界位姿更新。QP 默认 PIQP，Clarabel / OSQP 可切换；SCP 重线性化默认关闭。笛卡尔逆解入口、在线规划线程、动态场景拓扑替换、点云凸分解还没有。
+当前能跑：关节 `setGoal`、可停目标镇定（SGR）、移动参考跟踪（PSF，默认关闭）、`MirRealtimeSource`（控制周期上同步生成的 MIR 实时信号跟踪）、跟踪层 CBF（开 CBF 即 SCM；0.5.0 起制动裕度计入动态障碍与分实例对方臂的外生法向速度）、离线 RRT 路点链（`RrtPlanner` + `walkViaChain`）、`AgilebotRealtimeClient` / `RealtimeLoop`、双臂 6d / 12d 演示，以及固定形状/数量动态障碍的世界位姿与 twist 更新。QP 默认 PIQP，Clarabel / OSQP 可切换；SCP 重线性化默认关闭。笛卡尔逆解入口、在线规划线程、动态场景拓扑替换、点云凸分解还没有。
 
 ## 快速开始
 

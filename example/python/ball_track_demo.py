@@ -72,7 +72,6 @@ BALLS = (
 ENVELOPE_S = 5.0  # smooth start so the ball begins at rest
 DURATION_S = 10.0
 BALL_LEAD_S = 0.0  # phase lead that cancels the follower's ~0.2 s lag
-LEAD_WINDOWS = 0.0  # partner-pose prediction, in control windows
 MODE = "fast"  # ruckig | fast | optimize; --mode overrides
 # Scale the loaded URDF velocity / acceleration / jerk by this factor before
 # configure. The QP and MIR then share that box. (0, 1].
@@ -300,14 +299,6 @@ def make_python_window(duration_s: float, spec: dict) -> mim.NominalWindow:
     return window
 
 
-def predicted_partner_q(mpc: mim.MicroiMPC) -> list[float]:
-    q = np.asarray(mpc.command_position(), dtype=float)[:AXES]
-    v = np.asarray(mpc.command_velocity(), dtype=float)[:AXES]
-    a = np.asarray(mpc.command_acceleration(), dtype=float)[:AXES]
-    t = LEAD_WINDOWS * DT
-    return (q + t * v + 0.5 * t * t * a).tolist()
-
-
 def run(
     cbf: bool,
     duration_s: float,
@@ -363,9 +354,11 @@ def run(
                     return log
                 log["mir_calls"][i] += 1
 
-        lead = [predicted_partner_q(arms[i]) for i in range(2)]
-        arms[0].set_external_robot_joints(1, lead[1])
-        arms[1].set_external_robot_joints(0, lead[0])
+        # Both QPs use the same committed time, not an already-led pose plus
+        # another velocity extrapolation inside the safety rows.
+        partners = [(arm.command_position(), arm.command_velocity()) for arm in arms]
+        arms[0].set_external_robot_joints(1, *partners[1])
+        arms[1].set_external_robot_joints(0, *partners[0])
         steps = [arms[i].compute_step() for i in range(2)]
 
         log["t"].append((k + 1) * DT)

@@ -20,6 +20,7 @@ namespace microi_mpc::cbf
     struct CbfRow
     {
         double h = 0.0;
+        double external_h_dot_m_s = 0.0;
         std::array<double, constants::kMaxAxes> grad{};
         int link_index = -1;
         bool is_self_collision = false;
@@ -37,6 +38,7 @@ namespace microi_mpc::cbf
         /// step_anchored[i] == 0 keep the q0 anchor (stride skips and pairs
         /// with no match). Empty vectors mean the 0.3.0 behavior.
         std::vector<double> step_h;
+        std::vector<double> step_external_h_dot;
         std::vector<std::array<double, constants::kMaxAxes>> step_grad;
         std::vector<std::array<double, constants::kMaxAxes>> step_anchor;
         std::vector<unsigned char> step_anchored;

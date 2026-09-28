@@ -640,6 +640,7 @@ TEST(MicroiMpcTrack, DynamicObstacleBlocksThenClearsAndTrackRejoins)
     frame.size = 1;
     frame.poses[0].device_id = "gate";
     frame.poses[0].tf_world_obstacle = gate;
+    frame.poses[0].has_twist = true;
     ASSERT_EQ(mpc.submitDynamicObstacleFrame(frame), microi_mpc::collision::DynamicFrameRejectReason::None);
     ASSERT_EQ(mpc.submitTrackReference(mirWindow(start, goal, 1u)), ReferenceRejectReason::None);
 
@@ -676,6 +677,7 @@ TEST(MicroiMpcTrack, DynamicObstacleBlocksThenClearsAndTrackRejoins)
     frame.sequence = 2;
     frame.source_time = std::chrono::steady_clock::now();
     frame.poses[0].tf_world_obstacle = far_away;
+    frame.poses[0].has_twist = true;
     ASSERT_EQ(mpc.submitDynamicObstacleFrame(frame), microi_mpc::collision::DynamicFrameRejectReason::None);
 
     // Rejoin: a fresh window from the actual command state.

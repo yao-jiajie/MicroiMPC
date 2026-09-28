@@ -525,11 +525,29 @@ TEST_F(CollisionSceneTest, DynamicDeviceMovesAsOneGroup)
     onto_wrist(1, 3) = wrist(1, 3);
     onto_wrist(2, 3) = wrist(2, 3);
     frame.poses[0].tf_world_obstacle = onto_wrist;
+    frame.poses[0].has_twist = true;
     auto applied = query.applyDynamicFrame(frame);
     ASSERT_TRUE(applied.ok());
     EXPECT_EQ(applied.value, 1);
     query.resetHysteresis();
     EXPECT_GT(countPairs(), 0);
+
+    frame.poses[0].linear_velocity_world = mora::Vector3(0.2, -0.1, 0.3);
+    frame.poses[0].angular_velocity_world = mora::Vector3(0.0, 0.4, 0.0);
+    ASSERT_TRUE(query.applyDynamicFrame(frame).ok());
+    std::vector<ContactRow> moving_rows;
+    ASSERT_TRUE(query.query(midRangePose(), moving_rows).ok());
+    size_t checked = 0;
+    for (const auto &row : moving_rows)
+    {
+        if (row.pair_key.find(pairPrefix) == std::string::npos) continue;
+        const mora::Vector3 v =
+            frame.poses[0].linear_velocity_world +
+            frame.poses[0].angular_velocity_world.cross(row.point_world_other - onto_wrist.translation());
+        EXPECT_NEAR(row.external_h_dot_m_s, -row.normal_world.dot(v), 1e-10);
+        ++checked;
+    }
+    EXPECT_GT(checked, 0u);
 
     // Far away: the pairs disappear again.
     auto far = mora::SE3::Identity();

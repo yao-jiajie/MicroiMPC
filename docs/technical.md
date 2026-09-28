@@ -12,7 +12,7 @@
 
 ## 1. 软件构件与命名空间拓扑
 
-- **发行版本号**：`MICROI_MPC_VERSION` 与 CMake、`pyproject.toml` 统一对齐为 **0.4.0**；
+- **发行版本号**：`MICROI_MPC_VERSION` 与 CMake、`pyproject.toml` 统一对齐为 **0.5.0**；
 - **C++ 核心命名空间**：`microi_mpc`；
 - **顶层调度类**：`microi_mpc::MicroiMPC`（主入口，管理估计器、参考生成、MPC 与 CBF；运行时无执行状态机）；
 - **公用总头文件**：`#include <microi_mpc/microi_mpc.h>`；
@@ -197,7 +197,7 @@ config/                  scene.json + scene.local.json.example
 | `trackReferenceDiagnostics()` | 参考窗口缓存（单生产者、单消费者、只保留最新一帧）计数 |
 | `referencePolicy()` | 参考策略 `ReferencePolicy::{Regulate, PSF}` |
 | `runtimeStatus()` | 上一提交窗诊断（age / deviation / slack / sequence） |
-| `barrierClearanceAt(q_rad)` / `setExternalRobotJoints(arm_index, q_rad)` | 最近接触对 `(h, 真实距离, pair)` / 每窗刷新多臂场景里其他臂的关节位形 |
+| `barrierClearanceAt(q_rad)` / `setExternalRobotJoints(arm_index, q_rad, velocity_rad_s)` | 最近接触对 `(h, 真实距离, pair)` / 每窗刷新多臂场景里其他臂的关节位形和解析速度 |
 | `pushServoObservation(q_rad)` | 可选反馈 |
 | `computeStep()` | 取走缓存中的最新帧 → 查询 → MPC → 校验解析末端 → pushCommand（无状态预测安全滤波；不做单分量截断） |
 

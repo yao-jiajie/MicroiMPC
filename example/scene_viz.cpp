@@ -386,7 +386,7 @@ namespace
                 return "scene has no robot id " + std::to_string(entry.first) + " for --partner (ids:" + ids + ")";
             }
             const size_t partner_index = static_cast<size_t>(std::distance(query.scene().robots.begin(), robot));
-            if (auto placed = query.setExternalRobotJoints(partner_index, entry.second); !placed.ok())
+            if (auto placed = query.setExternalRobotJoints(partner_index, entry.second, JointPosition{}); !placed.ok())
             {
                 return "placing partner robot " + std::to_string(entry.first) + " failed: " + placed.message;
             }
@@ -1190,7 +1190,8 @@ int main(int argc, char** argv)
                                                       { return candidate->GetID() == partner_id; });
                     const size_t partner_index =
                         static_cast<size_t>(std::distance(query.scene().robots.begin(), partner));
-                    if (auto placed = query.setExternalRobotJoints(partner_index, partner_path[k]); !placed.ok())
+                    if (auto placed = query.setExternalRobotJoints(partner_index, partner_path[k], JointPosition{});
+                        !placed.ok())
                     {
                         std::fprintf(stderr, "setting partner robot %u failed: %s\n", partner_id,
                                      placed.message.c_str());

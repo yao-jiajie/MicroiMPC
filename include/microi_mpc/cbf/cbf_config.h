@@ -112,6 +112,11 @@ namespace microi_mpc::cbf
         /// Skip the brake margin. Only useful to isolate its effect in tests.
         bool enable_brake_margin = true;
 
+        /// Include non-decision-variable motion in the relative clearance
+        /// derivative, braking margin, safety rows, decay rows and diagnostics.
+        /// Unified multi-arm rows keep both arms in grad^T*v and are unaffected.
+        bool enable_external_motion = true;
+
         /// Length the CBF rows are measured in. The rows carry physical units,
         /// so without this the solver tolerance is a physical allowance: at
         /// eps_abs = 1e-3

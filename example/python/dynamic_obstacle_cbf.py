@@ -81,6 +81,12 @@ def line_point(t_s, obstacle_start, obstacle_goal):
     ]
 
 
+def line_velocity(t_s, obstacle_start, obstacle_goal):
+    w = 2.0 * math.pi / SHUTTLE_PERIOD_S
+    s = math.sin(w * t_s)
+    return [(obstacle_goal[i] - obstacle_start[i]) * 0.5 * w * s for i in range(3)]
+
+
 def write_mora_replay(bus, recorded_frames):
     import numpy as np
 
@@ -216,13 +222,21 @@ def main() -> int:
     def submit_frame(frame_time_s):
         nonlocal frame_sequence
         poses = [
-            (obstacle_id, line_point(frame_time_s, start, goal))
+            (
+                obstacle_id,
+                line_point(frame_time_s, start, goal),
+                line_velocity(frame_time_s, start, goal),
+                [0.0, 0.0, 0.0],
+            )
             for obstacle_id, start, goal in obstacle_specs
         ]
         frame_sequence += 1
         reason = stream.submit_dynamic_obstacle_frame(
             frame_sequence,
-            [(obstacle_id, pose_4x4(position)) for obstacle_id, position in poses],
+            [
+                (obstacle_id, pose_4x4(position), velocity, omega)
+                for obstacle_id, position, velocity, omega in poses
+            ],
         )
         if reason != 0:
             print(f"frame {frame_sequence} rejected: reason {reason}")

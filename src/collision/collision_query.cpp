@@ -103,6 +103,9 @@ namespace microi_mpc::collision
         }
 
         scene_ = std::move(scene);
+        motion_frame_ = {};
+        external_q_.clear();
+        external_v_.clear();
         config_ = config;
         dof_ = dof;
         drives_all_arms_ = drives_all_arms;
@@ -131,6 +134,13 @@ namespace microi_mpc::collision
             return Result<int>::failure(ok.code, ok.message);
         }
         int applied = 0;
+        if (frame.size > kMaxDynamicObstacles)
+            return Result<int>::failure(ErrorCode::kInvalidArgument, "dynamic frame too large");
+        for (size_t i = 0; i < frame.size; ++i)
+            if (!frame.poses[i].linear_velocity_world.allFinite() ||
+                !frame.poses[i].angular_velocity_world.allFinite())
+                return Result<int>::failure(ErrorCode::kInvalidArgument, "nonfinite obstacle twist");
+        motion_frame_ = frame;
         for (std::size_t i = 0; i < frame.size; ++i)
         {
             const auto it = scene_.dynamic_devices.find(frame.poses[i].device_id);
@@ -232,7 +242,8 @@ namespace microi_mpc::collision
         return Result<void>::success();
     }
 
-    Result<void> CollisionQuery::setExternalRobotJoints(std::size_t arm_index, const JointPosition &q_model_rad)
+    Result<void> CollisionQuery::setExternalRobotJoints(std::size_t arm_index, const JointPosition &q_model_rad,
+                                                      const JointPosition &velocity_model)
     {
         if (auto ok = ensureInitialized(); !ok)
         {
@@ -244,13 +255,18 @@ namespace microi_mpc::collision
                                          "external arm index " + std::to_string(arm_index) + " out of range for " +
                                              std::to_string(scene_.robots.size()) + " robots");
         }
-        if (arm_index == scene_.controlled_arm_index)
+        if (drives_all_arms_ || arm_index == scene_.controlled_arm_index)
         {
             return Result<void>::failure(
                 ErrorCode::kInvalidArgument,
                 "arm index " + std::to_string(arm_index) + " is the controlled arm; use setJointPosition()");
         }
         auto &robot = *scene_.robots[arm_index];
+        for (size_t j = 0; j < robot.GetDOF(); ++j)
+            if (!std::isfinite(q_model_rad[j]) || !std::isfinite(velocity_model[j]))
+                return Result<void>::failure(ErrorCode::kInvalidArgument, "nonfinite external robot state");
+        external_q_[arm_index] = q_model_rad;
+        external_v_[arm_index] = velocity_model;
         robot.SetJointPosition(toJointArray(q_model_rad, robot.GetDOF()));
         return Result<void>::success();
     }
@@ -388,6 +404,52 @@ namespace microi_mpc::collision
             row.point_world = contact.nearest_point[static_cast<size_t>(side)];
             row.point_world_other = contact.nearest_point[static_cast<size_t>(other)];
             row.normal_world = normal / nrm;
+            // Only non-controlled motion belongs in the explicit time derivative.
+            for (int s = 0; s < 2; ++s)
+            {
+                if (sides[s].isRobot()) continue;
+                const auto* obj = s == 0 ? contact.obj_0 : contact.obj_1;
+                const auto& point = contact.nearest_point[static_cast<size_t>(s)];
+                mora::Vector3 velocity = mora::Vector3::Zero();
+                for (size_t m = 0; m < motion_frame_.size; ++m)
+                {
+                    const auto& motion = motion_frame_.poses[m];
+                    const auto group = scene_.dynamic_devices.find(motion.device_id);
+                    if (group == scene_.dynamic_devices.end()) continue;
+                    bool matches = group->second.get() == obj;
+                    for (const auto& child : group->second->GetAllObjects())
+                        matches = matches || child.get() == obj;
+                    if (matches)
+                        velocity += motion.linear_velocity_world + motion.angular_velocity_world.cross(
+                            point - motion.tf_world_obstacle.translation());
+                }
+                if (!drives_all_arms_)
+                    for (const auto& state : external_q_)
+                    {
+                        auto& robot = *scene_.robots[state.first];
+                        auto link = robot.GetLinkIndexFromObject(const_cast<mora::ObjectsBase*>(obj));
+                        if (!link)
+                            for (const auto& tool : scene_.external_flange_tools)
+                            {
+                                if (tool.arm_index != state.first || tool.mount_link_index < 0) continue;
+                                bool matches = tool.object.get() == obj;
+                                for (const auto& child : tool.object->GetAllObjects())
+                                    matches = matches || child.get() == obj;
+                                if (matches)
+                                {
+                                    link = static_cast<size_t>(tool.mount_link_index);
+                                    break;
+                                }
+                            }
+                        if (!link) continue;
+                        const auto jac = robot.ComputeJacobian(toJointArray(state.second, robot.GetDOF()), *link, &point);
+                        mora::Vector3 local = mora::Vector3::Zero();
+                        for (size_t j = 0; j < robot.GetDOF(); ++j)
+                            local += jac.block<3, 1>(3, j) * external_v_.at(state.first)[j];
+                        velocity += robot.GetBaseTransform().linear() * local;
+                    }
+                row.external_h_dot_m_s += (s == side ? 1.0 : -1.0) * row.normal_world.dot(velocity);
+            }
             row.side[0] = sides[side];
             row.side[1] = sides[other];
             row.jacobian_link = sides[side].tool >= 0
@@ -480,6 +542,7 @@ namespace microi_mpc::collision
         {
             cbf::CbfRow cbf;
             cbf.h = row.h;
+            cbf.external_h_dot_m_s = row.external_h_dot_m_s;
             cbf.link_index = row.group_id;
             cbf.is_self_collision = row.is_self_collision;
             cbf.linearization_step = 0;

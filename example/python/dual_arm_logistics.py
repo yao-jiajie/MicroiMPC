@@ -53,7 +53,6 @@ REFERENCE = "direct"
 # QP backend for both arms. osqp | clarabel | piqp.
 BACKEND = "piqp"
 ARM_ARM_SAFE_M = 0.05  # deducted arm-arm gap [m]
-LEAD_WINDOWS = 1.0  # partner-pose prediction, not a start stagger
 PACKETS = 1700
 DUMP = str(Path(__file__).resolve().parent / "output" / "dual_arm_logistics")
 # --- end knobs ---
@@ -156,18 +155,10 @@ def run(
                 log.replans[i].append((k, "target"))
                 continue
 
-        # Partner pose with a one-window lead. Each QP still treats it as a
-        # frozen pose for its whole horizon; while the partner moves that is a
-        # bounded approximation, which is what the extra arm-arm gap covers.
-        lead = []
-        for i in (0, 1):
-            q = np.asarray(arms[i].mpc.command_position(), dtype=float)[:AXES]
-            v = np.asarray(arms[i].mpc.command_velocity(), dtype=float)[:AXES]
-            a = np.asarray(arms[i].mpc.command_acceleration(), dtype=float)[:AXES]
-            t = LEAD_WINDOWS * common.DT
-            lead.append((q + t * v + 0.5 * t * t * a).tolist())
-        arms[0].mpc.set_external_robot_joints(1, lead[1])
-        arms[1].mpc.set_external_robot_joints(0, lead[0])
+        # Same-time committed snapshots. CBF rows account for external motion.
+        partners = [(arm.mpc.command_position(), arm.mpc.command_velocity()) for arm in arms]
+        arms[0].mpc.set_external_robot_joints(1, *partners[1])
+        arms[1].mpc.set_external_robot_joints(0, *partners[0])
 
         steps = [arms[i].mpc.compute_step() for i in (0, 1)]
         for i in (0, 1):

@@ -593,17 +593,17 @@ namespace microi_mpc::collision
                     // environment geometry attached to their (deactivated)
                     // robot. Drive-all mode tracks every arm's tools because both
                     // arms' joints are decision variables.
-                    if (!scene.drives_all_arms && device.arm_index != scene.controlled_arm_index)
-                    {
-                        continue;
-                    }
-
                     FlangeTool tool;
                     tool.object = group;
                     tool.tf_mount_tool = device.tf_mount_tool;
                     tool.mount_link_index = resolveMountLinkIndex(device.mount_link, target_robot.GetDOF());
                     tool.arm_index = device.arm_index;
                     tool.device_id = device.id;
+                    if (!scene.drives_all_arms && device.arm_index != scene.controlled_arm_index)
+                    {
+                        scene.external_flange_tools.push_back(std::move(tool));
+                        continue;
+                    }
                     scene.flange_tool_ids.push_back(device.id);
                     scene.flange_tools.push_back(std::move(tool));
                 }

@@ -36,6 +36,7 @@
    - [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — 零空间切向机制为什么不能代替选择绕行方向（研究专题）。
 
 3. **安全约束与求解器**：
+    - [relative_motion_cbf.md](relative_motion_cbf.md) — 外生运动下的相对闭合速度、制动裕度、预测安全/decay 行与接口（首版及待完成边界）。
    - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 带符号距离、法向雅可比、离散 CBF 行、SCP 重线性化、松弛量含义，以及为什么不用 HOCBF、硬约束的几种做法。
    - [qp_solver_backends.md](qp_solver_backends.md) — 窗 QP 怎么写、OSQP / Clarabel / PIQP 怎么解、形式审计与选型。
 
