@@ -50,6 +50,7 @@ namespace microi_mpc::reference
         std::shared_ptr<const NominalWindow> window;
         std::uint64_t target_sequence = 0;
         std::uint64_t seed_command_sequence = 0;
+        MirRealtimeSource::Diagnostics mir_diagnostics{};
     };
 
     /// Latest target is thread-safe; MIR generation/reset belong to the control

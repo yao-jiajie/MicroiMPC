@@ -106,6 +106,7 @@ namespace microi_mpc::reference
         {
             microi_ruckig::PlannerConfig planner_config;
             planner_config.sampling_time_step = config.dt;
+            planner_config.control_time_step = config.dt;
             planner_config.realtime.mode = config.optimized ? microi_ruckig::RealtimeTrackingMode::Optimized
                                                             : microi_ruckig::RealtimeTrackingMode::Fast;
             planner_config.realtime.reactiveness = config.reactiveness;
@@ -137,7 +138,11 @@ namespace microi_mpc::reference
 
     MirRealtimeSource::~MirRealtimeSource() = default;
 
-    void MirRealtimeSource::reset() { impl_->planner.resetRealtimeTracking(); }
+    void MirRealtimeSource::reset()
+    {
+        impl_->planner.resetRealtimeTracking();
+        diagnostics_ = {};
+    }
 
     Result<NominalWindow> MirRealtimeSource::trackTo(const JointPosition& target_position,
                                                      const JointPosition& target_velocity,
@@ -146,6 +151,7 @@ namespace microi_mpc::reference
                                                      const JointPosition& acceleration, std::uint64_t sequence)
     {
         using Out = Result<NominalWindow>;
+        diagnostics_ = {};
         if (!(config_.dt > 0.0) || !std::isfinite(config_.dt))
         {
             return Out::failure(ErrorCode::kInvalidArgument, "MirRealtimeSource dt must be positive and finite");
@@ -213,6 +219,12 @@ namespace microi_mpc::reference
                 }
                 window.samples.push_back(state);
             }
+            diagnostics_.valid = true;
+            diagnostics_.control_time_step_s = config_.dt;
+            diagnostics_.prediction_time_s = update.selected_prediction_time;
+            diagnostics_.segment_duration_s = update.segment_duration;
+            for (size_t axis = 0; axis < n; ++axis)
+                diagnostics_.predicted_position[axis] = update.predicted_target.position[axis];
             return Out::success(std::move(window));
         }
         catch (const std::exception& e)

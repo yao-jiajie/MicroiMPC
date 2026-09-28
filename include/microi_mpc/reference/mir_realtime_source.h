@@ -55,6 +55,18 @@ namespace microi_mpc::reference
             bool optimized = false;
         };
 
+        struct Diagnostics
+        {
+            bool valid = false;
+            double control_time_step_s = 0.0;
+            double prediction_time_s = 0.0;
+            double segment_duration_s = 0.0;
+            JointPosition predicted_position{};
+        };
+
+        /// Last successful cycle; invalidated on reset or a failed trackTo.
+        [[nodiscard]] const Diagnostics& diagnostics() const noexcept { return diagnostics_; }
+
         explicit MirRealtimeSource(robot_model::JointLimit limit);
         MirRealtimeSource(robot_model::JointLimit limit, Config config);
         ~MirRealtimeSource();
@@ -83,6 +95,7 @@ namespace microi_mpc::reference
         std::unique_ptr<Impl> impl_;
         robot_model::JointLimit limit_;
         Config config_;
+        Diagnostics diagnostics_;
     };
 
 }  // namespace microi_mpc::reference

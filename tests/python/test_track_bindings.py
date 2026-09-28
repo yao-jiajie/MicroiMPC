@@ -8,6 +8,31 @@ Python surface is exercised end to end (MIR source -> submit -> compute_step).
 from __future__ import annotations
 
 import microi_mpc as mim
+import pytest
+
+
+def test_mir_diagnostics_do_not_survive_strategy_change() -> None:
+    stream = mim.MicroiMPC()
+    cfg = mim.MicroiMPCConfig()
+    cfg.reference_strategy = mim.ReferenceStrategy.MIR
+    cfg.mir.mode = mim.MirTrackingMode.PREDICTIVE_FAST
+    cfg.mir.look_ahead_cycles = 8
+    stream.configure(cfg)
+    stream.reset([0.0] * 6)
+    stream.update_target([0.1, 0, 0, 0, 0, 0])
+    step = stream.compute_step()
+    assert step.mir_diagnostics_valid
+    assert step.mir_prediction_time_s == pytest.approx(8 * cfg.control_period)
+    for strategy in (mim.ReferenceStrategy.REGULATE, mim.ReferenceStrategy.EXTERNAL_WINDOW):
+        cfg.reference_strategy = strategy
+        stream.configure(cfg)
+        stream.reset([0.0] * 6)
+        if strategy == mim.ReferenceStrategy.REGULATE:
+            stream.update_target([0.0] * 6)
+        step = stream.compute_step()
+        assert not step.mir_diagnostics_valid
+        assert step.mir_prediction_time_s == 0.0
+        assert step.mir_segment_duration_s == 0.0
 
 
 def test_internal_target_tracking_and_solver_name() -> None:
