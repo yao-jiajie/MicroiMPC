@@ -96,7 +96,10 @@ def build_mpc(
     cfg.collision.max_rows_per_group = 2
 
     cfg.cbf.enabled = True
-    cfg.cbf.hard_cbf = hard_cbf
+    cfg.cbf.safety_policy = (
+        mim.CbfSafetyPolicy.FULL_HORIZON_HARD if hard_cbf
+        else mim.CbfSafetyPolicy.SOFT_RELAXED
+    )
     cfg.cbf.enable_brake_margin = enable_brake_margin
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3

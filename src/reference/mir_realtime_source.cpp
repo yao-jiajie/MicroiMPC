@@ -181,13 +181,40 @@ namespace microi_mpc::reference
             }
         }
 
+        // Ruckig's synchronization step returns ErrorSynchronizationCalculation
+        // (P2PStatus::RuckigError) for a zero-displacement input whose seed
+        // velocity and acceleration are round-off sized but nonzero -- exactly
+        // the state a QP leaves on an axis resting at its target. Snap the
+        // *seed* to exact rest at the target: the committed command is
+        // untouched and the nominal correction is orders of magnitude below any
+        // physical threshold. The guard only fires when seed and target are the
+        // same point and both are at rest.
+        constexpr double kSeedRestEps = 1e-9;
+        Eigen::VectorXd seed_position = toVec(position, 1.0, n);
+        Eigen::VectorXd seed_v = current_v;
+        Eigen::VectorXd seed_a = current_a;
+        bool seed_at_target_at_rest = true;
+        for (size_t j = 0; j < n && seed_at_target_at_rest; ++j)
+        {
+            seed_at_target_at_rest =
+                std::abs(position[j] - target_position[j]) <= kSeedRestEps && std::abs(velocity[j]) <= kSeedRestEps &&
+                std::abs(acceleration[j]) <= kSeedRestEps && std::abs(target_velocity[j]) <= kSeedRestEps &&
+                std::abs(target_acceleration[j]) <= kSeedRestEps;
+        }
+        if (seed_at_target_at_rest)
+        {
+            seed_position = toVec(target_position, 1.0, n);
+            seed_v.setZero();
+            seed_a.setZero();
+        }
+
         try
         {
             microi_ruckig::RealtimeGoal goal;
             goal.target = microi_ruckig::WaypointState(toVec(target_position, 1.0, n), target_v, target_a);
 
             microi_ruckig::RealtimeUpdateRequest request;
-            request.current = microi_ruckig::WaypointState(toVec(position, 1.0, n), current_v, current_a);
+            request.current = microi_ruckig::WaypointState(seed_position, seed_v, seed_a);
 
             impl_->planner.setRealtimeGoal(goal);
             auto update = impl_->planner.update(request);

@@ -2,6 +2,8 @@
 
 ## 摘要
 
+**CBF 策略收敛与旧滤波方案清理（2026-10）**：统一使用 `CbfConfig::safety_policy`。`kStep1ExactHard` 的首个预测 safety 行不带 slack，远期 safety 与 decay 行保留 slack；`kSoftRelaxed` 全部可松弛，`kFullHorizonHard` 全部锁零（消融策略）。删除独立 `OneStepSafetyFilter`、其 `BrakeProfile` 依赖与专用测试，以及旧布尔配置别名。运行时只有一个 MPC QP。首步线性化硬行不等于已证明的可停不变集或连续几何安全保证；详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
+
 **外部运动专项跟进**：非受控附属工具保留 mount-link 元数据并接入外生速度投影；真实双臂间隙导数测试、统一 12 轴去重入口测试和 N=8 动态约束开关测试通过。附属工具专用场景验收仍待补齐。
 
 **外生运动集成跟进**：预测屏障诊断与 SCP/外生位移保持一致；三个双臂 demo 路径接入同时间 q/v 快照，取消额外对臂位姿前推。单结点 safety/decay 动态接近回归通过。

@@ -101,6 +101,11 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
         }
+        if (config.cbf.safety_policy != cbf::CbfSafetyPolicy::kSoftRelaxed && !config.cbf.enabled)
+        {
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "CbfSafetyPolicy requires CbfConfig::enabled");
+        }
         if (config.nullspace_cost.enabled && !config.cbf.enabled)
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "nullspace_cost requires CbfConfig::enabled");
@@ -915,6 +920,7 @@ namespace microi_mpc
 
         // Preserve the accepted cubic endpoint. Never repair one component
         // independently of its analytic derivatives.
+        const auto& exec_jerk = mpc_out.value.next_jerk;
         const auto safe_cmd = mpc_out.value.next_command;
         if (!safety_->isSanityValid(safe_cmd))
         {
@@ -928,13 +934,13 @@ namespace microi_mpc
             reference::NominalState reference_state{};
             if (track_landing_)
             {
-                nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, hold_anchor_);
+                nominal_error = jointMaxAbsDiff(safe_cmd, hold_anchor_);
             }
             else
             {
                 if (reference_.getState(reference_index, reference_state))
                 {
-                    nominal_error = jointMaxAbsDiff(mpc_out.value.next_command, reference_state.position);
+                    nominal_error = jointMaxAbsDiff(safe_cmd, reference_state.position);
                 }
             }
         }
@@ -942,12 +948,11 @@ namespace microi_mpc
         // Prepare the analytic endpoint; only commitStep writes it back.
         JointPosition v_end{};
         JointPosition a_end{};
-        cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt,
-                      v_end, a_end);
+        cubicEndState(estimator_.commandVelocity(), estimator_.commandAcceleration(), exec_jerk, dt, v_end, a_end);
         // Shared physical acceptance is independent of solver status/eps.
         const auto segment_check =
             safety::checkCubicSegment(model_.jointLimit(), estimator_.commandPosition(), estimator_.commandVelocity(),
-                                      estimator_.commandAcceleration(), mpc_out.value.next_jerk, dt);
+                                      estimator_.commandAcceleration(), exec_jerk, dt);
         if (!segment_check.valid)
         {
             return Result<ControlStepResult>::failure(
@@ -971,7 +976,7 @@ namespace microi_mpc
             out.nominal_jerk = nominal_state.jerk;
         }
         out.command_rad = safe_cmd;
-        out.jerk = mpc_out.value.next_jerk;
+        out.jerk = exec_jerk;
         out.solver_success = mpc_out.value.solver_success;
         out.solve_time_ms = mpc_out.value.solve_time_ms;
         out.max_slack = mpc_out.value.max_slack;

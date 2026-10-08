@@ -128,10 +128,9 @@ namespace microi_mpc::mpc
     /// acceleration and jerk limits are imposed on the analytically integrated
     /// state of the resulting cubic command sequence.
     ///
-    /// CBF rows are reserved at construction (CbfConfig::max_rows) because the
-    /// QP sparsity structure cannot change afterwards. With max_rows == 0 no
-    /// slack variable and no barrier row exists at all, and the QP is the
-    /// plain Regulate problem.
+    /// CBF rows and their slack variables are reserved at construction
+    /// (CbfConfig::max_rows) because the QP sparsity structure cannot change
+    /// afterwards. CbfSafetyPolicy selects which prediction rows may use slack.
     class MPCSolver
     {
        public:

@@ -23,11 +23,12 @@ cfg.cbf.enable_decay_rows = False # 首步距离衰减行
 未来速度对应制动裕度的重新计算，不保证递归可行。当前实验未跑通且高精度
 预算远超 16 ms；见 [experiments.md](experiments.md) §10.6，不要作为默认配方。
 
-`hard_cbf=true` 将 slack 锁零；`MPCSolver` 还对 jerk 盒裁剪后的预测方案
-重新验算全部 CBF safety / decay 行，slack 按零处理，物理残差超过 10 μm
-返回求解失败。不能仅凭 OSQP 返回了迭代值就宣称硬约束成立。
-后置 runtime jerk filter 已移除，避免在此检查之后修改 jerk。
-此检查不提供递归可行性或真实几何连续时间保证。当前首步衰减条件存在下一窗不可行的实测反例，详见
+`CbfConfig::safety_policy` 选择 slack 行为：`SOFT_RELAXED` 全部可松弛，
+`STEP1_EXACT_HARD` 只把 k=1 的预测安全行作为无 slack 硬行（远期 safety 与
+decay 行保留 slack），`FULL_HORIZON_HARD` 将全部 slack 锁零。`MPCSolver`
+对策略规定为硬的行在 jerk 盒裁剪后重新验算，物理残差超过 10 μm 返回求解
+失败。后置 runtime jerk filter 已移除，避免在此检查之后修改 jerk。
+该检查不提供递归可行性或真实几何连续时间保证。当前首步衰减条件存在下一窗不可行的实测反例，详见
 [experiments.md](experiments.md) §10（Hard-CBF 可行域审计）；理论原因见本文 §6。
 
 本规范系统定义 **MicroiMPC** 实时安全跟踪层中**构型空间带符号欧氏距离映射、法向雅可比微分推导、控制屏障函数（CBF）约束组装与接触不连续性处理机制**。
@@ -220,7 +221,7 @@ $$
 
 ### 6.3 CBF 作为硬约束：递归可行性
 
-去掉松弛量（`hard_cbf = true`）后，系统必须满足递归可行性：时刻 $t$ 的 QP 可行，蕴含 $t+1$ 的 QP 也可行。一阶首步衰减行不具备这个性质，实测反例见 [experiments.md](experiments.md) §10。理论上有三条路：
+去掉松弛量（`FULL_HORIZON_HARD`，或旧名 `hard_cbf = true`）后，系统必须满足递归可行性：时刻 $t$ 的 QP 可行，蕴含 $t+1$ 的 QP 也可行。一阶首步衰减行不具备这个性质，实测反例见 [experiments.md](experiments.md) §10。当前产品折中是 `STEP1_EXACT_HARD`：只有 k=1 的预测安全行去除 slack，远期行保留松弛，因此不继承该不可行反例，但也不构成完整不变集证明。理论上有三条路：
 
 **（A）终端受控不变集。** 定义可恢复集
 
@@ -238,7 +239,7 @@ $$
 
 作为管道裕度放在右端。仍只需 $h$ 与 $J_h$，但 $\Delta^2 h$、$\Delta^3 h$ 对 $w$ 是非线性的，要线性化。
 
-**（C）单步安全滤波。** Wabersich 与 Zeilinger（*Automatica* 2021）的双层结构：性能层给 $w_{\mathrm{des}}$，安全层解 $\min \|w - w_{\mathrm{des}}\|^2$ s.t. $w \in \mathcal{W}_{\mathrm{box}}$、$x_{\mathrm{next}}(w) \in \mathcal{S}_{\mathrm{viable}}$。只要当前状态在 $\mathcal{S}_{\mathrm{viable}}$ 内，全力制动总是可行解；$w_{\mathrm{des}}$ 本身安全时安全层透明。注意本库的 PSF（[psf.md](psf.md)）是这一思路的时域版本，但**没有**终端不变集约束，所以不继承这里的递归可行性。
+**（C）单步安全滤波。** Wabersich 与 Zeilinger（*Automatica* 2021）的双层结构：性能层给 $w_{\mathrm{des}}$，安全层解 $\min \|w - w_{\mathrm{des}}\|^2$ s.t. $w \in \mathcal{W}_{\mathrm{box}}$、$x_{\mathrm{next}}(w) \in \mathcal{S}_{\mathrm{viable}}$。只要当前状态在 $\mathcal{S}_{\mathrm{viable}}$ 内，全力制动总是可行解；$w_{\mathrm{des}}$ 本身安全时安全层透明。注意本库的 PSF（[psf.md](psf.md)）是这一思路的时域版本，但**没有**终端不变集约束，所以不继承这里的递归可行性。本库曾实现过独立的 QP 后置单步滤波器，因接触对突变和制动距离线性化问题删除；现在只保留 `STEP1_EXACT_HARD` 的 k=1 硬行。
 
 可行的演进方向是（A）：用 MIR 在 $(v, a)$ 上算 jerk 受限的精确刹停距离 $d_{\mathrm{stop}}(v, a)$，拟合成分段仿射或凸二次函数，把 $h(q_{k+1}) \ge d_{\mathrm{stop}}(v_{k+1}, a_{k+1})$ 作为硬约束。它替代 §3 的 $v^2/2a$ 近似（后者低估了 jerk 爬升阶段），目前未实现。0.3.0 曾用 QP 之后的有限时间刹停推演近似这件事，已删除（归档见 `archive/track_fallback_state_machine_0_3_0.md`）。
 

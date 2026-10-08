@@ -373,9 +373,21 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("solver_rho", &microi_mpc::mpc::MpcConfig::solver_rho)
         .def_readwrite("solver_adaptive_rho", &microi_mpc::mpc::MpcConfig::solver_adaptive_rho);
 
+    py::enum_<microi_mpc::cbf::CbfSafetyPolicy>(m, "CbfSafetyPolicy")
+        .value("SOFT_RELAXED", microi_mpc::cbf::CbfSafetyPolicy::kSoftRelaxed,
+               "Soft CBF across all prediction knots (slacks xi_b >= 0 with penalties).")
+        .value("STEP1_EXACT_HARD", microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard,
+               "Step-1 Exact Safety: knot k=1 is an exact hard constraint (no slack, zero penetration), "
+               "while remaining horizon (k >= 2) retains soft slacks.")
+        .value("FULL_HORIZON_HARD", microi_mpc::cbf::CbfSafetyPolicy::kFullHorizonHard,
+               "Strictly hard CBF across all prediction knots (slack xi == 0 everywhere).")
+        .export_values();
+
     py::class_<microi_mpc::cbf::CbfConfig>(m, "CbfConfig")
         .def(py::init<>())
         .def_readwrite("enabled", &microi_mpc::cbf::CbfConfig::enabled)
+        .def_readwrite("safety_policy", &microi_mpc::cbf::CbfConfig::safety_policy,
+                       "Safety enforcement policy: SOFT_RELAXED, STEP1_EXACT_HARD, or FULL_HORIZON_HARD.")
         .def_readwrite("max_rows", &microi_mpc::cbf::CbfConfig::max_rows)
         .def_readwrite("decay_gamma", &microi_mpc::cbf::CbfConfig::decay_gamma)
         .def_readwrite("enable_safety_rows", &microi_mpc::cbf::CbfConfig::enable_safety_rows)
@@ -386,8 +398,6 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("brake_delay_s", &microi_mpc::cbf::CbfConfig::brake_delay_s)
         .def_readwrite("slack_weight_quadratic", &microi_mpc::cbf::CbfConfig::slack_weight_quadratic)
         .def_readwrite("slack_weight_linear", &microi_mpc::cbf::CbfConfig::slack_weight_linear)
-        .def_readwrite("hard_cbf", &microi_mpc::cbf::CbfConfig::hard_cbf,
-                       "Treat CBF as strict hard constraints (lock slack to 0).")
         .def_readwrite("constrained_steps", &microi_mpc::cbf::CbfConfig::constrained_steps)
         .def_readwrite("constrained_step_stride", &microi_mpc::cbf::CbfConfig::constrained_step_stride)
         .def_readwrite("scp_iterations", &microi_mpc::cbf::CbfConfig::scp_iterations,

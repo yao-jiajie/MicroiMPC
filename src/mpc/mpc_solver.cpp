@@ -315,6 +315,7 @@ namespace microi_mpc::mpc
 
             // Predicted safety: g' (q_k - q_0) + xi_b >= eps_k - h_b, and
             // q_k - q_0 carries every window before k.
+            // Under kStep1ExactHard policy, the k=1 safety row carries NO slack variable (zero penetration on command).
             for (Eigen::Index s = 0; s < num_steps; ++s)
             {
                 const Eigen::Index row = impl_->row_cbf_safety + b * num_steps + s;
@@ -326,10 +327,16 @@ namespace microi_mpc::mpc
                         a_triplets.emplace_back(row, static_cast<Eigen::Index>(t * kNumAxes + j), 0.0);
                     }
                 }
-                a_triplets.emplace_back(row, slack_col, impl_->slack_scale / impl_->barrier_scale);
+                const bool step1_hard = (k == 1 && cbf.isStep1ExactHard());
+                if (!step1_hard)
+                {
+                    a_triplets.emplace_back(row, slack_col, impl_->slack_scale / impl_->barrier_scale);
+                }
             }
 
             // Decay rate over the first window: g' (q_1 - q_0) >= -gamma h_b.
+            // Decay is a Lyapunov convergence rate shaping term, NOT an absolute geometric clearance boundary.
+            // It MUST always carry slack to avoid artificial infeasibility against physical acceleration boxes.
             for (int k = 1; k <= decay_steps; ++k)
             {
                 const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
@@ -961,12 +968,12 @@ namespace microi_mpc::mpc
 
                 // Slack is non-negative when the row is live and pinned to zero
                 // otherwise, so a parked row cannot buy freedom for the others.
-                // When hard_cbf is enabled, slack is locked to zero, making CBF an absolute hard constraint.
+                // Under kFullHorizonHard policy, slack is locked to zero across all steps.
+                const bool allow_slack = enforced && !impl_->cbf.isFullHorizonHard();
                 const Eigen::Index bound_row = impl_->row_slack_bound + b;
                 impl_->l[bound_row] = 0.0;
-                impl_->u[bound_row] = (enforced && !impl_->cbf.hard_cbf) ? kInf : 0.0;
-                impl_->q[impl_->n_u + b] =
-                    (enforced && !impl_->cbf.hard_cbf) ? impl_->cbf.slack_weight_linear * impl_->slack_scale : 0.0;
+                impl_->u[bound_row] = allow_slack ? kInf : 0.0;
+                impl_->q[impl_->n_u + b] = allow_slack ? impl_->cbf.slack_weight_linear * impl_->slack_scale : 0.0;
 
                 if (enforced)
                 {
@@ -1008,7 +1015,21 @@ namespace microi_mpc::mpc
             auto solved = impl_->piqp.solve(impl_->P, impl_->q, impl_->A, impl_->l, impl_->u);
             if (!solved)
             {
-                return Result<MpcOutput>::failure(solved.code, std::move(solved.message));
+                const auto n_steps = static_cast<Eigen::Index>(impl_->constrained_steps.size());
+                const int d_steps = impl_->cbf.decay_full_horizon ? N : 1;
+                std::string diag;
+                for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
+                {
+                    if (static_cast<size_t>(b) >= cbf_rows.size() || !cbf_rows[b].active) continue;
+                    const auto& r = cbf_rows[b];
+                    const Eigen::Index qp_s0 = impl_->row_cbf_safety + b * n_steps;
+                    const Eigen::Index qp_d0 = impl_->row_cbf_decay + b * d_steps;
+                    diag += " [slot " + std::to_string(b) + " " + r.pair_key +
+                            " h=" + std::to_string(r.h) +
+                            " s0_l=" + std::to_string(impl_->l[qp_s0]) +
+                            " d0_l=" + std::to_string(impl_->l[qp_d0]) + "]";
+                }
+                return Result<MpcOutput>::failure(solved.code, solved.message + diag);
             }
             solution = std::move(solved.value);
             info = impl_->piqp.lastSolveInfo();
@@ -1085,7 +1106,7 @@ namespace microi_mpc::mpc
 
         Eigen::VectorXd w_tilde = solution;
         double raw_hard_violation = 0.0;
-        if (impl_->cbfEnabled() && impl_->cbf.hard_cbf)
+        if (impl_->cbfEnabled() && impl_->cbf.isFullHorizonHard())
         {
             const Eigen::VectorXd raw_ax = impl_->A * w_tilde;
             for (Eigen::Index r = impl_->row_cbf_safety; r < impl_->row_slack_bound; ++r)
@@ -1097,7 +1118,7 @@ namespace microi_mpc::mpc
         w_tilde.head(impl_->n_u) = w_tilde.head(impl_->n_u).cwiseMax(-1.0).cwiseMin(1.0);
         if (impl_->cbfEnabled())
         {
-            if (impl_->cbf.hard_cbf)
+            if (impl_->cbf.isFullHorizonHard())
             {
                 w_tilde.tail(impl_->n_slack).setZero();
             }
@@ -1149,7 +1170,8 @@ namespace microi_mpc::mpc
                 if (r < 3 * n) return s * dt;
                 return s;
             }
-            return r < impl_->row_slack_bound ? impl_->barrier_scale : impl_->slack_scale;
+            if (r < impl_->row_slack_bound) return impl_->barrier_scale;
+            return impl_->slack_scale;
         };
         auto checkRows = [&](const Eigen::VectorXd& x)
         {
@@ -1280,7 +1302,7 @@ namespace microi_mpc::mpc
         // A capped ADMM iterate is not necessarily feasible. In hard mode
         // evaluate the plan actually returned (including jerk projection),
         // with slack exactly zero, rather than trusting a status or penalty.
-        if (impl_->cbfEnabled() && impl_->cbf.hard_cbf)
+        if (impl_->cbfEnabled() && impl_->cbf.isFullHorizonHard())
         {
             w_tilde.tail(impl_->n_slack).setZero();
             constexpr double kHardBarrierToleranceM = 1e-5;

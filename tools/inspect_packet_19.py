@@ -32,7 +32,7 @@ def inspect_packet_19():
 
     # First run with soft CBF to inspect packet 18 and 19 state and CBF rows!
     cfg.cbf.enabled = True
-    cfg.cbf.hard_cbf = False
+    cfg.cbf.safety_policy = mim.CbfSafetyPolicy.SOFT_RELAXED
     cfg.cbf.enable_brake_margin = True
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3

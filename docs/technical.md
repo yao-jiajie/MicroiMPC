@@ -316,7 +316,7 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
 | `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize`）。`--plot` 写出每步命令态的最小距离和各轴指令的位置、速度、加速度、加加速度 |
-| `example/python/dual_arm.py` | 双臂 P2P（交叉点对）：`--mode direct`（12 维直连基线，中途深度穿透 −32 mm）|`6d`（两实例 Track + 事件重规划，到达 +28.7 mm）|`12d`（统一 12 轴 QP，到达 +45.4 mm）；`--reference regulate|direct|optimize-fast|optimize`（6d 与 12d）、`--bench`、`--no-cbf`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
+| `example/python/dual_arm.py` | 双臂 P2P：`--case N` 选 `dual_arm_cases.py` 的 100 个预定义点位（`--list-cases` 列表，1 号为原交叉点对；全部在 `--reference direct --backend piqp` 下以 6d 与 12d 预跑并到达，生成/复核见 `tools/gen_dual_arm_cases.py` 与 `tools/check_dual_arm_cases.py`）；`--mode direct`（12 维直连基线）|`6d`|`12d`（统一 12 轴 QP）；`--reference regulate|direct|optimize-fast|optimize`、`--bench`、`--no-cbf`、`--no-brake-margin`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

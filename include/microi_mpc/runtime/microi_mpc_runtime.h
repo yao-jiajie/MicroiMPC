@@ -256,8 +256,11 @@ namespace microi_mpc
         /// cycle's target/command snapshot. The deprecated bool overload is a
         /// source compatibility wrapper with identical synchronous behavior.
         [[nodiscard]] Result<ControlStepResult> prepareStep();
-        [[deprecated("Reference generation is synchronous; use prepareStep()")]]
-        [[nodiscard]] Result<ControlStepResult> prepareStep(bool) { return prepareStep(); }
+        [[deprecated("Reference generation is synchronous; use prepareStep()")]] [[nodiscard]] Result<ControlStepResult>
+        prepareStep(bool)
+        {
+            return prepareStep();
+        }
         [[nodiscard]] Result<void> commitStep(const ControlStepResult& step);
 
         /// Offline diagnostics; call after configure(), never concurrently with stepping.
@@ -324,7 +327,7 @@ namespace microi_mpc
         /// twin). Call once per control window, on the same thread as
         /// computeStep().
         [[nodiscard]] Result<void> setExternalRobotJoints(std::size_t arm_index, const JointPosition& command_rad,
-                                                        const JointPosition& velocity_rad_s);
+                                                          const JointPosition& velocity_rad_s);
 
         /// Access subsystems for advanced use.
         [[nodiscard]] const MicroiMPCConfig& config() const noexcept { return config_; }

@@ -40,7 +40,7 @@ def diagnose():
     cfg.collision.max_rows_per_group = 2
 
     cfg.cbf.enabled = True
-    cfg.cbf.hard_cbf = False
+    cfg.cbf.safety_policy = mim.CbfSafetyPolicy.SOFT_RELAXED
     cfg.cbf.enable_brake_margin = True
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3

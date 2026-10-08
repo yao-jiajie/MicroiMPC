@@ -280,6 +280,11 @@ Python must not run the 1 ms wire loop.
   for numbers) and the algorithm doc that owns the topic. Keep
   `docs/product.md` as the product north star and `docs/README.md` as the
   reading map.
+- Changelog follows git tags. A tag (`v0.4.0` and so on) means that version
+  is released and its `CHANGELOG.md` section is frozen. If the current
+  version in `include/microi_mpc/version.h` has no matching tag, every
+  change belongs in that version's section. Do not open an "unreleased"
+  heading, and do not bump the version only to hold new notes.
 - Do not add Cartesian QP costs, a second-rate planner thread, or homotopy
   tricks (raised shoulder, hand vias, multi-seed ∇h) as the live design.
   Track's timed nominal is part of the 0.3.0 design and is not one of these:

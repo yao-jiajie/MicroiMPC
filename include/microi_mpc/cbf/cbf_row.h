@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstddef>
+#include <string>
 #include <vector>
 
 #include "microi_mpc/constants.h"
@@ -21,6 +22,8 @@ namespace microi_mpc::cbf
     {
         double h = 0.0;
         double external_h_dot_m_s = 0.0;
+        /// Stable geometry pair identifier, when supplied by CollisionQuery.
+        std::string pair_key;
         std::array<double, constants::kMaxAxes> grad{};
         int link_index = -1;
         bool is_self_collision = false;
