@@ -56,7 +56,7 @@ def run_trace(
     cfg.collision.max_rows_per_group = max_rows_per_group
 
     cfg.cbf.enabled = True
-    cfg.cbf.hard_cbf = True  # Try hard_cbf!
+    cfg.cbf.safety_policy = mim.CbfSafetyPolicy.FULL_HORIZON_HARD
     cfg.cbf.enable_brake_margin = brake_margin
     cfg.cbf.decay_gamma = decay_gamma
     cfg.cbf.decay_full_horizon = full_decay

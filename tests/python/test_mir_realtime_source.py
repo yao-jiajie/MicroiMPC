@@ -103,6 +103,24 @@ def test_exact_horizon_grid_including_short_trajectories(
             assert state.acceleration[0] == 0.0
 
 
+def test_numerically_rest_seed_at_target_is_snapped() -> None:
+    """Ruckig's synchronization step fails (P2PStatus::RuckigError) on a
+    zero-displacement request whose seed velocity / acceleration are round-off
+    sized but nonzero -- the state a QP leaves on an axis resting at its target.
+    The seed must be snapped to exact rest at the target instead of failing."""
+    src = make_source()
+    home = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
+    zero = [0.0] * 6
+    tiny_q = [-4.7861e-15, 0.0, 0.0, 4.7120e-13, 0.0, 5.9343e-17]
+    tiny_v = [5.5281e-15, 0.0, 0.0, 1.6736e-12, 0.0, 2.1179e-16]
+    tiny_a = [1.6414e-13, 0.0, 0.0, -3.3903e-13, 0.0, 3.0823e-16]
+    seed_q = [h + d for h, d in zip(home, tiny_q)]
+    window = src.track_to(home, zero, zero, seed_q, tiny_v, tiny_a, 9)
+    assert len(window) == 17
+    assert list(window.samples[0].position[:6]) == pytest.approx(home, abs=1e-12)
+    assert list(window.samples[0].velocity[:6]) == pytest.approx(zero, abs=1e-12)
+
+
 @pytest.mark.parametrize("horizon", [0, -1])
 def test_invalid_horizon_is_rejected(horizon: int) -> None:
     with pytest.raises(ValueError, match="horizon"):

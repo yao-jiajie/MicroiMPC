@@ -543,6 +543,7 @@ namespace microi_mpc::collision
             cbf::CbfRow cbf;
             cbf.h = row.h;
             cbf.external_h_dot_m_s = row.external_h_dot_m_s;
+            cbf.pair_key = row.pair_key;
             cbf.link_index = row.group_id;
             cbf.is_self_collision = row.is_self_collision;
             cbf.linearization_step = 0;

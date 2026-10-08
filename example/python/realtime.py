@@ -75,16 +75,20 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 SAFE = 0.015  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
+# Safety Policy for CBF:
+# mim.CbfSafetyPolicy.STEP1_EXACT_HARD : Step-1 exact hard safety (no slack at k=1, soft at k>=2)
+# mim.CbfSafetyPolicy.SOFT_RELAXED     : Soft CBF across full prediction horizon
+SAFETY_POLICY = mim.CbfSafetyPolicy.STEP1_EXACT_HARD
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
 # brake-aware stopping distance, or the first live window is already violated
 # and the QP can only buy slack. Smaller = late rows; larger = more pairs.
 ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
-MAX_ROWS_PER_GROUP = 2
+MAX_ROWS_PER_GROUP = 4
 # QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
 # dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 12
+CBF_MAX_ROWS = 24  # hard viability coverage for this cell; frozen at configure
 DECAY_GAMMA = 0.05
 SCP_ITERATIONS = 1
 CONSTRAINED_STEP_STRIDE = 8
@@ -162,6 +166,7 @@ def apply_shared_cfg(cfg, use_cbf: bool) -> None:
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.constrained_step_stride = CONSTRAINED_STEP_STRIDE
     cfg.cbf.enable_brake_margin = True
+    cfg.cbf.safety_policy = SAFETY_POLICY
     cfg.cbf.slack_weight_quadratic = SLACK_WEIGHT_QUADRATIC
     cfg.cbf.slack_weight_linear = SLACK_WEIGHT_LINEAR
     cfg.collision.safe_distance_m = SAFE
@@ -198,7 +203,6 @@ def make_psf_stream(
     cfg.mpc.solver_eps_rel = 1e-6
     cfg.mpc.max_solver_iterations = 30
     cfg.cbf.soft_min_temperature_m = 0.00
-    cfg.cbf.hard_cbf = False
     # cfg.cbf.decay_full_horizon = True
     # cfg.cbf.enable_decay_rows = False
     # cfg.cbf.enable_brake_margin = False

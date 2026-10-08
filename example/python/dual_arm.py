@@ -22,12 +22,18 @@ One scenario, three execution modes (chosen with --mode):
 on the same run. `--no-viz` skips the MORA replay (default on) and `--plot`
 saves the matplotlib traces.
 
+`--case N` selects one of the 100 predefined goal pairs from
+`dual_arm_cases.py` (all modes); `--list-cases` prints them. `--no-brake-margin`
+turns CbfConfig::enable_brake_margin off for the experiment.
+
 Run:
     pip install -e .
     python3 example/python/dual_arm.py --mode all
     python3 example/python/dual_arm.py --mode 12d --reference direct --no-viz
     python3 example/python/dual_arm.py --mode 6d --reference optimize --no-cbf
     python3 example/python/dual_arm.py --bench --reference regulate
+    python3 example/python/dual_arm.py --list-cases
+    python3 example/python/dual_arm.py --mode 12d --case 17 --no-viz
 """
 
 from __future__ import annotations
@@ -41,6 +47,7 @@ import numpy as np
 
 import microi_mpc as mim
 
+import dual_arm_cases as cases
 import dual_arm_common as common
 
 # --- edit these ---
@@ -301,8 +308,8 @@ def main() -> int:
     parser.add_argument(
         "--backend",
         choices=common.BACKENDS,
-        default="osqp",
-        help="QP backend: osqp (default, warm start) or clarabel (one-shot IPM)",
+        default="piqp",
+        help="QP backend: piqp (default, product), osqp (warm start) or clarabel (one-shot IPM)",
     )
     parser.add_argument("--no-cbf", action="store_true")
     parser.add_argument("--packets", type=int, default=PACKETS)
@@ -311,8 +318,74 @@ def main() -> int:
     )
     parser.add_argument("--plot", action="store_true")
     parser.add_argument("--no-viz", action="store_true")
+    parser.add_argument(
+        "--case",
+        type=int,
+        default=None,
+        metavar="N",
+        help="1..%d predefined goal pair from dual_arm_cases.py" % cases.COUNT,
+    )
+    parser.add_argument(
+        "--list-cases", action="store_true", help="print the predefined cases and exit"
+    )
+    parser.add_argument(
+        "--no-brake-margin",
+        action="store_true",
+        help="CbfConfig::enable_brake_margin = false (brake-margin A/B)",
+    )
+    parser.add_argument(
+        "--safety-policy",
+        choices=("soft", "step1-hard", "full-hard"),
+        default="soft",
+        help="CBF safety policy: soft horizon, exact hard first step, or full-horizon hard",
+    )
     args = parser.parse_args()
+    if args.list_cases:
+        print(cases.listing())
+        return 0
     common.PLOT = args.plot
+    if args.case is not None:
+        try:
+            case = cases.get(args.case)
+        except IndexError as exc:
+            parser.error(str(exc))
+        LEFT_GOAL[:] = case["left"]
+        RIGHT_GOAL[:] = case["right"]
+        print(
+            "case %d/%d %s [%s] goal barrier h=%.1f mm"
+            % (
+                args.case,
+                cases.COUNT,
+                case["name"],
+                case["category"],
+                case["barrier_h_m"] * 1000.0,
+            )
+        )
+    if args.safety_policy != "soft":
+        orig_config = common.base_config
+
+        def with_safety_policy(*call_args, **kw):
+            cfg = orig_config(*call_args, **kw)
+            cfg.cbf.safety_policy = {
+                "soft": mim.CbfSafetyPolicy.SOFT_RELAXED,
+                "step1-hard": mim.CbfSafetyPolicy.STEP1_EXACT_HARD,
+                "full-hard": mim.CbfSafetyPolicy.FULL_HORIZON_HARD,
+            }[args.safety_policy]
+            return cfg
+
+        common.base_config = with_safety_policy
+        print(f"CBF safety policy: {args.safety_policy}")
+
+    if args.no_brake_margin:
+        base_config = common.base_config
+
+        def without_brake_margin(*call_args, **kw):
+            cfg = base_config(*call_args, **kw)
+            cfg.cbf.enable_brake_margin = False
+            return cfg
+
+        common.base_config = without_brake_margin
+        print("brake margin: off")
     if args.bench:
         bench(args.reference, args.backend)
         return 0

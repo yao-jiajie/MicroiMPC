@@ -35,7 +35,7 @@ TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
     config.max_solver_iterations = 1;
     CbfConfig cbf;
     cbf.enabled = true;
-    cbf.hard_cbf = true;
+    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kFullHorizonHard;
     cbf.max_rows = 1;
     StateEstimator estimator(config.dt);
     estimator.reset(JointPosition{});
@@ -63,7 +63,7 @@ TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
                     config.max_solver_iterations = 10000;
                     CbfConfig cbf;
                     cbf.enabled = true;
-                    cbf.hard_cbf = true;
+                    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kFullHorizonHard;
                     cbf.max_rows = 1;
                     cbf.enable_safety_rows = safety;
                     cbf.enable_decay_rows = decay;
@@ -86,6 +86,30 @@ TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
                     EXPECT_EQ(result.ok(), !(safety_obstruction ? safety : decay))
                         << "safety=" << safety << " decay=" << decay << " safety_obstruction=" << safety_obstruction;
                 }
+}
+
+TEST(CbfMpcTest, Step1ExactSafetyEnforcesHardKnot1WhileHorizonAllowsSlack)
+{
+    auto config = trackingConfig();
+    config.horizon = 4;
+    auto cbf = enabledCbf();
+    cbf.max_rows = 1;
+    cbf.constrained_step_stride = 1;
+    cbf.margin_epsilon_m = 0.0;
+    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard; // Step-1 Exact Hard Safety
+
+    StateEstimator estimator(config.dt);
+    estimator.reset(JointPosition{});
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(8, JointPosition{0.2, 0.0, 0.0, 0.0, 0.0, 0.0}));
+
+    const auto row = wallOnJoint0(0.010, 0.0);
+    MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+    const auto result = solver.compute(estimator, reference, 0, {row});
+
+    ASSERT_TRUE(result.ok()) << result.message;
+    // Step 1 must strictly respect the obstacle without purchasing slack on knot 1
+    EXPECT_LE(result.value.next_command[0], row.h + 1e-4);
 }
 
 namespace

@@ -1,9 +1,5 @@
 ## MicroiMPC 版本日志
 
-### 工作区未发布变更
-
-- **外生运动接口改为显式速度契约**：动态障碍帧必须提供世界线速度和角速度；`setExternalRobotJoints` / Python `set_external_robot_joints` 必须同时提供解析关节速度。旧的无速度调用不再兼容；`CbfConfig::enable_external_motion` 只控制行为，不承担接口兼容。
-
 工程标识：`microi_mpc`。版本号与 `CMakeLists.txt` / `include/microi_mpc/version.h` / `pyproject.toml` 对齐。
 
 ---
@@ -14,8 +10,8 @@
 
 ### 外生相对运动
 
-- **动态帧带 twist**：`DynamicObstaclePose` 增加世界系线速度与角速度，线速度对应所提交位姿原点；见证点速度为 \(v+\omega\times(p-o)\)。Python 仍接受 `(id, transform)`（速度为零），或 `(id, transform, world_v, world_omega)`。非有限 twist 与非有限位姿一样被拒绝。快层不对低频位姿做差分，也不按墙钟外推位姿；速度一直保持到下一次更新，新鲜度由调用方负责。
-- **分实例对方臂速度**：`setExternalRobotJoints(index, q, velocity)` / Python `set_external_robot_joints(..., velocity_rad_s=None)` 收同一快照的解析 \(\dot q\)。非受控臂的法兰工具保留 mount-link 元数据，接触速度用该安装 link 的点雅可比投影，几何仍由 MORA 持有。这些列不进入 QP 梯度。统一 12 轴拒绝该外生接口。
+- **动态帧带 twist**：`DynamicObstaclePose` 增加世界系线速度与角速度，线速度对应所提交位姿原点；见证点速度为 \(v+\omega\times(p-o)\)。Python 条目必须是 `(id, transform, world_v, world_omega)`。非有限 twist 与非有限位姿一样被拒绝。快层不对低频位姿做差分，也不按墙钟外推位姿；速度一直保持到下一次更新，新鲜度由调用方负责。
+- **分实例对方臂速度**：`setExternalRobotJoints(index, q, velocity)` / Python `set_external_robot_joints(..., velocity_rad_s)` 必须带同一快照的解析 \(\dot q\)。非受控臂的法兰工具保留 mount-link 元数据，接触速度用该安装 link 的点雅可比投影，几何仍由 MORA 持有。这些列不进入 QP 梯度。统一 12 轴拒绝该外生接口。`enable_external_motion` 只开关这项行为，不恢复旧的无速度调用。
 - **相对制动裕度**：`CbfRow::external_h_dot_m_s` 为有符号 \(b\)。闭合速度改为 \(v_{\mathrm{rel}}=-\nabla h^\top v_{\mathrm{cmd}}-b\)，只对 \(\max(0,v_{\mathrm{rel}})\) 扣 \(v^2/(2a_n)+v\tau\)。本臂静止、障碍迎面接近时不再是零裕度；本臂退得比来速慢时仍扣剩余闭合速度。静态环境 \(b=0\)，原公式不变。
 - **预测行**：安全下界增加 \(-b\,t_k\)（来速为正时收紧）。decay 增量是 \(-b\,\mathrm{d}t\,[1+\gamma(k-1)]\)，不把安全行的 \(-b\,t_k\) 原样抄过去。`min_predicted_h` 使用同一 SCP 锚点与外生时间项。SCP 重锚后按新见证点重算 \(b\)；soft-min 用与梯度相同的权重聚合 \(b\)。
 - **演示**：`ball_track_demo.py`、`dual_arm_common.py`、`dual_arm_logistics.py` 传入同一时刻已提交的 \(q/\dot q\)，不再先把对方位姿往前推一截再叠加外生位移。
@@ -27,6 +23,16 @@
 - **诊断**：`MirRealtimeSource::diagnostics()` 报告实际预测时间、P2P 时长和预测位置，reset 或失败后无效。`ControlStepResult` 增加 `nominal_velocity` / `nominal_acceleration` / `nominal_jerk`，以及 `mir_prediction_time_s` / `mir_diagnostics_valid` / `mir_segment_duration_s`。单窗 `nominal_error_rad` 小只说明位置端点贴近当前参考样本。
 - **运行时整理**：`prepareStep()` 为同步主入口，旧 bool 重载仅作弃用包装；Regulate 每周期只生成一次参考；configure / reset 清空 MIR 诊断。发送前的 prepare / gate 失败不再把 command 写回未提交状态，只有 send/ACK 成功后才 commit。
 - **追球对照**：`tools/probe_ball_prediction.py`；demo 按命令窗末时刻比较球状态。测量见 [experiments.md](docs/experiments.md) §8.19。
+
+### 参考运行时
+
+- MIR 在控制线程同步生成。窗口含样本 0 锚点，QP 用样本 1；外部窗口只在 commit 后前进。默认 QP 后端是 PIQP。`realtime.py --strategy regulate|psf` 是唯一实时入口。
+
+### 安全策略
+
+- `hard_cbf` 换成 `CbfSafetyPolicy`。默认全程可松弛；`STEP1_EXACT_HARD` 只去掉第一拍安全行的 slack，后面和 decay 仍可松弛，不是可停集；`FULL_HORIZON_HARD` 全程锁零。
+- 自碰撞激活距离默认 0.25 m。
+- MIR 在种子已停在目标上时把舍入速度清零。`realtime.py` 顶部选策略；双臂示例可按预设 case 跑。
 
 ---
 

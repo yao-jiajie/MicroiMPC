@@ -54,7 +54,9 @@ def mode_of(name: str) -> mim.MirTrackingMode:
     raise SystemExit(f"unknown mode: {name}")
 
 
-def standard_config(mode: str, speed_scale: float) -> mim.MicroiMPCConfig:
+def standard_config(
+    mode: str, speed_scale: float, brake_margin: bool = True
+) -> mim.MicroiMPCConfig:
     cfg = mim.MicroiMPCConfig()
     cfg.control_period = PLAN_DT
     cfg.mpc.dt = PLAN_DT
@@ -74,6 +76,7 @@ def standard_config(mode: str, speed_scale: float) -> mim.MicroiMPCConfig:
     cfg.cbf.slack_weight_quadratic = 1e6
     cfg.cbf.slack_weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.0
+    cfg.cbf.enable_brake_margin = brake_margin
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.collision.safe_distance_m = SAFE
@@ -249,6 +252,11 @@ def main() -> int:
         default=0.001,
         help="endpoint barrier h = distance - deducted gap required (self gap is 1 mm)",
     )
+    parser.add_argument(
+        "--no-brake-margin",
+        action="store_true",
+        help="CbfConfig::enable_brake_margin = false (brake-margin A/B)",
+    )
     parser.add_argument("--dump", type=str, default="")
     args = parser.parse_args()
 
@@ -257,12 +265,15 @@ def main() -> int:
         return 2
 
     stream = mim.MicroiMPC()
-    stream.configure(standard_config(args.mode, args.speed_scale))
+    stream.configure(
+        standard_config(args.mode, args.speed_scale, not args.no_brake_margin)
+    )
     info = stream.load_scene(resolve_scene())
     print(
         f"scene  cell={info.cell_id}  safe={SAFE * 1e3:.0f} mm  "
         f"act={ACTIVATION * 1e3:.0f} mm  rows={CBF_MAX_ROWS}  mode={args.mode}  "
-        f"speed_scale={args.speed_scale:g}"
+        f"speed_scale={args.speed_scale:g}  brake_margin="
+        f"{'off' if args.no_brake_margin else 'on'}"
     )
 
     measurer = stream  # same configured instance: barrier_clearance_at() is stateless
@@ -345,6 +356,7 @@ def main() -> int:
                     "seed": args.seed,
                     "mode": args.mode,
                     "speed_scale": args.speed_scale,
+                    "brake_margin": not args.no_brake_margin,
                     "safe_distance_m": SAFE,
                     "pairs": len(results),
                     "reached": len(reached),

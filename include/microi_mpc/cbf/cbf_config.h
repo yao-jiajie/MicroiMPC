@@ -7,6 +7,24 @@
 namespace microi_mpc::cbf
 {
 
+    /// Safety constraint enforcement policy across the MPC prediction horizon.
+    enum class CbfSafetyPolicy
+    {
+        /// Soft CBF across all prediction knots (slacks xi_b >= 0 with quadratic+linear penalties).
+        /// Standard smoothed avoidance.
+        kSoftRelaxed = 0,
+
+        /// Step-1 Exact Safety: the linearized safety row at knot k=1 has no
+        /// slack, so the executed first window cannot buy penetration; later
+        /// safety and decay rows stay soft. This is not a continuous-time
+        /// geometry or recursive-feasibility guarantee.
+        kStep1ExactHard = 1,
+
+        /// Enforce strictly hard CBF across all prediction knots (slack xi == 0 everywhere).
+        /// Note: Can trigger primal infeasibility on non-convex or fast-approach scenarios.
+        kFullHorizonHard = 2,
+    };
+
     /// Shapes the CBF rows the tracking MPC enforces.
     ///
     /// The safe distance itself is NOT here: CollisionQuery already reports
@@ -18,6 +36,9 @@ namespace microi_mpc::cbf
         /// Off by default: MPCSolver must solve the
         /// plain Regulate QP, with no slack variable and no reserved row.
         bool enabled = false;
+
+        /// Safety enforcement policy: soft across horizon, exact hard on step 1, or global hard.
+        CbfSafetyPolicy safety_policy = CbfSafetyPolicy::kSoftRelaxed;
 
         /// Enforce the predicted-knot clearance inequalities. Disabling parks
         /// their bounds without changing the reserved QP sparsity.
@@ -56,9 +77,17 @@ namespace microi_mpc::cbf
         /// to 4.1% while peak slack stayed below the 1 mm hold threshold.
         double slack_weight_linear = 1.0e3;
 
-        /// Treat CBF rows as strictly hard constraints: locks slack bounds to 0
-        /// (xi == 0), disallowing any constraint relaxation in the QP.
-        bool hard_cbf = false;
+        /// Compatibility helper: true if safety_policy is kFullHorizonHard.
+        [[nodiscard]] bool isFullHorizonHard() const noexcept
+        {
+            return safety_policy == CbfSafetyPolicy::kFullHorizonHard;
+        }
+
+        /// Compatibility helper: true if knot 1 has exact hard enforcement.
+        [[nodiscard]] bool isStep1ExactHard() const noexcept
+        {
+            return safety_policy == CbfSafetyPolicy::kStep1ExactHard;
+        }
 
         /// Prediction steps that get a safety row, counted from k = 1.
         /// 0 means the whole horizon.
