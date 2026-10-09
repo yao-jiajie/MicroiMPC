@@ -31,6 +31,19 @@ decay 行保留 slack），`FULL_HORIZON_HARD` 将全部 slack 锁零。`MPCSolv
 该检查不提供递归可行性或真实几何连续时间保证。当前首步衰减条件存在下一窗不可行的实测反例，详见
 [experiments.md](experiments.md) §10（Hard-CBF 可行域审计）；理论原因见本文 §6。
 
+### 几何安全行与预测制动裕度（2026-10）
+
+在 `STEP1_EXACT_HARD` 中，首步硬 safety 行使用原始几何净空
+`raw_h = signed_distance - safe_distance`，不扣 brake margin；远期软 safety
+行及 soft decay 行仍使用 `h = raw_h - brake_margin`（由
+`enable_brake_margin` 控制）。`FULL_HORIZON_HARD` 的 safety 行同样使用几何
+净空，decay 保持原有制动裕度语义，但其 slack 被锁零。
+
+SCP 为每个选定结点查询一次，并保存该锚点的两套数据；soft-min 分别计算
+几何与 brake-aware 的 LSE、梯度和外生速度，以避免混用权重。首步硬下界
+不做可达性饱和：几何硬约束确实不可行时仍返回失败，不能把违反原约束
+的最优修正报告成“安全解”。几何净空与正处于可停集内是不同的条件。
+
 本规范系统定义 **MicroiMPC** 实时安全跟踪层中**构型空间带符号欧氏距离映射、法向雅可比微分推导、控制屏障函数（CBF）约束组装与接触不连续性处理机制**。
 
 在机器人反应式避障中，CBF 充当将几何物理无碰约束投影到关节控制空间（加加速度 $w$）的核心映射媒介。本层数学职责被严格界定为**构型空间局部安全不变性（Local Invariance）的维护**，不承担全局拓扑绕行决策（见 [README.md#设计前提](README.md#设计前提)）。

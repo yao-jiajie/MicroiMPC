@@ -15,8 +15,9 @@ namespace microi_mpc::cbf
         kSoftRelaxed = 0,
 
         /// Step-1 Exact Safety: the linearized safety row at knot k=1 has no
-        /// slack, so the executed first window cannot buy penetration; later
-        /// safety and decay rows stay soft. This is not a continuous-time
+        /// slack and uses geometric clearance without the brake margin; later
+        /// safety and decay rows stay soft and retain the brake margin when
+        /// enabled. This is not a continuous-time
         /// geometry or recursive-feasibility guarantee.
         kStep1ExactHard = 1,
 

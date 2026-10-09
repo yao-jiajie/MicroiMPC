@@ -144,7 +144,8 @@ namespace microi_mpc::mpc
         /// Compute next command position given current state and reference.
         ///
         /// `cbf_rows` must already be finalized by CbfConstraintBuilder: h is the
-        /// brake-aware margin and the rows are ordered closest-first. Rows past
+        /// brake-aware margin; raw_h and its gradient preserve geometry for hard
+        /// safety rows. Rows are ordered closest-first. Rows past
         /// CbfConfig::max_rows are ignored; rows with active == false are parked
         /// so they cannot influence the solution.
         [[nodiscard]] Result<MpcOutput> compute(const estimation::StateEstimator& estimator,

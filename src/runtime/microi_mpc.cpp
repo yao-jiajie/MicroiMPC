@@ -553,72 +553,88 @@ namespace microi_mpc
             // that is stride-skipped or has no matching pair keeps the base
             // linearization rather than a stale one from the previous pass.
             row.step_h.assign(steps.size(), row.h);
+            row.step_raw_h.assign(steps.size(), row.has_raw_h ? row.raw_h : row.h);
+            row.step_raw_grad.assign(steps.size(), row.has_raw_h ? row.raw_grad : row.grad);
+            row.step_raw_external_h_dot.assign(
+                steps.size(), config_.cbf.enable_external_motion
+                                  ? (row.has_raw_h ? row.raw_external_h_dot_m_s : row.external_h_dot_m_s)
+                                  : 0.0);
             const double external_h_dot = config_.cbf.enable_external_motion ? row.external_h_dot_m_s : 0.0;
             row.step_external_h_dot.assign(steps.size(), external_h_dot);
             row.step_grad.assign(steps.size(), row.grad);
             row.step_anchor.assign(steps.size(), JointPosition{});
             row.step_anchored.assign(steps.size(), 0);
-            const int stride = std::max(1, config_.cbf.scp_stride);
-            for (size_t s = 0; s < steps.size(); ++s)
+        }
+
+        const int stride = std::max(1, config_.cbf.scp_stride);
+        const JointPosition v_cmd = estimator_.commandVelocity();
+        const size_t dof = model_.jointLimit().dof;
+
+        for (size_t s = 0; s < steps.size(); ++s)
+        {
+            // Like constrained_step_stride, only every `stride`-th step is
+            // re-anchored; the last constrained step is always included
+            // because that is where the q0 linearization drifts most.
+            if (stride > 1 && (s % static_cast<size_t>(stride)) != 0 && s + 1 != steps.size())
             {
-                // Like constrained_step_stride, only every `stride`-th step is
-                // re-anchored; the last constrained step is always included
-                // because that is where the q0 linearization drifts most.
-                if (stride > 1 && (s % static_cast<size_t>(stride)) != 0 && s + 1 != steps.size())
+                continue;
+            }
+            const size_t knot = static_cast<size_t>(steps[s]);
+            if (knot == 0 || knot > plan.predicted_knots.size())
+            {
+                continue;
+            }
+            const JointPosition& q_cmd = plan.predicted_knots[knot - 1];
+            const JointPosition q_model = model_.commandToModel(q_cmd);
+            auto found = query_->queryCbfRows(q_model, scp_scratch_);
+            if (!found)
+            {
+                return Result<int>::failure(found.code, std::move(found.message));
+            }
+
+            for (auto& row : cbf_rows_)
+            {
+                if (!row.active)
                 {
                     continue;
                 }
-                const size_t knot = static_cast<size_t>(steps[s]);
-                if (knot == 0 || knot > plan.predicted_knots.size())
-                {
-                    continue;
-                }
-                const JointPosition& q_cmd = plan.predicted_knots[knot - 1];
-                const JointPosition q_model = model_.commandToModel(q_cmd);
-                auto found = query_->queryCbfRows(q_model, scp_scratch_);
-                if (!found)
-                {
-                    return Result<int>::failure(found.code, std::move(found.message));
-                }
-                // Match the same contact across configurations: among the rows
-                // on the same link with the same self-collision flag, take the
-                // one whose clearance is closest to the q0 anchor's. Picking
-                // the closest h instead would silently swap in a different,
-                // looser pair and drop the original constraint. A knot whose
-                // pair is not near the original keeps the base anchor.
+
                 const cbf::CbfRow* best = nullptr;
                 double best_delta = 0.0;
                 for (const auto& candidate : scp_scratch_)
                 {
                     if (!candidate.active || candidate.link_index != row.link_index ||
-                        candidate.is_self_collision != row.is_self_collision)
+                        candidate.is_self_collision != row.is_self_collision ||
+                        (!row.pair_key.empty() && candidate.pair_key != row.pair_key))
                     {
                         continue;
                     }
-                    const double delta = std::abs(candidate.h - row.h);
+                    const double delta = std::abs(candidate.h - (row.has_raw_h ? row.raw_h : row.h));
                     if (best == nullptr || delta < best_delta)
                     {
                         best = &candidate;
                         best_delta = delta;
                     }
                 }
-                if (best == nullptr || best_delta > 0.1)
+                if (best == nullptr || (row.pair_key.empty() && best_delta > 0.1))
                 {
                     continue;
                 }
+
                 // Keep the same margin policy as the q0-anchored rows in
                 // CbfConstraintBuilder::finalize (charge the stopping distance
                 // from the *current* command velocity), so this pass changes
                 // the geometry anchor and nothing else.
                 double v_n = config_.cbf.enable_external_motion ? -best->external_h_dot_m_s : 0.0;
-                const JointPosition v_cmd = estimator_.commandVelocity();
-                const size_t dof = model_.jointLimit().dof;
                 for (size_t j = 0; j < dof; ++j)
                 {
                     v_n -= best->grad[j] * v_cmd[j];
                 }
                 const double grad_norm = std::sqrt(cbf::gradientNormSq(*best));
                 row.step_h[s] = cbf_builder_.brakeAwareMargin(best->h, grad_norm, v_n);
+                row.step_raw_h[s] = best->h;
+                row.step_raw_grad[s] = best->grad;
+                row.step_raw_external_h_dot[s] = config_.cbf.enable_external_motion ? best->external_h_dot_m_s : 0.0;
                 row.step_grad[s] = best->grad;
                 row.step_external_h_dot[s] = config_.cbf.enable_external_motion ? best->external_h_dot_m_s : 0.0;
                 row.step_anchor[s] = q_cmd;
