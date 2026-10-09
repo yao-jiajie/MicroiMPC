@@ -31,6 +31,7 @@
 ### 安全策略
 
 - `hard_cbf` 换成 `CbfSafetyPolicy`。默认全程可松弛；`STEP1_EXACT_HARD` 只去掉第一拍安全行的 slack，后面和 decay 仍可松弛，不是可停集；`FULL_HORIZON_HARD` 全程锁零。
+- **几何硬行与制动裕度分开**：`STEP1_EXACT_HARD` 的首步安全行用未扣刹车距离的几何净空；远期软安全行和 decay 仍用 brake margin。SCP 与 soft-min 各存一套几何锚点和一套裕度锚点。首步硬下界不再按可达性截断，几何上不可行就拒绝。SCP 每个预测结点只查询一次，已有 `pair_key` 的行按同一接触对重锚。
 - 自碰撞激活距离默认 0.25 m。
 - MIR 在种子已停在目标上时把舍入速度清零。`realtime.py` 顶部选策略；双臂示例可按预设 case 跑。
 

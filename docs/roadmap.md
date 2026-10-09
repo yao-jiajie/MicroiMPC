@@ -2,6 +2,8 @@
 
 ## 摘要
 
+**硬几何行与软预测裕度分离（2026-10）**：`STEP1_EXACT_HARD` 首步 safety 行使用未扣制动距离的几何 anchor，远期软 safety 与 decay 保留 brake margin；SCP 与 soft-min 同步保存两套 anchor 数据。撤掉临时首步硬下界饱和，真实不可行仍拒绝。SCP 每个结点查询一次，已有 `pair_key` 的行按同一接触对重锚。
+
 **CBF 策略收敛与旧滤波方案清理（2026-10）**：统一使用 `CbfConfig::safety_policy`。`kStep1ExactHard` 的首个预测 safety 行不带 slack，远期 safety 与 decay 行保留 slack；`kSoftRelaxed` 全部可松弛，`kFullHorizonHard` 全部锁零（消融策略）。删除独立 `OneStepSafetyFilter`、其 `BrakeProfile` 依赖与专用测试，以及旧布尔配置别名。运行时只有一个 MPC QP。首步线性化硬行不等于已证明的可停不变集或连续几何安全保证；详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
 
 **外部运动专项跟进**：非受控附属工具保留 mount-link 元数据并接入外生速度投影；真实双臂间隙导数测试、统一 12 轴去重入口测试和 N=8 动态约束开关测试通过。附属工具专用场景验收仍待补齐。

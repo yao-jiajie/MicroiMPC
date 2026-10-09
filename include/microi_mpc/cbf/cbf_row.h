@@ -21,6 +21,14 @@ namespace microi_mpc::cbf
     struct CbfRow
     {
         double h = 0.0;
+        /// Raw geometric clearance before the brake-aware predictive margin.
+        /// Direct test callers may leave this unset.
+        double raw_h = 0.0;
+        bool has_raw_h = false;
+        /// Usually equal to grad/external_h_dot. Soft-min has separate weights
+        /// for raw clearance and brake-aware clearance, so retain both.
+        std::array<double, constants::kMaxAxes> raw_grad{};
+        double raw_external_h_dot_m_s = 0.0;
         double external_h_dot_m_s = 0.0;
         /// Stable geometry pair identifier, when supplied by CollisionQuery.
         std::string pair_key;
@@ -41,6 +49,9 @@ namespace microi_mpc::cbf
         /// step_anchored[i] == 0 keep the q0 anchor (stride skips and pairs
         /// with no match). Empty vectors mean the 0.3.0 behavior.
         std::vector<double> step_h;
+        std::vector<double> step_raw_h;
+        std::vector<std::array<double, constants::kMaxAxes>> step_raw_grad;
+        std::vector<double> step_raw_external_h_dot;
         std::vector<double> step_external_h_dot;
         std::vector<std::array<double, constants::kMaxAxes>> step_grad;
         std::vector<std::array<double, constants::kMaxAxes>> step_anchor;

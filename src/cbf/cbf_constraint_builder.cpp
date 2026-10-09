@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace microi_mpc::cbf
@@ -59,6 +60,11 @@ namespace microi_mpc::cbf
             {
                 continue;
             }
+
+            row.raw_h = row.h;
+            row.has_raw_h = true;
+            row.raw_grad = row.grad;
+            row.raw_external_h_dot_m_s = row.external_h_dot_m_s;
 
             double h_dot = config_.enable_external_motion ? row.external_h_dot_m_s : 0.0;
             for (size_t j = 0; j < limit_.dof; ++j)
@@ -151,10 +157,28 @@ namespace microi_mpc::cbf
                 const double h_min = rows[i].h;
                 CbfRow agg;
                 double sum = 0.0;
+                bool has_raw = true;
+                double raw_min = std::numeric_limits<double>::infinity();
+                for (size_t k = i; k < j; ++k)
+                {
+                    has_raw = has_raw && rows[k].has_raw_h;
+                    raw_min = std::min(raw_min, rows[k].raw_h);
+                }
+                double raw_sum = 0.0;
                 for (size_t k = i; k < j; ++k)
                 {
                     const double w = std::exp(-(rows[k].h - h_min) * inv_t);
                     sum += w;
+                    if (has_raw)
+                    {
+                        const double raw_w = std::exp(-(rows[k].raw_h - raw_min) * inv_t);
+                        raw_sum += raw_w;
+                        agg.raw_external_h_dot_m_s += raw_w * rows[k].raw_external_h_dot_m_s;
+                        for (size_t a = 0; a < agg.raw_grad.size(); ++a)
+                        {
+                            agg.raw_grad[a] += raw_w * rows[k].raw_grad[a];
+                        }
+                    }
                     agg.external_h_dot_m_s += w * rows[k].external_h_dot_m_s;
                     for (size_t a = 0; a < agg.grad.size(); ++a)
                     {
@@ -169,6 +193,13 @@ namespace microi_mpc::cbf
                 }
 
                 agg.h = h_min - temperature_m * std::log(sum);
+                if (has_raw && raw_sum > 0.0 && std::isfinite(raw_sum))
+                {
+                    agg.raw_h = raw_min - temperature_m * std::log(raw_sum);
+                    agg.has_raw_h = true;
+                    agg.raw_external_h_dot_m_s /= raw_sum;
+                    for (double &g : agg.raw_grad) g /= raw_sum;
+                }
                 agg.external_h_dot_m_s /= sum;
                 for (size_t a = 0; a < agg.grad.size(); ++a)
                 {

@@ -112,6 +112,101 @@ TEST(CbfMpcTest, Step1ExactSafetyEnforcesHardKnot1WhileHorizonAllowsSlack)
     EXPECT_LE(result.value.next_command[0], row.h + 1e-4);
 }
 
+TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
+{
+    using microi_mpc::cbf::CbfSafetyPolicy;
+    auto config = trackingConfig();
+    config.dt = 0.016;
+    config.horizon = 4;
+    config.solver_eps_abs = config.solver_eps_rel = 1e-7;
+    config.max_solver_iterations = 200;
+    auto cbf = enabledCbf();
+    cbf.max_rows = 1;
+    cbf.enable_brake_margin = true;
+    cbf.brake_delay_s = 0.2;
+    cbf.safety_policy = CbfSafetyPolicy::kStep1ExactHard;
+    const auto limits = getJbtC12aDefaultLimits();
+    StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{};
+    v[0] = 0.2;
+    estimator.setCommandState(q, v, a);
+    std::vector<CbfRow> rows{wallOnJoint0(0.04, 0.0)};
+    ASSERT_TRUE(CbfConstraintBuilder(cbf, limits).finalize(estimator, rows).ok());
+    ASSERT_TRUE(rows[0].has_raw_h);
+    ASSERT_LT(rows[0].h, 0.0);  // Predictive margin asks for more than current clearance.
+    ASSERT_DOUBLE_EQ(rows[0].raw_h, 0.04);
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(8, q));
+
+    for (bool scp : {false, true})
+    {
+        auto anchored = rows;
+        if (scp)
+        {
+            auto& row = anchored[0];
+            row.step_h.assign(4, row.h);
+            row.step_raw_h.assign(4, row.raw_h);
+            row.step_grad.assign(4, row.grad);
+            row.step_raw_grad.assign(4, row.raw_grad);
+            row.step_external_h_dot.assign(4, 0.0);
+            row.step_raw_external_h_dot.assign(4, 0.0);
+            row.step_anchor.assign(4, q);
+            row.step_anchored.assign(4, 1);
+        }
+        MPCSolver solver(config, limits, cbf);
+        const auto result = solver.compute(estimator, reference, 0, anchored);
+        ASSERT_TRUE(result.ok()) << result.message << " scp=" << scp;
+        EXPECT_GT(result.value.max_slack, 0.0);  // Soft rows still buy the brake margin.
+        EXPECT_GE(rows[0].raw_h - result.value.next_command[0], -1e-5);
+    }
+}
+
+TEST(CbfMpcTest, UnreachableHardGeometryIsRejectedWithoutSaturatingItsBound)
+{
+    auto config = trackingConfig();
+    config.horizon = 4;
+    auto cbf = enabledCbf();
+    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard;
+    StateEstimator estimator(config.dt);
+    estimator.reset(JointPosition{});
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
+    MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+    const auto result = solver.compute(estimator, reference, 0, {wallOnJoint0(-0.1, 0.0)});
+    EXPECT_FALSE(result.ok());
+}
+
+TEST(CbfBuilderTest, SoftMinKeepsIndependentGeometryAndBrakeAwareAnchors)
+{
+    const auto limits = getJbtC12aDefaultLimits();
+    auto cbf = enabledCbf();
+    cbf.enable_brake_margin = true;
+    cbf.brake_delay_s = 0.2;
+    StateEstimator estimator(0.016);
+    JointPosition q{}, v{}, a{};
+    v[0] = 0.2;
+    estimator.setCommandState(q, v, a);
+    auto r1 = wallOnJoint0(0.05, 0.0);
+    auto r2 = wallOnJoint0(0.04, 0.0);
+    r2.grad[0] = -2.0;
+    r1.link_index = 1;
+    r2.link_index = 1;
+    std::vector<CbfRow> rows{r1, r2};
+    ASSERT_TRUE(CbfConstraintBuilder(cbf, limits).finalize(estimator, rows).ok());
+    constexpr double temperature = 0.01;
+    const auto aggregate = CbfConstraintBuilder::aggregateSoftMin(rows, temperature);
+    ASSERT_EQ(aggregate.size(), 1u);
+    const auto& row = aggregate[0];
+    ASSERT_TRUE(row.has_raw_h);
+    const double w1 = std::exp(-(0.05 - 0.04) / temperature);
+    const double w2 = 1.0;
+    EXPECT_NEAR(row.raw_h, 0.04 - temperature * std::log(w1 + w2), 1e-12);
+    EXPECT_NEAR(row.raw_grad[0], (-w1 - 2.0 * w2) / (w1 + w2), 1e-12);
+    EXPECT_LT(row.raw_h, 0.04);  // Raw soft-min remains below every constituent clearance.
+    EXPECT_LT(row.h, row.raw_h);
+    EXPECT_GT(std::abs(row.raw_grad[0] - row.grad[0]), 1e-3);
+}
+
 namespace
 {
 

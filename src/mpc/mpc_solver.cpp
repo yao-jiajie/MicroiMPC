@@ -121,6 +121,35 @@ namespace microi_mpc::mpc
             return -1;
         }
 
+        struct BarrierAnchor
+        {
+            const double* grad = nullptr;
+            const double* position = nullptr;
+            double h = 0.0;
+            double external_h_dot = 0.0;
+        };
+
+        // Select a consistent geometric or brake-aware anchor, including the
+        // gradient and exogenous speed (soft-min weights differ between them).
+        BarrierAnchor barrierAnchor(const cbf::CbfRow& row, int step, bool geometric)
+        {
+            const bool raw = geometric && row.has_raw_h;
+            BarrierAnchor out{raw ? row.raw_grad.data() : row.grad.data(), nullptr, raw ? row.raw_h : row.h,
+                              raw ? row.raw_external_h_dot_m_s : row.external_h_dot_m_s};
+            if (step < 0 || static_cast<size_t>(step) >= row.step_h.size()) return out;
+            const size_t s = static_cast<size_t>(step);
+            const bool raw_step = geometric && s < row.step_raw_h.size() && s < row.step_raw_grad.size() &&
+                                  s < row.step_raw_external_h_dot.size();
+            out.h = raw_step ? row.step_raw_h[s] : row.step_h[s];
+            out.grad = raw_step ? row.step_raw_grad[s].data() : row.step_grad[s].data();
+            out.external_h_dot =
+                raw_step ? row.step_raw_external_h_dot[s]
+                         : (s < row.step_external_h_dot.size() ? row.step_external_h_dot[s] : row.external_h_dot_m_s);
+            if (s < row.step_anchored.size() && row.step_anchored[s] && s < row.step_anchor.size())
+                out.position = row.step_anchor[s].data();
+            return out;
+        }
+
     }  // namespace
 
     struct MPCSolver::Impl
@@ -189,6 +218,7 @@ namespace microi_mpc::mpc
             /// re-anchor can select that step's own gradient. The decay row
             /// uses 0 (it constrains knot 1, always the first step).
             int step = 0;
+            bool safety = false;
         };
         std::vector<std::vector<std::vector<GradSlot>>> grad_slots;
         /// Set if a reserved coefficient could not be located after assembly,
@@ -215,6 +245,10 @@ namespace microi_mpc::mpc
         std::vector<NsSlot> ns_slots;
 
         [[nodiscard]] bool cbfEnabled() const noexcept { return n_slack > 0 && !constrained_steps.empty(); }
+        [[nodiscard]] bool geometricSafetyAt(int k) const noexcept
+        {
+            return cbf.isFullHorizonHard() || (cbf.isStep1ExactHard() && k == 1);
+        }
     };
 
     MPCSolver::MPCSolver(MpcConfig config, robot_model::JointLimit limit, cbf::CbfConfig cbf,
@@ -355,8 +389,8 @@ namespace microi_mpc::mpc
         // stores into the value array instead of sparse lookups.
         impl_->grad_slots.assign(static_cast<size_t>(impl_->n_slack),
                                  std::vector<std::vector<Impl::GradSlot>>(kNumAxes));
-        const auto record =
-            [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff, int step)
+        const auto record = [this](std::vector<Impl::GradSlot>& slots, Eigen::Index row, Eigen::Index col, double coeff,
+                                   int step, bool safety = false)
         {
             const int at = valueIndex(impl_->A, row, col);
             if (at < 0)
@@ -364,7 +398,7 @@ namespace microi_mpc::mpc
                 impl_->layout_broken = true;
                 return;
             }
-            slots.push_back({at, coeff, step});
+            slots.push_back({at, coeff, step, safety});
         };
         const double dt3 = dt2 * dt;
         for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
@@ -379,7 +413,7 @@ namespace microi_mpc::mpc
                     for (size_t j = 0; j < kNumAxes; ++j)
                     {
                         record(slots[j], row, static_cast<Eigen::Index>(t * kNumAxes + j), basisAt(k, t).pos * dt3,
-                               static_cast<int>(s));
+                               static_cast<int>(s), true);
                     }
                 }
             }
@@ -844,43 +878,25 @@ namespace microi_mpc::mpc
                 // where jerk_scale survives as a coefficient rather than
                 // cancelling into the bounds. Each slot also carries how long
                 // its window has been integrated by the knot it constrains.
-                const bool per_step = enforced && row->hasStepAnchors();
                 for (size_t j = 0; j < kNumAxes; ++j)
                 {
-                    const double base_g = enforced ? row->grad[j] * impl_->jerk_scale[j] / impl_->barrier_scale : 0.0;
                     for (const auto& slot_at : impl_->grad_slots[slot][j])
                     {
-                        double g = base_g;
-                        if (per_step && slot_at.step >= 0 && static_cast<size_t>(slot_at.step) < row->step_grad.size())
+                        double g = 0.0;
+                        if (enforced)
                         {
-                            g = row->step_grad[static_cast<size_t>(slot_at.step)][j] * impl_->jerk_scale[j] /
-                                impl_->barrier_scale;
+                            const bool geometric =
+                                slot_at.safety &&
+                                impl_->geometricSafetyAt(impl_->constrained_steps[static_cast<size_t>(slot_at.step)]);
+                            const auto data = barrierAnchor(*row, slot_at.step, geometric);
+                            g = data.grad[j] * impl_->jerk_scale[j] / impl_->barrier_scale;
                         }
                         values[slot_at.index] = g * slot_at.coeff;
                     }
                 }
 
-                // Each safety row constrains g_s'(q_k - q_a) + h_a >= eps,
-                // where (h_a, g_s, q_a) is that step's anchor when SCP supplied
-                // one and (row->h, row->grad, q0) otherwise. Splitting q_k into
-                // the known free response and the jerk terms leaves the free
-                // response plus the anchor displacement in the bound.
-                const auto stepData = [&](Eigen::Index s, const double** grad, double* h, const double** anchor)
-                {
-                    *grad = row->grad.data();
-                    *h = row->h;
-                    *anchor = nullptr;
-                    if (enforced && row->hasStepAnchors() && static_cast<size_t>(s) < row->step_h.size())
-                    {
-                        *grad = row->step_grad[static_cast<size_t>(s)].data();
-                        *h = row->step_h[static_cast<size_t>(s)];
-                        if (static_cast<size_t>(s) < row->step_anchored.size() &&
-                            row->step_anchored[static_cast<size_t>(s)] != 0)
-                        {
-                            *anchor = row->step_anchor[static_cast<size_t>(s)].data();
-                        }
-                    }
-                };
+                // Splitting q_k into the known free response and the jerk terms leaves
+                // the free response plus the anchor displacement in the bound.
                 const auto freeResponse = [&](const double* grad, int k)
                 {
                     const double t_k = static_cast<double>(k) * dt;
@@ -918,15 +934,11 @@ namespace microi_mpc::mpc
                     const int k = impl_->constrained_steps[static_cast<size_t>(s)];
                     const double eps =
                         impl_->cbf.margin_epsilon_m + impl_->cbf.margin_growth_per_step_m * static_cast<double>(k);
-                    const double* grad = nullptr;
-                    const double* anchor = nullptr;
-                    double h = 0.0;
-                    stepData(s, &grad, &h, &anchor);
-                    const double b_ext =
-                        impl_->cbf.enable_external_motion
-                            ? (static_cast<size_t>(s) < row->step_external_h_dot.size() ? row->step_external_h_dot[s]
-                                                                                        : row->external_h_dot_m_s)
-                            : 0.0;
+                    const auto data = barrierAnchor(*row, static_cast<int>(s), impl_->geometricSafetyAt(k));
+                    const double* grad = data.grad;
+                    const double* anchor = data.position;
+                    const double h = data.h;
+                    const double b_ext = impl_->cbf.enable_external_motion ? data.external_h_dot : 0.0;
                     impl_->l[qp_row] = (eps - h + anchorTerm(grad, anchor) - freeResponse(grad, k) - b_ext * k * dt) /
                                        impl_->barrier_scale;
                     impl_->u[qp_row] = kInf;
@@ -942,16 +954,12 @@ namespace microi_mpc::mpc
                     }
                     else
                     {
-                        const double* grad = nullptr;
-                        const double* anchor = nullptr;
-                        double h = 0.0;
-                        if (impl_->cbf.decay_full_horizon)
-                        {
-                            grad = row->grad.data();
-                            h = row->h;
-                        }
-                        else
-                            stepData(0, &grad, &h, &anchor);
+                        const auto data =
+                            impl_->cbf.decay_full_horizon ? BarrierAnchor{row->grad.data(), nullptr, row->h, 0.0}
+                                                          : barrierAnchor(*row, 0, false);
+                        const double* grad = data.grad;
+                        const double* anchor = data.position;
+                        const double h = data.h;
                         const double b_ext = impl_->cbf.enable_external_motion
                                                  ? (!impl_->cbf.decay_full_horizon && !row->step_external_h_dot.empty()
                                                         ? row->step_external_h_dot[0]
@@ -1024,10 +1032,24 @@ namespace microi_mpc::mpc
                     const auto& r = cbf_rows[b];
                     const Eigen::Index qp_s0 = impl_->row_cbf_safety + b * n_steps;
                     const Eigen::Index qp_d0 = impl_->row_cbf_decay + b * d_steps;
-                    diag += " [slot " + std::to_string(b) + " " + r.pair_key +
-                            " h=" + std::to_string(r.h) +
-                            " s0_l=" + std::to_string(impl_->l[qp_s0]) +
-                            " d0_l=" + std::to_string(impl_->l[qp_d0]) + "]";
+                    double jerk_box_max = 0.0;
+                    for (size_t j = 0; j < kNumAxes; ++j)
+                        jerk_box_max += std::abs(impl_->A.coeff(qp_s0, static_cast<Eigen::Index>(j)));
+                    if (impl_->geometricSafetyAt(1) && impl_->cbf.enable_safety_rows && impl_->l[qp_s0] > jerk_box_max)
+                    {
+                        const auto data = barrierAnchor(r, 0, true);
+                        char message[512];
+                        std::snprintf(message, sizeof(message),
+                                      "; hard geometric safety row slot=%d: h=%.9g m, "
+                                      "required_jerk_displacement=%.9g m, jerk_box_max=%.9g m",
+                                      static_cast<int>(b), data.h, impl_->l[qp_s0] * impl_->barrier_scale,
+                                      jerk_box_max * impl_->barrier_scale);
+                        return Result<MpcOutput>::failure(solved.code,
+                                                          solved.message + message + " pair=" + r.pair_key);
+                    }
+                    diag += " [slot " + std::to_string(b) + " " + r.pair_key + " h=" + std::to_string(r.h) +
+                            " s0_l=" + std::to_string(impl_->l[qp_s0]) + " d0_l=" + std::to_string(impl_->l[qp_d0]) +
+                            "]";
                 }
                 return Result<MpcOutput>::failure(solved.code, solved.message + diag);
             }
@@ -1143,7 +1165,7 @@ namespace microi_mpc::mpc
                         const bool decay_row =
                             r >= decay_start && r < decay_end &&
                             ((r - decay_start) / std::max<Eigen::Index>(1, impl_->cbf.decay_full_horizon ? N : 1)) == b;
-                        if ((safety_row || decay_row) && ax[r] < impl_->l[r])
+                        if ((safety_row || decay_row) && impl_->A.coeff(r, impl_->n_u + b) > 0.0 && ax[r] < impl_->l[r])
                         {
                             required = std::max(required, w_tilde[impl_->n_u + b] + (impl_->l[r] - ax[r]) *
                                                                                         impl_->barrier_scale /
@@ -1382,16 +1404,10 @@ namespace microi_mpc::mpc
                     const int k = impl_->constrained_steps[static_cast<size_t>(s)];
                     const double t_k = static_cast<double>(k) * dt;
                     const auto& row = cbf_rows[slot];
-                    const bool scp = row.hasStepAnchors() && static_cast<size_t>(s) < row.step_h.size();
-                    const auto& grad = scp ? row.step_grad[s] : row.grad;
-                    const double h = scp ? row.step_h[s] : row.h;
-                    const double b_ext =
-                        impl_->cbf.enable_external_motion
-                            ? (static_cast<size_t>(s) < row.step_external_h_dot.size() ? row.step_external_h_dot[s]
-                                                                                       : row.external_h_dot_m_s)
-                            : 0.0;
-                    const bool anchored = scp && static_cast<size_t>(s) < row.step_anchored.size() &&
-                                          row.step_anchored[s] && static_cast<size_t>(s) < row.step_anchor.size();
+                    const auto data = barrierAnchor(row, static_cast<int>(s), impl_->geometricSafetyAt(k));
+                    const double* grad = data.grad;
+                    const double h = data.h;
+                    const double b_ext = impl_->cbf.enable_external_motion ? data.external_h_dot : 0.0;
                     double g_dot_s = 0.0;
                     for (size_t j = 0; j < kNumAxes; ++j)
                     {
@@ -1402,7 +1418,7 @@ namespace microi_mpc::mpc
                             dq += impl_->jerk_scale[j] * dt3 * basisAt(k, t).pos *
                                   w_tilde[static_cast<Eigen::Index>(t * kNumAxes + j)];
                         }
-                        if (anchored) dq += q0[ax] - row.step_anchor[s][j];
+                        if (data.position != nullptr) dq += q0[ax] - data.position[j];
                         g_dot_s += grad[j] * dq;
                     }
                     out.min_predicted_h = std::min(out.min_predicted_h, h + g_dot_s + b_ext * t_k);
