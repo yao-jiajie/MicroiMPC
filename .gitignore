@@ -35,6 +35,7 @@ microi_ruckig_logs
 # Logger default: ./microi_mpc_logs/microi_mpc_YYYY-MM-DD.log
 microi_mpc_logs
 example/python/output/
+/tmp/
 /output/
 *.png
 *.jpg

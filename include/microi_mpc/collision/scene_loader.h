@@ -5,7 +5,7 @@
  *   <scene_dir>/config.json
  *   <scene_dir>/device_<id>/robot_link.urdf          (arm)
  *   <scene_dir>/device_<id>/collision/NAME_NNN.STL   (convex pieces)
- *   <scene_dir>/device_<id>/collision/NAME_cvx.STL   (single hull, tools)
+ *   <scene_dir>/device_<id>/collision/NAME_cvx.STL   (single hull; not loaded)
  *
  * Device classification follows config.json devices.{robot_arm,obstacles,tools}:
  *   - mount.parent_assembly_device_id == arm id  -> flange tool, rides a link

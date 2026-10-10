@@ -70,8 +70,8 @@ namespace microi_mpc::collision
         /// universalplanningandcollision loads only the declared ones; loading
         /// the rest lets the table hull wrap the arm base, which is exactly
         /// why that device used to need an exclusion. The single <convex_hull>
-        /// (_cvx) file is only used by kConvexHull model loading and does not
-        /// take part here either, matching planning.
+        /// (_cvx) file is not loaded; the arm, tools and these pieces all use
+        /// the declared <convex> bodies.
         std::vector<fs::path> collectDeclaredConvexPieces(const fs::path &urdf_path)
         {
             std::vector<fs::path> pieces;
@@ -388,8 +388,10 @@ namespace microi_mpc::collision
                 // when the scene has several arms, keep robot_instance_id for
                 // the single-arm clone case.
                 const unsigned robot_id = (arms.size() == 1) ? robot_instance_id : static_cast<unsigned>(i);
+                // kMixGroup: one convex body per URDF <convex> piece, the same
+                // model MRMP uses. <convex_hull> (_cvx) is not read.
                 auto robot = std::make_shared<mora::Robot>(arms[i].urdf_path.string(),
-                                                           mora::CollisionModelType::kConvexHull, robot_id,
+                                                           mora::CollisionModelType::kMixGroup, robot_id,
                                                            /*dump_urdf_to_local=*/false,
                                                            /*load_link_objects=*/true);
                 robot->SetBaseTransform(arms[i].base_pose);

@@ -230,6 +230,16 @@ TEST_F(CollisionSceneTest, WitnessPointsLieOnTheReportedMovingBody)
     std::vector<mora::ObjectsBaseSharedPtr> bodies = query.scene().env->GetAllObjects();
     const auto &link_objects = query.scene().robot->GetAllColObjectsSharedPtr();
     bodies.insert(bodies.end(), link_objects.begin(), link_objects.end());
+    // In kMixGroup mode, each link is an ObjectGroup whose children are the per-convex-piece objects.
+    // Unroll their children so names like /robot0/link2/child_0 match.
+    for (const auto &link_obj : link_objects)
+    {
+        if (auto group = std::dynamic_pointer_cast<mora::ObjectGroup>(link_obj))
+        {
+            const auto &children = group->GetAllObjects();
+            bodies.insert(bodies.end(), children.begin(), children.end());
+        }
+    }
     // Flange tools are mountable groups; a contact may name the group or one
     // of its per-piece children, so both must be in the lookup list.
     for (const auto &tool : query.scene().flange_tools)

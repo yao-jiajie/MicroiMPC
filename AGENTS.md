@@ -119,7 +119,8 @@ Reading map: `docs/README.md`.
    environment-variable overrides. Static obstacle geometry loads from
    each device URDF's declared `<convex>` pieces (like
    universalplanningandcollision) — never by globbing `collision/` and never
-   the single `_cvx` hull. The C12A 机台 `2042523149043503104`
+   the single `_cvx` hull. The arm uses the same pieces
+   (`CollisionModelType::kMixGroup`), not one `<convex_hull>` per link. The C12A 机台 `2042523149043503104`
    (`constants::kC12aMachineTableDeviceId`) ships 32 pieces but declares 2;
    the other 30 wrap the arm base, which is why it used to need a default
    exclusion. Loaded by declaration it is clean, so exclude nothing by
