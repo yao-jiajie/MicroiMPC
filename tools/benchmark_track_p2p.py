@@ -51,6 +51,8 @@ def mode_of(name: str) -> mim.MirTrackingMode:
         return mim.MirTrackingMode.PREDICTIVE_FAST
     if name == "optimize":
         return mim.MirTrackingMode.PREDICTIVE_OPTIMIZED
+    if name == "predictive":
+        return mim.MirTrackingMode.PREDICTIVE
     raise SystemExit(f"unknown mode: {name}")
 
 
@@ -236,7 +238,7 @@ def main() -> int:
     )
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument(
-        "--mode", choices=("direct", "fast", "optimize"), default="direct"
+        "--mode", choices=("direct", "fast", "optimize", "predictive"), default="direct"
     )
     parser.add_argument("--speed-scale", type=float, default=1.0)
     parser.add_argument(

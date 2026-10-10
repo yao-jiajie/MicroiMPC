@@ -58,8 +58,8 @@ HOME = list(common.DEFAULT_HOME)
 LEFT_GOAL = [1.0, 0.6, -2.0, 0.0, 0.5, 0.0]
 RIGHT_GOAL = [-0.8, 0.3, -1.6, 0.0, 0.5, 0.0]
 # Speed knob: common.SPEED_SCALE scales URDF v/a/j. MIR uses speed_scale=1.0.
-# Reference: regulate | direct | optimize-fast | optimize. --reference overrides.
-REFERENCE = "direct"
+# Reference: regulate | direct | optimize-fast | optimize | predictive. --reference overrides.
+REFERENCE = "optimize"
 PACKETS = 420
 BENCH_PACKETS = 300
 DUMP = str(Path(__file__).resolve().parent / "output" / "microi_mpc_dual_arm_modes")

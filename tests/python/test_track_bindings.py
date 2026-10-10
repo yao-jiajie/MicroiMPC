@@ -11,19 +11,40 @@ import microi_mpc as mim
 import pytest
 
 
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("look_ahead_time", -0.1),
+        ("look_ahead_time", float("nan")),
+        ("look_ahead_time", float("inf")),
+        ("max_iterations", 0),
+    ],
+)
+def test_runtime_rejects_invalid_mir_configuration(field, value) -> None:
+    cfg = mim.MicroiMPCConfig()
+    cfg.reference_strategy = mim.ReferenceStrategy.MIR
+    setattr(cfg.mir, field, value)
+    with pytest.raises(mim.Error, match="MIR reference configuration"):
+        mim.MicroiMPC().configure(cfg)
+
+
 def test_mir_diagnostics_do_not_survive_strategy_change() -> None:
     stream = mim.MicroiMPC()
     cfg = mim.MicroiMPCConfig()
     cfg.reference_strategy = mim.ReferenceStrategy.MIR
     cfg.mir.mode = mim.MirTrackingMode.PREDICTIVE_FAST
-    cfg.mir.look_ahead_cycles = 8
+    cfg.mir.look_ahead_time = 0.128
+    cfg.mir.adaptive_horizon = False
     stream.configure(cfg)
     stream.reset([0.0] * 6)
     stream.update_target([0.1, 0, 0, 0, 0, 0])
     step = stream.compute_step()
     assert step.mir_diagnostics_valid
-    assert step.mir_prediction_time_s == pytest.approx(8 * cfg.control_period)
-    for strategy in (mim.ReferenceStrategy.REGULATE, mim.ReferenceStrategy.EXTERNAL_WINDOW):
+    assert step.mir_prediction_time_s == pytest.approx(cfg.mir.look_ahead_time)
+    for strategy in (
+        mim.ReferenceStrategy.REGULATE,
+        mim.ReferenceStrategy.EXTERNAL_WINDOW,
+    ):
         cfg.reference_strategy = strategy
         stream.configure(cfg)
         stream.reset([0.0] * 6)

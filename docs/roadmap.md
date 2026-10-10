@@ -2,6 +2,8 @@
 
 ## 摘要
 
+**MIR 1.4 realtime 适配（2026-10）**：内部目标参考和 `MirRealtimeSource` 默认使用 Optimized，目标预测配置改为 `look_ahead_time=0.1 s`、`adaptive_horizon=true`、`max_iterations=8`；增加 Predictive（Kalman）模式。CMake 要求 MIR ≥ 1.4；Python 与示例同步，DIRECT 映射为 Fast + 零预测时间并关闭自适应。MPC 的 N+1 解析采样继续由 control period 与 horizon 决定。迁移见 [psf.md](psf.md) §2。
+
 **连杆碰撞改为 `kMixGroup`（2026-10）**：臂与 MRMP 一样按 URDF 的每个 `<convex>` 块装载，不再读 `<convex_hull>` 单壳。工具与静态障碍本来就用声明的凸块。
 
 **硬几何行与软预测裕度分离（2026-10）**：`STEP1_EXACT_HARD` 首步 safety 行使用未扣制动距离的几何 anchor，远期软 safety 与 decay 保留 brake margin；SCP 与 soft-min 同步保存两套 anchor 数据。撤掉临时首步硬下界饱和，真实不可行仍拒绝。SCP 每个结点查询一次，已有 `pair_key` 的行按同一接触对重锚。
@@ -155,13 +157,13 @@ ctest --test-dir build --output-on-failure
 | `microi_mpc_direct_p2p_cbf` | 直连 P2P + CBF |
 | `microi_mpc_nullspace_escape_experiment` / `_finite_obstacle` | 零空间机制 A/B：park→load 正面阻挡和有限箱场景，见 [experiments.md](experiments.md)“当前零空间实验”；按 1 mm slack 门限停止 |
 | `microi_mpc_rrt_regulate` / `python example/python/realtime.py` | `USE_RRT` 对 PSF 和 Regulate 是同一条离线路点链。Regulate 逐点 `set_goal`；PSF 逐点 `update_target`。`USE_RRT=False` 时两条都是起点直达终点 |
-| `python example/python/realtime.py --strategy psf` | PSF：每窗由内部 MIR 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize`）→ MPC-CBF 滤波；离线预览 + 可选 scene_viz。`--plot` 画每步命令态的最小距离和各轴 q/v/a/jerk |
+| `python example/python/realtime.py --strategy psf` | PSF：每窗由内部 MIR 从当前 command 状态生成名义窗口（`--mode direct|optimize-fast|optimize|predictive`，默认 optimize）→ MPC-CBF 滤波；离线预览 + 可选 scene_viz。`--plot` 画每步命令态的最小距离和各轴 q/v/a/jerk |
 | `python example/python/rrt_track_pipeline.py` | RRT 链 → MIR 逐点参考 + settle 切换（位置/速度带、连续包数、超时中止均可配）→ Track 执行；事件触发时重定时当前点，RRT 不再重算 |
 | `microi_mpc_regulate_realtime --dry-run` / `--ip` | C++ 发送环 |
 | `python example/python/teach_pendant.py` | MORA 示教器记关节 |
 | `python example/python/dual_arm.py` | 双臂 P2P 三模式对比：`direct` 12 维直连（中途穿深 −32 mm）/ `6d` 两实例 Track + 事件重规划（到达，+28.7 mm）/ `12d` 统一 12 轴单 QP（到达，+45.4 mm）；`--bench` 计时（12D mean≈6D 两 QP 之和），`--no-cbf`、`--plot`（回放默认开，`--no-viz` 关闭） |
 | `python example/python/dual_arm_logistics.py` | 双臂物流往返：两实例 Track，同时出发，到达即接下一段 |
-| `python example/python/ball_track_demo.py` | 双臂各追一个小球：两实例 Track + `MirRealtimeSource`；`--mode ruckig|fast|optimize`、`--compare`、默认回放两臂轨迹与两球（`--no-viz` 关闭）、`--plot` 保存曲线 |
+| `python example/python/ball_track_demo.py` | 双臂各追一个小球：两实例 Track + `MirRealtimeSource`；`--mode ruckig|fast|optimize|predictive`（默认 optimize）、`--compare`、默认回放两臂轨迹与两球（`--no-viz` 关闭）、`--plot` 保存曲线 |
 
 ## 6. 路线
 

@@ -107,10 +107,25 @@ namespace microi_mpc::reference
             microi_ruckig::PlannerConfig planner_config;
             planner_config.sampling_time_step = config.dt;
             planner_config.control_time_step = config.dt;
-            planner_config.realtime.mode = config.optimized ? microi_ruckig::RealtimeTrackingMode::Optimized
-                                                            : microi_ruckig::RealtimeTrackingMode::Fast;
-            planner_config.realtime.reactiveness = config.reactiveness;
-            planner_config.realtime.look_ahead_cycles = std::max(1, config.look_ahead_cycles);
+            switch (config.mode)
+            {
+                case MirTrackingMode::kDirect:
+                case MirTrackingMode::kPredictiveFast:
+                    planner_config.realtime.mode = microi_ruckig::RealtimeTrackingMode::Fast;
+                    break;
+                case MirTrackingMode::kPredictiveOptimized:
+                    planner_config.realtime.mode = microi_ruckig::RealtimeTrackingMode::Optimized;
+                    break;
+                case MirTrackingMode::kPredictive:
+                    planner_config.realtime.mode = microi_ruckig::RealtimeTrackingMode::Predictive;
+                    break;
+                default:
+                    throw std::invalid_argument("invalid MIR tracking mode");
+            }
+            const bool direct = config.mode == MirTrackingMode::kDirect;
+            planner_config.realtime.look_ahead_time = direct ? 0.0 : config.look_ahead_time;
+            planner_config.realtime.adaptive_horizon = !direct && config.adaptive_horizon;
+            planner_config.realtime.max_iterations = config.max_iterations;
             return planner_config;
         }
     };
@@ -131,6 +146,14 @@ namespace microi_mpc::reference
         if (config_.horizon <= 0)
         {
             throw std::invalid_argument("MirRealtimeSource horizon must be positive");
+        }
+        if (!std::isfinite(config_.look_ahead_time) || config_.look_ahead_time < 0.0)
+        {
+            throw std::invalid_argument("MirRealtimeSource look_ahead_time must be finite and non-negative");
+        }
+        if (config_.max_iterations <= 0)
+        {
+            throw std::invalid_argument("MirRealtimeSource max_iterations must be positive");
         }
         quietMirLoggerOnce();
         impl_ = std::make_unique<Impl>(limit_, config_);

@@ -67,6 +67,7 @@ if(NOT TARGET osqp::osqp)
     endif()
 endif()
 find_package(Threads REQUIRED)
+find_package(microi_ruckig 1.4 REQUIRED)
 find_package(MORA 1.6 REQUIRED)
 
 target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
@@ -247,7 +248,6 @@ else()
     )
 endif()
 
-find_package(microi_ruckig 1.3 REQUIRED)
 # MIR exports only the shared target; keep a stable alias so the link lines
 # below do not depend on how MIR was packaged.
 if(NOT TARGET microi_ruckig::microi_ruckig)
@@ -416,8 +416,8 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
     # Stubgen imports the extension; make sure MORA/OSQP/MIR are visible before
     # the install-time bundler copies them next to the .so.
     set(_MICROI_MPC_STUB_LIB_DIRS "")
-    foreach(_tgt IN ITEMS MORA::MORA osqp::osqp osqp::osqpshared
-                          microi_ruckig::microi_ruckig
+    foreach(_tgt IN ITEMS microi_ruckig::microi_ruckig MORA::MORA
+                          osqp::osqp osqp::osqpshared
     )
         if(TARGET "${_tgt}")
             get_target_property(_stub_loc "${_tgt}" IMPORTED_LOCATION)
@@ -508,6 +508,11 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
             list(APPEND _MICROI_MPC_BUNDLE_ROOTS "${_osqp_lib}")
         endif()
 
+        _microi_mpc_imported_location(_mir_lib microi_ruckig::microi_ruckig)
+        if(_mir_lib)
+            list(APPEND _MICROI_MPC_BUNDLE_ROOTS "${_mir_lib}")
+        endif()
+
         if(_MICROI_MPC_BUNDLE_ROOTS)
             # Prefer the active Python used by pybind11 / scikit-build.
             if(NOT Python_EXECUTABLE)
@@ -527,7 +532,9 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
             install(
                 CODE "
           execute_process(
-            COMMAND \"${Python_EXECUTABLE}\" \"${_bundle_script}\"
+            COMMAND \"${CMAKE_COMMAND}\" -E env
+                    \"LD_LIBRARY_PATH=${_MICROI_MPC_STUB_LD_PATH}:$ENV{LD_LIBRARY_PATH}\"
+                    \"${Python_EXECUTABLE}\" \"${_bundle_script}\"
                     --dest \"\${CMAKE_INSTALL_PREFIX}\"
                     --roots ${_roots_args}
             RESULT_VARIABLE _bundle_status

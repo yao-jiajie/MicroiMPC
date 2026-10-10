@@ -48,8 +48,8 @@ PLACE = (
     [-0.5, 0.45, -1.32, 0.0, 0.55, 0.0],  # right arm place
 )
 LEGS = 4  # legs per arm; one leg is pick -> place or place -> pick
-# PSF: internal MIR nominal. direct | optimize-fast | optimize.
-REFERENCE = "direct"
+# PSF: internal MIR nominal. direct | optimize-fast | optimize | predictive.
+REFERENCE = "optimize"
 # QP backend for both arms. osqp | clarabel | piqp.
 BACKEND = "piqp"
 ARM_ARM_SAFE_M = 0.05  # deducted arm-arm gap [m]
@@ -156,7 +156,9 @@ def run(
                 continue
 
         # Same-time committed snapshots. CBF rows account for external motion.
-        partners = [(arm.mpc.command_position(), arm.mpc.command_velocity()) for arm in arms]
+        partners = [
+            (arm.mpc.command_position(), arm.mpc.command_velocity()) for arm in arms
+        ]
         arms[0].mpc.set_external_robot_joints(1, *partners[1])
         arms[1].mpc.set_external_robot_joints(0, *partners[0])
 

@@ -36,13 +36,11 @@ TEST(TargetTracking, ExternalWindowRejectsDifferentControlPeriodWithoutReplacing
     window.dt = config.control_period;
     window.sequence = 1;
     window.samples.resize(config.mpc.horizon + 1);
-    for (size_t i = 0; i < window.size(); ++i)
-        window.samples[i].time_s = i * window.dt;
+    for (size_t i = 0; i < window.size(); ++i) window.samples[i].time_s = i * window.dt;
     ASSERT_EQ(stream.submitTrackReference(window), ReferenceRejectReason::None);
     window.sequence = 2;
     window.dt *= 0.5;
-    for (size_t i = 0; i < window.size(); ++i)
-        window.samples[i].time_s = i * window.dt;
+    for (size_t i = 0; i < window.size(); ++i) window.samples[i].time_s = i * window.dt;
     EXPECT_EQ(stream.submitTrackReference(window), ReferenceRejectReason::TimeInconsistent);
     EXPECT_EQ(stream.trackReferenceDiagnostics().accepted, 1u);
     EXPECT_EQ(stream.trackReferenceDiagnostics().rejected(), 1u);
@@ -125,8 +123,7 @@ TEST(TargetTracking, MirReferenceCoversHorizonIncludingShortRestTrajectory)
             ASSERT_EQ(ref.value.window->size(), horizon + 1);
             EXPECT_EQ(ref.value.seed_command_sequence, command.sequence);
             EXPECT_EQ(ref.value.window->samples.front().position, command.position);
-            for (size_t k = 0; k <= horizon; ++k)
-                EXPECT_DOUBLE_EQ(ref.value.window->samples[k].time_s, k * 0.016);
+            for (size_t k = 0; k <= horizon; ++k) EXPECT_DOUBLE_EQ(ref.value.window->samples[k].time_s, k * 0.016);
         }
     }
 }
@@ -163,6 +160,36 @@ TEST(TargetTracking, MirPreservesMovingSeedAndMatchesFirstFutureKnot)
     auto expected = direct.reference(CommandSnapshot{}, target);
     ASSERT_TRUE(expected) << expected.message;
     EXPECT_EQ(step.value.nominal_position, expected.value.window->samples[1].position);
+}
+
+TEST(TargetTracking, MirModesUseSecondsPreviewAndPreserveCommandAnchor)
+{
+    using namespace microi_mpc::reference;
+    for (const auto mode : {MirTrackingMode::kDirect, MirTrackingMode::kPredictiveFast,
+                            MirTrackingMode::kPredictiveOptimized, MirTrackingMode::kPredictive})
+    {
+        MirTrackingConfig mir;
+        mir.mode = mode;
+        mir.look_ahead_time = 0.05;
+        mir.adaptive_horizon = false;
+        TargetReferenceGenerator generator(getJbtC12aDefaultLimits(), 0.016, mir, 8);
+        CommandSnapshot command;
+        TargetUpdate target;
+        target.position[0] = 0.1;
+        target.velocity[0] = 0.2;
+        auto ref = generator.reference(command, target);
+        ASSERT_TRUE(ref) << ref.message;
+        EXPECT_EQ(ref.value.window->samples.front().position, command.position);
+        ASSERT_TRUE(ref.value.mir_diagnostics.valid);
+        const auto& diagnostics = ref.value.mir_diagnostics;
+        EXPECT_GE(diagnostics.prediction_time_s, 0.0);
+        EXPECT_LE(diagnostics.prediction_time_s, mir.look_ahead_time);
+        if (mode == MirTrackingMode::kDirect) EXPECT_DOUBLE_EQ(diagnostics.prediction_time_s, 0.0);
+        if (mode == MirTrackingMode::kPredictiveFast)
+            EXPECT_DOUBLE_EQ(diagnostics.prediction_time_s, mir.look_ahead_time);
+        generator.resetSource();
+        EXPECT_TRUE(generator.reference(command, target));
+    }
 }
 
 TEST(TargetTracking, RegulateLatestTargetAndInvalidUpdatePreserveCommand)
