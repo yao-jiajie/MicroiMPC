@@ -1,0 +1,23 @@
+<robot name="EPI_Station512">
+  <link name="world"/>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="1.65607955789546 -0.801516349826962 -0.0241345081460881" rpy="0 0 0"/>
+      <mass value="612.05321508827"/>
+      <inertia ixx="122.684425774982" ixy="-5.06181873855583" ixz="-0.158211644434591" iyy="114.765820819411" iyz="-0.274634330265577" izz="40.3951528237245"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="collision/base_link.STL"/><convex filename="collision/base_link_000.STL"/><convex filename="collision/base_link_001.STL"/><convex filename="collision/base_link_002.STL"/><convex filename="collision/base_link_003.STL"/><convex_hull filename="collision/base_link_cvx.STL"/></geometry></collision></link>
+  <joint name="world" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+</robot>

@@ -1,0 +1,204 @@
+<robot name="Fanuc_M_20iB_25">
+  <link name="world">
+  </link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.0210434380839911 -0.000139524994627487 0.163467154057563" rpy="0 0 0"/>
+      <mass value="34.2366620169009"/>
+      <inertia ixx="0.543887969199923" ixy="-0.00164138365363647" ixz="-0.00693448815335396" iyy="0.65327863732549" iyz="-0.00124510915324293" izz="0.613592200429193"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.2 0.2 0.2 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/base_link.STL"/><convex filename="collision/base_link_000.STL"/><convex_hull filename="collision/base_link_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+  <link name="link1">
+    <inertial>
+      <origin xyz="0.0231648827172887 0.00146982797877398 -0.153979481685871" rpy="0 0 0"/>
+      <mass value="30.4288510243813"/>
+      <inertia ixx="1.34604747367695" ixy="-0.00224896060791687" ixz="-0.0906390082076843" iyy="0.613178627695633" iyz="-0.00571314365531135" izz="1.16301738307155"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link1.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.898039215686275 0.898039215686275 0 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link1.STL"/><convex filename="collision/link1_000.STL"/><convex filename="collision/link1_001.STL"/><convex filename="collision/link1_002.STL"/><convex_hull filename="collision/link1_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint1" type="revolute">
+    <origin xyz="0 0 0.65" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="link1"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="0" lower="-0.8726646260" upper="-0.1745329252" velocity="2.8" acceleration="9.9" jerk="68"/>
+  </joint>
+  <link name="link2">
+    <inertial>
+      <origin xyz="-0.00725544285571059 0.000234344322742794 0.345919448893714" rpy="0 0 0"/>
+      <mass value="53.7548226891011"/>
+      <inertia ixx="6.4139336672134" ixy="-0.00142074753657237" ixz="0.0111930694786042" iyy="5.86856728590165" iyz="-0.0180202228433657" izz="0.889112706088153"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link2.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.898039215686275 0.898039215686275 0 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link2.STL"/><convex filename="collision/link2_000.STL"/><convex filename="collision/link2_001.STL"/><convex filename="collision/link2_002.STL"/><convex filename="collision/link2_003.STL"/><convex_hull filename="collision/link2_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint2" type="revolute">
+    <origin xyz="0.075 0 0" rpy="0 0 0"/>
+    <parent link="link1"/>
+    <child link="link2"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="0" lower="-1.7" upper="2.4" velocity="2.8" acceleration="9.9" jerk="68"/>
+  </joint>
+  <link name="link3">
+    <inertial>
+      <origin xyz="0.0173267019453073 -0.00301018518190185 0.046757635565817" rpy="0 0 0"/>
+      <mass value="18.6067872837073"/>
+      <inertia ixx="0.211066985988883" ixy="-0.00391050679391068" ixz="-0.0221419521795366" iyy="0.232394707577523" iyz="-0.00290196186011109" izz="0.212333282603364"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link3.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.898039215686275 0.898039215686275 0 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link3.STL"/><convex filename="collision/link3_000.STL"/><convex_hull filename="collision/link3_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint3" type="revolute">
+    <origin xyz="0 0 0.905" rpy="0 0 0"/>
+    <parent link="link2"/>
+    <child link="link3"/>
+    <axis xyz="0 -1 0"/>
+    <limit effort="0" lower="-2.5" upper="5.2" velocity="3.6" acceleration="12.5" jerk="87"/>
+  </joint>
+  <link name="link4">
+    <inertial>
+      <origin xyz="0.479515813167592 0.00402279533944098 5.00716251343736E-05" rpy="0 0 0"/>
+      <mass value="13.5634806873803"/>
+      <inertia ixx="0.0523433008221837" ixy="0.000469937744688773" ixz="-1.46105732664772E-05" iyy="0.503305006598369" iyz="4.22540690922423E-06" izz="0.522259202772142"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link4.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.898039215686275 0.898039215686275 0 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link4.STL"/><convex filename="collision/link4_000.STL"/><convex filename="collision/link4_001.STL"/><convex filename="collision/link4_002.STL"/><convex_hull filename="collision/link4_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint4" type="revolute">
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <parent link="link3"/>
+    <child link="link4"/>
+    <axis xyz="-1 0 0"/>
+    <limit effort="0" lower="-3.4" upper="3.4" velocity="5.7" acceleration="20" jerk="139"/>
+  </joint>
+  <link name="link5">
+    <inertial>
+      <origin xyz="0.0130685810560032 0.00238182635946346 7.05610525386646E-06" rpy="0 0 0"/>
+      <mass value="1.25503346998035"/>
+      <inertia ixx="0.00193984633749189" ixy="3.37226894953971E-05" ixz="-6.20721777198475E-08" iyy="0.00282809556643836" iyz="-1.7182217014918E-08" izz="0.00278495913111932"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link5.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link5.STL"/><convex filename="collision/link5_000.STL"/><convex filename="collision/link5_001.STL"/><convex_hull filename="collision/link5_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint5" type="revolute">
+    <origin xyz="0.865 0 0" rpy="0 0 0"/>
+    <parent link="link4"/>
+    <child link="link5"/>
+    <axis xyz="0 -1 0"/>
+    <limit effort="0" lower="-2.5" upper="2.5" velocity="5.7" acceleration="20" jerk="139"/>
+  </joint>
+  <link name="link6">
+    <inertial>
+      <origin xyz="-0.00683771832452074 1.11058259222093E-16 -8.73705407438141E-05" rpy="0 0 0"/>
+      <mass value="0.0230048709134966"/>
+      <inertia ixx="9.8378061495358E-06" ixy="-1.64777640186885E-23" ixz="3.24775784382749E-09" iyy="5.15900557785214E-06" iyz="6.94431450508537E-23" izz="5.19938014832604E-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 -1.57079632 0"/>
+      <geometry>
+        <mesh filename="meshes/link6.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.2 0.2 0.2 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 -1.57079632 0"/>
+      <geometry>
+        
+      <mesh filename="collision/link6.STL"/><convex filename="collision/link6_000.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint6" type="revolute">
+    <origin xyz="0.1 0 0" rpy="3.1415926 -1.57079632 0"/>
+    <parent link="link5"/>
+    <child link="link6"/>
+    <axis xyz="0 0 -1"/>
+    <limit effort="0" lower="-4.65" upper="4.65" velocity="12.2" acceleration="42" jerk="296"/>
+  </joint>
+</robot>
