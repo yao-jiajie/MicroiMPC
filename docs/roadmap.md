@@ -2,6 +2,8 @@
 
 ## 摘要
 
+**连杆碰撞改为 `kMixGroup`（2026-10）**：臂与 MRMP 一样按 URDF 的每个 `<convex>` 块装载，不再读 `<convex_hull>` 单壳。工具与静态障碍本来就用声明的凸块。
+
 **硬几何行与软预测裕度分离（2026-10）**：`STEP1_EXACT_HARD` 首步 safety 行使用未扣制动距离的几何 anchor，远期软 safety 与 decay 保留 brake margin；SCP 与 soft-min 同步保存两套 anchor 数据。撤掉临时首步硬下界饱和，真实不可行仍拒绝。SCP 每个结点查询一次，已有 `pair_key` 的行按同一接触对重锚。
 
 **CBF 策略收敛与旧滤波方案清理（2026-10）**：统一使用 `CbfConfig::safety_policy`。`kStep1ExactHard` 的首个预测 safety 行不带 slack，远期 safety 与 decay 行保留 slack；`kSoftRelaxed` 全部可松弛，`kFullHorizonHard` 全部锁零（消融策略）。删除独立 `OneStepSafetyFilter`、其 `BrakeProfile` 依赖与专用测试，以及旧布尔配置别名。运行时只有一个 MPC QP。首步线性化硬行不等于已证明的可停不变集或连续几何安全保证；详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。

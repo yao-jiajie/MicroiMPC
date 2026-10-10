@@ -24,6 +24,10 @@
 - **运行时整理**：`prepareStep()` 为同步主入口，旧 bool 重载仅作弃用包装；Regulate 每周期只生成一次参考；configure / reset 清空 MIR 诊断。发送前的 prepare / gate 失败不再把 command 写回未提交状态，只有 send/ACK 成功后才 commit。
 - **追球对照**：`tools/probe_ball_prediction.py`；demo 按命令窗末时刻比较球状态。测量见 [experiments.md](docs/experiments.md) §8.19。
 
+### 碰撞几何
+
+- **臂与 MRMP 一样用 `kMixGroup`**：`SceneLoader` 和 `RobotModelAdapter` 按 URDF 声明的每个 `<convex>` 块装连杆，不再用 `<convex_hull>`（`_cvx`）单壳。工具本来就是 `kMixGroup`，静态障碍仍是声明的 `<convex>` 块。`GetLinkIndexFromObject` 能从凸块回到所属连杆，CBF 行的 link 下标不变。
+
 ### 参考运行时
 
 - MIR 在控制线程同步生成。窗口含样本 0 锚点，QP 用样本 1；外部窗口只在 commit 后前进。默认 QP 后端是 PIQP。`realtime.py --strategy regulate|psf` 是唯一实时入口。

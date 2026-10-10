@@ -14,7 +14,7 @@ namespace microi_mpc::robot_model
     {
         std::shared_ptr<mora::SpecialRobot> makeSpecialRobot(const std::string &urdf_file)
         {
-            return std::make_shared<mora::SpecialRobot>(urdf_file, mora::CollisionModelType::kConvexHull, 0u, false,
+            return std::make_shared<mora::SpecialRobot>(urdf_file, mora::CollisionModelType::kMixGroup, 0u, false,
                                                         false);
         }
     }  // namespace

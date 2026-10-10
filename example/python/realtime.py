@@ -74,7 +74,7 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
-SAFE = 0.05  # CBF air gap, RRT margin, and scene_viz threshold [m]
+SAFE = 0.015  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
 # Safety Policy for CBF:
