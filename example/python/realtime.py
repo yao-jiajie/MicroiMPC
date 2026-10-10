@@ -106,8 +106,8 @@ TRACE = True  # one line per TrajectorySegment while sending
 STARTUP_HOLD_PACKETS = 1  # 1 × 16 ms = 16 ms queued before the first live QP
 
 # --- PSF. Unused when --strategy regulate. ---
-PSF_MODE = "direct"  # "direct", "optimize-fast", or "optimize"
-PSF_MODES = ("direct", "optimize-fast", "optimize")
+PSF_MODE = "optimize"  # "direct", "optimize-fast", "optimize", or "predictive"
+PSF_MODES = ("direct", "optimize-fast", "optimize", "predictive")
 
 # --- Regulate. Unused when --strategy psf. ---
 SGR = True  # False tracks the raw setGoal() (short-horizon overshoot form)
@@ -126,7 +126,7 @@ def parse_args() -> argparse.Namespace:
         "--mode",
         choices=PSF_MODES,
         default=PSF_MODE,
-        help="psf only: direct, optimize-fast, or optimize",
+        help="psf only: direct, optimize-fast, optimize, or predictive",
     )
     parser.add_argument("--no-viz", action="store_true", help="skip CSV + scene_viz")
     parser.add_argument(
@@ -197,6 +197,7 @@ def make_psf_stream(
         "direct": mim.MirTrackingMode.DIRECT,
         "optimize-fast": mim.MirTrackingMode.PREDICTIVE_FAST,
         "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+        "predictive": mim.MirTrackingMode.PREDICTIVE,
     }[mode]
     cfg.mpc.weight_tracking = 10.0
     cfg.mpc.weight_track_velocity = 2.0

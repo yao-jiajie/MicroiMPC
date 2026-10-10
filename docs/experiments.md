@@ -468,6 +468,8 @@ OSQP 返回的是 ADMM 的 $x$。关 polish 或触到迭代上限时可以略微
 
 ### 8.19 小球跟踪三种 MIR 慢线程参考对比（2026-09，`ball_track_demo.py --compare`）
 
+MIR 1.4 适配后，现行 demo 默认 optimize，配置为 `look_ahead_time=0.1 s`、`adaptive_horizon=True`，`--compare` 增加 Predictive（Kalman）模式。以下数字和周期数配置属于旧版测量，尚未按新默认重测。
+
 跑法：`python3 example/python/ball_track_demo.py --compare`。现在是双臂各追一个球：两套 6 轴 Track + `MirRealtimeSource`，每窗刷新对臂位姿。16 ms 窗、`weight_tracking=100`、CBF 安全距离 30 mm；`ruckig` = `reactiveness=0`（MIR direct Ruckig 行为）、`fast` / `optimize` = `RealtimeTrackingMode::{Fast,Optimized}`、`reactiveness=1.0`、`look_ahead_cycles=6`。两条 10 s 关节空间小球（0.11–0.17 Hz，相位错开，前馈 0.2 s）。下表仍是改双臂追球之前、左臂单追 + 右臂停在挡路位姿的数字（`--free-other-arm` 为当时把挡路臂挪开），双臂同时跟踪的数字待重测。
 
 | 模式 | 追上 [s] | 稳态 TCP（工具中心点）均值 [mm] | 全程 TCP 均值 [mm] | p99 求解 [ms] | max slack [mm] |

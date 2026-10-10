@@ -8,6 +8,13 @@
 
 **版本定位：** 把不在 QP 决策空间里的运动写进制动裕度。动态刚体的世界 twist、分实例对方臂的解析关节速度，作为外生间隙导数 \(b=\partial h/\partial t\) 进入相对闭合速度、安全行与 decay 行；统一 12 轴接触两侧都已受控，不再加一次。同期修正 MIR 预测时间基：内部控制步长与采样周期都等于控制周期，并露出实际预测时间。这是对局部工程模型的补全，不是动态避碰的不变性证明。自动激活半径、速度过期和 command/model 非恒等速度映射尚未做。
 
+### MIR 1.4 realtime 适配
+
+- MIM 的硬依赖升级为 `microi_ruckig >= 1.4`，实时跟踪配置改为秒制 `look_ahead_time`、`adaptive_horizon` 和 `max_iterations`。
+- MIR 默认策略为 `PREDICTIVE_OPTIMIZED`，MIM 的 `MirRealtimeSource` 与内部目标跟踪均默认 optimize；新增 `PREDICTIVE` Kalman 预测模式。
+- `DIRECT` 保留 direct Ruckig 语义，通过 Fast 模式使用零预测时间；旧的 `look_ahead_cycles`、`reactiveness` 和 `optimized` 配置已移除。
+- 本地 wheel 的运行库打包显式使用配置选中的 MIR 库及依赖路径，避免 MORA 的旧加载路径引入同名旧版 MIR。
+
 ### 外生相对运动
 
 - **动态帧带 twist**：`DynamicObstaclePose` 增加世界系线速度与角速度，线速度对应所提交位姿原点；见证点速度为 \(v+\omega\times(p-o)\)。Python 条目必须是 `(id, transform, world_v, world_omega)`。非有限 twist 与非有限位姿一样被拒绝。快层不对低频位姿做差分，也不按墙钟外推位姿；速度一直保持到下一次更新，新鲜度由调用方负责。

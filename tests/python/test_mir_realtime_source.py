@@ -18,7 +18,6 @@ def make_source(dt: float = 0.016, horizon: int = 16) -> mim.MirRealtimeSource:
     cfg.dt = dt
     cfg.speed_scale = 1.0
     cfg.horizon = horizon
-    cfg.look_ahead_cycles = 2
     return mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)
 
 
@@ -146,18 +145,86 @@ def test_invalid_dt_is_rejected() -> None:
 
 
 @pytest.mark.parametrize("dt", [0.008, 0.016, 0.032])
-def test_prediction_uses_control_period(dt: float) -> None:
-    src = make_source(dt=dt)
+def test_fixed_prediction_time_is_independent_of_control_period(dt: float) -> None:
+    cfg = mim.MirRealtimeSourceConfig()
+    cfg.dt = dt
+    cfg.mode = mim.MirTrackingMode.PREDICTIVE_FAST
+    cfg.look_ahead_time = 0.032
+    cfg.adaptive_horizon = False
+    src = mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)
     zero = [0.0] * 6
     q = [0.1, 0, 0, 0, 0, 0]
     v = [0.2, 0, 0, 0, 0, 0]
     a = [0.1, 0, 0, 0, 0, 0]
     src.track_to(q, v, a, zero, zero, zero, 1)
     d = src.diagnostics()
-    tau = 2 * dt
+    tau = cfg.look_ahead_time
     assert d["valid"]
+    assert d["control_time_step_s"] == dt
     assert d["prediction_time_s"] == pytest.approx(tau)
     assert d["predicted_position"][0] == pytest.approx(0.1 + 0.2 * tau + 0.05 * tau**2)
     assert d["segment_duration_s"] > dt
     src.reset()
     assert not src.diagnostics()["valid"]
+
+
+def test_mir_defaults_match_new_realtime_api() -> None:
+    for cfg in (mim.MirRealtimeSourceConfig(), mim.MirTrackingConfig()):
+        assert cfg.mode == mim.MirTrackingMode.PREDICTIVE_OPTIMIZED
+        assert cfg.look_ahead_time == 0.1
+        assert cfg.adaptive_horizon
+        assert cfg.max_iterations == 8
+        assert not hasattr(cfg, "look_ahead_cycles")
+        assert not hasattr(cfg, "reactiveness")
+        assert not hasattr(cfg, "optimized")
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        mim.MirTrackingMode.DIRECT,
+        mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+        mim.MirTrackingMode.PREDICTIVE,
+    ],
+)
+def test_prediction_modes_and_reset(mode) -> None:
+    cfg = mim.MirRealtimeSourceConfig()
+    cfg.mode = mode
+    src = mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)
+    zero = [0.0] * 6
+    for sequence in range(1, 4):
+        src.track_to(
+            [0.1 + 0.002 * sequence, 0, 0, 0, 0, 0],
+            [0.125, 0, 0, 0, 0, 0],
+            zero,
+            zero,
+            zero,
+            zero,
+            sequence,
+        )
+        diag = src.diagnostics()
+        assert diag["valid"]
+        assert math.isfinite(diag["prediction_time_s"])
+        if mode == mim.MirTrackingMode.DIRECT:
+            assert diag["prediction_time_s"] == 0.0
+            assert diag["predicted_position"][0] == pytest.approx(
+                0.1 + 0.002 * sequence
+            )
+    src.reset()
+    assert not src.diagnostics()["valid"]
+
+
+@pytest.mark.parametrize("value", [-0.1, math.nan, math.inf])
+def test_invalid_look_ahead_time_is_rejected(value: float) -> None:
+    cfg = mim.MirRealtimeSourceConfig()
+    cfg.look_ahead_time = value
+    with pytest.raises(ValueError, match="look_ahead_time"):
+        mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)
+
+
+@pytest.mark.parametrize("value", [0, -1])
+def test_invalid_iteration_budget_is_rejected(value: int) -> None:
+    cfg = mim.MirRealtimeSourceConfig()
+    cfg.max_iterations = value
+    with pytest.raises(ValueError, match="max_iterations"):
+        mim.MirRealtimeSource(mim.get_jbt_c12a_default_limits(), cfg)

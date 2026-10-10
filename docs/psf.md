@@ -51,7 +51,7 @@ PSF 把三件事拆到两层：
 ```python
 cfg = mim.MicroiMPCConfig()
 cfg.reference_strategy = mim.ReferenceStrategy.MIR
-cfg.mir.mode = mim.MirTrackingMode.DIRECT
+cfg.mir.mode = mim.MirTrackingMode.PREDICTIVE_OPTIMIZED  # default
 motion = mim.MicroiMPC()
 motion.configure(cfg)
 motion.reset(initial_command)
@@ -61,12 +61,14 @@ step = motion.compute_step()  # 同步生成参考、滤波并提交
 
 - `updateTarget(q, v, a)` / Python `update_target()`：关节 rad、rad/s、rad/s²；未给 $v, a$ 时按零。它只校验并写入最新目标，不跑 MIR、QP 或场景查询。笛卡尔目标由调用方先经 MORA IK 转成关节。
 - `ReferenceStrategy.REGULATE` 只用目标位置生成 SGR 设定点，忽略 $v, a$；`MIR` 用目标的 $q, v, a$，从已提交 command 刷新参考。
-- `MirTrackingMode`：`DIRECT`（direct Ruckig 行为）、`PREDICTIVE_FAST`、`PREDICTIVE_OPTIMIZED`（MIR 的两种预测跟踪）。三种都要经过 MPC-CBF，不是 Ruckig 直出。
-- `mir.look_ahead_cycles` 是 MIR 跟踪模块的目标预测步数，库默认 1，调用方一般不设。
-- MIR 的 `sampling_time_step` 与 `control_time_step` 都显式设为控制周期；前者不能代替后者。Fast 的预测时间为 `reactiveness * look_ahead_cycles * control_period`，Optimized 在该区间内搜索。预测终点不是下一窗输出：输出仍采样 P2P 轨迹的开头。低层 `MirRealtimeSource::diagnostics()`（Python 同名）报告实际选中的预测时间、P2P 时长和预测位置，reset/失败后无效。
+- `MirTrackingMode`：`DIRECT`（Fast + 零预测时间）、`PREDICTIVE_FAST`、`PREDICTIVE_OPTIMIZED`（默认）和 `PREDICTIVE`（四阶 Kalman 预测）。所有模式都要经过 MPC-CBF，不是 MIR 直出。
+- `mir.look_ahead_time` 是 MIR 目标预测时间（秒），默认 `0.1`，与控制周期和 MPC horizon 解耦；`adaptive_horizon` 默认开启，根据 jerk 限制和可达性调整预览时间，`max_iterations` 默认 8。低层 `MirRealtimeSource` 使用同一组配置。
+- MIR 的 `sampling_time_step` 与 `control_time_step` 都显式设为控制周期；预测终点不是下一窗输出：输出仍采样 P2P 轨迹的开头。低层 `MirRealtimeSource::diagnostics()`（Python 同名）报告实际选中的预测时间、P2P 时长和预测位置，reset/失败后无效。
 - 小的单窗 `nominal_error_rad` 不证明 MIR→QP 闭环与纯 MIR 等价：下一窗参考从已提交 QP 状态重生，需另外比较同时间的目标误差与有符号时间偏差。
 - 目标不更新时保留最后的目标状态，不按墙钟无限外推位置。
 - `setGoal(q)` 在 `kMir` 下等价于 `updateTarget(q)`。
+
+MIR 1.4 迁移：旧 `look_ahead_cycles` 与 `reactiveness` 已删除。需要固定时间预览时，用原来的 `reactiveness * look_ahead_cycles * control_period` 设置 `look_ahead_time`，并将 `adaptive_horizon=False`。低层源的 `optimized` 布尔选择改用 `mode`；无预测对照用 `MirTrackingMode.DIRECT`，它自动禁用自适应。默认 optimize 开启自适应，实际选中时间以诊断为准。
 
 ## 3. 所有权与时序
 
@@ -189,7 +191,7 @@ MicroiRuckig（MIR）是 jerk 受限的时间最优轨迹生成库。在本库�
 
 **曾研究但未实现：不经 QP 的 MIR 候选修正。** 设想是扰动中间边界状态 $(v_{\mathrm{mid}}, a_{\mathrm{mid}}, \tau)$，让 MIR 重建时间最优段，再对候选做稠密净空与离散 CBF 衰减的后置验收并选优，从而绕开距离线性化和高阶几何导数。结论：这是非凸局部搜索，找不到合格候选并不证明安全轨迹不存在；几何查询次数随候选数成倍增加，16 ms 内能否完成没有数据；还需要一条可原样执行的制动约定，而本库已删除备刹机制。因此只适合作为离线研究分支，主路径仍是稀疏 QP 加 PSF。原稿归档在仓库根的 `archive/mir_nonconvex_cbf_filter.md`。
 
-示例：`example/python/realtime.py --strategy psf`（单臂，`--mode direct|optimize-fast|optimize`），`example/python/dual_arm.py --mode 6d|12d --reference ...`，`example/python/dual_arm_logistics.py`，`example/python/ball_track_demo.py`（双臂各追一球，`--compare` 对比三种模式，数据见 [experiments.md](experiments.md) §8.19）。
+示例：`example/python/realtime.py --strategy psf`（单臂，`--mode direct|optimize-fast|optimize|predictive`），`example/python/dual_arm.py --mode 6d|12d --reference ...`，`example/python/dual_arm_logistics.py`，`example/python/ball_track_demo.py`（双臂各追一球，默认 optimize，`--compare` 对比四种模式，历史数据见 [experiments.md](experiments.md) §8.19）。
 
 ## 8. 输入准入
 

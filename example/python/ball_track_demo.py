@@ -12,17 +12,19 @@ parser plus each arm's base pose), so the MORA replay shows both arms chasing
 markers. A real cell would feed perceived Cartesian balls through IK; this
 demo keeps the signals in joint space so the derivatives are exact.
 
-`--mode` picks the slow-side reference; the Track fast layer is identical in
-all three:
+`--mode` picks the MIR reference strategy; the Track fast layer is identical in
+all four:
 
   ruckig    MirTrackingMode::DIRECT (no prediction)
   fast      MirTrackingMode::PREDICTIVE_FAST
   optimize  MirTrackingMode::PREDICTIVE_OPTIMIZED
+  predictive MirTrackingMode::PREDICTIVE (Kalman prediction)
 
-`--compare` runs all three on the same pair of ball signals.
+`--compare` runs all four on the same pair of ball signals.
 
     python3 example/python/ball_track_demo.py [--no-viz] [--no-cbf] [--mode fast] [--plot]
     python3 example/python/ball_track_demo.py --compare
+    python3 example/python/ball_track_demo.py --direct-fast --no-viz
 """
 
 from __future__ import annotations
@@ -72,7 +74,7 @@ BALLS = (
 ENVELOPE_S = 5.0  # smooth start so the ball begins at rest
 DURATION_S = 10.0
 BALL_LEAD_S = 0.0  # phase lead that cancels the follower's ~0.2 s lag
-MODE = "fast"  # ruckig | fast | optimize; --mode overrides
+MODE = "optimize"  # ruckig | fast | optimize | predictive; --mode overrides
 # Scale the loaded URDF velocity / acceleration / jerk by this factor before
 # configure. The QP and MIR then share that box. (0, 1].
 SPEED_SCALE = 1.0
@@ -80,10 +82,9 @@ SPEED_SCALE = 1.0
 # acceleration and jerk boxes are multiplied by s, s^2 and s^3. 1.0 leaves
 # the reference on the same box as the QP.
 MIR_SPEED_SCALE = 1.0
-# MIR prediction horizon in control cycles. fast uses the whole interval;
-# optimize searches inside it. Time is LOOK_AHEAD_CYCLES * DT. ruckig ignores
-# it. Keep this at 1 when BALL_LEAD_S already carries the measured lag.
-LOOK_AHEAD_CYCLES = 8
+# Desired MIR preview [s]; independent of the control period and MPC horizon.
+LOOK_AHEAD_TIME = 0.1
+ADAPTIVE_HORIZON = True
 BALL_RADIUS = 0.01
 # Environment CBF air gap [m]: h = d − SAFE. Self-collision always uses 1 mm
 # (not this knob). Keep ACTIVATION in dual_arm_common well above SAFE plus the
@@ -100,6 +101,7 @@ _MODES = {
     "ruckig": mim.MirTrackingMode.DIRECT,
     "fast": mim.MirTrackingMode.PREDICTIVE_FAST,
     "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+    "predictive": mim.MirTrackingMode.PREDICTIVE,
 }
 
 
@@ -248,18 +250,25 @@ def _speed_in_unit_interval(name: str, value: float) -> None:
         raise ValueError("%s must lie in (0, 1], got %s" % (name, value))
 
 
-def _look_ahead_cycles(value: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ValueError("LOOK_AHEAD_CYCLES must be an integer >= 1, got %s" % (value,))
+def _look_ahead_time(value: float) -> None:
+    if not math.isfinite(value) or value < 0.0:
+        raise ValueError(
+            "LOOK_AHEAD_TIME must be finite and non-negative, got %s" % (value,)
+        )
 
 
 def make_track_arm(
-    index: int, cbf: bool, mode: str = MODE, external: bool = False
+    index: int,
+    cbf: bool,
+    mode: str = MODE,
+    external: bool = False,
+    *,
+    track_weights: tuple[float, float, float] | None = None,
 ) -> mim.MicroiMPC:
     """One 6-axis Track instance driving arm `index` of the dual scene."""
     _speed_in_unit_interval("SPEED_SCALE", SPEED_SCALE)
     _speed_in_unit_interval("MIR_SPEED_SCALE", MIR_SPEED_SCALE)
-    _look_ahead_cycles(LOOK_AHEAD_CYCLES)
+    _look_ahead_time(LOOK_AHEAD_TIME)
     mpc = mim.MicroiMPC()
     mpc.load_robot_model(str(common.ARM_URDF))
     common.apply_speed_scale(mpc, SPEED_SCALE)
@@ -273,7 +282,14 @@ def make_track_arm(
     )
     cfg.mir.mode = mir_mode(mode)
     cfg.mir.speed_scale = MIR_SPEED_SCALE
-    cfg.mir.look_ahead_cycles = LOOK_AHEAD_CYCLES
+    cfg.mir.look_ahead_time = LOOK_AHEAD_TIME
+    cfg.mir.adaptive_horizon = ADAPTIVE_HORIZON
+    if track_weights is not None:
+        (
+            cfg.mpc.weight_track_velocity,
+            cfg.mpc.weight_track_acceleration,
+            cfg.mpc.weight_track_jerk,
+        ) = track_weights
     mpc.configure(cfg)
     mpc.load_scene(str(common.SCENE), controlled_arm_index=index)
     mpc.reset(ARM_START)
@@ -622,6 +638,126 @@ def replay(log, open_viz: bool = True) -> int:
     return subprocess.call(command)
 
 
+def _cartesian_motion(log, arm: int):
+    """TCP error and linear velocity from the logged world positions.
+
+    Speed at sample k is the chord from the previous sample, so the series is
+    one shorter than the position log. The ball and the command use the same
+    difference, on the same point the TCP error is measured at.
+    """
+    p_cmd = np.asarray(log["p_cmd"][arm], dtype=float)
+    p_ball = np.asarray(log["p_ball"][arm], dtype=float)
+    t = np.asarray(log["t"], dtype=float)
+    tcp_error = np.linalg.norm(p_cmd - p_ball, axis=1)
+    v_cmd = np.diff(p_cmd, axis=0) / DT
+    v_ball = np.diff(p_ball, axis=0) / DT
+    return {
+        "t": t,
+        "t_speed": t[1:],
+        "tcp_error": tcp_error,
+        "speed_cmd": np.linalg.norm(v_cmd, axis=1),
+        "speed_ball": np.linalg.norm(v_ball, axis=1),
+        "speed_error": np.linalg.norm(v_cmd - v_ball, axis=1),
+    }
+
+
+def _steady_slice(log, arm: int, n: int) -> slice:
+    catch = log["catch_packet"][arm]
+    if catch is None:
+        return slice(0, n)
+    start = min(catch + 1, n)
+    return slice(start, n)
+
+
+def cartesian_direct_fast(logs, plot: bool = True) -> None:
+    """Cartesian TCP error and linear speed for direct, fast, and optimize."""
+    modes = ("ruckig", "fast", "optimize")
+    missing = [mode for mode in modes if mode not in logs or not logs[mode]["t"]]
+    if missing:
+        print("cartesian comparison needs %s" % ", ".join(missing), file=sys.stderr)
+        return
+    print("\n== Cartesian direct / fast / optimize ==")
+    print(
+        "%-6s %-5s %10s %10s %10s %10s %10s"
+        % ("mode", "arm", "ssTCP", "ss|v|", "ball|v|", "ss|dv|", "max|dv|")
+    )
+    print("TCP in mm; speeds in mm/s. Steady starts after the 20 mm catch.")
+    motion = {}
+    for mode in modes:
+        motion[mode] = [_cartesian_motion(logs[mode], i) for i in range(2)]
+        for i, name in enumerate(ARM_NAMES):
+            series = motion[mode][i]
+            steady_p = _steady_slice(logs[mode], i, len(series["tcp_error"]))
+            steady_v = _steady_slice(logs[mode], i, len(series["speed_cmd"]))
+            print(
+                "%-6s %-5s %10.2f %10.1f %10.1f %10.1f %10.1f"
+                % (
+                    mode,
+                    name,
+                    series["tcp_error"][steady_p].mean() * 1000.0,
+                    series["speed_cmd"][steady_v].mean() * 1000.0,
+                    series["speed_ball"][steady_v].mean() * 1000.0,
+                    series["speed_error"][steady_v].mean() * 1000.0,
+                    series["speed_error"].max() * 1000.0,
+                )
+            )
+    if not plot:
+        return
+
+    import matplotlib
+
+    if not common.PLOT:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    colors = {"ruckig": "#111827", "fast": "#2563eb", "optimize": "#dc2626"}
+    fig, axes = plt.subplots(2, 2, figsize=(11.0, 6.6), sharex="col")
+    for i, name in enumerate(ARM_NAMES):
+        ball_speed = motion["ruckig"][i]["speed_ball"]
+        axes[1, i].plot(
+            motion["ruckig"][i]["t_speed"],
+            ball_speed * 1000.0,
+            lw=1.0,
+            ls="--",
+            color="#6b7280",
+            label="ball",
+        )
+        for mode in modes:
+            series = motion[mode][i]
+            axes[0, i].plot(
+                series["t"],
+                series["tcp_error"] * 1000.0,
+                lw=1.1,
+                color=colors[mode],
+                label=mode,
+            )
+            axes[1, i].plot(
+                series["t_speed"],
+                series["speed_cmd"] * 1000.0,
+                lw=1.1,
+                color=colors[mode],
+                label=mode,
+            )
+        axes[0, i].set_title("%s TCP error" % name)
+        axes[1, i].set_xlabel("time [s]")
+        axes[0, i].grid(True, alpha=0.3)
+        axes[1, i].grid(True, alpha=0.3)
+        axes[0, i].legend(fontsize=8)
+        axes[1, i].legend(fontsize=8)
+    axes[0, 0].set_ylabel("TCP error [mm]")
+    axes[1, 0].set_ylabel("linear speed [mm/s]")
+    fig.suptitle("Cartesian tracking: direct (ruckig), fast, optimize")
+    fig.tight_layout()
+    out = DUMP + "_cartesian_direct_fast_optimize.png"
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=140)
+    print("plot saved:", out)
+    if common.PLOT:
+        plt.show()
+    else:
+        plt.close(fig)
+
+
 def compare(logs, plot: bool = True) -> None:
     """Metrics table for the same pair of ball signals under every mode."""
     rows = {mode: metrics(logs[mode]) for mode in _MODES}
@@ -673,7 +809,12 @@ def compare(logs, plot: bool = True) -> None:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    colors = {"ruckig": "#111827", "fast": "#2563eb", "optimize": "#dc2626"}
+    colors = {
+        "ruckig": "#111827",
+        "fast": "#2563eb",
+        "optimize": "#dc2626",
+        "predictive": "#059669",
+    }
     fig, axes = plt.subplots(2, 2, figsize=(11.0, 6.4), sharex=True)
     for mode in _MODES:
         m = rows[mode]
@@ -734,6 +875,11 @@ def main() -> int:
         action="store_true",
         help="run ruckig / fast / optimize on the same pair of ball signals",
     )
+    parser.add_argument(
+        "--direct-fast",
+        action="store_true",
+        help="run direct, fast, and optimize; plot Cartesian TCP error and linear speed",
+    )
     parser.add_argument("--no-cbf", action="store_true")
     parser.add_argument(
         "--plot", action="store_true", help="save the matplotlib traces"
@@ -743,6 +889,21 @@ def main() -> int:
     common.PLOT = args.plot
 
     use_cbf = not args.no_cbf
+    if args.direct_fast:
+        if args.python_window:
+            print(
+                "--direct-fast uses the MIR target; drop --python-window",
+                file=sys.stderr,
+            )
+            return 2
+        logs = {}
+        for mode in ("ruckig", "fast", "optimize"):
+            print("\n=== %s ===" % mode)
+            logs[mode] = run(use_cbf, args.duration, mode)
+            summarize(logs[mode])
+        cartesian_direct_fast(logs, plot=True)
+        return 0
+
     if args.compare:
         if args.python_window:
             print(

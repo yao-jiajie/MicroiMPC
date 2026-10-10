@@ -457,13 +457,18 @@ PYBIND11_MODULE(microi_mpc, m)
     py::enum_<microi_mpc::reference::MirTrackingMode>(m, "MirTrackingMode")
         .value("DIRECT", microi_mpc::reference::MirTrackingMode::kDirect)
         .value("PREDICTIVE_FAST", microi_mpc::reference::MirTrackingMode::kPredictiveFast)
-        .value("PREDICTIVE_OPTIMIZED", microi_mpc::reference::MirTrackingMode::kPredictiveOptimized);
+        .value("PREDICTIVE_OPTIMIZED", microi_mpc::reference::MirTrackingMode::kPredictiveOptimized)
+        .value("PREDICTIVE", microi_mpc::reference::MirTrackingMode::kPredictive);
     py::class_<microi_mpc::reference::MirTrackingConfig>(m, "MirTrackingConfig")
         .def(py::init<>())
         .def_readwrite("mode", &microi_mpc::reference::MirTrackingConfig::mode)
         .def_readwrite("speed_scale", &microi_mpc::reference::MirTrackingConfig::speed_scale)
-        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirTrackingConfig::look_ahead_cycles,
-                       "MIR tracking-module prediction horizon in control cycles. Library default 1.");
+        .def_readwrite("look_ahead_time", &microi_mpc::reference::MirTrackingConfig::look_ahead_time,
+                       "Desired MIR prediction horizon [s]. Default 0.1; independent of control period.")
+        .def_readwrite("adaptive_horizon", &microi_mpc::reference::MirTrackingConfig::adaptive_horizon,
+                       "Adapt preview to kinematic reachability. Default true; DIRECT disables it.")
+        .def_readwrite("max_iterations", &microi_mpc::reference::MirTrackingConfig::max_iterations,
+                       "Maximum P2P candidates in Optimized mode. Default 8.");
 
     py::class_<microi_mpc::MicroiMPCConfig>(m, "MicroiMPCConfig")
         .def(py::init<>())
@@ -711,12 +716,14 @@ PYBIND11_MODULE(microi_mpc, m)
                        "MIR time dilation in (0, 1].")
         .def_readwrite("horizon", &microi_mpc::reference::MirRealtimeSource::Config::horizon,
                        "Positive prediction steps N; returns N+1 analytic states at t=0,...,N*dt.")
-        .def_readwrite("look_ahead_cycles", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_cycles,
-                       "MIR tracking-module prediction horizon in control cycles. Library default 1.")
-        .def_readwrite("reactiveness", &microi_mpc::reference::MirRealtimeSource::Config::reactiveness,
-                       "Prediction scale in [0, 1]; zero is direct Ruckig behavior.")
-        .def_readwrite("optimized", &microi_mpc::reference::MirRealtimeSource::Config::optimized,
-                       "Fixed-budget search over a shared prediction time.");
+        .def_readwrite("mode", &microi_mpc::reference::MirRealtimeSource::Config::mode,
+                       "MIR tracking strategy. Default PREDICTIVE_OPTIMIZED.")
+        .def_readwrite("look_ahead_time", &microi_mpc::reference::MirRealtimeSource::Config::look_ahead_time,
+                       "Desired MIR prediction horizon [s]. Default 0.1; independent of dt.")
+        .def_readwrite("adaptive_horizon", &microi_mpc::reference::MirRealtimeSource::Config::adaptive_horizon,
+                       "Adapt preview to kinematic reachability. Default true; DIRECT disables it.")
+        .def_readwrite("max_iterations", &microi_mpc::reference::MirRealtimeSource::Config::max_iterations,
+                       "Maximum P2P candidates in Optimized mode. Default 8.");
 
     py::class_<microi_mpc::reference::MirRealtimeSource>(m, "MirRealtimeSource",
                                                          "MicroiRuckig signal tracking sampled over a fixed horizon.")

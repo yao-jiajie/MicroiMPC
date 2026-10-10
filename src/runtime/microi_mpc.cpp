@@ -92,7 +92,13 @@ namespace microi_mpc
         MicroiMPCConfig config = requested;
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
-            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) || config.mir.look_ahead_cycles < 1))
+            (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
+             !std::isfinite(config.mir.look_ahead_time) || config.mir.look_ahead_time < 0.0 ||
+             config.mir.max_iterations <= 0 ||
+             (config.mir.mode != reference::MirTrackingMode::kDirect &&
+              config.mir.mode != reference::MirTrackingMode::kPredictiveFast &&
+              config.mir.mode != reference::MirTrackingMode::kPredictiveOptimized &&
+              config.mir.mode != reference::MirTrackingMode::kPredictive)))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid MIR reference configuration");
         config.mpc.reference_mode = psf ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
 
@@ -103,8 +109,7 @@ namespace microi_mpc
         }
         if (config.cbf.safety_policy != cbf::CbfSafetyPolicy::kSoftRelaxed && !config.cbf.enabled)
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument,
-                                         "CbfSafetyPolicy requires CbfConfig::enabled");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfSafetyPolicy requires CbfConfig::enabled");
         }
         if (config.nullspace_cost.enabled && !config.cbf.enabled)
         {

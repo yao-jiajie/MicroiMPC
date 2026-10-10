@@ -136,6 +136,8 @@ struct Result {
 
 - `ci/setup-internal-deps.sh` 同样通过 Tags API 解析 microi_ruckig 最新稳定 tag 并从源码构建；已有 `MORA_SDK_ROOT` 时直接使用解包的 manylinux SDK，不再安装 MORA DEB。wheel 由 `auditwheel repair --plat manylinux_2_34_x86_64` 修复原生依赖闭包，安装后按 ABI（二进制接口）运行 Python 测试。
 
+- 实时跟踪要求 MIR ≥ 1.4 的秒制接口（`look_ahead_time` / `adaptive_horizon`）。本地源码版可先安装到独立 prefix，然后通过 `-Dmicroi_ruckig_DIR=<prefix>/lib/cmake/microi_ruckig` 选择。运行测试时也要让该 prefix 的 `lib` 优先进入 `LD_LIBRARY_PATH`，避免 MORA 的加载路径引入同名旧 MIR；wheel 的运行库打包与 stub 生成使用同一个导入目标。
+
 - 内部依赖 URL 用 CI 变量覆盖：`MORA_DEB_URL` / `MIR_DEB_URL`（或 `MORA_VERSION` / `MIR_VERSION`）；项目号已默认 `MORA_PROJECT_ID=385`、`MIR_PROJECT_ID=151`。MORA 跨项目 registry 读不到时设 `DEP_REGISTRY_TOKEN`。
 
 - 官方 MORA deb 关 OSG，CI 里 `MICROI_MPC_BUILD_VIZ=OFF`。
@@ -315,8 +317,8 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 | `RealtimeLoopTest` | 模拟总线：1 点与 16 点、回滚、取帧 |
 | `AgilebotCodecTest` | 线帧与 ACK |
 | `microi_mpc_regulate_realtime` | 实机 / `--dry-run` |
-| `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize`）。`--plot` 写出每步命令态的最小距离和各轴指令的位置、速度、加速度、加加速度 |
-| `example/python/dual_arm.py` | 双臂 P2P：`--case N` 选 `dual_arm_cases.py` 的 100 个预定义点位（`--list-cases` 列表，1 号为原交叉点对；全部在 `--reference direct --backend piqp` 下以 6d 与 12d 预跑并到达，生成/复核见 `tools/gen_dual_arm_cases.py` 与 `tools/check_dual_arm_cases.py`）；`--mode direct`（12 维直连基线）|`6d`|`12d`（统一 12 轴 QP）；`--reference regulate|direct|optimize-fast|optimize`、`--bench`、`--no-cbf`、`--no-brake-margin`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
+| `example/python/realtime.py` | `--strategy regulate` 是同一条 C++ 实时环的 Python 封装；`--strategy psf` 是 PSF（`reference_strategy = MIR` + `update_target()`，`--mode direct\|optimize-fast\|optimize\|predictive`，默认 optimize）。`--plot` 写出每步命令态的最小距离和各轴指令的位置、速度、加速度、加加速度 |
+| `example/python/dual_arm.py` | 双臂 P2P：`--case N` 选 `dual_arm_cases.py` 的 100 个预定义点位（`--list-cases` 列表，1 号为原交叉点对；全部在 `--reference direct --backend piqp` 下以 6d 与 12d 预跑并到达，生成/复核见 `tools/gen_dual_arm_cases.py` 与 `tools/check_dual_arm_cases.py`）；`--mode direct`（12 维直连基线）|`6d`|`12d`（统一 12 轴 QP）；`--reference regulate|direct|optimize-fast|optimize|predictive`、`--bench`、`--no-cbf`、`--no-brake-margin`、回放默认开（`--no-viz` 关闭）（`dual_arm_common.py` 为共享实现；`SPEED_SCALE` 缩放 URDF v/a/j，MIR `speed_scale=1`） |
 | `example/python/rrt_track_pipeline.py` | 离线 RRT 链 → MIR 逐点参考 + settle（停稳条件）切换（`SETTLE_RAD` / `SETTLE_VEL`（速度差）/ `SETTLE_PACKETS` / `SETTLE_MAX_STEPS` 可配）→ Track 执行；CBF 事件时重定时当前点 |
 
 ---

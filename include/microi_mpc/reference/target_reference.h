@@ -13,12 +13,6 @@ namespace microi_mpc::reference
         kMir,
         kExternalWindow
     };
-    enum class MirTrackingMode
-    {
-        kDirect,
-        kPredictiveFast,
-        kPredictiveOptimized
-    };
 
     struct TargetUpdate
     {
@@ -32,11 +26,12 @@ namespace microi_mpc::reference
 
     struct MirTrackingConfig
     {
-        MirTrackingMode mode = MirTrackingMode::kDirect;
+        MirTrackingMode mode = MirTrackingMode::kPredictiveOptimized;
         double speed_scale = 1.0;
-        /// MIR tracking-module prediction horizon, in control cycles.
-        /// Library default is 1; callers leave this unset.
-        int look_ahead_cycles = 1;
+        /// Desired target prediction horizon [s], independent of control period.
+        double look_ahead_time = 0.1;
+        bool adaptive_horizon = true;
+        int max_iterations = 8;
     };
 
     struct CommandSnapshot

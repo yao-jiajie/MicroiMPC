@@ -14,9 +14,10 @@ namespace microi_mpc::reference
             config.dt = dt_;
             config.speed_scale = mir_->speed_scale;
             config.horizon = static_cast<int>(horizon);
-            config.look_ahead_cycles = mir_->look_ahead_cycles;
-            config.reactiveness = mir_->mode == MirTrackingMode::kDirect ? 0.0 : 1.0;
-            config.optimized = mir_->mode == MirTrackingMode::kPredictiveOptimized;
+            config.mode = mir_->mode;
+            config.look_ahead_time = mir_->look_ahead_time;
+            config.adaptive_horizon = mir_->adaptive_horizon;
+            config.max_iterations = mir_->max_iterations;
             source_ = std::make_unique<MirRealtimeSource>(limit_, config);
         }
     }

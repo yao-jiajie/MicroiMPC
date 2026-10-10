@@ -4,8 +4,8 @@
  * The one-shot MirNominalSource plans to a fixed goal. A moving target (a ball
  * from perception, a hand-over point on a conveyor, a partner arm's flange)
  * needs the other MIR half: MicroiRuckig's realtime signal tracker
- * (RealtimeSignalTracker). It observes the target state, predicts one control
- * cycle ahead and answers with a jerk-limited trajectory that follows it, so
+ * (RealtimeSignalTracker). It observes the target state, predicts over a
+ * seconds-based horizon and returns a jerk-limited trajectory that follows it, so
  * the reference keeps MIR's feasibility guarantee while the target moves.
  *
  * MirRealtimeSource wraps that cycle: feed the observed target (q, v, a) and
@@ -30,6 +30,13 @@
 
 namespace microi_mpc::reference
 {
+    enum class MirTrackingMode
+    {
+        kDirect,
+        kPredictiveFast,
+        kPredictiveOptimized,
+        kPredictive
+    };
 
     /// Producer of moving windows from a live target observation.
     class MirRealtimeSource
@@ -45,14 +52,14 @@ namespace microi_mpc::reference
             /// Positive prediction step count N; returns N+1 analytic states
             /// at t=0,...,N*dt, with MIR's terminal continuation past arrival.
             int horizon = constants::kDefaultMpcHorizon;
-            /// MIR tracking-module prediction horizon, in control cycles (>= 1).
-            /// Library default is 1.
-            int look_ahead_cycles = 1;
-            /// Prediction scale in [0, 1]; zero is direct Ruckig behavior.
-            double reactiveness = 1.0;
-            /// Fixed-budget search over a shared prediction time instead of the
-            /// single constant-acceleration prediction.
-            bool optimized = false;
+            /// MIR strategy; Optimized searches a shared prediction time.
+            MirTrackingMode mode = MirTrackingMode::kPredictiveOptimized;
+            /// Desired target prediction horizon [s], independent of dt and N.
+            double look_ahead_time = 0.1;
+            /// Adapt preview to kinematic reachability. Direct always disables it.
+            bool adaptive_horizon = true;
+            /// Maximum P2P candidates in Optimized mode (positive).
+            int max_iterations = 8;
         };
 
         struct Diagnostics

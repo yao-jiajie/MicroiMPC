@@ -51,9 +51,9 @@ CBF_MAX_ROWS = 24
 AXES = len(mim.constants.DEFAULT_C12A_PARK)
 
 # Reference the fast layer tracks. regulate = SGR rest setpoint (set_goal).
-# The other three are internal MIR: direct Ruckig, fast prediction, optimized
-# prediction. look_ahead_cycles stays at the library default.
-REFERENCES = ("regulate", "direct", "optimize-fast", "optimize")
+# Internal MIR uses direct Ruckig, Fast, Optimized or Predictive (Kalman).
+# look_ahead_time and adaptive_horizon stay at the library defaults.
+REFERENCES = ("regulate", "direct", "optimize-fast", "optimize", "predictive")
 BACKENDS = ("osqp", "clarabel", "piqp")
 
 DEFAULT_HOME = [0.0, 0.6, -1.2, 0.0, 0.6, 0.0]
@@ -70,6 +70,7 @@ def apply_reference(cfg: mim.MicroiMPCConfig, reference: str) -> None:
         "direct": mim.MirTrackingMode.DIRECT,
         "optimize-fast": mim.MirTrackingMode.PREDICTIVE_FAST,
         "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
+        "predictive": mim.MirTrackingMode.PREDICTIVE,
     }
     if reference == "regulate":
         cfg.reference_strategy = mim.ReferenceStrategy.REGULATE

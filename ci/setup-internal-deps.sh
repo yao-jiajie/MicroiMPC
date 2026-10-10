@@ -3,7 +3,7 @@
 #
 # MORA: generic-package .deb from cpp_mora (project 385), unless
 # MORA_SDK_ROOT points to an already extracted SDK.
-# microi_ruckig: build the latest stable tagged source
+# microi_ruckig 1.4+: build the latest stable tagged source
 # (override with MIR_DEB_URL if a matching deb appears).
 #
 # Override via CI variables:
@@ -99,7 +99,7 @@ else
   install_mir_from_source
 fi
 
-# MORAConfig find_dependency(microi_ruckig 1.3) needs MIR on the prefix first.
+# MORAConfig needs MIR on the prefix first; MicroiMPC requires MIR >= 1.4.
 if [ -n "${MORA_SDK_ROOT:-}" ]; then
   test -f "${MORA_SDK_ROOT}/lib/cmake/MORA/MORAConfig.cmake"
   echo "Using extracted MORA SDK at ${MORA_SDK_ROOT}"
