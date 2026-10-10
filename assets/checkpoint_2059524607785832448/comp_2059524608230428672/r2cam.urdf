@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?><robot name="r2cam">
+  <link name="world">
+	</link>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.0907606952454921 -0.0335067378354391 0.0814996956990282" rpy="0 0 0"/>
+      <mass value="0.437471531262582"/>
+      <inertia ixx="0.000657658477269326" ixy="4.30568105534872E-08" ixz="4.36868870313839E-09" iyy="0.00102328800260995" iyz="4.59616901239961E-10" izz="0.000369201012169713"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/base_link.STL"/><convex filename="collision/base_link_000.STL"/><convex filename="collision/base_link_001.STL"/><convex filename="collision/base_link_002.STL"/><convex filename="collision/base_link_003.STL"/><convex filename="collision/base_link_004.STL"/><convex filename="collision/base_link_005.STL"/><convex filename="collision/base_link_006.STL"/><convex filename="collision/base_link_007.STL"/><convex filename="collision/base_link_008.STL"/><convex filename="collision/base_link_009.STL"/><convex filename="collision/base_link_010.STL"/><convex filename="collision/base_link_011.STL"/><convex filename="collision/base_link_012.STL"/><convex filename="collision/base_link_013.STL"/><convex filename="collision/base_link_014.STL"/><convex filename="collision/base_link_015.STL"/><convex filename="collision/base_link_016.STL"/><convex filename="collision/base_link_017.STL"/><convex filename="collision/base_link_018.STL"/><convex filename="collision/base_link_019.STL"/><convex filename="collision/base_link_020.STL"/><convex filename="collision/base_link_021.STL"/><convex filename="collision/base_link_022.STL"/><convex_hull filename="collision/base_link_cvx.STL"/></geometry>
+    </collision>
+  </link>
+  <link name="Link1">
+    <inertial>
+      <origin xyz="0.112249315083734 -0.0728074869333508 0.0815140563770607" rpy="0 0 0"/>
+      <mass value="3.69530881189967"/>
+      <inertia ixx="0.00646977413305343" ixy="1.42683421409719E-05" ixz="3.18493624960062E-06" iyy="0.00529476181949241" iyz="5.55497958410492E-06" izz="0.00235779256156652"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/Link1.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        
+      <mesh filename="collision/Link1.STL"/><convex filename="collision/Link1_000.STL"/><convex filename="collision/Link1_001.STL"/><convex filename="collision/Link1_002.STL"/><convex filename="collision/Link1_003.STL"/><convex filename="collision/Link1_004.STL"/><convex filename="collision/Link1_005.STL"/><convex filename="collision/Link1_006.STL"/><convex filename="collision/Link1_007.STL"/><convex filename="collision/Link1_008.STL"/><convex filename="collision/Link1_009.STL"/><convex filename="collision/Link1_010.STL"/><convex filename="collision/Link1_011.STL"/><convex filename="collision/Link1_012.STL"/><convex filename="collision/Link1_013.STL"/><convex filename="collision/Link1_014.STL"/><convex filename="collision/Link1_015.STL"/><convex filename="collision/Link1_016.STL"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint1" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="Link1"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <joint name="world" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+</robot>

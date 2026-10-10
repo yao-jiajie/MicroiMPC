@@ -1,0 +1,1864 @@
+{
+    "id": "2059524607785832448",
+    "model": "",
+    "type": "",
+    "craft_type": "",
+    "components": {
+        "calibration_tool": [
+            {
+                "id": "2100115418873073664",
+                "unique_id": "0",
+                "name": "calibration_board_260525",
+                "machine_alias_name": "calibration_board_260525",
+                "main_type": "calibration_tool",
+                "sub_type": "calibration_board",
+                "device_driver": "",
+                "urdf_path": "comp_2100115418873073664/biaodingpan1.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "base_link",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "board_length": 0.005,
+                            "board_type": "chessboard",
+                            "board_x": 11,
+                            "board_y": 8,
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "calibration_tool_size": [
+                                0.1,
+                                0.1,
+                                0.004
+                            ],
+                            "device_brand": "微亿",
+                            "device_type": "board_260525"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "modbus": [
+            {
+                "id": "2059524608259788800",
+                "unique_id": "0",
+                "name": "ModbusTCP主站_载台控制",
+                "machine_alias_name": "ModbusTCP主站_载台控制",
+                "main_type": "modbus",
+                "sub_type": "modbus_tcp_master",
+                "device_driver": "",
+                "urdf_path": "",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": null,
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 2,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "axis": [],
+                            "base_address": [],
+                            "bind_tools": [],
+                            "data_order": 0,
+                            "device_brand": "microi",
+                            "device_ip": "192.168.111.88",
+                            "device_type": "microi_2026020301",
+                            "io": [],
+                            "main_plc": 1,
+                            "port": 502,
+                            "read_client_count": 1,
+                            "read_coils_list": [],
+                            "read_holding_register_list": [
+                                {
+                                    "count": 100,
+                                    "start": 1000
+                                },
+                                {
+                                    "count": 100,
+                                    "start": 1100
+                                },
+                                {
+                                    "count": 100,
+                                    "start": 1200
+                                },
+                                {
+                                    "count": 100,
+                                    "start": 1300
+                                }
+                            ],
+                            "read_input_register_list": [],
+                            "write_client_count": 1
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "product": [
+            {
+                "id": "2059524608289148929",
+                "unique_id": "0",
+                "name": "质检打磨_260509",
+                "machine_alias_name": "质检打磨_260509",
+                "main_type": "product",
+                "sub_type": "product",
+                "device_driver": "",
+                "urdf_path": "comp_2059524608289148929/part_link.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "2059524608293343232",
+                "mounted_component_type": "",
+                "parent_link_name": "base_link",
+                "current_link_name": "part_link",
+                "design_pose": [
+                    1.5675,
+                    -0.035,
+                    -0.013,
+                    0,
+                    0,
+                    1.5707963267948966
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "TPRODUCT",
+                "product_pose": 1,
+                "product_pose_name": "位姿A",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_type": "质检打磨件_260509"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "robot_arm": [
+            {
+                "id": "2059524608243011584",
+                "unique_id": "0",
+                "name": "Fanuc_M_20iB_25_R2",
+                "machine_alias_name": "Fanuc_M_20iB_25_R2",
+                "main_type": "robot_arm",
+                "sub_type": "p_6j_robot_arm",
+                "device_driver": "robot_arm_grpc",
+                "urdf_path": "comp_2059524608243011584/robot_link.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "world",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "cali_DH_parameters": [
+                            [
+                                0,
+                                0,
+                                0.6499999761581421,
+                                0
+                            ],
+                            [
+                                0.07500000298023224,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                0.9049999713897705,
+                                0,
+                                0,
+                                -1.570796012878418
+                            ],
+                            [
+                                0.11999999731779099,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                1.570796012878418,
+                                0.8650000095367432,
+                                0
+                            ],
+                            [
+                                0,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0.10000000149011612,
+                                0
+                            ]
+                        ],
+                        "device_parameters": {
+                            "bind_tools": [
+                                "2099802716535525376",
+                                "2059524608230428672"
+                            ],
+                            "cable_anchor_point": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "Fanuc",
+                            "device_ip": "192.168.111.161",
+                            "device_type": "Fanuc_M_20iB_25",
+                            "home_joints": [
+                                -0.7431487163950338,
+                                0.43044934914217764,
+                                -0.21382810573687425,
+                                -0.25908260828549506,
+                                -0.7348594147390268,
+                                1.644669080354931
+                            ],
+                            "io": [
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link2",
+                                    "io_index": 107,
+                                    "io_name": "2Dcamera"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link4",
+                                    "io_index": 101,
+                                    "io_name": "light1"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link5",
+                                    "io_index": 102,
+                                    "io_name": "light2"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link6",
+                                    "io_index": 103,
+                                    "io_name": "light3"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link7",
+                                    "io_index": 104,
+                                    "io_name": "light4"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link8",
+                                    "io_index": 105,
+                                    "io_name": "light5"
+                                },
+                                {
+                                    "io_drive_device": "2059524608188485632",
+                                    "io_drive_device_joint": "Link9",
+                                    "io_index": 106,
+                                    "io_name": "light6"
+                                }
+                            ],
+                            "is_online": false,
+                            "payload_com_cm": null,
+                            "payload_inertia_kgfcms2": null,
+                            "payload_mass_kg": 4.43,
+                            "real_DH_parameters": [
+                                [
+                                    0.07500000298023224,
+                                    1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0.9049999713897705,
+                                    0,
+                                    0,
+                                    1.570796012878418
+                                ],
+                                [
+                                    0.11999999731779099,
+                                    -1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    1.570796012878418,
+                                    -0.8650000095367432,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    -1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    3.1415929794311523,
+                                    -0.10000000149011612,
+                                    0
+                                ]
+                            ],
+                            "server_port": "49999",
+                            "service_ip": "192.168.211.210",
+                            "string": ""
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            },
+            {
+                "id": "2059524608251400192",
+                "unique_id": "0",
+                "name": "Fanuc_R_2000iC_125L_R1",
+                "machine_alias_name": "Fanuc_R_2000iC_125L_R1",
+                "main_type": "robot_arm",
+                "sub_type": "p_6j_robot_arm",
+                "device_driver": "robot_arm_grpc",
+                "urdf_path": "comp_2059524608251400192/robot_link.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "world",
+                "design_pose": [
+                    3.736,
+                    0.388,
+                    -0.52,
+                    0,
+                    0,
+                    3.141592653589793
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "cali_DH_parameters": [
+                            [
+                                0,
+                                0,
+                                0.6700000166893005,
+                                0
+                            ],
+                            [
+                                0.31200000643730164,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                1.0750000476837158,
+                                0,
+                                0,
+                                -1.570796012878418
+                            ],
+                            [
+                                0.22499999403953552,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                1.570796012878418,
+                                1.7300000190734863,
+                                0
+                            ],
+                            [
+                                0,
+                                -1.570796012878418,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0.2150000035762787,
+                                0
+                            ]
+                        ],
+                        "device_parameters": {
+                            "bind_tools": [
+                                "2099805487418576896",
+                                "2059524608280760320"
+                            ],
+                            "cable_anchor_point": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "Fanuc",
+                            "device_ip": "192.168.1.101",
+                            "device_type": "Fanuc_R_2000iC_125L",
+                            "home_joints": [
+                                -0.164,
+                                0.00042,
+                                0.098,
+                                0.055,
+                                0.35,
+                                -0.058
+                            ],
+                            "io": [],
+                            "is_online": false,
+                            "payload_com_cm": [],
+                            "payload_inertia_kgfcms2": [],
+                            "payload_mass_kg": 4.43,
+                            "real_DH_parameters": [
+                                [
+                                    0.31200000643730164,
+                                    1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    1.0750000476837158,
+                                    0,
+                                    0,
+                                    1.570796012878418
+                                ],
+                                [
+                                    0.22499999403953552,
+                                    -1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    1.570796012878418,
+                                    -1.7300000190734863,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    -1.570796012878418,
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0,
+                                    3.1415929794311523,
+                                    -0.2150000035762787,
+                                    0
+                                ]
+                            ],
+                            "server_port": "49999",
+                            "service_ip": "192.168.210.210"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "sc": [
+            {
+                "id": "2059524608263983105",
+                "unique_id": "0",
+                "name": "sc_260309",
+                "machine_alias_name": "sc_260309",
+                "main_type": "sc",
+                "sub_type": "sc",
+                "device_driver": "",
+                "urdf_path": "",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": null,
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 2,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "device_brand": "microi",
+                            "device_ip": "127.0.0.1",
+                            "device_type": "microi_2026020301",
+                            "is_main_sc": true
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "stage": [
+            {
+                "id": "2059524608293343232",
+                "unique_id": "0",
+                "name": "质检打磨载台_260502",
+                "machine_alias_name": "质检打磨载台_260502",
+                "main_type": "stage",
+                "sub_type": "stage_static",
+                "device_driver": "",
+                "urdf_path": "comp_2059524608293343232/Positioner512.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "world",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [
+                                "2059524608289148929"
+                            ],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "microi",
+                            "device_type": "microi_2026020301"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "static_obstacle": [
+            {
+                "id": "2059524608268177408",
+                "unique_id": "0",
+                "name": "查打一号机机台_260513",
+                "machine_alias_name": "查打一号机机台_260513",
+                "main_type": "static_obstacle",
+                "sub_type": "machine_platform",
+                "device_driver": "",
+                "urdf_path": "comp_2059524608268177408/EPI_Station512.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "world",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": null,
+                            "device_brand": "",
+                            "device_type": ""
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            },
+            {
+                "id": "2104872587770204160",
+                "unique_id": "0",
+                "name": "顶棚",
+                "machine_alias_name": "顶棚",
+                "main_type": "static_obstacle",
+                "sub_type": "machine_platform",
+                "device_driver": "",
+                "urdf_path": "comp_2104871852982669312/pt.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "",
+                "mounted_component_type": "",
+                "parent_link_name": null,
+                "current_link_name": "base_link",
+                "design_pose": [
+                    -3.012743396228183,
+                    -0.3956869998741187,
+                    5.541,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "microi",
+                            "device_type": "microi_2026020301"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {}
+            }
+        ],
+        "tools": [
+            {
+                "id": "2099802716535525376",
+                "unique_id": "0",
+                "name": "泗泾磨砂工具R2",
+                "machine_alias_name": "泗泾磨砂工具R2",
+                "main_type": "tools",
+                "sub_type": "grinding_module",
+                "device_driver": "LT-FR040B",
+                "urdf_path": "comp_2099802716535525376/r2tool.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "2059524608243011584",
+                "mounted_component_type": "",
+                "parent_link_name": "link6",
+                "current_link_name": "tool_head",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "micro-i",
+                            "device_type": "T2026"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {
+                    "grinding": [
+                        {
+                            "id": "2100195327096131584",
+                            "unique_id": "0",
+                            "name": "铣刀磨头_R2",
+                            "machine_alias_name": "铣刀磨头_R2",
+                            "main_type": "grinding",
+                            "sub_type": "abrasive_bit",
+                            "device_driver": "LT-FR040B",
+                            "urdf_path": "",
+                            "ipc_id": "2059524608263983105",
+                            "mounted_component_id": "",
+                            "mounted_component_type": "",
+                            "parent_link_name": null,
+                            "current_link_name": null,
+                            "design_pose": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "loading_type": 2,
+                            "show_type": 1,
+                            "product_id": "0",
+                            "product_code": "",
+                            "product_pose": 0,
+                            "product_pose_name": "",
+                            "link_name": "base_link",
+                            "link_alias": null,
+                            "parameters": {
+                                "device": {
+                                    "device_parameters": {
+                                        "bind_tools": [],
+                                        "controller_ip": "192.168.111.2",
+                                        "controller_port": "502",
+                                        "device_brand": "领航",
+                                        "device_type": "LT-AF100C",
+                                        "flange2tcp_error": [
+                                            [
+                                                0.99999982,
+                                                0.00060565,
+                                                -0.00005331,
+                                                -0.00038917
+                                            ],
+                                            [
+                                                -0.00060565,
+                                                0.99999982,
+                                                0.00002986,
+                                                0.00057691
+                                            ],
+                                            [
+                                                0.00005333,
+                                                -0.00002983,
+                                                1,
+                                                -0.01928424
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "flange2tcp_transformation": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                -1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                -1,
+                                                0.347576
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "grinding_work_type": "axial",
+                                        "plc_ip": "192.168.111.88",
+                                        "plc_port": "502",
+                                        "view2flange_error": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "view2flange_transformation": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ]
+                                    },
+                                    "master": 1
+                                },
+                                "process": [
+                                    {
+                                        "id": "2108013350758649873",
+                                        "key": "travel_speed",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 9999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "行走速度",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm/s",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350758649874",
+                                        "key": "rotational_speed",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 999999999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "径向转速",
+                                        "type": "text",
+                                        "value_type": "int64",
+                                        "value_unit": "mm/s",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350758649875",
+                                        "key": "float_pressure",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 99999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "浮动压力",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "MPa",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350758649876",
+                                        "key": "tool_tilt_angle",
+                                        "value": "0",
+                                        "value_min": -9999,
+                                        "value_max": 99999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "刀具倾角",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "deg",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350758649877",
+                                        "key": "radial_depth_of_cut",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "径向偏移",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350758649878",
+                                        "key": "axial_plunge",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "轴向偏移",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    }
+                                ]
+                            },
+                            "link_components": null
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "2099805487418576896",
+                "unique_id": "0",
+                "name": "3D相机模组_R1",
+                "machine_alias_name": "3D相机模组_R1",
+                "main_type": "tools",
+                "sub_type": "optical_module",
+                "device_driver": "robot_arm_grpc",
+                "urdf_path": "comp_2099805487418576896/r1cam.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "2059524608251400192",
+                "mounted_component_type": "",
+                "parent_link_name": "link6",
+                "current_link_name": "Link1",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "梅卡曼德",
+                            "device_type": "DT260502"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {
+                    "camera": [
+                        {
+                            "id": "2099805487418576898",
+                            "unique_id": "0",
+                            "name": "梅卡曼德3D相机_R1",
+                            "machine_alias_name": "梅卡曼德3D相机_R1",
+                            "main_type": "camera",
+                            "sub_type": "point_cloud_camera",
+                            "device_driver": "camera3d_mech_mind_gige_area",
+                            "urdf_path": "",
+                            "ipc_id": "2059524608263983105",
+                            "mounted_component_id": "",
+                            "mounted_component_type": "",
+                            "parent_link_name": null,
+                            "current_link_name": null,
+                            "design_pose": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "loading_type": 2,
+                            "show_type": 1,
+                            "product_id": "0",
+                            "product_code": "",
+                            "product_pose": 0,
+                            "product_pose_name": "",
+                            "link_name": "Link1",
+                            "link_alias": null,
+                            "parameters": {
+                                "device": {
+                                    "device_parameters": {
+                                        "bind_tools": [],
+                                        "cam2tcp_error": [
+                                            [
+                                                0.99995979,
+                                                -0.00645491,
+                                                0.00622526,
+                                                -0.06281652
+                                            ],
+                                            [
+                                                0.00637927,
+                                                0.99990649,
+                                                0.01209574,
+                                                -0.00069311
+                                            ],
+                                            [
+                                                -0.00630275,
+                                                -0.01205554,
+                                                0.99990747,
+                                                0.01796193
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "cam2tcp_transformation": [
+                                            [
+                                                0,
+                                                0,
+                                                -1,
+                                                0.085315
+                                            ],
+                                            [
+                                                -1,
+                                                0,
+                                                0,
+                                                0.165264
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                -0.229448
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "camera_id": 1,
+                                        "camera_type": "3d",
+                                        "device_brand": "梅卡曼德",
+                                        "device_ip": "192.168.101.101",
+                                        "device_type": "DT260502",
+                                        "view2cam_error": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0.00025363
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "view2cam_transformation": [
+                                            [
+                                                -1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                -1,
+                                                0.26113024
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ]
+                                    }
+                                },
+                                "process": [
+                                    {
+                                        "id": "2108013350460854276",
+                                        "key": "gain",
+                                        "value": "255",
+                                        "value_min": 0,
+                                        "value_max": 30000,
+                                        "value_default": 255,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "增益",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "-",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350460854287",
+                                        "key": "camera_fov_width",
+                                        "value": "0.165",
+                                        "value_min": 0,
+                                        "value_max": 10,
+                                        "value_default": 0.165,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "FOV宽",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "m",
+                                        "debug": false,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350460854288",
+                                        "key": "camera_fov_height",
+                                        "value": "0.148",
+                                        "value_min": 0,
+                                        "value_max": 10,
+                                        "value_default": 0.148,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "FOV高",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "m",
+                                        "debug": false,
+                                        "value_sequence": null,
+                                        "children": null
+                                    }
+                                ]
+                            },
+                            "link_components": null
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "2059524608230428672",
+                "unique_id": "0",
+                "name": "3D相机模组_R2",
+                "machine_alias_name": "3D相机模组_R2",
+                "main_type": "tools",
+                "sub_type": "optical_module",
+                "device_driver": "",
+                "urdf_path": "comp_2059524608230428672/r2cam.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "2059524608243011584",
+                "mounted_component_type": "",
+                "parent_link_name": "link6",
+                "current_link_name": "Link1",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "microi",
+                            "device_type": "microi_2026020301"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {
+                    "camera": [
+                        {
+                            "id": "2069761986639433728",
+                            "unique_id": "0",
+                            "name": "梅卡曼德3D相机_R2",
+                            "machine_alias_name": "梅卡曼德3D相机_R2",
+                            "main_type": "camera",
+                            "sub_type": "point_cloud_camera",
+                            "device_driver": "camera3d_mech_mind_gige_area",
+                            "urdf_path": "",
+                            "ipc_id": "2059524608263983105",
+                            "mounted_component_id": "",
+                            "mounted_component_type": "",
+                            "parent_link_name": null,
+                            "current_link_name": null,
+                            "design_pose": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "loading_type": 2,
+                            "show_type": 1,
+                            "product_id": "0",
+                            "product_code": "",
+                            "product_pose": 0,
+                            "product_pose_name": "",
+                            "link_name": "Link1",
+                            "link_alias": null,
+                            "parameters": {
+                                "device": {
+                                    "device_parameters": {
+                                        "bind_tools": [],
+                                        "cam2tcp_error": [
+                                            [
+                                                -0.99990434,
+                                                -0.01352963,
+                                                0.00287402,
+                                                -0.05958095
+                                            ],
+                                            [
+                                                0.01353578,
+                                                -0.99990612,
+                                                0.00213116,
+                                                0.00369561
+                                            ],
+                                            [
+                                                0.00284492,
+                                                0.00216985,
+                                                0.9999936,
+                                                0.01614202
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "cam2tcp_transformation": [
+                                            [
+                                                0,
+                                                0,
+                                                -1,
+                                                0.056315
+                                            ],
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                -0.109264
+                                            ],
+                                            [
+                                                0,
+                                                -1,
+                                                0,
+                                                -0.110552
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "camera_id": 2,
+                                        "camera_type": "3d",
+                                        "device_brand": "梅卡曼德",
+                                        "device_ip": "192.168.102.101",
+                                        "device_type": "DT260502",
+                                        "view2cam_error": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0.00425526
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "view2cam_transformation": [
+                                            [
+                                                -1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                -1,
+                                                0.26297796
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ]
+                                    }
+                                },
+                                "process": [
+                                    {
+                                        "id": "2108013350611849221",
+                                        "key": "gain",
+                                        "value": "255",
+                                        "value_min": 0,
+                                        "value_max": 30000,
+                                        "value_default": 255,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "增益",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "-",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350611849232",
+                                        "key": "camera_fov_width",
+                                        "value": "0.165",
+                                        "value_min": 0,
+                                        "value_max": 10,
+                                        "value_default": 0.165,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "FOV宽",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "m",
+                                        "debug": false,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350611849233",
+                                        "key": "camera_fov_height",
+                                        "value": "0.148",
+                                        "value_min": 0,
+                                        "value_max": 10,
+                                        "value_default": 0.148,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "FOV高",
+                                        "type": "text",
+                                        "value_type": "float64",
+                                        "value_unit": "m",
+                                        "debug": false,
+                                        "value_sequence": null,
+                                        "children": null
+                                    }
+                                ]
+                            },
+                            "link_components": null
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "2059524608280760320",
+                "unique_id": "0",
+                "name": "铣刀打磨工具R1",
+                "machine_alias_name": "铣刀打磨工具R1",
+                "main_type": "tools",
+                "sub_type": "grinding_module",
+                "device_driver": "",
+                "urdf_path": "comp_2059524608280760320/r1tool.urdf",
+                "ipc_id": "2059524608263983105",
+                "mounted_component_id": "2059524608251400192",
+                "mounted_component_type": "",
+                "parent_link_name": "link6",
+                "current_link_name": "base_link",
+                "design_pose": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "loading_type": 1,
+                "show_type": 1,
+                "product_id": "0",
+                "product_code": "",
+                "product_pose": 0,
+                "product_pose_name": "",
+                "link_name": null,
+                "link_alias": null,
+                "parameters": {
+                    "device": {
+                        "device_parameters": {
+                            "bind_tools": [],
+                            "cali_pose_error": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "device_brand": "micro-i",
+                            "device_type": "T2026"
+                        }
+                    },
+                    "process": []
+                },
+                "link_components": {
+                    "grinding": [
+                        {
+                            "id": "2069761986677182464",
+                            "unique_id": "0",
+                            "name": "铣刀磨头_R1",
+                            "machine_alias_name": "铣刀磨头_R1",
+                            "main_type": "grinding",
+                            "sub_type": "abrasive_bit",
+                            "device_driver": "LT-FR080D",
+                            "urdf_path": "",
+                            "ipc_id": "2059524608263983105",
+                            "mounted_component_id": "",
+                            "mounted_component_type": "",
+                            "parent_link_name": null,
+                            "current_link_name": null,
+                            "design_pose": [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            "loading_type": 2,
+                            "show_type": 1,
+                            "product_id": "0",
+                            "product_code": "",
+                            "product_pose": 0,
+                            "product_pose_name": "",
+                            "link_name": "base_link",
+                            "link_alias": null,
+                            "parameters": {
+                                "device": {
+                                    "device_parameters": {
+                                        "bind_tools": [],
+                                        "controller_ip": "192.168.111.2",
+                                        "controller_port": "502",
+                                        "device_brand": "梅卡曼德",
+                                        "device_type": "DT260502",
+                                        "flange2tcp_error": [
+                                            [
+                                                0.99978476,
+                                                0.02074664,
+                                                -0.000105,
+                                                -0.02847895
+                                            ],
+                                            [
+                                                0.00021507,
+                                                -0.01542498,
+                                                -0.999881,
+                                                0.1583811
+                                            ],
+                                            [
+                                                -0.02074579,
+                                                0.99966577,
+                                                -0.01542612,
+                                                0.14526462
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "flange2tcp_transformation": [
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                -0.392185
+                                            ],
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0.000264
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0.155551989
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "grinding_work_type": "axial",
+                                        "plc_ip": "192.168.111.88",
+                                        "plc_port": "502",
+                                        "view2flange_error": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ],
+                                        "view2flange_transformation": [
+                                            [
+                                                1,
+                                                0,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                1,
+                                                0,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                1,
+                                                0
+                                            ],
+                                            [
+                                                0,
+                                                0,
+                                                0,
+                                                1
+                                            ]
+                                        ]
+                                    },
+                                    "master": 1
+                                },
+                                "process": [
+                                    {
+                                        "id": "2108013350800592913",
+                                        "key": "travel_speed",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 9999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "行走速度",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm/s",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350800592914",
+                                        "key": "rotational_speed",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 999999999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "径向转速",
+                                        "type": "text",
+                                        "value_type": "int64",
+                                        "value_unit": "mm/s",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350800592915",
+                                        "key": "float_pressure",
+                                        "value": "0",
+                                        "value_min": 0,
+                                        "value_max": 99999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "浮动压力",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "MPa",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350800592916",
+                                        "key": "tool_tilt_angle",
+                                        "value": "0",
+                                        "value_min": -9999,
+                                        "value_max": 99999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "刀具倾角",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "deg",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350800592917",
+                                        "key": "radial_depth_of_cut",
+                                        "value": "0",
+                                        "value_min": -999999,
+                                        "value_max": 999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "径向偏移",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    },
+                                    {
+                                        "id": "2108013350800592918",
+                                        "key": "axial_plunge",
+                                        "value": "0",
+                                        "value_min": -999999,
+                                        "value_max": 999999,
+                                        "value_default": 0,
+                                        "value_sequence_type": 1,
+                                        "value_relationship": false,
+                                        "name": "轴向偏移",
+                                        "type": "text",
+                                        "value_type": "float",
+                                        "value_unit": "mm",
+                                        "debug": true,
+                                        "value_sequence": null,
+                                        "children": null
+                                    }
+                                ]
+                            },
+                            "link_components": null
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}
