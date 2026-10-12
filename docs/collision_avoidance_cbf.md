@@ -92,7 +92,7 @@ $$\nabla_q h(q) = J_v(q, p_{\mathrm{witness}})^\top \hat{n} \in \mathbb{R}^n$$
 $$\tilde{h} = h - \frac{\max(0, v_n)^2}{2 a_n^{\mathrm{eff}}} - \max(0, v_n) \cdot \tau_{\mathrm{delay}}$$
 
 - **法向闭合速度**：$v_n = -\nabla_q h(q)^\top v_0 = -J_h v_0$。当机械臂远离或切向滑移时（$v_n \le 0$），不施加额外惩罚；
-- **有效极限法向减速度**：$a_n^{\mathrm{eff}} = a_{\min} \|\nabla_q h\|_2$，其中 $a_{\min}$ 为各轴加速度极限的全局保守下界，确保在任意运动方向下制动能力不发生超调估计；
+- **有效极限法向减速度**：$a_n^{\mathrm{eff}} = \sum_{j=1}^{n} |\nabla_q h(q)_j| \cdot a_{\max, j}$。此式为关节加速度盒约束 $\ddot{q} \in [-a_{\max}, a_{\max}]$ 沿法向梯度的对偶 $\ell_1$ 投影精确上界，相比原先的各向同性保守下界 $a_{\min}\|\nabla_q h\|_2$，消除了因各轴加速度异构及柯西不等式放缩产生的多余保守裕度；
 - **通信时延补偿项**：$\tau_{\mathrm{delay}}$ 填入实测控制回路延迟（`brake_delay_s`），补偿网络指令排队期间的不可撤销位移。
 
 ### 3.1 裕度什么时候承重

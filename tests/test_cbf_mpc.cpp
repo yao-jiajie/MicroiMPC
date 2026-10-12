@@ -96,7 +96,7 @@ TEST(CbfMpcTest, Step1ExactSafetyEnforcesHardKnot1WhileHorizonAllowsSlack)
     cbf.max_rows = 1;
     cbf.constrained_step_stride = 1;
     cbf.margin_epsilon_m = 0.0;
-    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard; // Step-1 Exact Hard Safety
+    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard;  // Step-1 Exact Hard Safety
 
     StateEstimator estimator(config.dt);
     estimator.reset(JointPosition{});
@@ -707,9 +707,19 @@ TEST(CbfBuilderTest, BrakeMarginOnlyChargesApproachingMotion)
     EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, 0.0), h);
 
     const double v_n = 0.5;
-    const double expected = h - (v_n * v_n) / (2.0 * a_min * grad_norm) - v_n * cfg.brake_delay_s;
-    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, v_n), expected);
+    const double expected_scalar = h - (v_n * v_n) / (2.0 * a_min * grad_norm) - v_n * cfg.brake_delay_s;
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, v_n), expected_scalar);
     EXPECT_LT(builder.brakeAwareMargin(h, grad_norm, v_n), h);
+
+    // Exact per-axis dual l1 projection: sum_j |grad_j| * a_max_j
+    JointPosition grad{};
+    grad[0] = 0.6;
+    grad[1] = -0.8;
+    const double expected_an =
+        std::abs(grad[0]) * limits.acceleration_max[0] + std::abs(grad[1]) * limits.acceleration_max[1];
+    const double expected_box = h - (v_n * v_n) / (2.0 * expected_an) - v_n * cfg.brake_delay_s;
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad, v_n), expected_box);
+    EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad, -0.5), h);
 }
 
 TEST(CbfBuilderTest, FinalizeChargesTheBrakeMarginFromCommandVelocity)

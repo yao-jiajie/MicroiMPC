@@ -45,6 +45,10 @@ namespace microi_mpc::cbf
         /// Brake-aware margin for one row, exposed for tests and diagnostics.
         /// v_n is the closing speed along -grad h [m/s]; only positive values
         /// (actually approaching) are charged.
+        /// Deceleration capability is projected from per-axis limits using the
+        /// exact dual l1 norm: a_n = sum_j |grad_j| * a_max_j.
+        [[nodiscard]] double brakeAwareMargin(double h, const JointPosition &grad, double v_n) const;
+        /// Backward-compatible scalar norm overload (uses worst-case scalar limit).
         [[nodiscard]] double brakeAwareMargin(double h, double grad_norm, double v_n) const;
 
         /// One soft-min row per link (see CbfConfig::soft_min_temperature_m).
@@ -56,8 +60,8 @@ namespace microi_mpc::cbf
        private:
         CbfConfig config_{};
         robot_model::JointLimit limit_{};
-        /// Smallest acceleration limit over the axes [rad/s^2]; the brake
-        /// margin's conservative projection onto grad h uses it every cycle.
+        /// Smallest acceleration limit over the axes [rad/s^2], used only for
+        /// the scalar grad_norm overload.
         double min_acceleration_ = 0.0;
     };
 
