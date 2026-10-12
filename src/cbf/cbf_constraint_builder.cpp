@@ -27,6 +27,24 @@ namespace microi_mpc::cbf
         }
     }
 
+    double CbfConstraintBuilder::brakeAwareMargin(double h, const JointPosition &grad, double v_n) const
+    {
+        if (!config_.enable_brake_margin || v_n <= 0.0)
+        {
+            return h;  // receding, or moving tangentially: nothing to charge
+        }
+
+        // Exact dual l1 projection of axis-wise acceleration box [-a_max, a_max]
+        // onto the gradient direction: a_n = sum_j |grad_j| * a_max_j.
+        double a_n = 0.0;
+        for (size_t j = 0; j < limit_.dof; ++j)
+        {
+            a_n += std::abs(grad[j]) * limit_.acceleration_max[j];
+        }
+        const double braking = (a_n > kMinGradientNorm) ? (v_n * v_n) / (2.0 * a_n) : 0.0;
+        return h - braking - v_n * config_.brake_delay_s;
+    }
+
     double CbfConstraintBuilder::brakeAwareMargin(double h, double grad_norm, double v_n) const
     {
         if (!config_.enable_brake_margin || v_n <= 0.0)
@@ -34,10 +52,6 @@ namespace microi_mpc::cbf
             return h;  // receding, or moving tangentially: nothing to charge
         }
 
-        // Worst-case deceleration available along grad h. Projecting the per-axis
-        // acceleration limits onto the gradient direction with the smallest axis
-        // limit is conservative and costs nothing; the exact value would need a
-        // small LP and does not change the answer much.
         const double a_n = min_acceleration_ * grad_norm;
         const double braking = (a_n > kMinGradientNorm) ? (v_n * v_n) / (2.0 * a_n) : 0.0;
         return h - braking - v_n * config_.brake_delay_s;
@@ -78,7 +92,7 @@ namespace microi_mpc::cbf
             }
 
             // Clearance shrinks when h_dot < 0, so the closing speed is -h_dot.
-            row.h = brakeAwareMargin(row.h, grad_norm, -h_dot);
+            row.h = brakeAwareMargin(row.h, row.grad, -h_dot);
             row.linearization_step = 0;
             rows[kept++] = row;
         }

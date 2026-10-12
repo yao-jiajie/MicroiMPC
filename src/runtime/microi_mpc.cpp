@@ -635,8 +635,7 @@ namespace microi_mpc
                 {
                     v_n -= best->grad[j] * v_cmd[j];
                 }
-                const double grad_norm = std::sqrt(cbf::gradientNormSq(*best));
-                row.step_h[s] = cbf_builder_.brakeAwareMargin(best->h, grad_norm, v_n);
+                row.step_h[s] = cbf_builder_.brakeAwareMargin(best->h, best->grad, v_n);
                 row.step_raw_h[s] = best->h;
                 row.step_raw_grad[s] = best->grad;
                 row.step_raw_external_h_dot[s] = config_.cbf.enable_external_motion ? best->external_h_dot_m_s : 0.0;
