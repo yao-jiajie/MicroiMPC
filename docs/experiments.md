@@ -2,6 +2,19 @@
 
 ## 摘要
 
+### KnotSelection 重构离线验证（2026-10-12）
+
+使用 MIR 1.4、`example/python/realtime.py --strategy psf --no-viz`，N=16、16 ms 窗、Safety stride=8、128 接触槽、K=8、PIQP 最多 30 次、abs/rel=1e-6。PSF optimize、速度限幅缩放 1.0、15 mm 环境气隙、四个法兰工具；Safety hard_knots=FIRST、初始制动裕度关闭、几何 growth=0.5 mm/step；Decay gamma=0.2。
+
+| 可停结点参数 | Decay 结点参数 | 包数 / 轨迹时间 | 到位误差 | 末端最大关节速度 | 最大 slack | 命令结点最小距离 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stoppable-knots first` | `--decay-knots first`（软） | 160 / 2.560 s | 1.6 mrad | 0.0185 rad/s | 2.231 mm | 15.6 mm |
+| `--stoppable-knots all` | `--decay-knots none` | 167 / 2.672 s | 1.5 mrad | 0.0199 rad/s | 日志显示 0.000 mm | 15.6 mm |
+
+两组同时改变了可停覆盖和 Decay，因此不是单参数消融，也不能据此比较哪种可停覆盖更优。这里只验证新配置与场景运行。距离只在每个提交的 command 结点查询，不证明 1 ms 轨迹全程净空；轨迹时间也不是 QP 墙钟耗时。首组正 slack 表示软行发生了放松，不能称为全时域硬安全结果。
+
+初次采用整个速度盒的单段制动上界时，首步可停 + 首步 Decay 组合报告候选不可行；改为当前状态及 jerk 盒的结点可达闭合速度区间弦线上界后得到上表。此上界只针对冻结法向恒减速度模型，不是 jerk 受限真实刹停距离。详细公式与接口见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
+
 本报告系统归档 **MicroiMPC** 在算法演进、参数调优、高阶动力学约束、求解器后端以及多臂协作场景下的**全部定量消融实验与工程实测基准数据**。
 
 报告严格遵循“测过、因此这样选”的实证科学原则：所有保留的设计决策（如加加速度正则化、变量非量纲化、弦高容差、时域长度、热启动机制等）均附带可复现的代码基线与破坏性对照实验。
@@ -841,7 +854,7 @@ $N=1$ 时一阶行只要求 $h(q_0) + J_h v_0 T \ge 0$。以 $v_0 = 2$ rad/s 冲
 
 N=1 原 12D 运行第 184 窗报告刹停验证拒绝（`rollout exceeds the kinematic boxes`），第 186 窗标记 `FallbackBraking`，写回状态已使下一窗速度约束与 jerk 约束矛盾，下一次计算才报无解；当时解析样本尚未碰撞，速度仍在限幅内。当时的代码在刹停验证失败后切换参考并**重解 QP**，没有直接发送已验证的 MIR 制动轨迹采样，重算候选也没有再做刹停验证；`backup_valid` 默认初始化为 true。
 
-停止刷新参考（重规划间隔 100000 窗）的对照：N=1 在 179 窗后不可行，最大速度已到 2.0064 rad/s；N=16 在 1250 窗内无异常，最终 Held，速度约 3.5e-13 rad/s，离目标仍有 0.639 rad。这说明更频繁地重规划只是绕开了部分回退过程，并没有修复回退本身。这套机制后来整体删除，见 `archive/track_fallback_state_machine_0_3_0.md`。
+停止刷新参考（重规划间隔 100000 窗）的对照：N=1 在 179 窗后不可行，最大速度已到 2.0064 rad/s；N=16 在 1250 窗内无异常，最终 Held，速度约 3.5e-13 rad/s，离目标仍有 0.639 rad。这说明更频繁地重规划只是绕开了部分回退过程，并没有修复回退本身。这套机制后来整体删除，见 `archive/notes/track_fallback_state_machine_0_3_0.md`。
 
 ### 11.6 计算时间与发送路径边界
 

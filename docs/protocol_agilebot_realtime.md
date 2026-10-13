@@ -186,5 +186,5 @@
 | `proto/agilebot/motion_trajectory.proto` | 轨迹段 / 反馈 |
 | `proto/agilebot/motion_trajectory.options` | max_count |
 | `proto/agilebot/rpc/*` | enter/exit/FIFO/subscribe 最小包装 |
-| `archive/JBT_realtime.py` | SDK 行为参考 |
+| `archive/code/JBT_realtime.py` | SDK 行为参考 |
 | `tests/python/test_regulate_realtime_mock.py` | 假控制柜端行为：ACK 节奏、FIFO、缓存空停 ACK |

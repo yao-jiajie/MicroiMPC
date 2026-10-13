@@ -71,7 +71,6 @@ namespace
         cfg.cbf.enabled = true;
         cfg.cbf.slack_weight_quadratic = 1.0e6;
         cfg.cbf.soft_min_temperature_m = 0.010;
-        cfg.cbf.brake_delay_s = 0.150;
         cfg.collision.safe_distance_m = 0.015;
         return cfg;
     }
@@ -272,8 +271,6 @@ int main(int argc, char** argv)
         {"cbf", "soft=5mm", [](MicroiMPCConfig& c) { c.cbf.soft_min_temperature_m = 0.005; }},
         {"cbf", "hyst=1mm", [](MicroiMPCConfig& c) { c.collision.witness_hysteresis_m = 0.001; }},
         {"cbf", "hyst=5mm", [](MicroiMPCConfig& c) { c.collision.witness_hysteresis_m = 0.005; }},
-        {"cbf", "delay=0", [](MicroiMPCConfig& c) { c.cbf.brake_delay_s = 0.0; }},
-        {"cbf", "delay=50ms", [](MicroiMPCConfig& c) { c.cbf.brake_delay_s = 0.050; }},
         {"cbf", "stride=1", [](MicroiMPCConfig& c) { c.cbf.constrained_step_stride = 1; }},
         {"cbf", "stride=4", [](MicroiMPCConfig& c) { c.cbf.constrained_step_stride = 4; }},
         {"solver", "eps=1e-6", [](MicroiMPCConfig& c) { c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-6; }},
@@ -288,7 +285,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt50-wj1",
          [](MicroiMPCConfig& c)
@@ -298,7 +294,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt50-wj2",
          [](MicroiMPCConfig& c)
@@ -308,7 +303,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt100-wj0.75",
          [](MicroiMPCConfig& c)
@@ -317,7 +311,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt100-wj1",
          [](MicroiMPCConfig& c)
@@ -326,7 +319,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt100-wj1.5",
          [](MicroiMPCConfig& c)
@@ -335,7 +327,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt100-wj2",
          [](MicroiMPCConfig& c)
@@ -344,7 +335,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt200-wj1",
          [](MicroiMPCConfig& c)
@@ -354,7 +344,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "wt200-wj2",
          [](MicroiMPCConfig& c)
@@ -364,7 +353,6 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "best-iter400",
          [](MicroiMPCConfig& c)
@@ -374,7 +362,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.max_solver_iterations = 400;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "best-iter800",
          [](MicroiMPCConfig& c)
@@ -384,7 +371,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.max_solver_iterations = 800;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "best-rho0.3",
          [](MicroiMPCConfig& c)
@@ -394,7 +380,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_rho = 0.3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"fine", "best-rho1",
          [](MicroiMPCConfig& c)
@@ -404,7 +389,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_rho = 1.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "eps=5e-5",
          [](MicroiMPCConfig& c)
@@ -414,7 +398,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 5.0e-5;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "eps=1e-4",
          [](MicroiMPCConfig& c)
@@ -424,7 +407,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-4;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "eps1e-4-i400",
          [](MicroiMPCConfig& c)
@@ -435,7 +417,6 @@ int main(int argc, char** argv)
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-4;
              c.mpc.max_solver_iterations = 400;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "Q=5e5",
          [](MicroiMPCConfig& c)
@@ -445,7 +426,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_quadratic = 5.0e5;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "Q=1e5",
          [](MicroiMPCConfig& c)
@@ -455,7 +435,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_quadratic = 1.0e5;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "L=1e3",
          [](MicroiMPCConfig& c)
@@ -465,7 +444,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L=0",
          [](MicroiMPCConfig& c)
@@ -475,7 +453,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_linear = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L=1e3",
          [](MicroiMPCConfig& c)
@@ -485,7 +462,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L=3e3",
          [](MicroiMPCConfig& c)
@@ -495,7 +471,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_linear = 3.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L=5e3",
          [](MicroiMPCConfig& c)
@@ -505,7 +480,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.cbf.slack_weight_linear = 5.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L1e3-eps1e-4",
          [](MicroiMPCConfig& c)
@@ -516,7 +490,6 @@ int main(int argc, char** argv)
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-4;
              c.cbf.slack_weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"last", "L1e3-eps-i400",
          [](MicroiMPCConfig& c)
@@ -528,7 +501,6 @@ int main(int argc, char** argv)
              c.mpc.max_solver_iterations = 400;
              c.cbf.slack_weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
         {"final", "wj1.5-i400",
          [](MicroiMPCConfig& c)
@@ -538,7 +510,6 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.max_solver_iterations = 400;
              c.cbf.soft_min_temperature_m = 0.0;
-             c.cbf.brake_delay_s = 0.050;
          }},
     };
 

@@ -20,14 +20,14 @@ namespace microi_mpc::cbf
 
     /// Turns raw (h, grad h) pairs into the rows MPCSolver enforces:
     ///
-    ///   1. charges the braking distance and the delay travel against h, so the
-    ///      horizon does not have to be long enough to stop on its own (§4.4);
+    ///   1. computes one brake-aware anchor per contact from command velocity,
+    ///      retaining the raw anchor for independently configured row families;
     ///   2. drops rows the joints cannot steer (active == false from geometry)
     ///      and rows with a degenerate gradient;
     ///   3. sorts by remaining margin and keeps the closest max_rows.
     ///
-    /// Rows are rewritten in place: h becomes the brake-aware margin, so the QP
-    /// layer never needs the estimator again.
+    /// Safety and Decay select raw or brake-aware anchors at their own knots.
+    /// The braking distance is not computed separately by either row family.
     class CbfConstraintBuilder
     {
        public:

@@ -86,6 +86,8 @@ $$\nabla_q h(q) = J_v(q, p_{\mathrm{witness}})^\top \hat{n} \in \mathbb{R}^n$$
 
 ## 3. 动态制动预留裕度（Brake-Aware Margin）
 
+当前分支的接口与公式更新见 [CBF rows 重构说明](terminal_stoppable_cbf_design.md)：Safety / Decay 独立选择初始裕度，统一 KnotSelection 控制作用和硬位置。`brake_delay_s` 及延迟距离项已删除；本节以下带延迟公式和旧策略组合属于历史配方，不能作为新配置说明。
+
 鉴于系统决策量为加加速度（jerk），相对阶为 3，若直接将原始几何间隙 $h$ 写入一阶离散 CBF，优化器将在接近阶段耗尽机械臂物理减速能力。
 `CbfConstraintBuilder::brakeAwareMargin` 在约束进入 QP 前，基于当前闭合速度与最坏减速能力执行解析降维投影：
 
@@ -254,7 +256,7 @@ $$
 
 **（C）单步安全滤波。** Wabersich 与 Zeilinger（*Automatica* 2021）的双层结构：性能层给 $w_{\mathrm{des}}$，安全层解 $\min \|w - w_{\mathrm{des}}\|^2$ s.t. $w \in \mathcal{W}_{\mathrm{box}}$、$x_{\mathrm{next}}(w) \in \mathcal{S}_{\mathrm{viable}}$。只要当前状态在 $\mathcal{S}_{\mathrm{viable}}$ 内，全力制动总是可行解；$w_{\mathrm{des}}$ 本身安全时安全层透明。注意本库的 PSF（[psf.md](psf.md)）是这一思路的时域版本，但**没有**终端不变集约束，所以不继承这里的递归可行性。本库曾实现过独立的 QP 后置单步滤波器，因接触对突变和制动距离线性化问题删除；现在只保留 `STEP1_EXACT_HARD` 的 k=1 硬行。
 
-可行的演进方向是（A）：用 MIR 在 $(v, a)$ 上算 jerk 受限的精确刹停距离 $d_{\mathrm{stop}}(v, a)$，拟合成分段仿射或凸二次函数，把 $h(q_{k+1}) \ge d_{\mathrm{stop}}(v_{k+1}, a_{k+1})$ 作为硬约束。它替代 §3 的 $v^2/2a$ 近似（后者低估了 jerk 爬升阶段），目前未实现。0.3.0 曾用 QP 之后的有限时间刹停推演近似这件事，已删除（归档见 `archive/track_fallback_state_machine_0_3_0.md`）。
+可行的演进方向是（A）：用 MIR 在 $(v, a)$ 上算 jerk 受限的精确刹停距离 $d_{\mathrm{stop}}(v, a)$，拟合成分段仿射或凸二次函数，把 $h(q_{k+1}) \ge d_{\mathrm{stop}}(v_{k+1}, a_{k+1})$ 作为硬约束。它替代 §3 的 $v^2/2a$ 近似（后者低估了 jerk 爬升阶段），目前未实现。0.3.0 曾用 QP 之后的有限时间刹停推演近似这件事，已删除（归档见 `archive/notes/track_fallback_state_machine_0_3_0.md`）。
 
 ### 6.4 方案对照
 

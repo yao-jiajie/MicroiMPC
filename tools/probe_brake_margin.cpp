@@ -12,7 +12,7 @@
 //   scene      real C12A park->load deep-through through MicroiMPC/SCM with the
 //              product recipe; reports true clearance from barrierClearanceAt.
 //
-// No delay is charged (brake_delay_s = 0), activation radius is the 0.5 m
+// No delay margin is charged, activation radius is the 0.5 m
 // product default after the MR !11 merge.
 //
 //   cmake --build build -j$(nproc) --target microi_mpc_shared
@@ -85,7 +85,6 @@ namespace
         cfg.margin_growth_per_step_m = 0.0005;
         cfg.slack_weight_quadratic = 1.0e6;
         cfg.slack_weight_linear = 1.0e3;
-        cfg.brake_delay_s = 0.0;
         cfg.enable_brake_margin = brake_margin;
         return cfg;
     }

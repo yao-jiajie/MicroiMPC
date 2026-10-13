@@ -2,6 +2,10 @@
 
 ## 摘要
 
+**CBF 默认结点配方**：库与 `realtime.py` 统一为 Safety ALL / hard FIRST / stoppable NONE / margin AFTER_FIRST；Decay FIRST / hard NONE / margin ALL。CBF 总开关仍默认关闭，全部软约束实验需要显式设 Safety hard_knots=NONE。
+
+**CBF 结点选择重构（2026-10）**：Safety / Decay 使用嵌套配置，用统一 `KnotSelection::{None,First,AfterFirst,All}` 选择作用结点、硬结点和初始制动裕度结点；两类 slack 独立。Stoppable 归入 Safety，delay margin 从新 API 删除。实现与边界见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
+
 **MIR 1.4 realtime 适配（2026-10）**：内部目标参考和 `MirRealtimeSource` 默认使用 Optimized，目标预测配置改为 `look_ahead_time=0.1 s`、`adaptive_horizon=true`、`max_iterations=8`；增加 Predictive（Kalman）模式。CMake 要求 MIR ≥ 1.4；Python 与示例同步，DIRECT 映射为 Fast + 零预测时间并关闭自适应。MPC 的 N+1 解析采样继续由 control period 与 horizon 决定。迁移见 [psf.md](psf.md) §2。
 
 **连杆碰撞改为 `kMixGroup`（2026-10）**：臂与 MRMP 一样按 URDF 的每个 `<convex>` 块装载，不再读 `<convex_hull>` 单壳。工具与静态障碍本来就用声明的凸块。
@@ -435,7 +439,7 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 
 ## 9. 0.3.0 轨迹能力与安全执行（已实现）
 
-本节是 0.3.0 的**实施计划与状态记录**；现行 PSF 设计见 [psf.md](psf.md)，当时的 Track/Fallback 状态机归档在仓库根 `archive/track_fallback_state_machine_0_3_0.md`。它把 [survey.md](survey.md) §5 的中期方向（参考轨迹生成运动、QP 退回安全滤波）实施：`Regulate`（静止目标）保留，新增 `Track`（移动参考轨迹跟踪），持续可回退能力抽为独立安全约定 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
+本节是 0.3.0 的**实施计划与状态记录**；现行 PSF 设计见 [psf.md](psf.md)，当时的 Track/Fallback 状态机归档在 `archive/notes/track_fallback_state_machine_0_3_0.md`。它把 [survey.md](survey.md) §5 的中期方向（参考轨迹生成运动、QP 退回安全滤波）实施：`Regulate`（静止目标）保留，新增 `Track`（移动参考轨迹跟踪），持续可回退能力抽为独立安全约定 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
 
 **实施状态**：前置（`ReferenceValidator` / `StoppableBackup`）、A（`PositionMpc::ReferenceMode::kTrack`）、B（`NominalSource` / `MirNominalSource`）以及 C 的 sequence / source time / age、只保留最新一帧的参考窗口缓存、从 command 状态重接续已实现，C++ 测试覆盖前置契约、制动验证、Track 跟踪与运行时模式机，Python 绑定覆盖端到端。**参考走完是正常结束**：在窗口末端停到终点并继续跟踪该端点直到 command 收敛；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效），`backup_message` 报告回退拒绝原因。`TrackConfig` 默认关闭，`Regulate`（SGR）行为不变；本节的“后续阶段”（几何路径、进度管理、在线路径更新）未做，逐轴可停车投影仍不等于碰撞环境下的递归安全证明。
 
@@ -460,7 +464,7 @@ RealtimeLoop 1 ms command 位置流（不变）
 ```
 
 - **三种状态**分开维护：`NominalState`（参考，只读）、`FilteredState`（候选，待发）、`CommandState`（已发，下一窗唯一真实起点）；MPC 与参考轨迹生成都从 `CommandState` 接续，不用 nominal 或 servo 当起点。
-- **状态机**：参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`Fallback` 属于执行状态，不是第三种参考。异常制动从最后实际发送的 command 边界接续已验证刹停，policy 保持 Track，制动力走完后进 Held 等待重接续。`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作兼容压缩视图。（0.3.0 状态机已删除，原文见 `archive/track_fallback_state_machine_0_3_0.md`。）
+- **状态机**：参考策略 `ReferencePolicy::{Regulate, Track}` 与安全执行状态 `ExecutionState::{Following, Deviating, FallbackBraking, Held}` 正交维护；`Fallback` 属于执行状态，不是第三种参考。异常制动从最后实际发送的 command 边界接续已验证刹停，policy 保持 Track，制动力走完后进 Held 等待重接续。`Yielding`（降低参考进度）尚未实现。`ControlMode` 仅作兼容压缩视图。（0.3.0 状态机已删除，原文见 `archive/notes/track_fallback_state_machine_0_3_0.md`。）
 - **输入准入** `ReferenceValidator`：NaN/Inf、维度错误、时间倒退、非法版本、越界静止目标拒绝并保留上一合法参考；声称可直接执行但导数不一致或超限的轨迹不静默重定时。
 - **参考轨迹源** `NominalSource`：包装 MIR（`mirPlanStates` / `RealtimeSignalTracker`）；MIM 实时路径不依赖 MIR 内部状态机，MIR 不读障碍、不决定 CBF 是否满足、不直接改 `CommandState`。
 - **诊断**：参考策略 / 执行状态、偏离量、`max_slack`、真实净空、fallback 次数、回退有效性 / 拒绝原因（`backup_message`）、参考 sequence/age 进 TRACE。

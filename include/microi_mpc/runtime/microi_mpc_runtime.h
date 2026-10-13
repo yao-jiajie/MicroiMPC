@@ -130,6 +130,8 @@ namespace microi_mpc
 
         /// Largest CBF slack [m]. Above zero means a barrier was relaxed.
         double max_slack = 0.0;
+        double safety_slack_m = 0.0;
+        double decay_slack_m = 0.0;
         /// Smallest linearized clearance over the constrained steps [m].
         double min_predicted_h = std::numeric_limits<double>::infinity();
         /// Smallest raw barrier (distance - d_safe) from geometry this step [m].

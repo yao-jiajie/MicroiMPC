@@ -18,7 +18,7 @@ namespace microi_mpc::cbf
     }  // namespace
 
     CbfConstraintBuilder::CbfConstraintBuilder(CbfConfig config, robot_model::JointLimit limit)
-        : config_(config), limit_(std::move(limit))
+        : config_(normalizeRows(config)), limit_(std::move(limit))
     {
         min_acceleration_ = limit_.acceleration_max[0];
         for (size_t j = 1; j < limit_.dof; ++j)
@@ -29,7 +29,8 @@ namespace microi_mpc::cbf
 
     double CbfConstraintBuilder::brakeAwareMargin(double h, const JointPosition &grad, double v_n) const
     {
-        if (!config_.enable_brake_margin || v_n <= 0.0)
+        if (v_n <= 0.0 || (config_.safety.margin.brake_margin_knots == KnotSelection::kNone &&
+                           config_.decay.margin.brake_margin_knots == KnotSelection::kNone))
         {
             return h;  // receding, or moving tangentially: nothing to charge
         }
@@ -42,19 +43,20 @@ namespace microi_mpc::cbf
             a_n += std::abs(grad[j]) * limit_.acceleration_max[j];
         }
         const double braking = (a_n > kMinGradientNorm) ? (v_n * v_n) / (2.0 * a_n) : 0.0;
-        return h - braking - v_n * config_.brake_delay_s;
+        return h - braking;
     }
 
     double CbfConstraintBuilder::brakeAwareMargin(double h, double grad_norm, double v_n) const
     {
-        if (!config_.enable_brake_margin || v_n <= 0.0)
+        if (v_n <= 0.0 || (config_.safety.margin.brake_margin_knots == KnotSelection::kNone &&
+                           config_.decay.margin.brake_margin_knots == KnotSelection::kNone))
         {
             return h;  // receding, or moving tangentially: nothing to charge
         }
 
         const double a_n = min_acceleration_ * grad_norm;
         const double braking = (a_n > kMinGradientNorm) ? (v_n * v_n) / (2.0 * a_n) : 0.0;
-        return h - braking - v_n * config_.brake_delay_s;
+        return h - braking;
     }
 
     Result<int> CbfConstraintBuilder::finalize(const estimation::StateEstimator &estimator,
@@ -91,7 +93,7 @@ namespace microi_mpc::cbf
                 continue;
             }
 
-            // Clearance shrinks when h_dot < 0, so the closing speed is -h_dot.
+            // Retain both anchors so each row family can select its own margin.
             row.h = brakeAwareMargin(row.h, row.grad, -h_dot);
             row.linearization_step = 0;
             rows[kept++] = row;

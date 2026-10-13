@@ -31,7 +31,7 @@ def audit(mpc, cfg, packet, rows):
         if norm < 1e-9:
             continue
         closing = max(0.0, -float(g @ v))
-        charge = closing**2 / (2 * min(am) * norm) + closing * cfg.cbf.brake_delay_s
+        charge = closing**2 / (2 * sum(abs(g) * a for g, a in zip(row.grad, am)))
         best = float(
             g @ (v * t + 0.5 * a * t * t)
             + np.sum(g * np.where(g >= 0, hi, lo)) * t**3 / 6

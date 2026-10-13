@@ -220,8 +220,6 @@ int main(int argc, char** argv)
              {"grow=0", [](MicroiMPCConfig& c) { c.cbf.margin_growth_per_step_m = 0.0; }},
              {"grow=2mm", [](MicroiMPCConfig& c) { c.cbf.margin_growth_per_step_m = 0.002; }},
              {"brake-off", [](MicroiMPCConfig& c) { c.cbf.enable_brake_margin = false; }},
-             {"delay=0", [](MicroiMPCConfig& c) { c.cbf.brake_delay_s = 0.0; }},
-             {"delay=150ms", [](MicroiMPCConfig& c) { c.cbf.brake_delay_s = 0.150; }},
              {"stride=4", [](MicroiMPCConfig& c) { c.cbf.constrained_step_stride = 4; }},
              {"rows=4", [](MicroiMPCConfig& c) { c.cbf.max_rows = 4; }},
              {"scale=1mm", [](MicroiMPCConfig& c) { c.cbf.barrier_length_scale_m = 0.001; }},

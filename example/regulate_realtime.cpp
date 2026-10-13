@@ -680,7 +680,7 @@ int main(int argc, char** argv)
     if (!std::isnan(result.value.servo_delay_s))
     {
         std::cout << "  servo_delay=" << result.value.servo_delay_s * 1000.0 << " ms"
-                  << "  -> set CbfConfig.brake_delay_s to this";
+                  << "  (diagnostic only)";
     }
     if (!result.value.closest_pair.empty())
     {

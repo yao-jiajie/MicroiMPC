@@ -77,10 +77,16 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 SAFE = 0.015  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
-# Safety Policy for CBF:
-# mim.CbfSafetyPolicy.STEP1_EXACT_HARD : Step-1 exact hard safety (no slack at k=1, soft at k>=2)
-# mim.CbfSafetyPolicy.SOFT_RELAXED     : Soft CBF across full prediction horizon
-SAFETY_POLICY = mim.CbfSafetyPolicy.STEP1_EXACT_HARD
+# Each row family selects its active / hard knots independently.
+SAFETY_KNOTS = mim.KnotSelection.ALL
+SAFETY_HARD_KNOTS = mim.KnotSelection.FIRST
+STOPPABLE_KNOTS = mim.KnotSelection.NONE
+DECAY_KNOTS = mim.KnotSelection.FIRST
+DECAY_HARD_KNOTS = mim.KnotSelection.NONE
+# Independent application of the shared braking-distance calculation.
+# Repository default: Safety AFTER_FIRST, Decay ALL, Stoppable NONE.
+SAFETY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.AFTER_FIRST
+DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.ALL
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
 # brake-aware stopping distance, or the first live window is already violated
 # and the QP can only buy slack. Smaller = late rows; larger = more pairs.
@@ -139,6 +145,21 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="run without the scene / CBF",
     )
+    parser.add_argument(
+        "--stoppable-rows",
+        action="store_true",
+        help="enable multi-step state-dependent stoppable rows instead of static brake margin",
+    )
+    parser.add_argument(
+        "--stoppable-knots",
+        choices=("none", "first", "after-first", "all"),
+        help="override Safety stoppable knot selection",
+    )
+    parser.add_argument(
+        "--decay-knots",
+        choices=("none", "first", "after-first", "all"),
+        help="override Decay active knot selection",
+    )
     return parser.parse_args()
 
 
@@ -163,14 +184,20 @@ def apply_shared_cfg(cfg, use_cbf: bool) -> None:
     cfg.mpc.qp_backend = _qp_backend(BACKEND)
     cfg.mpc.polish = False
     cfg.cbf.enabled = use_cbf
-    cfg.cbf.decay_gamma = DECAY_GAMMA
+    cfg.cbf.decay.gamma = DECAY_GAMMA
     cfg.cbf.scp_iterations = SCP_ITERATIONS
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.cbf.constrained_step_stride = CONSTRAINED_STEP_STRIDE
-    cfg.cbf.enable_brake_margin = True
-    cfg.cbf.safety_policy = SAFETY_POLICY
-    cfg.cbf.slack_weight_quadratic = SLACK_WEIGHT_QUADRATIC
-    cfg.cbf.slack_weight_linear = SLACK_WEIGHT_LINEAR
+    cfg.cbf.safety.knots = SAFETY_KNOTS
+    cfg.cbf.safety.hard_knots = SAFETY_HARD_KNOTS
+    cfg.cbf.safety.stoppable_knots = STOPPABLE_KNOTS
+    cfg.cbf.safety.margin.brake_margin_knots = SAFETY_BRAKE_MARGIN_KNOTS
+    cfg.cbf.decay.knots = DECAY_KNOTS
+    cfg.cbf.decay.hard_knots = DECAY_HARD_KNOTS
+    cfg.cbf.decay.margin.brake_margin_knots = DECAY_BRAKE_MARGIN_KNOTS
+    for rows in (cfg.cbf.safety, cfg.cbf.decay):
+        rows.slack.weight_quadratic = SLACK_WEIGHT_QUADRATIC
+        rows.slack.weight_linear = SLACK_WEIGHT_LINEAR
     cfg.collision.safe_distance_m = SAFE
     cfg.collision.activation_distance_m = ACTIVATION
     cfg.collision.self_activation_distance_m = 0.2
@@ -186,11 +213,15 @@ def make_psf_stream(
     backend: str = BACKEND,
     eps_abs: float | None = None,
     eps_rel: float | None = None,
+    stoppable_rows: bool = False,
 ) -> mim.MicroiMPC:
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
     cfg = mim.MicroiMPCConfig()
     apply_shared_cfg(cfg, use_cbf)
+    if stoppable_rows:
+        cfg.cbf.safety.stoppable_knots = mim.KnotSelection.ALL
+        cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
     cfg.mpc.qp_backend = _qp_backend(backend)
     cfg.reference_strategy = mim.ReferenceStrategy.MIR
     cfg.mir.mode = {
@@ -207,9 +238,8 @@ def make_psf_stream(
     cfg.mpc.solver_eps_rel = 1e-6
     cfg.mpc.max_solver_iterations = 30
     cfg.cbf.soft_min_temperature_m = 0.00
-    # cfg.cbf.decay_full_horizon = True
-    # cfg.cbf.enable_decay_rows = False
-    # cfg.cbf.enable_brake_margin = False
+    # cfg.cbf.decay.knots = mim.KnotSelection.ALL
+    # cfg.cbf.decay.knots = mim.KnotSelection.NONE
     if eps_abs is not None:
         cfg.mpc.solver_eps_abs = eps_abs
     if eps_rel is not None:
@@ -373,7 +403,9 @@ def run_psf(args) -> int:
         print("no scene configured; running without CBF", file=sys.stderr)
         use_cbf = False
 
-    stream = make_psf_stream(start, use_cbf, args.mode)
+    stream = make_psf_stream(
+        start, use_cbf, args.mode, stoppable_rows=args.stoppable_rows
+    )
     vias = motion_vias(start, goal)
     via_i = 1
     stream.update_target(vias[via_i])
@@ -535,7 +567,6 @@ def make_regulate_stream(start, goal, use_cbf: bool | None = None) -> mim.Microi
     cfg.mpc.solver_eps_rel = 1e-4
     cfg.mpc.max_solver_iterations = 200
     cfg.cbf.soft_min_temperature_m = 0.005
-    cfg.cbf.brake_delay_s = 0.0
     cfg.sgr.enabled = SGR
     preferred = (
         1.53518,
@@ -1051,7 +1082,21 @@ def run_regulate(args) -> int:
 
 
 def main() -> int:
+    global STOPPABLE_KNOTS, DECAY_KNOTS
     args = parse_args()
+    selection = {
+        "none": mim.KnotSelection.NONE,
+        "first": mim.KnotSelection.FIRST,
+        "after-first": mim.KnotSelection.AFTER_FIRST,
+        "all": mim.KnotSelection.ALL,
+    }
+    if args.stoppable_rows:
+        STOPPABLE_KNOTS = mim.KnotSelection.ALL
+    if args.stoppable_knots is not None:
+        STOPPABLE_KNOTS = selection[args.stoppable_knots]
+        args.stoppable_rows = False
+    if args.decay_knots is not None:
+        DECAY_KNOTS = selection[args.decay_knots]
     if not (0.0 < SPEED <= 1.0):
         print("SPEED must be in (0, 1]", file=sys.stderr)
         return 2
