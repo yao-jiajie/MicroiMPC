@@ -627,6 +627,11 @@ TEST(MicroiMpcTrack, DynamicObstacleBlocksThenClearsAndTrackRejoins)
     auto config = trackConfig();
     config.cbf.enabled = true;
     config.cbf.max_rows = 12;
+    // The gate starts through the tool. The pre-knot-selection default was a
+    // soft barrier with the braking distance on every row.
+    config.cbf.safety.hard_knots = microi_mpc::cbf::KnotSelection::kNone;
+    config.cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
+    config.cbf.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
     config.collision.safe_distance_m = 0.005;
     config.track.stale_after_s = 0.0;  // a precomputed window is valid until walked out
 
