@@ -207,7 +207,6 @@ namespace microi_mpc::mpc
         Eigen::Index row_cbf_safety = 0;  // first predicted-safety row
         Eigen::Index row_cbf_decay = 0;   // first decay-rate row
         Eigen::Index row_cbf_stop = 0;
-        Eigen::Index n_slack_vars = 0;
         std::vector<cbf::ConstraintRowInfo> row_info;
         std::vector<std::pair<double, double>> stopping_envelopes;
         Eigen::Index row_slack_bound = 0;  // first slack >= 0 row
@@ -277,7 +276,7 @@ namespace microi_mpc::mpc
             const double jm = impl_->limit.jerk_max[j];
             impl_->jerk_scale[j] = (jm > 0.0 && std::isfinite(jm)) ? jm : 1.0;
         }
-        const double slack_weight = std::max(cbf.safety.slack.weight_quadratic, cbf.decay.slack.weight_quadratic);
+        const double slack_weight = cbf.slack.weight_quadratic;
         impl_->slack_scale = (slack_weight > 0.0) ? 1.0 / std::sqrt(slack_weight) : 1.0;
         if (cbf.barrier_length_scale_m > 0.0)
         {
@@ -290,8 +289,7 @@ namespace microi_mpc::mpc
         impl_->constrained_steps = makeConstrainedSteps(N, cbf);
         const auto num_steps = static_cast<Eigen::Index>(impl_->constrained_steps.size());
         impl_->n_slack = impl_->constrained_steps.empty() ? 0 : static_cast<Eigen::Index>(cbf.max_rows);
-        impl_->n_slack_vars = 2 * impl_->n_slack;
-        impl_->n_vars = impl_->n_u + impl_->n_slack_vars;
+        impl_->n_vars = impl_->n_u + impl_->n_slack;
 
         // Constraints:
         // 1) position: N * n      2) velocity: N * n
@@ -305,7 +303,7 @@ namespace microi_mpc::mpc
         const int decay_steps =
             (cbf.decay.knots == cbf::KnotSelection::kAll || cbf.decay.knots == cbf::KnotSelection::kAfterFirst) ? N : 1;
         impl_->row_slack_bound = impl_->row_cbf_decay + impl_->n_slack * decay_steps;
-        impl_->n_constraints = impl_->row_slack_bound + impl_->n_slack_vars;
+        impl_->n_constraints = impl_->row_slack_bound + impl_->n_slack;
         impl_->row_info.resize(static_cast<size_t>(impl_->row_slack_bound - impl_->row_cbf_safety));
         impl_->stopping_envelopes.resize(static_cast<size_t>(impl_->n_slack * num_steps));
 
@@ -361,7 +359,6 @@ namespace microi_mpc::mpc
         for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
         {
             const Eigen::Index slack_col = impl_->n_u + b;
-            const Eigen::Index decay_slack_col = impl_->n_u + impl_->n_slack + b;
             const cbf::SafetyRows safety_rules(cbf.safety);
             const cbf::DecayRows decay_rules(cbf.decay);
 
@@ -398,7 +395,7 @@ namespace microi_mpc::mpc
 
             // Decay rate over the first window: g' (q_1 - q_0) >= -gamma h_b.
             // Decay is a Lyapunov convergence rate shaping term, NOT an absolute geometric clearance boundary.
-            // It MUST always carry slack to avoid artificial infeasibility against physical acceleration boxes.
+            // Hardness is selected independently; soft rows use the contact's shared slack.
             for (int k = 1; k <= decay_steps; ++k)
             {
                 const Eigen::Index decay_row = impl_->row_cbf_decay + b * decay_steps + k - 1;
@@ -406,15 +403,13 @@ namespace microi_mpc::mpc
                     for (size_t j = 0; j < kNumAxes; ++j)
                         a_triplets.emplace_back(decay_row, static_cast<Eigen::Index>(t * kNumAxes + j), 0.0);
                 const bool hard = decay_rules.hardAt(k);
-                if (!hard)
-                    a_triplets.emplace_back(decay_row, decay_slack_col, impl_->slack_scale / impl_->barrier_scale);
+                if (!hard) a_triplets.emplace_back(decay_row, slack_col, impl_->slack_scale / impl_->barrier_scale);
                 impl_->row_info[static_cast<size_t>(decay_row - impl_->row_cbf_safety)] = {
-                    cbf::RowKind::kDecay, static_cast<int>(b), k, hard ? -1 : static_cast<int>(decay_slack_col),
+                    cbf::RowKind::kDecay, static_cast<int>(b), k, hard ? -1 : static_cast<int>(slack_col),
                     impl_->barrier_scale};
             }
 
             a_triplets.emplace_back(impl_->row_slack_bound + b, slack_col, 1.0);
-            a_triplets.emplace_back(impl_->row_slack_bound + impl_->n_slack + b, decay_slack_col, 1.0);
         }
         impl_->A.setFromTriplets(a_triplets.begin(), a_triplets.end());
         impl_->A.makeCompressed();
@@ -546,10 +541,9 @@ namespace microi_mpc::mpc
         // Slack penalty: cost is 1/2 x'Px + q'x, so w * xi^2 needs 2w on the
         // diagonal. With xi = slack_scale * xi_tilde and slack_scale chosen as
         // 1 / sqrt(w), that diagonal is exactly 2. Constant, hence never updated.
-        for (Eigen::Index b = 0; b < impl_->n_slack_vars; ++b)
+        for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
         {
-            const double weight =
-                b < impl_->n_slack ? cbf.safety.slack.weight_quadratic : cbf.decay.slack.weight_quadratic;
+            const double weight = cbf.slack.weight_quadratic;
             const double slack_p = 2.0 * weight * impl_->slack_scale * impl_->slack_scale;
             const Eigen::Index col = impl_->n_u + b;
             p_triplets.emplace_back(col, col, slack_p);
@@ -1074,28 +1068,19 @@ namespace microi_mpc::mpc
 
                 // Slack is non-negative when the row is live and pinned to zero
                 // otherwise, so a parked row cannot buy freedom for the others.
-                // Under kFullHorizonHard policy, slack is locked to zero across all steps.
-                for (int family = 0; family < 2; ++family)
+                // Only pin the shared slack when neither family has a live soft row.
                 {
-                    const auto offset = b + family * impl_->n_slack;
                     bool allow_slack = false;
                     if (enforced)
                     {
-                        if (family == 0)
-                        {
-                            for (const int k : impl_->constrained_steps)
-                                allow_slack |= safety_rules.activeAt(k) && !safety_rules.hardAt(k);
-                        }
-                        else
-                        {
-                            for (int k = 1; k <= decay_steps; ++k)
-                                allow_slack |= decay_rules.activeAt(k) && !decay_rules.hardAt(k);
-                        }
+                        for (const int k : impl_->constrained_steps)
+                            allow_slack |= safety_rules.activeAt(k) && !safety_rules.hardAt(k);
+                        for (int k = 1; k <= decay_steps; ++k)
+                            allow_slack |= decay_rules.activeAt(k) && !decay_rules.hardAt(k);
                     }
-                    impl_->l[impl_->row_slack_bound + offset] = 0.0;
-                    impl_->u[impl_->row_slack_bound + offset] = allow_slack ? kInf : 0.0;
-                    const auto& cost = family == 0 ? impl_->cbf.safety.slack : impl_->cbf.decay.slack;
-                    impl_->q[impl_->n_u + offset] = allow_slack ? cost.weight_linear * impl_->slack_scale : 0.0;
+                    impl_->l[impl_->row_slack_bound + b] = 0.0;
+                    impl_->u[impl_->row_slack_bound + b] = allow_slack ? kInf : 0.0;
+                    impl_->q[impl_->n_u + b] = allow_slack ? impl_->cbf.slack.weight_linear * impl_->slack_scale : 0.0;
                 }
 
                 if (enforced)
@@ -1265,7 +1250,7 @@ namespace microi_mpc::mpc
             // makes the *executed* jerk plan satisfy every live row. This
             // is not a trajectory fallback and does not alter q/v/a.
             Eigen::VectorXd ax = impl_->A * w_tilde;
-            for (Eigen::Index b = 0; b < impl_->n_slack_vars; ++b)
+            for (Eigen::Index b = 0; b < impl_->n_slack; ++b)
             {
                 if (impl_->u[impl_->row_slack_bound + b] == 0.0)
                 {
@@ -1495,11 +1480,8 @@ namespace microi_mpc::mpc
 
         if (active_rows > 0)
         {
-            out.safety_slack_m = (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff();
-            out.decay_slack_m =
-                (w_tilde.segment(impl_->n_u + impl_->n_slack, impl_->n_slack) * impl_->slack_scale).maxCoeff();
-            out.max_slack = std::max(
-                out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack_vars) * impl_->slack_scale).maxCoeff());
+            out.max_slack =
+                std::max(out.max_slack, (w_tilde.segment(impl_->n_u, impl_->n_slack) * impl_->slack_scale).maxCoeff());
 
             // Predicted clearance from the linearized barrier, at the steps that
             // were constrained, using the same SCP anchor and external motion

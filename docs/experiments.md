@@ -4,6 +4,8 @@
 
 ### KnotSelection 重构离线验证（2026-10-12）
 
+以下两组记录采用当时的 Safety/Decay 独立 slack 原型。后续恢复了每接触共享 slack，因此这些结果不能作为当前共享 slack 版的闭环测量；需在相同配方上重新运行。
+
 使用 MIR 1.4、`example/python/realtime.py --strategy psf --no-viz`，N=16、16 ms 窗、Safety stride=8、128 接触槽、K=8、PIQP 最多 30 次、abs/rel=1e-6。PSF optimize、速度限幅缩放 1.0、15 mm 环境气隙、四个法兰工具；Safety hard_knots=FIRST、初始制动裕度关闭、几何 growth=0.5 mm/step；Decay gamma=0.2。
 
 | 可停结点参数 | Decay 结点参数 | 包数 / 轨迹时间 | 到位误差 | 末端最大关节速度 | 最大 slack | 命令结点最小距离 |

@@ -74,29 +74,35 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
-SAFE = 0.015  # CBF air gap, RRT margin, and scene_viz threshold [m]
+SAFE = 0.042  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
 # Each row family selects its active / hard knots independently.
 SAFETY_KNOTS = mim.KnotSelection.ALL
 SAFETY_HARD_KNOTS = mim.KnotSelection.FIRST
-STOPPABLE_KNOTS = mim.KnotSelection.NONE
+STOPPABLE_KNOTS = mim.KnotSelection.FIRST
 DECAY_KNOTS = mim.KnotSelection.FIRST
 DECAY_HARD_KNOTS = mim.KnotSelection.NONE
-# Independent application of the shared braking-distance calculation.
-# Repository default: Safety AFTER_FIRST, Decay ALL, Stoppable NONE.
-SAFETY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.AFTER_FIRST
-DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.ALL
+SAFETY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.NONE
+DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.NONE
+
+# SAFETY_KNOTS = mim.KnotSelection.ALL
+# SAFETY_HARD_KNOTS = mim.KnotSelection.NONE
+# STOPPABLE_KNOTS = mim.KnotSelection.NONE
+# DECAY_KNOTS = mim.KnotSelection.FIRST
+# DECAY_HARD_KNOTS = mim.KnotSelection.NONE
+# SAFETY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.ALL
+# DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.FIRST
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
 # brake-aware stopping distance, or the first live window is already violated
 # and the QP can only buy slack. Smaller = late rows; larger = more pairs.
 ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
-MAX_ROWS_PER_GROUP = 8
+MAX_ROWS_PER_GROUP = 20
 # QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
 # dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 128  # hard viability coverage for this cell; frozen at configure
+CBF_MAX_ROWS = 200  # hard viability coverage for this cell; frozen at configure
 DECAY_GAMMA = 0.2
 SCP_ITERATIONS = 1
 CONSTRAINED_STEP_STRIDE = 8
@@ -195,9 +201,8 @@ def apply_shared_cfg(cfg, use_cbf: bool) -> None:
     cfg.cbf.decay.knots = DECAY_KNOTS
     cfg.cbf.decay.hard_knots = DECAY_HARD_KNOTS
     cfg.cbf.decay.margin.brake_margin_knots = DECAY_BRAKE_MARGIN_KNOTS
-    for rows in (cfg.cbf.safety, cfg.cbf.decay):
-        rows.slack.weight_quadratic = SLACK_WEIGHT_QUADRATIC
-        rows.slack.weight_linear = SLACK_WEIGHT_LINEAR
+    cfg.cbf.slack.weight_quadratic = SLACK_WEIGHT_QUADRATIC
+    cfg.cbf.slack.weight_linear = SLACK_WEIGHT_LINEAR
     cfg.collision.safe_distance_m = SAFE
     cfg.collision.activation_distance_m = ACTIVATION
     cfg.collision.self_activation_distance_m = 0.2
@@ -230,9 +235,9 @@ def make_psf_stream(
         "optimize": mim.MirTrackingMode.PREDICTIVE_OPTIMIZED,
         "predictive": mim.MirTrackingMode.PREDICTIVE,
     }[mode]
-    cfg.mpc.weight_tracking = 10.0
+    cfg.mpc.weight_tracking = 20.0
     cfg.mpc.weight_track_velocity = 2.0
-    cfg.mpc.weight_track_acceleration = 0.4
+    cfg.mpc.weight_track_acceleration = 0.5
     cfg.mpc.weight_track_jerk = 0.1
     cfg.mpc.solver_eps_abs = 1e-6
     cfg.mpc.solver_eps_rel = 1e-6

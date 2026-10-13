@@ -36,7 +36,7 @@
    - [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — 零空间切向机制为什么不能代替选择绕行方向（研究专题）。
 
 3. **安全约束与求解器**：
-    - [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md) — Safety/Decay 的统一 KnotSelection、独立 slack/margin、可停条件及旧接口迁移。
+    - [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md) — Safety/Decay 的统一 KnotSelection、独立硬度/margin、共享 slack、可停条件及旧接口迁移。
     - [relative_motion_cbf.md](relative_motion_cbf.md) — 外生运动下的相对闭合速度、制动裕度、预测安全/decay 行与接口（首版及待完成边界）。
       - [collision_avoidance_cbf.md](collision_avoidance_cbf.md) — 带符号距离、法向雅可比、离散 CBF 行、SCP 重线性化、松弛量含义，以及为什么不用 HOCBF、硬约束的几种做法。
       - [soft_min_cbf.md](soft_min_cbf.md) — 多碰撞候选的 LSE / soft-min 聚合、对向行保护、共享 slack、SCP 交互、实现审计与实验记录。

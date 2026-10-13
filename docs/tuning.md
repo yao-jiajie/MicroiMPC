@@ -2,7 +2,7 @@
 
 ## 摘要
 
-当前配置迁移：Safety / Decay 使用统一 KnotSelection 与独立 slack/margin；CBF delay margin 已删除，下文旧 `brake_delay_s` 配方仅作追溯。新接口和可停包络限制见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
+当前配置迁移：Safety / Decay 使用统一 KnotSelection 与独立 hard/margin 选择，每接触软行共享 slack，公共罚权重为 `cbf.slack`；CBF delay margin 已删除，下文旧 `brake_delay_s` 配方仅作追溯。新接口和可停包络限制见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
 
 本指南为 **MicroiMPC** 在标准工业机器人工作站（以 JBT C12A 为基准平台）上的实时参数配置、频域与时域动力学权衡、接触几何灵敏度标定以及异常故障诊断提供规范化准则。
 

@@ -1,6 +1,6 @@
 # CBF Rows：统一结点选择、独立裕度与 Slack
 
-状态：本分支已实现统一结点选择配置、Safety/Decay 行规则和独立 slack。可停条件仍是冻结法向与加速度盒下的工程近似，不是 jerk 受限机械臂的可停不变集证书。
+状态：本分支已实现统一结点选择配置、Safety/Decay 独立行规则和每接触共享 slack。可停条件仍是冻结法向与加速度盒下的工程近似，不是 jerk 受限机械臂的可停不变集证书。
 
 ## 1. 一个位置参数：`KnotSelection`
 
@@ -57,7 +57,6 @@ struct SafetyRowsConfig
     KnotSelection hard_knots = KnotSelection::kFirst;
     KnotSelection stoppable_knots = KnotSelection::kNone;
     SafetyMarginConfig margin;
-    RowSlackConfig slack;
 };
 
 struct DecayRowsConfig
@@ -66,7 +65,6 @@ struct DecayRowsConfig
     KnotSelection hard_knots = KnotSelection::kNone;
     double gamma = 0.05;
     RowMarginConfig margin;
-    RowSlackConfig slack;
 };
 
 struct CbfConfig
@@ -74,11 +72,12 @@ struct CbfConfig
     bool enabled = false;
     SafetyRowsConfig safety;
     DecayRowsConfig decay;
+    RowSlackConfig slack;  // 每个接触对的所有软行共用一份罚权重
     // 公共设置：接触容量、SCP、soft-min、外生运动、数值缩放等。
 };
 ```
 
-`knots=NONE` 就是关闭该类行。`CbfConfig.enabled` 仍是 CBF 总开关。Safety 与 Decay 各自拥有 slack 和硬度；Safety 全硬不会锁硬 Decay。
+`knots=NONE` 就是关闭该类行。`CbfConfig.enabled` 仍是 CBF 总开关。Safety 与 Decay 各自选择硬度，但同一接触对的软行共用一个 slack；Safety 全硬不会锁硬软 Decay。
 
 仓库默认结点配方（库 API 与 `realtime.py` 对齐）：Safety ALL、hard FIRST、stoppable NONE、brake margin AFTER_FIRST；Decay FIRST、hard NONE、brake margin ALL。Safety 首步使用原始间隙并且不允许 slack，后续 Safety 与首步软 Decay 使用公共制动裕度。CBF 总开关默认仍关闭，调用方显式启用。此处对齐的是七项结点配置，不改变示例的 gamma、接触容量、stride 或 QP 权重。
 
@@ -189,11 +188,11 @@ cfg.cbf.decay.hard_knots = mim.KnotSelection.NONE
 cfg.cbf.decay.margin.brake_margin_knots = mim.KnotSelection.ALL
 ```
 
-这能在新接口里表达旧 STEP1 的结点、硬度和 margin 位置语义。独立 slack 的代价与旧共享 slack 仍不同，因此不承诺逐位一致的闭环轨迹。
+这能在新接口里表达旧 STEP1 的结点、硬度和 margin 位置语义，并恢复旧版每接触共享 slack 的代价语义。仍不承诺数值后端或其他配置改变后逐位一致的闭环轨迹。
 
 Safety 的 `ALL` 仍受 `constrained_step_stride` 影响。例如 N=16、stride=4 是 `{1,5,9,13,16}`；Decay 的 `ALL` 是 `1..16`。两者都不自动覆盖结点之间的 1 ms 轨迹。
 
-## 6. 行抽象与独立 Slack
+## 6. 行抽象与共享 Slack
 
 目标接口位于 `include/microi_mpc/cbf/constraint_rows.h`：
 
@@ -223,9 +222,18 @@ public:
 - 行系数与上下界更新；
 - jerk 投影后的 slack 修复；
 - 硬行残差验收；
-- `safety_slack_m`、`decay_slack_m` 与总 `max_slack` 诊断。
+- 共享 slack 的 `max_slack` 诊断。
 
-硬行不连接 slack 列。不能通过锁死一个共享 slack 向量来实现全硬，否则会把另一类行意外变硬。
+每个接触对预留一个非负 `xi_b`，Safety、其 stoppable 附加行以及 Decay 的软行连接同一列；硬行不连接 slack 列。只要任一行族在该接触上有启用的软行，共享变量就允许非负取值；没有任何软行或接触未激活时才锁零。不能仅因 Safety 全硬就锁死该变量，否则会把软 Decay 意外变硬。
+
+公共罚项只计一次：`J_slack = weight_quadratic * xi_b² + weight_linear * xi_b`，通过 `cfg.cbf.slack` 配置。固定轨迹下，`xi_b` 覆盖各软行所需放松量的最大值；不会因同时放松两类行而支付两份费用。共享 slack 不能分别归因到 Safety 与 Decay，因此删除原分项 slack 输出，保留 `max_slack`。硬行残差仍按行元数据分别验收。
+
+变量数恢复为 `dof * horizon + max_rows`，而非 `dof * horizon + 2 * max_rows`；每接触也只保留一条 slack 非负边界。6 轴、N=16、128 接触容量时为 224 个变量。Safety/Decay/stoppable 行槽位本身不因共享 slack 改变，QP 行总数不保证与更早的未重构版本一致。
+
+```python
+cfg.cbf.slack.weight_quadratic = 1e6
+cfg.cbf.slack.weight_linear = 1e3
+```
 
 ## 7. 兼容入口与迁移
 
@@ -239,7 +247,7 @@ public:
 | `enable_stoppable_rows=true` | `safety.stoppable_knots=ALL` |
 | `STEP1_EXACT_HARD` | `safety.hard_knots=FIRST`，启用制动裕度时 `safety.margin.brake_margin_knots=AFTER_FIRST` |
 | `FULL_HORIZON_HARD` | 两类各自将 `hard_knots` 设为其 `knots` |
-| `slack_weight_*` | `safety.slack.*` 与 `decay.slack.*` |
+| `slack_weight_*` | `cbf.slack.weight_*` |
 
 Delay 字段已从 C++、Python 及工具调用中移除，旧的非零 delay 参数不再接受。
 
@@ -248,9 +256,9 @@ Delay 字段已从 C++、Python 及工具调用中移除，旧的非零 delay �
 本分支已经完成：
 
 - `KnotSelection`、Safety/Decay 嵌套配置和配置子集校验；
-- Safety/Decay 行抽象与独立 slack 槽位；
+- Safety/Decay 行抽象、独立硬度选择和每接触共享 slack 槽位；
 - Python 绑定与 stubs；
-- N=1/N=4、四种结点选择、Safety/Decay 活动与 margin 位置组合、三个 QP 后端和行族独立 slack 测试。
+- N=1/N=4、四种结点选择、Safety/Decay 活动与 margin 位置组合、三个 QP 后端、共享罚权重和硬软组合测试；捕获 QP 核对变量数与共享 slack 列。
 
 仍需继续验证：
 

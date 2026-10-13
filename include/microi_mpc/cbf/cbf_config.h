@@ -60,7 +60,6 @@ namespace microi_mpc::cbf
         /// Uses a chord upper bound over the reachable velocity interval, not a jerk-safe certificate.
         KnotSelection stoppable_knots = KnotSelection::kNone;
         SafetyMarginConfig margin;
-        RowSlackConfig slack;
     };
 
     struct DecayRowsConfig
@@ -70,7 +69,6 @@ namespace microi_mpc::cbf
         KnotSelection hard_knots = KnotSelection::kNone;
         double gamma = 0.05;
         RowMarginConfig margin;
-        RowSlackConfig slack;
     };
 
     struct CbfConfig
@@ -91,6 +89,8 @@ namespace microi_mpc::cbf
         bool enable_stoppable_rows = false;
         SafetyRowsConfig safety;
         DecayRowsConfig decay;
+        /// One slack per contact, shared by all of its soft Safety/Decay rows.
+        RowSlackConfig slack;
         /// Last safety candidate knot; 0 uses the entire horizon.
         int constrained_steps = 0;
         int constrained_step_stride = 4;
@@ -152,10 +152,8 @@ namespace microi_mpc::cbf
             c.decay.hard_knots = c.decay.knots;
             c.safety.margin.brake_margin_knots = KnotSelection::kNone;
         }
-        if (c.slack_weight_quadratic != 1.0e6)
-            c.safety.slack.weight_quadratic = c.decay.slack.weight_quadratic = c.slack_weight_quadratic;
-        if (c.slack_weight_linear != 1.0e3)
-            c.safety.slack.weight_linear = c.decay.slack.weight_linear = c.slack_weight_linear;
+        if (c.slack_weight_quadratic != 1.0e6) c.slack.weight_quadratic = c.slack_weight_quadratic;
+        if (c.slack_weight_linear != 1.0e3) c.slack.weight_linear = c.slack_weight_linear;
         return c;
     }
 
@@ -168,12 +166,12 @@ namespace microi_mpc::cbf
             return std::isfinite(cost.weight_quadratic) && cost.weight_quadratic > 0.0 &&
                    std::isfinite(cost.weight_linear) && cost.weight_linear >= 0.0;
         };
-        return costValid(c.safety.slack) && costValid(c.decay.slack) && std::isfinite(c.decay.gamma) &&
-               c.decay.gamma > 0.0 && c.decay.gamma <= 1.0 && std::isfinite(c.safety.margin.epsilon_m) &&
-               std::isfinite(c.safety.margin.growth_per_step_m) && c.safety.margin.growth_per_step_m >= 0.0 &&
-               validSelection(c.safety.knots) && validSelection(c.safety.hard_knots) &&
-               validSelection(c.safety.stoppable_knots) && validSelection(c.decay.knots) &&
-               validSelection(c.decay.hard_knots) && validSelection(c.safety.margin.brake_margin_knots) &&
+        return costValid(c.slack) && std::isfinite(c.decay.gamma) && c.decay.gamma > 0.0 && c.decay.gamma <= 1.0 &&
+               std::isfinite(c.safety.margin.epsilon_m) && std::isfinite(c.safety.margin.growth_per_step_m) &&
+               c.safety.margin.growth_per_step_m >= 0.0 && validSelection(c.safety.knots) &&
+               validSelection(c.safety.hard_knots) && validSelection(c.safety.stoppable_knots) &&
+               validSelection(c.decay.knots) && validSelection(c.decay.hard_knots) &&
+               validSelection(c.safety.margin.brake_margin_knots) &&
                validSelection(c.decay.margin.brake_margin_knots) && subset(c.safety.hard_knots, c.safety.knots) &&
                subset(c.safety.stoppable_knots, c.safety.knots) && subset(c.decay.hard_knots, c.decay.knots);
     }

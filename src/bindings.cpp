@@ -405,19 +405,19 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("knots", &microi_mpc::cbf::SafetyRowsConfig::knots)
         .def_readwrite("hard_knots", &microi_mpc::cbf::SafetyRowsConfig::hard_knots)
         .def_readwrite("stoppable_knots", &microi_mpc::cbf::SafetyRowsConfig::stoppable_knots)
-        .def_readwrite("margin", &microi_mpc::cbf::SafetyRowsConfig::margin)
-        .def_readwrite("slack", &microi_mpc::cbf::SafetyRowsConfig::slack);
+        .def_readwrite("margin", &microi_mpc::cbf::SafetyRowsConfig::margin);
     py::class_<microi_mpc::cbf::DecayRowsConfig>(m, "DecayRowsConfig")
         .def(py::init<>())
         .def_readwrite("knots", &microi_mpc::cbf::DecayRowsConfig::knots)
         .def_readwrite("hard_knots", &microi_mpc::cbf::DecayRowsConfig::hard_knots)
         .def_readwrite("gamma", &microi_mpc::cbf::DecayRowsConfig::gamma)
-        .def_readwrite("margin", &microi_mpc::cbf::DecayRowsConfig::margin)
-        .def_readwrite("slack", &microi_mpc::cbf::DecayRowsConfig::slack);
+        .def_readwrite("margin", &microi_mpc::cbf::DecayRowsConfig::margin);
     py::class_<microi_mpc::cbf::CbfConfig>(m, "CbfConfig")
         .def(py::init<>())
         .def_readwrite("safety", &microi_mpc::cbf::CbfConfig::safety)
         .def_readwrite("decay", &microi_mpc::cbf::CbfConfig::decay)
+        .def_readwrite("slack", &microi_mpc::cbf::CbfConfig::slack,
+                       "Penalty for one shared slack per contact; hard rows do not use it.")
         .def_readwrite("enabled", &microi_mpc::cbf::CbfConfig::enabled)
         .def_readwrite("safety_policy", &microi_mpc::cbf::CbfConfig::safety_policy,
                        "Safety enforcement policy: SOFT_RELAXED, STEP1_EXACT_HARD, or FULL_HORIZON_HARD.")
@@ -612,8 +612,6 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("solver_success", &microi_mpc::ControlStepResult::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::ControlStepResult::solve_time_ms)
         .def_readonly("max_slack", &microi_mpc::ControlStepResult::max_slack)
-        .def_readonly("safety_slack_m", &microi_mpc::ControlStepResult::safety_slack_m)
-        .def_readonly("decay_slack_m", &microi_mpc::ControlStepResult::decay_slack_m)
         .def_readonly("min_predicted_h", &microi_mpc::ControlStepResult::min_predicted_h)
         .def_readonly("min_barrier_h", &microi_mpc::ControlStepResult::min_barrier_h)
         .def_readonly("active_cbf_rows", &microi_mpc::ControlStepResult::active_cbf_rows)
@@ -1212,8 +1210,6 @@ PYBIND11_MODULE(microi_mpc, m)
                       "barrier had to be violated to stay inside the kinematic "
                       "limits: log it, and consider slowing down.")
         .def_readonly("min_predicted_h", &microi_mpc::mpc::MpcOutput::min_predicted_h)
-        .def_readonly("safety_slack_m", &microi_mpc::mpc::MpcOutput::safety_slack_m)
-        .def_readonly("decay_slack_m", &microi_mpc::mpc::MpcOutput::decay_slack_m)
         .def_readonly("active_cbf_rows", &microi_mpc::mpc::MpcOutput::active_cbf_rows)
         .def_readonly("solver_iterations", &microi_mpc::mpc::MpcOutput::solver_iterations)
         .def_readonly("solver_converged", &microi_mpc::mpc::MpcOutput::solver_converged,

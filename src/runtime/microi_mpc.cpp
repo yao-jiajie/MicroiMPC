@@ -1003,8 +1003,6 @@ namespace microi_mpc
         out.solver_success = mpc_out.value.solver_success;
         out.solve_time_ms = mpc_out.value.solve_time_ms;
         out.max_slack = mpc_out.value.max_slack;
-        out.safety_slack_m = mpc_out.value.safety_slack_m;
-        out.decay_slack_m = mpc_out.value.decay_slack_m;
         out.min_predicted_h = mpc_out.value.min_predicted_h;
         out.min_barrier_h = min_barrier_h_;
         out.active_cbf_rows = mpc_out.value.active_cbf_rows;

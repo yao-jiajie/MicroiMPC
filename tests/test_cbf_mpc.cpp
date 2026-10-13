@@ -211,7 +211,7 @@ TEST(CbfMpcTest, StoppableRowsBypassesInitialBrakeMarginAndTightensWithVelocity)
     EXPECT_LT(result.value.next_command[0], 0.20);
 }
 
-TEST(CbfMpcTest, KnotSelectionsAndIndependentSlackAcrossRowFamilies)
+TEST(CbfMpcTest, SharedSlackDoesNotRelaxHardRowsAcrossRowFamilies)
 {
     using microi_mpc::cbf::KnotSelection;
     for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
@@ -246,6 +246,102 @@ TEST(CbfMpcTest, KnotSelectionsAndIndependentSlackAcrossRowFamilies)
                     else
                         EXPECT_LT(result.value.max_slack, 1e-6);
                 }
+}
+
+TEST(CbfMpcTest, SoftSafetyCanUseSharedSlackWhileDecayRemainsHard)
+{
+    using microi_mpc::cbf::KnotSelection;
+    for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
+        for (bool hard_safety : {false, true})
+        {
+            auto config = trackingConfig();
+            config.horizon = 4;
+            config.qp_backend = backend;
+            config.max_solver_iterations = 10000;
+            CbfConfig cbf;
+            cbf.enabled = true;
+            cbf.max_rows = 1;
+            cbf.safety.hard_knots = hard_safety ? KnotSelection::kAll : KnotSelection::kNone;
+            cbf.safety.margin.epsilon_m = 0.2;
+            cbf.decay.hard_knots = KnotSelection::kFirst;
+            cbf.decay.gamma = 1.0;
+            CbfRow row;
+            row.active = true;
+            row.h = 0.1;
+            // Decay is satisfied; Safety demands 0.1 m slack from a constant barrier.
+            StateEstimator estimator(config.dt);
+            estimator.reset(JointPosition{});
+            ReferenceBuffer reference;
+            reference.setReference(std::vector<JointPosition>(5, JointPosition{}));
+            MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+            const auto result = solver.compute(estimator, reference, 0, {row});
+            EXPECT_EQ(result.ok(), !hard_safety) << result.message;
+            if (result.ok()) EXPECT_GT(result.value.max_slack, 0.09);
+        }
+}
+
+TEST(CbfMpcTest, SoftFamiliesShareOnePenaltyAndKeepTheOriginalVariableCount)
+{
+    using microi_mpc::cbf::KnotSelection;
+    for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
+    {
+        auto config = trackingConfig();
+        config.horizon = 1;
+        config.qp_backend = backend;
+        config.max_solver_iterations = 10000;
+        config.solver_eps_abs = config.solver_eps_rel = 1e-7;
+        CbfConfig cbf;
+        cbf.enabled = true;
+        cbf.max_rows = 1;
+        cbf.safety.hard_knots = KnotSelection::kNone;
+        cbf.safety.margin.brake_margin_knots = KnotSelection::kNone;
+        cbf.safety.margin.growth_per_step_m = 0.0;
+        cbf.decay.margin.brake_margin_knots = KnotSelection::kNone;
+        cbf.decay.gamma = 1.0;
+        // A constant barrier cannot be repaired by moving. Both rows demand exactly 0.1 m slack.
+        CbfRow row;
+        row.active = true;
+        row.h = -0.1;
+        StateEstimator estimator(config.dt);
+        estimator.reset(JointPosition{});
+        ReferenceBuffer reference;
+        reference.setReference(std::vector<JointPosition>(2, JointPosition{}));
+        MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+        const auto result = solver.compute(estimator, reference, 0, {row});
+        ASSERT_TRUE(result.ok()) << result.message;
+        EXPECT_NEAR(result.value.max_slack, 0.1, 1e-6);
+    }
+
+    // Capture an infeasible capped candidate to inspect exactly the assembled QP.
+    auto config = trackingConfig();
+    config.horizon = 16;
+    config.qp_backend = QpBackend::kOsqp;
+    config.max_solver_iterations = 1;
+    CbfConfig cbf;
+    cbf.enabled = true;
+    cbf.max_rows = 128;
+    cbf.safety.hard_knots = KnotSelection::kNone;
+    MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+    solver.captureFirstRejectedQp(true);
+    StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{};
+    a[0] = getJbtC12aDefaultLimits().acceleration_max[0] + 1.0;
+    estimator.setCommandState(q, v, a);
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(17, q));
+    ASSERT_FALSE(solver.compute(estimator, reference, 0, {wallOnJoint0(0.1, 0.0)}).ok());
+    const auto* qp = solver.firstRejectedQp();
+    ASSERT_NE(qp, nullptr);
+    const int n_jerk = 16 * static_cast<int>(getJbtC12aDefaultLimits().dof);
+    EXPECT_EQ(qp->A.cols(), n_jerk + 128);  // 224, rather than 352 with independent slack.
+    EXPECT_EQ(qp->P.rows(), n_jerk + 128);
+    const int steps = static_cast<int>(solver.constrainedSteps().size());
+    const int safety_first = 4 * n_jerk;
+    const int decay_first = safety_first + 2 * 128 * steps;
+    EXPECT_GT(qp->A.coeff(safety_first, n_jerk), 0.0);
+    EXPECT_DOUBLE_EQ(qp->A.coeff(safety_first, n_jerk), qp->A.coeff(decay_first, n_jerk));
+    EXPECT_DOUBLE_EQ(qp->P.coeff(n_jerk, n_jerk), 2.0 * cbf.slack.weight_quadratic * qp->slack_scale * qp->slack_scale);
+    EXPECT_DOUBLE_EQ(qp->q[n_jerk], cbf.slack.weight_linear * qp->slack_scale);
 }
 
 TEST(CbfMpcTest, MarginSelectionUsesTheMatchingAnchorAtEachRow)

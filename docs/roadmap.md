@@ -4,7 +4,7 @@
 
 **CBF 默认结点配方**：库与 `realtime.py` 统一为 Safety ALL / hard FIRST / stoppable NONE / margin AFTER_FIRST；Decay FIRST / hard NONE / margin ALL。CBF 总开关仍默认关闭，全部软约束实验需要显式设 Safety hard_knots=NONE。
 
-**CBF 结点选择重构（2026-10）**：Safety / Decay 使用嵌套配置，用统一 `KnotSelection::{None,First,AfterFirst,All}` 选择作用结点、硬结点和初始制动裕度结点；两类 slack 独立。Stoppable 归入 Safety，delay margin 从新 API 删除。实现与边界见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
+**CBF 结点选择重构（2026-10）**：Safety / Decay 使用嵌套配置，用统一 `KnotSelection::{None,First,AfterFirst,All}` 选择作用结点、硬结点和初始制动裕度结点；每接触的软行共用一个 slack，罚权重位于 `cbf.slack`，硬行各自不接 slack。Stoppable 归入 Safety，delay margin 从新 API 删除。实现与边界见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
 
 **MIR 1.4 realtime 适配（2026-10）**：内部目标参考和 `MirRealtimeSource` 默认使用 Optimized，目标预测配置改为 `look_ahead_time=0.1 s`、`adaptive_horizon=true`、`max_iterations=8`；增加 Predictive（Kalman）模式。CMake 要求 MIR ≥ 1.4；Python 与示例同步，DIRECT 映射为 Fast + 零预测时间并关闭自适应。MPC 的 N+1 解析采样继续由 control period 与 horizon 决定。迁移见 [psf.md](psf.md) §2。
 

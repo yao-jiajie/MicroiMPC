@@ -90,8 +90,6 @@ namespace microi_mpc::mpc
         /// buy slack even when a zero-slack solution exists. Report it separately
         /// from numerical row residuals; acceptance does not prove clearance.
         double max_slack = 0.0;
-        double safety_slack_m = 0.0;
-        double decay_slack_m = 0.0;
 
         /// Smallest predicted clearance over the constrained steps [m], using
         /// the linearized barrier. Infinite when no CBF row was enforced.
