@@ -5,11 +5,15 @@
 [![Version](https://img.shields.io/badge/version-0.5.0-2ea44f)](CHANGELOG.md)
 [![C++17](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/17)
 
-**MicroiMPC**（工程标识 `microi_mpc`）是面向 **JBT（Agilebot GBT）C12A** 的 **C++17 关节空间运动库**：手眼协同的目标先变成关节目标，再由位置层 MPC + CBF 下发 1 ms 关节位置流。默认关节限幅来自 C12A URDF；单位为 **rad / m**。
+**MicroiMPC**（工程标识 `microi_mpc`）是用于机器人目标跟踪与局部避障的 **C++17 关节空间运动控制库**，面向手眼协同、视觉引导和点对点运动等场景。它接收关节目标或带时间的参考状态，在每个控制周期通过模型预测控制（MPC）求解运动命令，并用控制屏障函数（CBF）约束局部接近障碍的运动。位置、速度、加速度和加加速度（jerk）的上下界共同限制输出轨迹。
+
+核心计算按所加载机器人模型的自由度和关节限幅配置。笛卡尔目标由调用方使用 MORA 逆运动学转换为关节目标；障碍几何与碰撞查询也由 MORA 提供。全局绕行路径由规划层选择，当前可通过离线快速扩展随机树（RRT）生成路点链，衔接规划与执行。库内使用 **rad / m**。
+
+仓库示例和验证场景使用 JBT（Agilebot GBT）C12A，示例默认限幅来自其 URDF。当前实机传输实现为 Agilebot 实时轨迹接口，按 1 ms 采样发送命令；机器人示例和控制器接口属于具体集成配置。
 
 产品定义见 [docs/product.md](docs/product.md)。阅读顺序见 [docs/README.md](docs/README.md)。
 
-当前能跑：关节 `setGoal`、可停目标镇定（SGR）、移动参考跟踪（PSF，默认关闭）、`MirRealtimeSource`（控制周期上同步生成的 MIR 实时信号跟踪）、跟踪层 CBF（开 CBF 即 SCM；0.5.0 起制动裕度计入动态障碍与分实例对方臂的外生法向速度）、离线 RRT 路点链（`RrtPlanner` + `walkViaChain`）、`AgilebotRealtimeClient` / `RealtimeLoop`、双臂 6d / 12d 演示，以及固定形状/数量动态障碍的世界位姿与 twist 更新。QP 默认 PIQP，Clarabel / OSQP 可切换；SCP 重线性化默认关闭。笛卡尔逆解入口、在线规划线程、动态场景拓扑替换、点云凸分解还没有。
+已实现：关节目标调节（可停目标镇定，SGR）、带时间参考跟踪（预测安全滤波，PSF）、MicroiRuckig（MIR）参考生成、局部 CBF 约束、离线 RRT 路点链、Agilebot 传输与实时循环，以及单臂和双臂示例。预注册的固定形状动态障碍支持世界位姿、线速度和角速度更新。二次规划（QP）默认使用 PIQP，也可选择 Clarabel 或 OSQP；序列凸规划（SCP）重新线性化默认关闭。库内笛卡尔逆解入口、在线规划线程、动态场景拓扑替换和点云接入尚未实现。
 
 ## 快速开始
 
@@ -23,7 +27,7 @@ ctest --test-dir build --output-on-failure
 # 直连 P2P + CBF（仓库自带 C12A 场景，无需配置）
 ./build/example/microi_mpc_direct_p2p_cbf
 
-# Regulate 上柜封装：先 scene_viz，再按 CONTROLLER_IP 发送
+# Regulate 实机示例：先显示 scene_viz，再按 CONTROLLER_IP 发送
 python3 example/python/realtime.py --strategy regulate
 
 # PSF 跟踪：--plot 写出每步最小距离和各轴指令的 q / v / a / jerk
@@ -33,7 +37,7 @@ python3 example/python/realtime.py --strategy psf --mode direct --plot
 python3 example/python/dynamic_obstacle_cbf.py
 ```
 
-默认 cell id：`machine_2042522135246671872`（C12A）。机台 `2042523149043503104` 按
+示例默认单元 ID：`machine_2042522135246671872`（C12A）。机台 `2042523149043503104` 按
 URDF 声明的凸包片段加载（与 planning 一致），不需要排除。
 
 ## Python 绑定
@@ -91,9 +95,9 @@ out = stream.compute_step()
 - **全栈 C++**：MPC、safety、估计、发送在本库；热路径不依赖 Python。
 - **目标是关节空间**：笛卡尔先走 MORA IK，不进 QP。
 - **障碍是凸块**：今天离线装载，目标是相机点云在线凸分解。
-- **默认机型**：JBT C12A（`getJbtC12aDefaultLimits()`）。
+- **模型配置**：自由度与关节限幅来自所加载模型；示例默认使用 C12A 限幅（`getJbtC12aDefaultLimits()`）。
 - **单位**：库内 **rad / m**。
-- **协议**：Agilebot 实时轨迹，固定 1 ms 采样。
+- **已实现的控制器接口**：Agilebot 实时轨迹，固定 1 ms 采样。
 - **MORA / MIR 为硬依赖**：模型、碰撞、逆解、参考时间参数化都走它们。
 - **Python 后置**：配置与离线实验，不进 RT 环。
 

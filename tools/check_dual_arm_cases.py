@@ -2,7 +2,7 @@
 """Pre-run the predefined dual-arm P2P cases and report pass/fail.
 
 Runs `dual_arm.run_12d` / `dual_arm.run_6d` over `dual_arm_cases.CASES` with
-the demo recipe (`--reference direct`, PIQP) and records, per case:
+the demo configuration (`--reference direct`, PIQP) and records, per case:
 
   * reached and window count,
   * smallest true clearance along the committed commands,
@@ -12,7 +12,7 @@ the demo recipe (`--reference direct`, PIQP) and records, per case:
 
 A case passes when it reaches, never penetrates (min clearance >= 0) and does
 not raise. `--no-brake-margin` repeats the matrix with
-CbfConfig::enable_brake_margin = false.
+Safety/Decay `margin.brake_margin_knots = NONE`.
 
 Usage:
     python3 tools/check_dual_arm_cases.py                       # all 100, 12d
@@ -104,7 +104,9 @@ def run_one(index: int, mode: str, args: argparse.Namespace) -> dict:
     record["max_slack_m"] = float(max(run.slack)) if run.slack else 0.0
     record["cbf_windows"] = int(sum(run.cbf))
     if run.q12:
-        record["final_error_rad"] = float(np.max(np.abs(np.asarray(run.q12[-1]) - goal12)))
+        record["final_error_rad"] = float(
+            np.max(np.abs(np.asarray(run.q12[-1]) - goal12))
+        )
     record["wall_s"] = time.perf_counter() - t0
     return record
 
@@ -131,7 +133,8 @@ def main() -> int:
 
         def without_brake_margin(*call_args, **kw):
             cfg = base_config(*call_args, **kw)
-            cfg.cbf.enable_brake_margin = False
+            cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
+            cfg.cbf.decay.margin.brake_margin_knots = mim.KnotSelection.NONE
             return cfg
 
         common.base_config = without_brake_margin
@@ -140,8 +143,14 @@ def main() -> int:
     modes = ("12d", "6d") if args.mode == "both" else (args.mode,)
     print(
         "cases=%d mode=%s reference=%s backend=%s brake_margin=%s packets=%d"
-        % (len(indices), args.mode, args.reference, args.backend,
-           "off" if args.no_brake_margin else "on", args.packets)
+        % (
+            len(indices),
+            args.mode,
+            args.reference,
+            args.backend,
+            "off" if args.no_brake_margin else "on",
+            args.packets,
+        )
     )
 
     results = []
@@ -176,7 +185,11 @@ def main() -> int:
                     "  n/a  " if min_arm is None else "%+8.3f" % (min_arm * 1000.0),
                     record["max_slack_m"] * 1000.0,
                     record["final_error_rad"],
-                    ("  " + ",".join(failures) + (": " + record["error"] if record["error"] else "")),
+                    (
+                        "  "
+                        + ",".join(failures)
+                        + (": " + record["error"] if record["error"] else "")
+                    ),
                 )
             )
 
@@ -187,7 +200,10 @@ def main() -> int:
         % (len(results), len(results) - len(failed), len(failed))
     )
     for r in failed:
-        print("  %-4s case %3d %-13s %s %s" % (r["mode"], r["case"], r["name"], ",".join(r["fail"]), r["error"]))
+        print(
+            "  %-4s case %3d %-13s %s %s"
+            % (r["mode"], r["case"], r["name"], ",".join(r["fail"]), r["error"])
+        )
 
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)

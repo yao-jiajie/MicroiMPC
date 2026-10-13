@@ -96,13 +96,21 @@ def build_mpc(
     cfg.collision.max_rows_per_group = 2
 
     cfg.cbf.enabled = True
-    cfg.cbf.safety_policy = (
-        mim.CbfSafetyPolicy.FULL_HORIZON_HARD if hard_cbf
-        else mim.CbfSafetyPolicy.SOFT_RELAXED
+    if hard_cbf:
+        cfg.cbf.safety.hard_knots = mim.KnotSelection.ALL
+        cfg.cbf.decay.hard_knots = mim.KnotSelection.ALL
+        cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
+    else:
+        cfg.cbf.safety.hard_knots = mim.KnotSelection.NONE
+        cfg.cbf.decay.hard_knots = mim.KnotSelection.NONE
+        cfg.cbf.safety.margin.brake_margin_knots = (
+            mim.KnotSelection.ALL if enable_brake_margin else mim.KnotSelection.NONE
+        )
+    cfg.cbf.decay.margin.brake_margin_knots = (
+        mim.KnotSelection.ALL if enable_brake_margin else mim.KnotSelection.NONE
     )
-    cfg.cbf.enable_brake_margin = enable_brake_margin
-    cfg.cbf.slack_weight_quadratic = 1e6
-    cfg.cbf.slack_weight_linear = 1e3
+    cfg.cbf.slack.weight_quadratic = 1e6
+    cfg.cbf.slack.weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.005
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS

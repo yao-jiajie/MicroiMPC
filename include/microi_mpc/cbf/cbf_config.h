@@ -4,12 +4,6 @@
 
 namespace microi_mpc::cbf
 {
-    enum class CbfSafetyPolicy
-    {
-        kSoftRelaxed,
-        kStep1ExactHard,
-        kFullHorizonHard
-    };
     /// Selection within a row family's candidate knots. First is always k=1.
     enum class KnotSelection
     {
@@ -74,23 +68,12 @@ namespace microi_mpc::cbf
     struct CbfConfig
     {
         bool enabled = false;
-        /// Legacy migration inputs; new callers configure safety/decay below.
-        /// Avoid mixing legacy overrides with the nested configuration.
-        CbfSafetyPolicy safety_policy = CbfSafetyPolicy::kSoftRelaxed;
-        bool enable_safety_rows = true;
-        bool enable_decay_rows = true;
-        bool decay_full_horizon = false;
-        double decay_gamma = 0.05;
-        double margin_epsilon_m = 0.0;
-        double margin_growth_per_step_m = 0.0005;
-        double slack_weight_quadratic = 1.0e6;
-        double slack_weight_linear = 1.0e3;
-        bool enable_brake_margin = true;  // compatibility with the pre-refactor API
-        bool enable_stoppable_rows = false;
+
         SafetyRowsConfig safety;
         DecayRowsConfig decay;
         /// One slack per contact, shared by all of its soft Safety/Decay rows.
         RowSlackConfig slack;
+
         /// Last safety candidate knot; 0 uses the entire horizon.
         int constrained_steps = 0;
         int constrained_step_stride = 4;
@@ -100,62 +83,7 @@ namespace microi_mpc::cbf
         int max_rows = 12;
         bool enable_external_motion = true;
         double barrier_length_scale_m = 0.01;
-
-        [[nodiscard]] bool isFullHorizonHard() const noexcept
-        {
-            return safety_policy == CbfSafetyPolicy::kFullHorizonHard;
-        }
-        [[nodiscard]] bool isStep1ExactHard() const noexcept
-        {
-            return safety_policy == CbfSafetyPolicy::kStep1ExactHard;
-        }
     };
-
-    /// Transitional adapter for existing callers. New code uses the nested row configs.
-    [[nodiscard]] inline CbfConfig normalizeRows(CbfConfig c)
-    {
-        if (!c.enable_safety_rows)
-        {
-            c.safety.knots = KnotSelection::kNone;
-            c.safety.hard_knots = KnotSelection::kNone;
-            c.safety.stoppable_knots = KnotSelection::kNone;
-        }
-        if (!c.enable_decay_rows)
-        {
-            c.decay.knots = KnotSelection::kNone;
-            c.decay.hard_knots = KnotSelection::kNone;
-        }
-        if (c.decay_full_horizon && c.enable_decay_rows) c.decay.knots = KnotSelection::kAll;
-        if (c.decay_gamma != 0.05) c.decay.gamma = c.decay_gamma;
-        if (c.margin_epsilon_m != 0.0) c.safety.margin.epsilon_m = c.margin_epsilon_m;
-        if (c.margin_growth_per_step_m != 0.0005) c.safety.margin.growth_per_step_m = c.margin_growth_per_step_m;
-        if (!c.enable_brake_margin)
-        {
-            c.safety.margin.brake_margin_knots = KnotSelection::kNone;
-            c.decay.margin.brake_margin_knots = KnotSelection::kNone;
-        }
-        if (c.enable_stoppable_rows)
-        {
-            c.safety.stoppable_knots = KnotSelection::kAll;
-            c.safety.margin.brake_margin_knots = KnotSelection::kNone;
-            c.decay.margin.brake_margin_knots = KnotSelection::kNone;
-        }
-        if (c.isStep1ExactHard() && c.safety.knots != KnotSelection::kNone)
-        {
-            c.safety.hard_knots = KnotSelection::kFirst;
-            if (c.enable_brake_margin && !c.enable_stoppable_rows)
-                c.safety.margin.brake_margin_knots = KnotSelection::kAfterFirst;
-        }
-        if (c.isFullHorizonHard())
-        {
-            c.safety.hard_knots = c.safety.knots;
-            c.decay.hard_knots = c.decay.knots;
-            c.safety.margin.brake_margin_knots = KnotSelection::kNone;
-        }
-        if (c.slack_weight_quadratic != 1.0e6) c.slack.weight_quadratic = c.slack_weight_quadratic;
-        if (c.slack_weight_linear != 1.0e3) c.slack.weight_linear = c.slack_weight_linear;
-        return c;
-    }
 
     [[nodiscard]] inline bool validRows(const CbfConfig& c)
     {

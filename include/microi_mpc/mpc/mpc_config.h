@@ -81,7 +81,7 @@ namespace microi_mpc::mpc
         /// term is assembled directly on its diagonal; raise it when the
         /// window solution rides the jerk box and changes sign visibly.
         ///
-        /// On the 16 ms x 16 cabinet recipe, raising this from 0.5 to 1.0 cut
+        /// On the 16 ms x 16 cabinet configuration, raising this from 0.5 to 1.0 cut
         /// large cross-window jerk jumps from 6 to 2 and sign flips from 9 to 1
         /// while keeping slack below 0.5 mm. 2.0 was slightly smoother but made
         /// the run about 60% longer. Box-riding behaviour needs an explicit 0.
@@ -113,7 +113,7 @@ namespace microi_mpc::mpc
         double weight_track_jerk = 0.1;
 
         /// ADMM iteration cap, reported through MpcOutput::solver_converged when
-        /// hit. The selected 16 ms recipe measured ~3.3 ms mean and ~6.5 ms peak.
+        /// hit. The selected 16 ms configuration measured ~3.3 ms mean and ~6.5 ms peak.
         ///
         /// The cap is only safe because `solver_scaling` is off. On the synthetic
         /// wall the cap looked free, but on the C12A scene with equilibration on
@@ -188,13 +188,11 @@ namespace microi_mpc::mpc
         /// Clarabel cost is measured (6d: ~7 ms per arm QP, 12d: ~16 ms).
         double clarabel_time_limit_s = 0.0;
 
-        /// Passed straight to mpc::SolverOptions; see there. Must stay
-        /// true: a cold solve per window looked cheaper on the gentle
-        /// park→load recipe (fewer jerk jumps), but on the deep-reach
-        /// case where the windows cap, the cold iterate is worthless and
-        /// the guarded run collapsed (goal error 10.8 → 635 mrad,
-        /// clearance +13.0 → +2.1 mm). Warm start is what keeps capped
-        /// windows usable.
+        /// Passed to mpc::SolverOptions. For OSQP, keep warm start enabled:
+        /// cold starts produced fewer jerk jumps on the park-to-load case,
+        /// but degraded the deep-reach case under the iteration limit
+        /// (goal error 10.8 → 635 mrad, clearance +13.0 → +2.1 mm).
+        /// Every returned candidate still requires independent acceptance.
         bool solver_warm_start = true;
         int solver_scaling = 0;
         double solver_rho = 0.1;
@@ -226,8 +224,8 @@ namespace microi_mpc::mpc
         /// the tracking cost (weight_tracking = 100 is the reference scale).
         double gain = 0.0;
         /// Per-window bound on the tangent target ||d_perp|| [rad]. The
-        /// preference is clipped to this radius, so raising gain cannot buy
-        /// more per-window tangent motion, only more insistence.
+        /// preference is clipped to this radius. Increasing gain strengthens
+        /// its cost weight without increasing the tangent target bound.
         double tangent_step_rad = 0.0;
         /// Direction source for the tangent preference. Must stay inside the
         /// position box; only its P_G-projected direction is used.

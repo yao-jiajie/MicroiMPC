@@ -54,7 +54,7 @@ ARM_BASE = ((0.0, 0.0, 0.0), (0.0, 0.8, 0.0))
 # different times. The arm-arm CBF has to act; 10 s optimize measured no
 # fallback, min arm-arm clearance ~3 mm and max slack ~27 mm. A knob, not a
 # guarantee: pushing the centers closer (paths truly intersecting) made the
-# CBF buy ~60 mm of slack at ~-33 mm clearance.
+# The soft CBF relaxation reached about 60 mm when clearance was about -33 mm.
 BALLS = (
     {
         "center": [-0.05, 0.9, -1.4, 0.0, 0.6, 0.0],

@@ -4,7 +4,7 @@
 
 本协议规程明确 **MicroiMPC** 与 JBT / Agilebot（GBT）C12A 工业机器人控制柜之间的**实时网络通信模型、时序同步机制、二进制数据包编解码标准以及安全降级握手协议**。
 
-控制柜运动学执行器严格依赖周期性微秒级离散轨迹，系统在 C++ 实时传输层（`include/microi_mpc/transport/`）内嵌原生无依赖二进制编解码器，实现 $16\,\mathrm{ms}$ 宏控制周期（二次规划求解窗口）与 $1\,\mathrm{ms}$ 驱动执行周期之间确定性的时序解耦与连续重构。
+控制柜按固定 $1\,\mathrm{ms}$ 间隔执行离散轨迹点。本库在 C++ 传输层（`include/microi_mpc/transport/`）实现二进制编解码；每个 $16\,\mathrm{ms}$ 控制窗口求解一次 QP，再对接受的解析三次多项式按 $1\,\mathrm{ms}$ 采样并发送。
 
 ---
 
@@ -161,7 +161,7 @@
 
 `RealtimeLoop` 握手时先发送当前 command（seq 0，实机上为保持点），再执行 `computeStep`。碰撞约束只作用于 QP 预测点，1 ms 填充默认不逐点查询净空。QP 失败或 ACK 超时时发送二类停止，不空转，也不重复发送同一 seq。
 
-上机入口：`example/regulate_realtime.cpp`。Python 封装是 `example/python/realtime.py --strategy regulate`（柜子地址是 `CONTROLLER_IP`，其余上柜旋钮在文件顶部；默认先 `scene_viz`，关掉窗口后再发），调用同一个 `RealtimeLoop` / `AgilebotRealtimeClient`。OSQP（一种二次规划求解器）的 polish 在这条路径上关掉（`polish.c` 的 `printf` 不受 `verbose` 控制）。`CollisionQuery` 仍会分配，不是实时（RT）安全的；先低速短程。
+实机入口：`example/regulate_realtime.cpp`。Python 包装为 `example/python/realtime.py --strategy regulate`，控制柜地址由 `CONTROLLER_IP` 设置，其他控制参数位于文件顶部。默认先显示 `scene_viz`，关闭可视化窗口后开始发送；两种入口调用同一套 `RealtimeLoop` / `AgilebotRealtimeClient`。OSQP 的解精修（polish）在该路径上关闭，因为 `polish.c` 的 `printf` 不受 `verbose` 控制。`CollisionQuery` 仍可能分配内存，尚不满足硬实时要求；实机验收从低速、短行程开始。
 
 分四步验收，每步都带 `--trace`（Python 里 `TRACE = True`）并留下抓包、ACK 延迟和示教器报警记录。前两步不含在线 QP，所以它们报警只可能是控制柜端消费线程、组帧或 ACK 记账的问题：
 

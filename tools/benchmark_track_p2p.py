@@ -3,7 +3,7 @@
 
 Samples collision-free joint start/end pairs (endpoint true clearance at least
 the CBF air gap), runs each pair offline at 1x speed through the PSF runtime
-with the standard tracking/CBF recipe, and reports:
+with the standard tracking/CBF configuration, and reports:
 
   - step failures (compute_step raised);
   - the true signed clearance sampled along every executed cubic (1 ms fill,
@@ -75,10 +75,15 @@ def standard_config(
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
     cfg.cbf.enabled = True
-    cfg.cbf.slack_weight_quadratic = 1e6
-    cfg.cbf.slack_weight_linear = 1e3
+    cfg.cbf.slack.weight_quadratic = 1e6
+    cfg.cbf.slack.weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.0
-    cfg.cbf.enable_brake_margin = brake_margin
+    cfg.cbf.safety.margin.brake_margin_knots = (
+        mim.KnotSelection.ALL if brake_margin else mim.KnotSelection.NONE
+    )
+    cfg.cbf.decay.margin.brake_margin_knots = (
+        mim.KnotSelection.ALL if brake_margin else mim.KnotSelection.NONE
+    )
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = CBF_MAX_ROWS
     cfg.collision.safe_distance_m = SAFE
@@ -257,7 +262,7 @@ def main() -> int:
     parser.add_argument(
         "--no-brake-margin",
         action="store_true",
-        help="CbfConfig::enable_brake_margin = false (brake-margin A/B)",
+        help="Safety/Decay margin.brake_margin_knots = NONE (brake-margin A/B)",
     )
     parser.add_argument("--dump", type=str, default="")
     args = parser.parse_args()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PSF or Regulate on one offline / cabinet entry.
+"""PSF or Regulate entry point for offline playback or cabinet control.
 
-Pick the recipe with STRATEGY or ``--strategy``. The cabinet, the motion,
+Select the configuration with STRATEGY or ``--strategy``. The cabinet, the motion,
 the limits, the scene and the viewer are one setup. `USE_RRT` is shared:
 both strategies walk one chain. A strategy only keeps the switch that
 defines it: PSF mode, or Regulate's SGR / hold.
@@ -42,11 +42,12 @@ from mim_demo import (
     scale_limits,
 )
 
-# --- which recipe a bare run uses; --strategy overrides ---
+# --- default strategy for a run without a command-line override ---
 STRATEGY = "psf"  # "psf" or "regulate"
 
 SAMPLE_DT = mim.constants.AGILEBOT_SAMPLE_PERIOD_SECONDS  # 1 ms wire sample
-# 32 points/packet bought >1 mm of CBF slack on the regulate deep-penetration move.
+# 32 points per packet produced more than 1 mm of CBF relaxation in the
+# regulate deep-penetration benchmark.
 POINTS = 16
 PLAN_DT = SAMPLE_DT * POINTS  # 16 ms QP window
 DT = SAMPLE_DT
@@ -68,8 +69,8 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # both endpoints are barrier-clear, but PSF direct never reaches (the benchmark
 # gives up at 1250 windows / 20 s; a 30 s run still ends ~1.87 rad away) and
 # the executed cubic penetrates ~9-10 mm between link3 and the mounted flange
-# tool while the QP buys slack (133 mm peak). Uncomment to reproduce; it is
-# not a working demo target.
+# tool while the QP relaxes the soft CBF constraint (133 mm peak). Uncomment
+# to reproduce the failure; this target does not complete the demo.
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
@@ -95,7 +96,8 @@ DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.NONE
 # DECAY_BRAKE_MARGIN_KNOTS = mim.KnotSelection.FIRST
 # Build a CBF row when a pair is closer than this. Must cover d_safe plus the
 # brake-aware stopping distance, or the first live window is already violated
-# and the QP can only buy slack. Smaller = late rows; larger = more pairs.
+# and the QP can only relax the soft CBF constraint. Smaller values create rows
+# later; larger values include more contact pairs.
 ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.

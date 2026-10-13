@@ -5,9 +5,13 @@ Read it before changing code, tests, examples, docs, or build configuration.
 
 ## Project Identity
 
-MicroiMPC (`microi_mpc`) is a C++17 **joint-space** motion library for
-**hand-eye coordination** on **JBT (Agilebot GBT) C12A**. Goals are joint
-targets. A Cartesian pose is converted to a joint goal with MORA IK
+MicroiMPC (`microi_mpc`) is a C++17 **joint-space** motion control library for
+robot target tracking and local collision avoidance, including
+**hand-eye coordination**, visual guidance and point-to-point motion.
+The core uses the loaded model's degrees of freedom and joint limits.
+**JBT (Agilebot GBT) C12A** is the robot used by the repository's examples
+and validation scenes; it does not define the library's product scope.
+Goals are joint targets. A Cartesian pose is converted to a joint goal with MORA IK
 (`ComputeIK` / `ComputeIKWithTolerance` /
 `ComputeIKWithOrientationConstraint`) and then `setGoal` — it does not
 enter the QP as a Cartesian cost. Obstacles are convex bodies owned by MORA. Today's path loads a static
@@ -16,8 +20,11 @@ camera point cloud into hulls and a scene snapshot; this library only
 reads that snapshot and builds CBF rows. Do not implement convex
 decomposition or a second scene graph here.
 
-Default joint limits come from the C12A URDF. Target transport is Agilebot
-realtime trajectory (`docs/protocol_agilebot_realtime.md`, `proto/agilebot/`).
+Example default joint limits come from the C12A URDF. The currently
+implemented cabinet transport is Agilebot realtime trajectory
+(`docs/protocol_agilebot_realtime.md`, `proto/agilebot/`). Describe these as
+concrete integration choices; do not imply unimplemented robot adapters or
+controller protocols have been validated.
 
 - Product name: **MicroiMPC**
 - CMake / namespace / library output: `microi_mpc`
@@ -103,7 +110,7 @@ Reading map: `docs/README.md`.
 1. **Units**
    Library SI: joints in **rad** (and rad/sⁿ), Cartesian in **m**.
 2. **Robot model**
-   Default arm is **JBT C12A** (`jbt_c12a_limits`, `kC12aAxes`). There is no
+    The default example arm is **JBT C12A** (`jbt_c12a_limits`, `kC12aAxes`). There is no
    library-wide default axis count: the active count is always
    `JointLimit::dof` from the loaded model (`kMaxAxes` is only storage
    capacity, `kAgilebotAxes` is the wire protocol frame). Command joint space
@@ -162,7 +169,7 @@ Reading map: `docs/README.md`.
    `ReferenceValidator`); the nominal is a performance input, never a safety
    argument. The runtime is a stateless filter: safety is the CBF rows and the
    box limits, there is no per-window brake veto. A raised `max_slack` means the
-   QP is buying the barrier — report it and stop or retarget.
+   QP is relaxing a soft CBF constraint — report it and stop or retarget.
 9. **Send and commit the accepted QP cubic**
    Each playback window (points × 1 ms) applies the QP's first constant jerk
    from the committed analytic q/v/a. The solver projects jerk into its box
@@ -298,6 +305,52 @@ Python must not run the 1 ms wire loop.
   inside the solver. Keep logging minimal and solver workspace preallocated.
   `RealtimeLoopConfig::segment_wall_budget_s` includes MIR generation,
   reference validation, CBF/QP and fill; external windows may have a slow producer.
+
+## Documentation and Comment Writing
+
+These requirements apply to READMEs, product and algorithm documentation,
+research notes, API documentation, source comments and example explanations.
+
+- **Lead with product purpose.** Describe MicroiMPC as a joint-space motion
+  control library for target tracking and local collision avoidance. Explain
+  inputs, outputs and the division between control and global planning before
+  listing implementation details. C12A is an example and validation platform;
+  Agilebot is the currently implemented controller integration. Do not define
+  the library as C12A-specific or claim universal hardware support.
+- **Use precise, readable language.** Academic rigor comes from definitions,
+  assumptions, derivations and evidence. Avoid unexplained internal shorthand,
+  slang, metaphors and inflated wording. For example, replace “买屏障 / buying
+  the barrier” with “放宽软 CBF 约束 / relaxing a soft CBF constraint”, “打满”
+  with “达到迭代上限”, “出盒” with “违反上下界”, and “配方 / recipe” or “旋钮”
+  with “配置 / configuration” or “参数”. State which quantity changed and why.
+- **Define terms when introduced.** Give a short explanation and the expanded
+  name of an acronym at first use in a standalone document. Explain terms such
+  as nominal reference, slack, constraint row, prediction knot and linearization
+  anchor; use consistent Chinese terms in Chinese prose. Preserve public API
+  names, symbols and units so readers can map the explanation to code. A glossary
+  may supplement the text but should not replace a necessary local explanation.
+- **Separate evidence levels.** Clearly distinguish current implementation,
+  design goals, engineering approximations, experimental observations and
+  proved results. State a theorem's assumptions and an experiment's model,
+  configuration and measurement scope. Do not turn a result from one scene into
+  a general guarantee, or describe planned threads and interfaces as implemented.
+- **State safety and numerical claims accurately.** Positive slack is a soft
+  constraint's relaxation, not necessarily geometric penetration or proof of
+  hard infeasibility. Acceptance of linearized knot constraints does not prove
+  continuous-time collision freedom or recursive feasibility. Finite penalties
+  do not generally guarantee zero slack; P99 timing is not a worst-case bound.
+  Use “guaranteed”, “exact”, “unique”, “equivalent” and similar terms only with
+  their supporting conditions and evidence.
+- **Explain rather than dramatize.** Prefer short connected sentences and
+  concrete quantities to stacks of abstract nouns or claims such as “唯一解法”,
+  “绝不违规” and “理论完备”. Comments should explain the actual formula,
+  invariant, assumption or implementation decision, with historical measurements
+  identified as such. Keep equations and empirical data intact unless correcting
+  a documented error with evidence.
+- **Review consistency.** Check wording against the current code, product
+  boundaries and owning algorithm document. Keep hardware-specific defaults in
+  example, configuration or protocol descriptions. Check Markdown and links;
+  respect the frozen changelog sections described above.
 
 ## Build
 

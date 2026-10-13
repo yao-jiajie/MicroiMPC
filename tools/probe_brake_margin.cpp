@@ -1,6 +1,6 @@
-// A/B evaluation: CbfConfig::enable_brake_margin on/off, simulation only.
+// A/B evaluation: Safety/Decay margin.brake_margin_knots ALL vs NONE, simulation only.
 //
-// The question: on the product 16 ms x 16 recipe, does the v^2/(2a) brake-aware
+// The question: on the product 16 ms x 16 configuration, does the v^2/(2a) brake-aware
 // margin change anything, or is satisfying the discrete CBF inequality enough
 // when no delay is charged? Two experiments, both in-process:
 //
@@ -10,7 +10,7 @@
 //              something to do. Reports penetration, slack and how deep the
 //              command went past the brake-aware set.
 //   scene      real C12A park->load deep-through through MicroiMPC/SCM with the
-//              product recipe; reports true clearance from barrierClearanceAt.
+//              product configuration; reports true clearance from barrierClearanceAt.
 //
 // No delay margin is charged, activation radius is the 0.5 m
 // product default after the MR !11 merge.
@@ -56,7 +56,7 @@ namespace
     constexpr double kActivationM = 0.5;
     constexpr double kSlackHoldM = microi_mpc::constants::kBarrierHoldM;
 
-    // Product 16 ms x 16 recipe (docs/tuning.md section 1).
+    // Product 16 ms x 16 configuration (docs/tuning.md section 1).
     MpcConfig productMpc()
     {
         MpcConfig cfg;
@@ -82,10 +82,11 @@ namespace
         cfg.enabled = true;
         cfg.max_rows = 12;
         cfg.constrained_step_stride = 4;
-        cfg.margin_growth_per_step_m = 0.0005;
-        cfg.slack_weight_quadratic = 1.0e6;
-        cfg.slack_weight_linear = 1.0e3;
-        cfg.enable_brake_margin = brake_margin;
+        cfg.cbf.safety.margin.growth_per_step_m = 0.0005;
+        cfg.cbf.slack.weight_quadratic = 1.0e6;
+        cfg.cbf.slack.weight_linear = 1.0e3;
+        cfg.cbf.safety.margin.brake_margin_knots = brake_margin ? cbf::KnotSelection::kAll : cbf::KnotSelection::kNone;
+        cfg.cbf.decay.margin.brake_margin_knots = brake_margin ? cbf::KnotSelection::kAll : cbf::KnotSelection::kNone;
         return cfg;
     }
 

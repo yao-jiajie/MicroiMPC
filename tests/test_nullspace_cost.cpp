@@ -101,7 +101,7 @@ TEST(NullspaceCost, MovesAlongTheWallNullspaceWithoutBuyingSlack)
     // The barrier row is still honoured exactly in both runs.
     // Soft CBF slack is reported for the executed candidate. A finite solver
     // tolerance can leave a few micrometres even when the tangent preference
-    // is not buying a meaningful barrier violation.
+    // is not introducing a meaningful barrier relaxation.
     EXPECT_LE(with.max_slack, 1e-5);
     EXPECT_LE(without.max_slack, 1e-5);
 

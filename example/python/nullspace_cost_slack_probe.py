@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """When CBF slack rises, how much of (q_pref - q) survives P_G.
 
-Offline diagnostic on the realtime.py regulate recipe (poses, 16 ms x 16,
+Offline diagnostic on the realtime.py regulate configuration (poses, 16 ms x 16,
 SAFE, nullspace_cost enabled). Every window the script re-queries the
 geometry itself (the runtime does not expose its rows) and measures how much
 of the preference direction delta = q_pref - q survives the closest-row

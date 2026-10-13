@@ -21,7 +21,7 @@ int main(int argc, char** argv)
     {
         std::fprintf(stderr,
                      "usage: compare_head_cbf <scene_dir> [speed] [sample_dt] [points] [safe_m] [weight_jerk] "
-                     "[slack_q] [slack_lin] [gamma] [margin_growth] [brake_delay] [stride] [brake_margin] "
+                     "[slack_q] [slack_lin] [gamma] [margin_growth] [brake_delay: must be 0] [stride] [brake_margin] "
                      "[weight_tracking] [constrained_steps] [max_iterations]\n");
         return 2;
     }
@@ -65,14 +65,15 @@ int main(int argc, char** argv)
     config.mpc.polish = false;
     config.cbf.enabled = true;
     config.cbf.max_rows = 12;
-    config.cbf.slack_weight_quadratic = slack_q;
-    config.cbf.slack_weight_linear = slack_linear;
-    config.cbf.decay_gamma = gamma;
-    config.cbf.margin_growth_per_step_m = margin_growth;
+    config.cbf.slack.weight_quadratic = slack_q;
+    config.cbf.slack.weight_linear = slack_linear;
+    config.cbf.decay.gamma = gamma;
+    config.cbf.safety.margin.growth_per_step_m = margin_growth;
     if (brake_delay != 0.0) throw std::invalid_argument("delay margin was removed; use zero for this legacy argument");
     config.cbf.constrained_step_stride = stride;
     config.cbf.constrained_steps = constrained_steps;
-    config.cbf.enable_brake_margin = brake_margin;
+    config.cbf.safety.margin.brake_margin_knots = brake_margin ? cbf::KnotSelection::kAll : cbf::KnotSelection::kNone;
+    config.cbf.decay.margin.brake_margin_knots = brake_margin ? cbf::KnotSelection::kAll : cbf::KnotSelection::kNone;
     config.collision.safe_distance_m = safe_m;
     config.collision.max_rows = 12;
     if (auto st = stream.configure(config); !st)

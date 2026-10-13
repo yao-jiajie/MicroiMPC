@@ -1,4 +1,4 @@
-// Sweep CollisionQuery::witness_hysteresis_m on the realtime.py regulate recipe
+// Sweep CollisionQuery::witness_hysteresis_m on the realtime.py regulate configuration
 // (park→load, SPEED=0.05, SAFE=15 mm, 32 ms window, CBF on).
 //
 //   cmake --build build -j$(nproc) --target microi_mpc_shared
@@ -106,7 +106,7 @@ namespace
         cfg.mpc.weight_jerk = kWeightJerk;
         cfg.mpc.polish = false;
         cfg.cbf.enabled = true;
-        cfg.cbf.slack_weight_quadratic = 1.0e6;
+        cfg.cbf.slack.weight_quadratic = 1.0e6;
         cfg.collision.safe_distance_m = kSafe;
         cfg.collision.witness_hysteresis_m = hyst_m;
         cfg.collision.max_rows_per_group = g_per_group;

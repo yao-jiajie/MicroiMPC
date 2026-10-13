@@ -43,8 +43,8 @@ def trace(total, per_group, iterations=None):
             print(
                 f"TRACE total={total} packet={packet} failed={failed} link={row.link_index} "
                 f"self={row.is_self_collision} h={row.h:.9f} eff={h:.9f} "
-                f"closing={closing:.9f} best_residual={best + cfg.cbf.decay_gamma * h:.9f} "
-                f"applied_residual={actual + cfg.cbf.decay_gamma * h:.9f} "
+                f"closing={closing:.9f} best_residual={best + cfg.cbf.decay.gamma * h:.9f} "
+                f"applied_residual={actual + cfg.cbf.decay.gamma * h:.9f} "
                 f"grad={g.tolist()}",
                 flush=True,
             )

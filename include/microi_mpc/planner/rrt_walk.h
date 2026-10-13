@@ -36,10 +36,10 @@ namespace microi_mpc::planner
         double settle_rad = constants::kGoalSettleRad;
         /// Control-period step cap per via. Reaching it aborts the walk.
         size_t max_steps_per_via = 4000;
-        /// Extra steps after the final via is reached, so the landing runs out.
+        /// Extra control steps after reaching the final waypoint, allowing
+        /// the command velocity and acceleration to settle.
         size_t settle_steps_after_goal = 16;
-        /// Slack above this [m] aborts: the QP is buying the barrier instead of
-        /// respecting it.
+        /// Abort when a soft CBF constraint's relaxation exceeds this [m].
         double max_slack_m = constants::kBarrierHoldM;
         /// Also run barrierClearanceAt() every step and report the true signed
         /// clearance (a second MORA query; offline only).

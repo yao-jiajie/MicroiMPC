@@ -123,7 +123,7 @@ namespace microi_mpc::collision
         /// when nothing new is pending. No allocation.
         bool drain(DynamicObstacleFrame *out);
 
-        /// Snapshot of the counters (cheap; mutex-guarded).
+        /// Snapshot of the counters, copied under the mailbox mutex.
         [[nodiscard]] DynamicObstacleDiagnostics diagnostics() const;
 
        private:

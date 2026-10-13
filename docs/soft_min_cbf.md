@@ -2,7 +2,7 @@
 
 状态：已实现，默认关闭，`CbfConfig::soft_min_temperature_m = 0`。
 
-本文按当前代码说明多碰撞候选的 Log-Sum-Exp（LSE）soft-min：数学定义、CBF 行、slack、执行顺序、对向约束、SCP 交互、数值边界和已有实验。
+本文说明多个碰撞候选的对数求和指数（Log-Sum-Exp，LSE）软最小聚合：数学定义、CBF 约束行、松弛变量、执行顺序、对向约束、序列凸规划（SCP）交互、数值边界和已有实验。
 
 ## 1. 目的和边界
 
@@ -11,7 +11,7 @@
 LSE 的目的：
 
 1. 在同一个 link 的非对向候选之间平滑切换最近候选；
-2. 用一个保守聚合行替代一组 raw CBF 行，减少 live rows 和预留 slack 的使用量。
+2. 用一条保守聚合约束替代一组原始 CBF 约束，减少活动约束及松弛变量槽位的使用量。
 
 LSE 不负责绕障、同伦选择、全局规划，也不提供连续时间整条轨迹的碰撞证明。对向约束必须保留为多行，让系统停住并通过 `opposing_rows` / `stalled` 上报。
 
@@ -21,16 +21,16 @@ LSE 不负责绕障、同伦选择、全局规划，也不提供连续时间整�
 
 | 符号 | 字段 | 含义 | 单位 |
 | --- | --- | --- | --- |
-| $h_i$ | `h` | 当前构型的 barrier clearance | m |
+| $h_i$ | `h` | 当前构型的屏障余量 | m |
 | $g_i$ | `grad` | $\nabla_q h_i$，关节空间梯度 | m/rad |
-| $\dot h_i^{ext}$ | `external_h_dot_m_s` | 外部运动造成的 barrier 变化率 | m/s |
+| $\dot h_i^{ext}$ | `external_h_dot_m_s` | 外部运动造成的屏障值变化率 | m/s |
 | $L_i$ | `link_index` | 同 link 分组键 | - |
-| $a_i$ | `active` | row 是否有效 | bool |
+| $a_i$ | `active` | 接触约束是否有效 | bool |
 | - | `is_self_collision` | 是否为自碰撞 | bool |
 
 `h` 已经包含 CollisionQuery 的安全距离扣除。`finalize()` 随后可能继续扣除 brake margin，因此 LSE 使用的是 finalize 后的 $h$。
 
-在预测 knot $k$ 上，原始 CBF 线性化行可以写成：
+在预测结点 $k$ 上，原始 CBF 线性化约束可以写成：
 
 $$
 h_i(q_a)+g_i(q_a)^T(q_k-q_a)+b_i^{ext}(k)+\xi_i\ge\epsilon_k.
@@ -38,10 +38,10 @@ $$
 
 其中：
 
-- $q_a$ 是线性化 anchor，默认是当前 command $q_0$；
+- $q_a$ 是线性化锚点，即查询距离与梯度的构型，默认是当前命令构型 $q_0$；
 - $b_i^{ext}(k)$ 是外部运动项，静态场景为 0；
-- $\epsilon_k = $ `margin_epsilon_m + margin_growth_per_step_m * k`；
-- $\xi_i\ge0$ 是该 row 的 slack。
+- $\epsilon_k = $ `safety.margin.epsilon_m + safety.margin.growth_per_step_m * k`；
+- $\xi_i\ge0$ 是该约束所属接触对的共享松弛变量；
 
 窗口内的决策是每轴常 jerk。令 $w$ 为缩放后的 jerk：
 
@@ -61,19 +61,19 @@ $$
 
 ## 3. LSE 聚合算法
 
-对同一个 link 的 $K$ 条非对向 row，温度为：
+对同一连杆的 $K$ 条非对向接触约束，温度参数为：
 
 $$
 \tau=\texttt{soft\_min\_temperature\_m}>0.
 $$
 
-聚合 barrier：
+聚合屏障值：
 
 $$
 h_{lse}=-\tau\log\sum_{i=1}^{K}\exp(-h_i/\tau).
 $$
 
-代码使用最小值平移避免负 barrier 导致指数上溢：
+代码先减去最小值，以避免负屏障值导致指数上溢：
 
 $$
 h_{min}=\min_i h_i,
@@ -91,7 +91,7 @@ $$
 
 ### 3.1 梯度和外部速度
 
-barrier、梯度、外部速度必须使用同一组权重：
+屏障值、梯度和外部速度必须使用同一组权重：
 
 $$
 g_{lse}=\frac{\sum_iw_ig_i}{\sum_iw_i},
@@ -101,7 +101,7 @@ $$
 \dot h_{lse}^{ext}=\frac{\sum_iw_i\dot h_i^{ext}}{\sum_iw_i}.
 $$
 
-不能只聚合 $h$，却继续使用某一条 raw row 的梯度，否则 barrier 值和约束方向不属于同一个局部模型。
+聚合 $h$ 时应同步聚合梯度，否则屏障值与约束方向不属于同一个局部模型。
 
 ### 3.2 保守性
 
@@ -129,7 +129,7 @@ $$
 \frac{g_i^Tg_j}{\|g_i\|\|g_j\|}<-0.5,
 $$
 
-代码将它们视为 opposing rows，不进行 LSE。否则可能出现：
+代码将它们识别为对向约束（opposing rows），保留独立约束。否则可能出现：
 
 $$
 g_i\approx-g_j
@@ -141,9 +141,9 @@ $$
 
 当前顺序是：
 
-1. `finalize()` 过滤、计算闭合速度、扣 brake margin、排序和截断；
+1. `finalize()` 过滤候选、计算闭合速度、扣除制动裕度、排序并截断到容量上限；
 2. `hasOpposingActiveRows()` 在聚合前计算 opposing 信号；
-3. `aggregateSoftMin()` 聚合同 link 的非对向 row；
+3. `aggregateSoftMin()` 聚合同一连杆的非对向约束；
 4. 对向组原样输出。
 
 因此 soft-min 不会把夹逼状态隐藏掉。
@@ -180,23 +180,23 @@ while (j < rows.size() && rows[j].link_index == link) {
 
 这不是文档假设可以绕过的问题，而是当前实现的审计项。需要通过 row dump 或单元测试确认 CollisionQuery 输出是否天然按 link 连续；若不能保证，正确实现应改成显式按 `(link_index, is_self_collision)` 分组，再在组内处理。
 
-## 6. 聚合后的 CBF 行和 slack
+## 6. 聚合后的 CBF 约束与松弛变量
 
-聚合后，一个输出 row 对应一个 QP slack 槽位 $\xi_b$：
+聚合后，每条输出约束对应一个 QP 松弛变量槽位 $\xi_b$：
 
 $$
 h_{lse}+g_{lse}^T(q_k-q_a)+b_{lse}^{ext}(k)+\xi_b\ge\epsilon_k.
 $$
 
-当前 slack 的结构是：
+当前松弛变量的配置是：
 
-- 每个 live CBF row 一个 slack；
-- 该 slack 被该 row 的所有 constrained safety knots 共享；
-- 该 slack 也被该 row 的 decay rows 共享；
-- 未使用 row 的 slack 被锁定为 0；
-- `max_slack` 是所有 row slack 的最大值，不是总和。
+- 每个接触对（约束槽位）一个松弛变量；
+- 该变量由同一接触对在全部受约束安全结点上的软安全行共享；
+- 该变量也由该接触对的软衰减行共享；
+- 只要任一行族在该接触上有启用的软行，共享变量即允许非负；没有任何软行时才被锁定为 0；
+- `max_slack` 是所有接触对松弛量的最大值。
 
-在其他动力学约束固定时，一个 row 的最优 slack 等价于覆盖该 row 在整个预测窗口中的最大违约：
+给定预测轨迹时，一个接触对所需的最小松弛量，是其全部软约束在预测时域内的最大违约量（以零为下界）：
 
 $$
 \xi_b\ge\max_{k\in\mathcal K_b}
@@ -207,7 +207,7 @@ $$
 
 ### 6.1 Slack 代价
 
-物理 slack 的代价是：
+以米为单位的松弛变量代价为：
 
 $$
 J_{slack}=w_2\sum_b\xi_b^2+w_1\sum_b\xi_b.
@@ -219,7 +219,7 @@ $$
 w_2=10^6,\qquad w_1=10^3.
 $$
 
-线性项保证可行时最优 slack 为 0；二次项惩罚大 slack。
+线性项在零处提供正的右导数，二次项加强对大松弛量的惩罚。只有在罚权重足够大等条件下，才能用精确罚理论论证最优松弛量归零；当前有限权重不能提供通用保证。
 
 实现中：
 
@@ -227,25 +227,25 @@ $$
 s_\xi=1/\sqrt{w_2},\qquad \xi_b=s_\xi\tilde\xi_b.
 $$
 
-默认 `slack_scale = 0.001 m`。QP 内部使用归一化变量，输出时乘回 `slack_scale`。live row 的 QP 结构为：
+默认 `slack_scale = 0.001 m`。QP 内部使用归一化变量，输出时乘回 `slack_scale`。活动约束的 QP 系数为：
 
 ```text
 xi >= 0
-linear objective = slack_weight_linear * slack_scale
-quadratic P      = 2 * slack_weight_quadratic * slack_scale^2
+linear objective = cbf.slack.weight_linear * slack_scale
+quadratic P      = 2 * cbf.slack.weight_quadratic * slack_scale^2
 ```
 
-### 6.2 LSE 如何影响 slack
+### 6.2 LSE 如何影响松弛量
 
-LSE 不修改 $w_1,w_2$，也不把 slack 放进指数。它通过以下路径间接影响 slack：
+LSE 不修改 $w_1,w_2$，也不将松弛变量放入指数。它通过以下方式间接影响松弛量：
 
-1. $h_{lse}\le h_{min}$，通常使 barrier 行更保守，可能提高所需 slack；
-2. 多条 raw row 变成一条，多个独立 slack 变成一个共享 slack；
-3. $g_{lse}$ 改变可行 jerk 方向，可能让实际最优 slack 增大或减小；
-4. 对向组不合并，所以夹逼情况下仍保留多个 slack；
-5. 共享 slack 要同时满足该 row 的多个预测 knot 和 decay row，通常由最大违约 knot 决定。
+1. $h_{lse}\le h_{min}$ 通常使屏障约束更保守，可能提高所需松弛量；
+2. 多条原始约束合并后，原先独立的松弛变量由一个共享变量替代；
+3. $g_{lse}$ 改变可行 jerk 方向，可能增大或减小最优松弛量；
+4. 对向约束组不合并，所以相向限制的情况下仍保留多个松弛变量；
+5. 共享松弛变量要同时满足多个预测结点上的软安全行与软衰减行，给定轨迹时由最大违约量决定。
 
-因此，LSE 后 slack 变小不等于安全约束变松；slack 变大也不一定等于最近距离变差。必须同时看 barrier、梯度方向、row 数、`max_slack`、真实距离和求解器状态。
+因此，聚合后松弛量变小不等于安全约束变松，松弛量变大也不一定表示真实最近距离减小。应同时检查屏障值、梯度方向、约束数量、`max_slack`、真实距离和求解器状态。
 
 ## 7. Safety、decay 和 SCP
 
@@ -255,7 +255,7 @@ $$
 h(q_{k+1})\ge(1-\gamma)h(q_k)-\xi_b.
 $$
 
-安全行和 decay 行共享同一个 row slack，不是各自独立购买 slack。`decay_full_horizon=true` 时会产生更多 decay 行，但仍共享该 slack。
+同一接触对的软安全行和软衰减行共享一个松弛变量，各行没有独立的松弛变量。`decay.knots=ALL` 时会产生更多衰减行，但仍共享该变量。
 
 当 `scp_iterations > 1` 时：
 
@@ -265,7 +265,7 @@ $$
 4. 更新 `step_h`、`step_grad`、`step_external_h_dot`、`step_anchor`；
 5. 再次求解。
 
-当前 SCP re-anchor **不会在每个预测 knot 重新执行完整 LSE 聚合**。因此 “LSE + SCP” 不等价于每个 knot 都重新构造完整 soft-min 场；最近 pair 在预测期间切换时，需要单独验证匹配结果。
+当前 SCP 更新锚点时，**不会在每个预测结点重新执行完整 LSE 聚合**。因此，“LSE + SCP” 不等价于逐结点重新构造完整软最小屏障函数；最近接触对在预测期间切换时，需要单独验证匹配结果。
 
 ## 8. `max_rows` 和截断
 
@@ -369,7 +369,7 @@ $$
 ```text
 同一 scene snapshot
 同一 q0 / v0 / a0
-同一 nominal window
+同一名义参考窗口（NominalWindow）
 同一 QP backend、容差和迭代上限
 同一 max_rows、CBF stride、brake margin、external motion
 同一 SCP iteration / stride
@@ -380,14 +380,14 @@ $$
 
 | 指标 | 用途 |
 | --- | --- |
-| raw row 数 / aggregated row 数 | LSE 是否真的减少了行 |
+| 原始约束行数 / 聚合后约束行数 | 检查 LSE 是否减少了约束行 |
 | 每组 $h_{min}$、$h_{lse}$ | 验证保守性 |
 | $\tau\log K$ | 理论保守上界 |
 | 权重、梯度夹角、$\|g_{lse}\|$ | 检查方向混合和抵消 |
 | `opposing_rows` / `stalled` | 检查对向保护 |
-| `max_slack` 和 slack 对应 row | 定位安全约束购买量 |
-| 线性化 barrier / 真实最小距离 | 区分模型与几何 |
-| jerk jump、solver time、QP status | 检查平滑收益和代价 |
+| `max_slack` 和对应约束行 | 定位软安全约束的放宽量及其来源 |
+| 线性化屏障值 / 真实最小距离 | 区分模型预测与几何查询结果 |
+| 跨窗口加加速度变化、求解耗时、QP 状态 | 检查平滑效果和计算代价 |
 
 建议温度：
 
@@ -414,8 +414,8 @@ gap <= 1 mm
 2. 聚合 barrier 不大于原始最小 barrier；
 3. barrier、梯度和外部速度使用同一组权重；
 4. 对向 row 在聚合前识别并原样保留；
-5. 聚合后每个输出 row 使用一个共享 horizon-wide slack；
-6. LSE 不修改 slack 权重，只通过 barrier、梯度和 row 数间接影响 slack。
+5. 聚合后，每条输出约束对应的松弛变量由该接触对在整个预测时域内的软约束共享；
+6. LSE 不修改松弛罚权重，只通过屏障值、梯度和约束数量间接影响松弛量。
 
 仍需审查：
 

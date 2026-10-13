@@ -191,7 +191,7 @@ def main() -> int:
     cfg.mpc.max_solver_iterations = 400
 
     cfg.cbf.enabled = True
-    cfg.cbf.slack_weight_quadratic = 1.0e6
+    cfg.cbf.slack.weight_quadratic = 1.0e6
     cfg.collision.safe_distance_m = SAFE
     cfg.collision.witness_hysteresis_m = 0.005
     stream.configure(cfg)

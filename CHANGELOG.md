@@ -8,9 +8,9 @@
 
 ### CBF 行结点配置
 
-- 默认结点配方：Safety ALL、硬 FIRST、Stoppable NONE、制动裕度 AFTER_FIRST；Decay FIRST、硬 NONE、制动裕度 ALL。`realtime.py` 使用同一结点配方；CBF 总开关仍需显式启用。
+- 默认结点配置：Safety ALL、硬 FIRST、Stoppable NONE、制动裕度 AFTER_FIRST；Decay FIRST、硬 NONE、制动裕度 ALL。CBF 总开关仍需显式启用；示例脚本可在默认值上覆盖实验配置。
 
-- 新增 `KnotSelection::{None,First,AfterFirst,All}` 与 `CbfConfig::safety/decay`，统一选择活动结点、硬结点、初始制动裕度结点及 Safety 的 stoppable 结点；旧平铺字段暂保留为迁移入口。
+- 新增 `KnotSelection::{None,First,AfterFirst,All}` 与 `CbfConfig::safety/decay`，统一选择活动结点、硬结点、初始制动裕度结点及 Safety 的 stoppable 结点；旧平铺字段（`enable_safety_rows`、`enable_decay_rows`、`decay_full_horizon`、`safety_policy`、`enable_brake_margin`、`enable_stoppable_rows`、`slack_weight_*`、`margin_*`）已从 C++ / Python API 删除。
 - Safety 与 Decay 独立选择硬结点，软行恢复为每接触共享一个 slack；公共罚权重配置为 `cbf.slack`。硬行不连接 slack 列，全硬 Safety 不会锁硬软 Decay。保留汇总 `max_slack`，删除独立 slack 原型的分项输出；变量数为 `dof*horizon+max_rows`。
 - 删除 `brake_delay_s` 与 CBF 延迟距离项。Stoppable 实验改为绑定优化速度的冻结法向加速度距离线性上界，保留几何裕度；不声明 jerk 可停或递归可行性。
 

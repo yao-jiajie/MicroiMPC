@@ -87,8 +87,9 @@ namespace microi_mpc::mpc
         std::size_t dof = 0;
 
         /// Largest CBF slack in the solution [m]. A finite-weight objective can
-        /// buy slack even when a zero-slack solution exists. Report it separately
-        /// from numerical row residuals; acceptance does not prove clearance.
+        /// return positive slack even when a zero-slack solution exists.
+        /// Report it separately from numerical row residuals; acceptance does
+        /// not prove geometric clearance.
         double max_slack = 0.0;
 
         /// Smallest predicted clearance over the constrained steps [m], using
@@ -130,7 +131,8 @@ namespace microi_mpc::mpc
     ///
     /// CBF rows and their slack variables are reserved at construction
     /// (CbfConfig::max_rows) because the QP sparsity structure cannot change
-    /// afterwards. CbfSafetyPolicy selects which prediction rows may use slack.
+    /// afterwards. SafetyRowsConfig::hard_knots and DecayRowsConfig::hard_knots
+    /// select which prediction rows may use the per-contact shared slack.
     class MPCSolver
     {
        public:

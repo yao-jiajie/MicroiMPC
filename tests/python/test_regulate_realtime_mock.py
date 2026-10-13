@@ -337,7 +337,7 @@ def _warmup(stream, start, goal, steps: int = 8) -> None:
 
 
 def test_two_warmed_batch_runs_match():
-    """Two independent dry-runs of the cabinet recipe must emit the same 1 ms command."""
+    """Two independent dry-runs of the cabinet configuration must emit the same 1 ms command."""
     start = np.array(mim.constants.DEFAULT_C12A_PARK, dtype=float)
     goal = start.copy()
     goal[0] += mim.deg2rad(2.0)

@@ -41,7 +41,8 @@ def wall_on_joint0(h_at_zero: float, q0_now: float) -> mim.CbfRow:
 def test_external_closing_speed_changes_brake_margin() -> None:
     limit = mim.get_jbt_c12a_default_limits()
     cfg = mim.CbfConfig()
-    cfg.enable_brake_margin = True
+    cfg.safety.margin.brake_margin_knots = mim.KnotSelection.ALL
+    cfg.decay.margin.brake_margin_knots = mim.KnotSelection.ALL
     cfg.enable_external_motion = True
     builder = mim.CbfConstraintBuilder(cfg, limit)
     estimator = mim.StateEstimator(0.016)
@@ -61,7 +62,8 @@ def test_external_closing_speed_changes_brake_margin() -> None:
 def test_external_motion_switch_is_independent_from_brake_margin() -> None:
     limit = mim.get_jbt_c12a_default_limits()
     cfg = mim.CbfConfig()
-    cfg.enable_brake_margin = True
+    cfg.safety.margin.brake_margin_knots = mim.KnotSelection.ALL
+    cfg.decay.margin.brake_margin_knots = mim.KnotSelection.ALL
     cfg.enable_external_motion = False
     builder = mim.CbfConstraintBuilder(cfg, limit)
     estimator = mim.StateEstimator(0.016)
@@ -69,7 +71,8 @@ def test_external_motion_switch_is_independent_from_brake_margin() -> None:
     row = wall_on_joint0(0.2, 0.0)
     row.external_h_dot_m_s = -0.2
     assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
-    cfg.enable_brake_margin = False
+    cfg.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
+    cfg.decay.margin.brake_margin_knots = mim.KnotSelection.NONE
     cfg.enable_external_motion = True
     builder = mim.CbfConstraintBuilder(cfg, limit)
     assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
@@ -78,7 +81,8 @@ def test_external_motion_switch_is_independent_from_brake_margin() -> None:
 def test_receding_external_motion_does_not_charge_margin() -> None:
     limit = mim.get_jbt_c12a_default_limits()
     cfg = mim.CbfConfig()
-    cfg.enable_brake_margin = True
+    cfg.safety.margin.brake_margin_knots = mim.KnotSelection.ALL
+    cfg.decay.margin.brake_margin_knots = mim.KnotSelection.ALL
     builder = mim.CbfConstraintBuilder(cfg, limit)
     estimator = mim.StateEstimator(0.016)
     estimator.reset([0.0] * 6)
@@ -87,16 +91,22 @@ def test_receding_external_motion_does_not_charge_margin() -> None:
     assert builder.finalize(estimator, [row])[0].h == pytest.approx(0.2)
 
 
-@pytest.mark.parametrize("safety,decay,full", [(True, False, False), (False, True, False), (False, True, True)])
+@pytest.mark.parametrize(
+    "safety,decay,full",
+    [(True, False, False), (False, True, False), (False, True, True)],
+)
 @pytest.mark.parametrize("horizon", [1, 8])
 def test_external_approach_tightens_qp(safety, decay, full, horizon):
     cfg = tracking_config()
     cfg.horizon = horizon
     cbf = enabled_cbf()
-    cbf.enable_safety_rows = safety
-    cbf.enable_decay_rows = decay
-    cbf.decay_full_horizon = full
-    cbf.margin_epsilon_m = 0.0
+    cbf.safety.knots = mim.KnotSelection.ALL if safety else mim.KnotSelection.NONE
+    cbf.decay.knots = (
+        (mim.KnotSelection.ALL if full else mim.KnotSelection.FIRST)
+        if decay
+        else mim.KnotSelection.NONE
+    )
+    cbf.safety.margin.epsilon_m = 0.0
     limits = mim.get_jbt_c12a_default_limits()
     estimator = mim.StateEstimator(DT)
     estimator.reset([0.0] * 6)
@@ -109,7 +119,9 @@ def test_external_approach_tightens_qp(safety, decay, full, horizon):
         solver = mim.MPCSolver(cfg, limits, cbf)
         out = solver.compute(estimator, reference, 0, [row])
         if horizon == 1:
-            assert out.min_predicted_h == pytest.approx(-out.next_command[0] + external * DT, abs=1e-10)
+            assert out.min_predicted_h == pytest.approx(
+                -out.next_command[0] + external * DT, abs=1e-10
+            )
         assert np.isfinite(out.min_predicted_h)
         results.append(out.next_command[0])
     assert results[1] < results[0] - 1e-6
@@ -151,11 +163,12 @@ def enabled_cbf() -> mim.CbfConfig:
     cfg.enabled = True
     cfg.max_rows = 4
     cfg.safety.hard_knots = mim.KnotSelection.NONE  # explicit soft-barrier fixture
-    cfg.margin_growth_per_step_m = 0.0
-    cfg.enable_brake_margin = False
+    cfg.safety.margin.growth_per_step_m = 0.0
+    cfg.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
+    cfg.decay.margin.brake_margin_knots = mim.KnotSelection.NONE
     cfg.constrained_step_stride = 1
-    cfg.slack_weight_quadratic = 1.0e5  # as test_cbf_mpc.cpp
-    cfg.slack_weight_linear = 1.0e3  # wall-settling behaviour was tuned at 1e3
+    cfg.slack.weight_quadratic = 1.0e5
+    cfg.slack.weight_linear = 1.0e3
     return cfg
 
 
@@ -173,15 +186,15 @@ def push_analytic_state(estimator: mim.StateEstimator, cmd, out: mim.MpcOutput) 
 
 def test_config_roundtrip():
     cfg = mim.MicroiMPCConfig()
-    assert cfg.cbf.enable_safety_rows
-    assert cfg.cbf.enable_decay_rows
-    assert not cfg.cbf.decay_full_horizon
-    cfg.cbf.decay_full_horizon = True
-    assert cfg.cbf.decay_full_horizon
-    cfg.cbf.enable_safety_rows = False
-    cfg.cbf.enable_decay_rows = False
-    assert not cfg.cbf.enable_safety_rows
-    assert not cfg.cbf.enable_decay_rows
+    assert cfg.cbf.safety.knots == mim.KnotSelection.ALL
+    assert cfg.cbf.decay.knots == mim.KnotSelection.FIRST
+    cfg.cbf.decay.knots = mim.KnotSelection.ALL
+    assert cfg.cbf.decay.knots == mim.KnotSelection.ALL
+    cfg.cbf.safety.knots = mim.KnotSelection.NONE
+    cfg.cbf.safety.hard_knots = mim.KnotSelection.NONE
+    cfg.cbf.decay.knots = mim.KnotSelection.NONE
+    assert cfg.cbf.safety.knots == mim.KnotSelection.NONE
+    assert cfg.cbf.decay.knots == mim.KnotSelection.NONE
     cfg.cbf.enabled = True
     cfg.cbf.max_rows = 4
     assert cfg.cbf.enabled
