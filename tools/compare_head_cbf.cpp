@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <stdexcept>
 #include <vector>
 
 #include "microi_mpc/constants.h"
@@ -68,7 +69,7 @@ int main(int argc, char** argv)
     config.cbf.slack_weight_linear = slack_linear;
     config.cbf.decay_gamma = gamma;
     config.cbf.margin_growth_per_step_m = margin_growth;
-    config.cbf.brake_delay_s = brake_delay;
+    if (brake_delay != 0.0) throw std::invalid_argument("delay margin was removed; use zero for this legacy argument");
     config.cbf.constrained_step_stride = stride;
     config.cbf.constrained_steps = constrained_steps;
     config.cbf.enable_brake_margin = brake_margin;

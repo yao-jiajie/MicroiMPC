@@ -6,7 +6,7 @@
 - `MPCSolver` 内部由 `ReferenceMode::kPSF` 区分代价与终端；
 - 另一条策略是只给目标位置的可停目标镇定（SGR），见 [regulate.md](regulate.md)。两者共用 CBF 行、限幅盒、候选验收与 1 ms 填充。
 
-运行时是**无状态**的：没有执行状态机，没有逐窗刹停否决，没有 Fallback。0.3.0 的 Track/Fallback 状态机已删除，历史设计见仓库根的 `archive/track_fallback_state_machine_0_3_0.md`。
+运行时是**无状态**的：没有执行状态机，没有逐窗刹停否决，没有 Fallback。0.3.0 的 Track/Fallback 状态机已删除，历史设计见 `archive/notes/track_fallback_state_machine_0_3_0.md`。
 
 ---
 
@@ -189,7 +189,7 @@ MicroiRuckig（MIR）是 jerk 受限的时间最优轨迹生成库。在本库�
 
 合成轨迹一律经 MIR，不手写曲线，也不从位置差分回推导数。
 
-**曾研究但未实现：不经 QP 的 MIR 候选修正。** 设想是扰动中间边界状态 $(v_{\mathrm{mid}}, a_{\mathrm{mid}}, \tau)$，让 MIR 重建时间最优段，再对候选做稠密净空与离散 CBF 衰减的后置验收并选优，从而绕开距离线性化和高阶几何导数。结论：这是非凸局部搜索，找不到合格候选并不证明安全轨迹不存在；几何查询次数随候选数成倍增加，16 ms 内能否完成没有数据；还需要一条可原样执行的制动约定，而本库已删除备刹机制。因此只适合作为离线研究分支，主路径仍是稀疏 QP 加 PSF。原稿归档在仓库根的 `archive/mir_nonconvex_cbf_filter.md`。
+**曾研究但未实现：不经 QP 的 MIR 候选修正。** 设想是扰动中间边界状态 $(v_{\mathrm{mid}}, a_{\mathrm{mid}}, \tau)$，让 MIR 重建时间最优段，再对候选做稠密净空与离散 CBF 衰减的后置验收并选优，从而绕开距离线性化和高阶几何导数。结论：这是非凸局部搜索，找不到合格候选并不证明安全轨迹不存在；几何查询次数随候选数成倍增加，16 ms 内能否完成没有数据；还需要一条可原样执行的制动约定，而本库已删除备刹机制。因此只适合作为离线研究分支，主路径仍是稀疏 QP 加 PSF。原稿归档在 `archive/notes/mir_nonconvex_cbf_filter.md`。
 
 示例：`example/python/realtime.py --strategy psf`（单臂，`--mode direct|optimize-fast|optimize|predictive`），`example/python/dual_arm.py --mode 6d|12d --reference ...`，`example/python/dual_arm_logistics.py`，`example/python/ball_track_demo.py`（双臂各追一球，默认 optimize，`--compare` 对比四种模式，历史数据见 [experiments.md](experiments.md) §8.19）。
 

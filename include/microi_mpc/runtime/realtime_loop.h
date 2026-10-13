@@ -212,8 +212,7 @@ namespace microi_mpc
         bool saw_opposing = false;
         /// Command → servo delay estimated by cross-correlating the sent
         /// samples against the servo feedback history [s]; NaN when there was
-        /// not enough data. Feed it into CbfConfig::brake_delay_s for the
-        /// brake-aware margin (docs/collision_avoidance_cbf.md §3).
+        /// not enough data. Diagnostic only; CBF has no delay-margin parameter.
         double servo_delay_s = std::numeric_limits<double>::quiet_NaN();
     };
 

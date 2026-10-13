@@ -45,6 +45,7 @@ namespace microi_mpc::test
     {
         cbf::CbfConfig c;
         c.enabled = true;
+        c.safety.hard_knots = cbf::KnotSelection::kNone;  // explicit soft-barrier fixture
         c.max_rows = 4;
         c.margin_growth_per_step_m = 0.0;
         c.enable_brake_margin = false;  // fed rows are already final in these tests

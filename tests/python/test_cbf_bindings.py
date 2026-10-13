@@ -42,7 +42,6 @@ def test_external_closing_speed_changes_brake_margin() -> None:
     limit = mim.get_jbt_c12a_default_limits()
     cfg = mim.CbfConfig()
     cfg.enable_brake_margin = True
-    cfg.brake_delay_s = 0.01
     cfg.enable_external_motion = True
     builder = mim.CbfConstraintBuilder(cfg, limit)
     estimator = mim.StateEstimator(0.016)
@@ -52,11 +51,11 @@ def test_external_closing_speed_changes_brake_margin() -> None:
     row.external_h_dot_m_s = -0.2
     out = builder.finalize(estimator, [row])
     a_n = min(limit.acceleration_max[:6])
-    expected = 0.2 - 0.2**2 / (2.0 * a_n) - 0.2 * cfg.brake_delay_s
+    expected = 0.2 - 0.2**2 / (2.0 * a_n)
     assert out[0].h == pytest.approx(expected)
     estimator.set_command_state([0.0] * 6, [-0.1, 0, 0, 0, 0, 0], [0.0] * 6)
     slow_retreat = builder.finalize(estimator, [row])[0]
-    assert slow_retreat.h == pytest.approx(0.2 - 0.1**2 / (2 * a_n) - 0.1 * cfg.brake_delay_s)
+    assert slow_retreat.h == pytest.approx(0.2 - 0.1**2 / (2 * a_n))
 
 
 def test_external_motion_switch_is_independent_from_brake_margin() -> None:
@@ -151,6 +150,7 @@ def enabled_cbf() -> mim.CbfConfig:
     cfg = mim.CbfConfig()
     cfg.enabled = True
     cfg.max_rows = 4
+    cfg.safety.hard_knots = mim.KnotSelection.NONE  # explicit soft-barrier fixture
     cfg.margin_growth_per_step_m = 0.0
     cfg.enable_brake_margin = False
     cfg.constrained_step_stride = 1

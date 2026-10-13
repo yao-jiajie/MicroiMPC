@@ -383,8 +383,41 @@ PYBIND11_MODULE(microi_mpc, m)
                "Strictly hard CBF across all prediction knots (slack xi == 0 everywhere).")
         .export_values();
 
+    py::enum_<microi_mpc::cbf::KnotSelection>(m, "KnotSelection")
+        .value("NONE", microi_mpc::cbf::KnotSelection::kNone)
+        .value("FIRST", microi_mpc::cbf::KnotSelection::kFirst)
+        .value("AFTER_FIRST", microi_mpc::cbf::KnotSelection::kAfterFirst)
+        .value("ALL", microi_mpc::cbf::KnotSelection::kAll);
+    py::class_<microi_mpc::cbf::RowSlackConfig>(m, "RowSlackConfig")
+        .def(py::init<>())
+        .def_readwrite("weight_quadratic", &microi_mpc::cbf::RowSlackConfig::weight_quadratic)
+        .def_readwrite("weight_linear", &microi_mpc::cbf::RowSlackConfig::weight_linear);
+    py::class_<microi_mpc::cbf::RowMarginConfig>(m, "RowMarginConfig")
+        .def(py::init<>())
+        .def_readwrite("brake_margin_knots", &microi_mpc::cbf::RowMarginConfig::brake_margin_knots,
+                       "Knots using braking distance computed from the current window's command state.");
+    py::class_<microi_mpc::cbf::SafetyMarginConfig, microi_mpc::cbf::RowMarginConfig>(m, "SafetyMarginConfig")
+        .def(py::init<>())
+        .def_readwrite("epsilon_m", &microi_mpc::cbf::SafetyMarginConfig::epsilon_m)
+        .def_readwrite("growth_per_step_m", &microi_mpc::cbf::SafetyMarginConfig::growth_per_step_m);
+    py::class_<microi_mpc::cbf::SafetyRowsConfig>(m, "SafetyRowsConfig")
+        .def(py::init<>())
+        .def_readwrite("knots", &microi_mpc::cbf::SafetyRowsConfig::knots)
+        .def_readwrite("hard_knots", &microi_mpc::cbf::SafetyRowsConfig::hard_knots)
+        .def_readwrite("stoppable_knots", &microi_mpc::cbf::SafetyRowsConfig::stoppable_knots)
+        .def_readwrite("margin", &microi_mpc::cbf::SafetyRowsConfig::margin);
+    py::class_<microi_mpc::cbf::DecayRowsConfig>(m, "DecayRowsConfig")
+        .def(py::init<>())
+        .def_readwrite("knots", &microi_mpc::cbf::DecayRowsConfig::knots)
+        .def_readwrite("hard_knots", &microi_mpc::cbf::DecayRowsConfig::hard_knots)
+        .def_readwrite("gamma", &microi_mpc::cbf::DecayRowsConfig::gamma)
+        .def_readwrite("margin", &microi_mpc::cbf::DecayRowsConfig::margin);
     py::class_<microi_mpc::cbf::CbfConfig>(m, "CbfConfig")
         .def(py::init<>())
+        .def_readwrite("safety", &microi_mpc::cbf::CbfConfig::safety)
+        .def_readwrite("decay", &microi_mpc::cbf::CbfConfig::decay)
+        .def_readwrite("slack", &microi_mpc::cbf::CbfConfig::slack,
+                       "Penalty for one shared slack per contact; hard rows do not use it.")
         .def_readwrite("enabled", &microi_mpc::cbf::CbfConfig::enabled)
         .def_readwrite("safety_policy", &microi_mpc::cbf::CbfConfig::safety_policy,
                        "Safety enforcement policy: SOFT_RELAXED, STEP1_EXACT_HARD, or FULL_HORIZON_HARD.")
@@ -395,7 +428,6 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("decay_full_horizon", &microi_mpc::cbf::CbfConfig::decay_full_horizon)
         .def_readwrite("margin_epsilon_m", &microi_mpc::cbf::CbfConfig::margin_epsilon_m)
         .def_readwrite("margin_growth_per_step_m", &microi_mpc::cbf::CbfConfig::margin_growth_per_step_m)
-        .def_readwrite("brake_delay_s", &microi_mpc::cbf::CbfConfig::brake_delay_s)
         .def_readwrite("slack_weight_quadratic", &microi_mpc::cbf::CbfConfig::slack_weight_quadratic)
         .def_readwrite("slack_weight_linear", &microi_mpc::cbf::CbfConfig::slack_weight_linear)
         .def_readwrite("constrained_steps", &microi_mpc::cbf::CbfConfig::constrained_steps)
@@ -406,6 +438,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("scp_stride", &microi_mpc::cbf::CbfConfig::scp_stride,
                        "Re-anchor every N-th constrained step; the last step is always included.")
         .def_readwrite("enable_brake_margin", &microi_mpc::cbf::CbfConfig::enable_brake_margin)
+        .def_readwrite("enable_stoppable_rows", &microi_mpc::cbf::CbfConfig::enable_stoppable_rows,
+                       "Legacy adapter; new code uses safety.stoppable_knots.")
         .def_readwrite("enable_external_motion", &microi_mpc::cbf::CbfConfig::enable_external_motion,
                        "Include external obstacle/partner-arm motion in CBF margins and prediction rows.")
         .def_readwrite("soft_min_temperature_m", &microi_mpc::cbf::CbfConfig::soft_min_temperature_m)
@@ -1857,7 +1891,7 @@ PYBIND11_MODULE(microi_mpc, m)
                       "At least one window saw opposing active barrier rows.")
         .def_readonly("servo_delay_s", &microi_mpc::RealtimeLoopResult::servo_delay_s,
                       "Command→servo delay from cross-correlation [s]; NaN without feedback data. "
-                      "Feed into CbfConfig.brake_delay_s.");
+                      "Diagnostic only; CBF delay margin has been removed.");
 
     py::class_<microi_mpc::RealtimeLoop>(m, "RealtimeLoop")
         .def(py::init<>())

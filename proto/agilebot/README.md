@@ -10,7 +10,7 @@ control. Source: Agilebot IR.A Python SDK (`Agilebot.IR.A`).
 | [`rpc/`](rpc/) | enter/exit/FIFO/subscribe / rpc_table / getJointsFeedBack wrappers |
 
 Protocol narrative and ports: [`docs/protocol_agilebot_realtime.md`](../../docs/protocol_agilebot_realtime.md).  
-Python reference copy: [`archive/JBT_realtime.py`](../../archive/JBT_realtime.py).
+Python reference copy: [`archive/code/JBT_realtime.py`](../../archive/code/JBT_realtime.py).
 
 C++ client: `include/microi_mpc/transport/` (`AgilebotRealtimeClient`).
 The RT path encodes proto2 itself (no libprotobuf). Default send path is

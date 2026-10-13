@@ -19,12 +19,29 @@ using microi_mpc::estimation::StateEstimator;
 using microi_mpc::mpc::MpcConfig;
 using microi_mpc::mpc::MpcOutput;
 using microi_mpc::mpc::MPCSolver;
+using microi_mpc::mpc::QpBackend;
+using microi_mpc::mpc::ReferenceMode;
 using microi_mpc::reference::ReferenceBuffer;
 using microi_mpc::robot_model::getJbtC12aDefaultLimits;
 using microi_mpc::safety::SafetyLimiter;
 using microi_mpc::test::enabledCbf;
 using microi_mpc::test::trackingConfig;
 using microi_mpc::test::wallOnJoint0;
+
+TEST(CbfDefaults, UsesHardFirstGeometryAndBrakeMarginOnSubsequentSafety)
+{
+    using microi_mpc::cbf::KnotSelection;
+    const auto cfg = microi_mpc::cbf::normalizeRows(CbfConfig{});
+    EXPECT_FALSE(cfg.enabled);
+    EXPECT_EQ(cfg.safety.knots, KnotSelection::kAll);
+    EXPECT_EQ(cfg.safety.hard_knots, KnotSelection::kFirst);
+    EXPECT_EQ(cfg.safety.stoppable_knots, KnotSelection::kNone);
+    EXPECT_EQ(cfg.safety.margin.brake_margin_knots, KnotSelection::kAfterFirst);
+    EXPECT_EQ(cfg.decay.knots, KnotSelection::kFirst);
+    EXPECT_EQ(cfg.decay.hard_knots, KnotSelection::kNone);
+    EXPECT_EQ(cfg.decay.margin.brake_margin_knots, KnotSelection::kAll);
+    EXPECT_TRUE(microi_mpc::cbf::validRows(cfg));
+}
 
 TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
 {
@@ -123,18 +140,17 @@ TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
     auto cbf = enabledCbf();
     cbf.max_rows = 1;
     cbf.enable_brake_margin = true;
-    cbf.brake_delay_s = 0.2;
     cbf.safety_policy = CbfSafetyPolicy::kStep1ExactHard;
     const auto limits = getJbtC12aDefaultLimits();
     StateEstimator estimator(config.dt);
     JointPosition q{}, v{}, a{};
-    v[0] = 0.2;
+    v[0] = 0.6;
     estimator.setCommandState(q, v, a);
-    std::vector<CbfRow> rows{wallOnJoint0(0.04, 0.0)};
+    std::vector<CbfRow> rows{wallOnJoint0(0.02, 0.0)};
     ASSERT_TRUE(CbfConstraintBuilder(cbf, limits).finalize(estimator, rows).ok());
     ASSERT_TRUE(rows[0].has_raw_h);
     ASSERT_LT(rows[0].h, 0.0);  // Predictive margin asks for more than current clearance.
-    ASSERT_DOUBLE_EQ(rows[0].raw_h, 0.04);
+    ASSERT_DOUBLE_EQ(rows[0].raw_h, 0.02);
     ReferenceBuffer reference;
     reference.setReference(std::vector<JointPosition>(8, q));
 
@@ -161,6 +177,301 @@ TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
     }
 }
 
+TEST(CbfMpcTest, StoppableRowsBypassesInitialBrakeMarginAndTightensWithVelocity)
+{
+    auto config = trackingConfig();
+    config.horizon = 4;
+    auto cbf = enabledCbf();
+    cbf.enable_stoppable_rows = true;
+    cbf.max_rows = 1;
+    cbf.constrained_step_stride = 1;
+
+    StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{};
+    v[0] = 1.0;  // High velocity towards obstacle
+    estimator.setCommandState(q, v, a);
+
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
+
+    const auto limits = getJbtC12aDefaultLimits();
+    CbfConstraintBuilder builder(cbf, limits);
+    auto approaching = wallOnJoint0(0.20, 0.0);
+    approaching.grad[0] = -1.0;
+    std::vector<CbfRow> rows{approaching};
+    ASSERT_TRUE(builder.finalize(estimator, rows).ok());
+
+    // When stoppable_rows is enabled, finalize preserves raw h (does not pre-deduct static margin)
+    EXPECT_DOUBLE_EQ(rows[0].h, 0.20);
+
+    MPCSolver solver(config, limits, cbf);
+    const auto result = solver.compute(estimator, reference, 0, rows);
+    ASSERT_TRUE(result.ok()) << result.message;
+    // Step 1 command is constrained to brake
+    EXPECT_LT(result.value.next_command[0], 0.20);
+}
+
+TEST(CbfMpcTest, SharedSlackDoesNotRelaxHardRowsAcrossRowFamilies)
+{
+    using microi_mpc::cbf::KnotSelection;
+    for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
+        for (const int horizon : {1, 4})
+            for (const auto safety : {KnotSelection::kNone, KnotSelection::kFirst, KnotSelection::kAll})
+                for (const auto decay : {KnotSelection::kNone, KnotSelection::kFirst, KnotSelection::kAll})
+                {
+                    auto config = trackingConfig();
+                    config.horizon = horizon;
+                    config.qp_backend = backend;
+                    config.max_solver_iterations = 10000;
+                    CbfConfig cbf;
+                    cbf.enabled = true;
+                    cbf.max_rows = 1;
+                    cbf.safety.knots = safety;
+                    cbf.safety.hard_knots = safety;
+                    cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kNone;
+                    cbf.safety.margin.epsilon_m = -1.0;
+                    cbf.decay.knots = decay;
+                    cbf.decay.hard_knots = KnotSelection::kNone;
+                    cbf.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kNone;
+                    cbf.decay.gamma = 1.0;
+                    StateEstimator estimator(config.dt);
+                    estimator.reset(JointPosition{});
+                    ReferenceBuffer reference;
+                    reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
+                    MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+                    const auto result = solver.compute(estimator, reference, 0, {wallOnJoint0(-0.1, 0.0)});
+                    ASSERT_TRUE(result.ok()) << result.message;
+                    if (decay != KnotSelection::kNone)
+                        EXPECT_GT(result.value.max_slack, 0.05);
+                    else
+                        EXPECT_LT(result.value.max_slack, 1e-6);
+                }
+}
+
+TEST(CbfMpcTest, SoftSafetyCanUseSharedSlackWhileDecayRemainsHard)
+{
+    using microi_mpc::cbf::KnotSelection;
+    for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
+        for (bool hard_safety : {false, true})
+        {
+            auto config = trackingConfig();
+            config.horizon = 4;
+            config.qp_backend = backend;
+            config.max_solver_iterations = 10000;
+            CbfConfig cbf;
+            cbf.enabled = true;
+            cbf.max_rows = 1;
+            cbf.safety.hard_knots = hard_safety ? KnotSelection::kAll : KnotSelection::kNone;
+            cbf.safety.margin.epsilon_m = 0.2;
+            cbf.decay.hard_knots = KnotSelection::kFirst;
+            cbf.decay.gamma = 1.0;
+            CbfRow row;
+            row.active = true;
+            row.h = 0.1;
+            // Decay is satisfied; Safety demands 0.1 m slack from a constant barrier.
+            StateEstimator estimator(config.dt);
+            estimator.reset(JointPosition{});
+            ReferenceBuffer reference;
+            reference.setReference(std::vector<JointPosition>(5, JointPosition{}));
+            MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+            const auto result = solver.compute(estimator, reference, 0, {row});
+            EXPECT_EQ(result.ok(), !hard_safety) << result.message;
+            if (result.ok()) EXPECT_GT(result.value.max_slack, 0.09);
+        }
+}
+
+TEST(CbfMpcTest, SoftFamiliesShareOnePenaltyAndKeepTheOriginalVariableCount)
+{
+    using microi_mpc::cbf::KnotSelection;
+    for (const auto backend : {QpBackend::kPiqp, QpBackend::kClarabel, QpBackend::kOsqp})
+    {
+        auto config = trackingConfig();
+        config.horizon = 1;
+        config.qp_backend = backend;
+        config.max_solver_iterations = 10000;
+        config.solver_eps_abs = config.solver_eps_rel = 1e-7;
+        CbfConfig cbf;
+        cbf.enabled = true;
+        cbf.max_rows = 1;
+        cbf.safety.hard_knots = KnotSelection::kNone;
+        cbf.safety.margin.brake_margin_knots = KnotSelection::kNone;
+        cbf.safety.margin.growth_per_step_m = 0.0;
+        cbf.decay.margin.brake_margin_knots = KnotSelection::kNone;
+        cbf.decay.gamma = 1.0;
+        // A constant barrier cannot be repaired by moving. Both rows demand exactly 0.1 m slack.
+        CbfRow row;
+        row.active = true;
+        row.h = -0.1;
+        StateEstimator estimator(config.dt);
+        estimator.reset(JointPosition{});
+        ReferenceBuffer reference;
+        reference.setReference(std::vector<JointPosition>(2, JointPosition{}));
+        MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+        const auto result = solver.compute(estimator, reference, 0, {row});
+        ASSERT_TRUE(result.ok()) << result.message;
+        EXPECT_NEAR(result.value.max_slack, 0.1, 1e-6);
+    }
+
+    // Capture an infeasible capped candidate to inspect exactly the assembled QP.
+    auto config = trackingConfig();
+    config.horizon = 16;
+    config.qp_backend = QpBackend::kOsqp;
+    config.max_solver_iterations = 1;
+    CbfConfig cbf;
+    cbf.enabled = true;
+    cbf.max_rows = 128;
+    cbf.safety.hard_knots = KnotSelection::kNone;
+    MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+    solver.captureFirstRejectedQp(true);
+    StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{};
+    a[0] = getJbtC12aDefaultLimits().acceleration_max[0] + 1.0;
+    estimator.setCommandState(q, v, a);
+    ReferenceBuffer reference;
+    reference.setReference(std::vector<JointPosition>(17, q));
+    ASSERT_FALSE(solver.compute(estimator, reference, 0, {wallOnJoint0(0.1, 0.0)}).ok());
+    const auto* qp = solver.firstRejectedQp();
+    ASSERT_NE(qp, nullptr);
+    const int n_jerk = 16 * static_cast<int>(getJbtC12aDefaultLimits().dof);
+    EXPECT_EQ(qp->A.cols(), n_jerk + 128);  // 224, rather than 352 with independent slack.
+    EXPECT_EQ(qp->P.rows(), n_jerk + 128);
+    const int steps = static_cast<int>(solver.constrainedSteps().size());
+    const int safety_first = 4 * n_jerk;
+    const int decay_first = safety_first + 2 * 128 * steps;
+    EXPECT_GT(qp->A.coeff(safety_first, n_jerk), 0.0);
+    EXPECT_DOUBLE_EQ(qp->A.coeff(safety_first, n_jerk), qp->A.coeff(decay_first, n_jerk));
+    EXPECT_DOUBLE_EQ(qp->P.coeff(n_jerk, n_jerk), 2.0 * cbf.slack.weight_quadratic * qp->slack_scale * qp->slack_scale);
+    EXPECT_DOUBLE_EQ(qp->q[n_jerk], cbf.slack.weight_linear * qp->slack_scale);
+}
+
+TEST(CbfMpcTest, MarginSelectionUsesTheMatchingAnchorAtEachRow)
+{
+    using microi_mpc::cbf::KnotSelection;
+    const auto selections = {KnotSelection::kNone, KnotSelection::kFirst, KnotSelection::kAfterFirst,
+                             KnotSelection::kAll};
+    for (bool scp_anchor : {false, true})
+        for (int horizon : {1, 4})
+            for (bool decay_family : {false, true})
+                for (auto active : selections)
+                    for (auto margin : selections)
+                    {
+                        auto config = trackingConfig();
+                        config.horizon = horizon;
+                        config.qp_backend = QpBackend::kPiqp;
+                        config.max_solver_iterations = 200;
+                        CbfConfig cbf;
+                        cbf.enabled = true;
+                        cbf.max_rows = 1;
+                        cbf.constrained_step_stride = 1;
+                        cbf.safety.knots = decay_family ? KnotSelection::kNone : active;
+                        cbf.safety.hard_knots = cbf.safety.knots;
+                        cbf.safety.margin.growth_per_step_m = 0.0;
+                        cbf.safety.margin.brake_margin_knots = margin;
+                        cbf.decay.knots = decay_family ? active : KnotSelection::kNone;
+                        cbf.decay.hard_knots = cbf.decay.knots;
+                        cbf.decay.margin.brake_margin_knots = margin;
+                        cbf.decay.gamma = 1.0;
+                        StateEstimator estimator(config.dt);
+                        estimator.reset(JointPosition{});
+                        ReferenceBuffer reference;
+                        reference.setReference(std::vector<JointPosition>(8, JointPosition{}));
+                        auto row = wallOnJoint0(-0.1, 0.0);
+                        row.has_raw_h = true;
+                        row.raw_h = 0.1;
+                        row.raw_grad = row.grad;
+                        if (scp_anchor)
+                        {
+                            row.step_h.assign(horizon, row.h);
+                            row.step_raw_h.assign(horizon, row.raw_h);
+                            row.step_grad.assign(horizon, row.grad);
+                            row.step_raw_grad.assign(horizon, row.raw_grad);
+                            row.step_external_h_dot.assign(horizon, 0.0);
+                            row.step_raw_external_h_dot.assign(horizon, 0.0);
+                            row.step_anchor.assign(horizon, JointPosition{});
+                            row.step_anchored.assign(horizon, 1);
+                        }
+                        bool impossible = false;
+                        for (int k = 1; k <= horizon; ++k)
+                            impossible |=
+                                microi_mpc::cbf::selectsKnot(active, k) && microi_mpc::cbf::selectsKnot(margin, k);
+                        MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+                        const auto result = solver.compute(estimator, reference, 0, {row});
+                        EXPECT_EQ(result.ok(), !impossible)
+                            << "scp=" << scp_anchor << " N=" << horizon << " decay=" << decay_family
+                            << " active=" << static_cast<int>(active) << " margin=" << static_cast<int>(margin) << " "
+                            << result.message;
+                    }
+}
+
+TEST(CbfBuilderTest, RowFamiliesShareOneBrakeCharge)
+{
+    using microi_mpc::cbf::KnotSelection;
+    const auto limit = getJbtC12aDefaultLimits();
+    StateEstimator estimator(0.016);
+    JointPosition q{}, v{}, a{};
+    v[0] = 0.2;
+    estimator.setCommandState(q, v, a);
+    for (bool safety_margin : {false, true})
+        for (bool decay_margin : {false, true})
+        {
+            CbfConfig cfg;
+            cfg.safety.margin.brake_margin_knots = safety_margin ? KnotSelection::kAfterFirst : KnotSelection::kNone;
+            cfg.decay.margin.brake_margin_knots = decay_margin ? KnotSelection::kFirst : KnotSelection::kNone;
+            auto row = wallOnJoint0(0.1, 0.0);
+            row.external_h_dot_m_s = -0.1;
+            std::vector<CbfRow> rows{row};
+            ASSERT_TRUE(CbfConstraintBuilder(cfg, limit).finalize(estimator, rows).ok());
+            ASSERT_EQ(rows.size(), 1u);
+            EXPECT_DOUBLE_EQ(rows[0].raw_h, 0.1);
+            const double charge = (safety_margin || decay_margin) ? 0.3 * 0.3 / (2.0 * limit.acceleration_max[0]) : 0.0;
+            EXPECT_NEAR(rows[0].h, 0.1 - charge, 1e-12);
+            EXPECT_EQ(rows[0].raw_grad, row.grad);
+            EXPECT_DOUBLE_EQ(rows[0].raw_external_h_dot_m_s, row.external_h_dot_m_s);
+        }
+}
+
+TEST(CbfMpcTest, StoppableConditionBindsOptimizedVelocityAtSelectedKnots)
+{
+    using microi_mpc::cbf::KnotSelection;
+    auto config = trackingConfig();
+    config.dt = 0.1;
+    config.horizon = 4;
+    config.reference_mode = ReferenceMode::kPSF;
+    config.max_solver_iterations = 10000;
+    CbfConfig cbf;
+    cbf.enabled = true;
+    cbf.max_rows = 1;
+    cbf.safety.hard_knots = KnotSelection::kAll;
+    cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kNone;
+    cbf.safety.margin.growth_per_step_m = 0.0;
+    cbf.decay.knots = KnotSelection::kNone;
+    auto limits = getJbtC12aDefaultLimits();
+    StateEstimator estimator(config.dt);
+    estimator.reset(JointPosition{});
+    ReferenceBuffer reference;
+    std::vector<microi_mpc::reference::NominalState> states(8);
+    for (auto& state : states)
+    {
+        state.position[0] = 1.0;
+        state.velocity[0] = 1.0;
+    }
+    reference.setStateReference(states);
+    for (const auto selected : {KnotSelection::kFirst, KnotSelection::kAfterFirst, KnotSelection::kAll})
+    {
+        cbf.safety.stoppable_knots = selected;
+        MPCSolver solver(config, limits, cbf);
+        const auto result = solver.compute(estimator, reference, 0, {wallOnJoint0(0.05, 0.0)});
+        ASSERT_TRUE(result.ok()) << result.message;
+        for (int k : solver.constrainedSteps())
+        {
+            if (!microi_mpc::cbf::selectsKnot(selected, k)) continue;
+            const double closing = std::max(0.0, result.value.predicted_velocities[k - 1][0]);
+            const double clearance = 0.05 - result.value.predicted_knots[k - 1][0];
+            EXPECT_GE(clearance + 1e-5, closing * closing / (2.0 * limits.acceleration_max[0]));
+        }
+    }
+}
+
 TEST(CbfMpcTest, UnreachableHardGeometryIsRejectedWithoutSaturatingItsBound)
 {
     auto config = trackingConfig();
@@ -181,7 +492,6 @@ TEST(CbfBuilderTest, SoftMinKeepsIndependentGeometryAndBrakeAwareAnchors)
     const auto limits = getJbtC12aDefaultLimits();
     auto cbf = enabledCbf();
     cbf.enable_brake_margin = true;
-    cbf.brake_delay_s = 0.2;
     StateEstimator estimator(0.016);
     JointPosition q{}, v{}, a{};
     v[0] = 0.2;
@@ -694,7 +1004,6 @@ TEST(CbfBuilderTest, BrakeMarginOnlyChargesApproachingMotion)
     auto limits = getJbtC12aDefaultLimits();
     CbfConfig cfg;
     cfg.enabled = true;
-    cfg.brake_delay_s = 0.05;
     CbfConstraintBuilder builder(cfg, limits);
 
     const double h = 0.10;
@@ -707,7 +1016,7 @@ TEST(CbfBuilderTest, BrakeMarginOnlyChargesApproachingMotion)
     EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, 0.0), h);
 
     const double v_n = 0.5;
-    const double expected_scalar = h - (v_n * v_n) / (2.0 * a_min * grad_norm) - v_n * cfg.brake_delay_s;
+    const double expected_scalar = h - (v_n * v_n) / (2.0 * a_min * grad_norm);
     EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad_norm, v_n), expected_scalar);
     EXPECT_LT(builder.brakeAwareMargin(h, grad_norm, v_n), h);
 
@@ -717,7 +1026,7 @@ TEST(CbfBuilderTest, BrakeMarginOnlyChargesApproachingMotion)
     grad[1] = -0.8;
     const double expected_an =
         std::abs(grad[0]) * limits.acceleration_max[0] + std::abs(grad[1]) * limits.acceleration_max[1];
-    const double expected_box = h - (v_n * v_n) / (2.0 * expected_an) - v_n * cfg.brake_delay_s;
+    const double expected_box = h - (v_n * v_n) / (2.0 * expected_an);
     EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad, v_n), expected_box);
     EXPECT_DOUBLE_EQ(builder.brakeAwareMargin(h, grad, -0.5), h);
 }

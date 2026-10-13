@@ -90,6 +90,9 @@ namespace microi_mpc
         // The reference strategy is the sole runtime selector; derive the QP
         // interpretation and the external-window mailbox from it.
         MicroiMPCConfig config = requested;
+        config.cbf = cbf::normalizeRows(config.cbf);
+        if (!cbf::validRows(config.cbf))
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid CBF knot selection or subset");
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
             (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
