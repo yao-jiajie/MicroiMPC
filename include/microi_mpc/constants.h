@@ -35,19 +35,18 @@ namespace microi_mpc::constants
     // Control / MPC
     constexpr int kDefaultMpcHorizon = 16;
 
-    /// Default time dilation for synthesized references, in (0, 1]. A reference
-    /// planned at the full limits leaves the tracking layer no authority: every
-    /// correction it wants to make is already out of budget, so the limiter
-    /// clips the command and the CBF has nothing to work with. 0.8 keeps ~20%
-    /// velocity headroom (and more in acceleration / jerk, which scale as s^2
-    /// and s^3).
+    /// Default speed scale for synthesized references, in (0, 1]. Planning
+    /// below the full limits leaves room for tracking and CBF corrections.
+    /// A scale s=0.8 reduces the reference velocity limit by 20%; acceleration
+    /// and jerk limits scale by s^2 and s^3. This does not guarantee that a
+    /// collision-avoidance correction is feasible.
     constexpr double kDefaultReferenceSpeedScale = 0.8;
 
     /// A goal counts as reached once every axis is this close [rad].
     constexpr double kGoalSettleRad = 0.01;
 
-    /// Slack above this [m] means the QP is buying the barrier rather than
-    /// respecting it: report it, do not keep approaching.
+    /// Reporting threshold for soft CBF relaxation [m]. Above this value,
+    /// callers should report the relaxation and stop or retarget.
     constexpr double kBarrierHoldM = 0.001;
 
     /// Self-collision air gap [m]. Environment uses CollisionQuery::Config::

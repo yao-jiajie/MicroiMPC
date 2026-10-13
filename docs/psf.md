@@ -74,7 +74,7 @@ MIR 1.4 迁移：旧 `look_ahead_cycles` 与 `reactiveness` 已删除。需要�
 
 实现整理：`prepareStep()` 是同步主入口，旧 bool 重载仅作弃用兼容包装。Regulate 在周期开始生成一次参考，后续求解不重复生成。MIR 生成诊断集中保存，在 configure/reset/每次刷新时清空；`ControlStepResult.mir_diagnostics_valid` 区分有效 MIR 诊断与非 MIR 路径。`nominal_jerk` 是首未来结点的瞬时值，不能当作整个窗口的平均 jerk。
 
-CBF 外生运动与制动裕度是两个独立开关：`CbfConfig::enable_external_motion` 控制动态障碍/分实例对方臂的外生速度与位移项；`enable_brake_margin` 仅控制相对闭合速度产生的制动距离和延迟距离。
+CBF 外生运动与制动裕度是独立开关：`CbfConfig::enable_external_motion` 控制动态障碍/分实例对方臂的外生速度与位移项；制动裕度由 `safety.margin.brake_margin_knots` / `decay.margin.brake_margin_knots` 分别选择应用位置，库不提供延迟距离项。
 
 发送前的 prepare/gate/send-ACK 失败不需要恢复 command，因为这些步骤没有 commit。发送循环仍从已提交状态快照填充三次式；只有 send/ACK 成功后 commit，错误路径保留停止命令。
 
@@ -143,10 +143,10 @@ SGR 靠可停设定点投影防过冲。PSF 不截断，靠的是参考：
 
 ## 5. 安全边界与候选验收
 
-安全只来自两样：CBF 行和四阶限幅盒。其余都是性能或诊断。
+命令的约束来自 CBF 行和位置、速度、加速度、加加速度的上下界。参考跟踪代价用于性能优化，诊断量用于报告运行情况；当前实现的保证范围见下表。
 
 - **候选验收**：提交的 command 是 QP 三次式的解析末端，不做单分量截断。`MPCSolver` 的位置 / 速度行带弦裕度，加速度行再扣求解器容差裕度 $10 \times \max(\varepsilon_{\mathrm{abs}}, \varepsilon_{\mathrm{rel}}) \times j_{\max} T$，合法解落在盒内。求解器交出越界的点（例如未收敛的迭代）时，`computeStep()` 以 `kLimitViolation` 整窗拒绝；发送侧的解析门再按 $10^{-3}$ 相对容差复核 1 ms 采样。`SafetyLimiter::clampCommand()` 仍作为独立工具保留，不在提交路径上。
-- **松弛量**：衡量的是违反所建 CBF 行的程度，不是几何碰撞距离，也不证明硬问题不可行；有限罚权重和求解残差都会产生正松弛。`max_slack` 升高说明 QP 在「买」屏障，应上报并停止或改目标，不能为了继续追参考而发送。
+- **松弛量**：衡量所建软 CBF 约束的放宽量，不是几何碰撞距离，也不证明硬约束问题不可行；有限罚权重和求解残差都会产生正松弛。`max_slack` 升高表示约束放宽量增大，调用方应上报并停止或重新设定目标。运行时没有隐式停止阈值，调用方需要明确停止策略。
 - **验证对象是实际要发的运动**：包含 jerk 盒的处理和 1 ms 填充。MIR 窗内可能有 jerk 切换，而 QP 每窗只有一个常 jerk，两者并不相同；参考的离散误差和实际填充都在验收范围内。
 
 保证层级：

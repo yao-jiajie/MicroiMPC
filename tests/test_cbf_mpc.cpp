@@ -31,7 +31,7 @@ using microi_mpc::test::wallOnJoint0;
 TEST(CbfDefaults, UsesHardFirstGeometryAndBrakeMarginOnSubsequentSafety)
 {
     using microi_mpc::cbf::KnotSelection;
-    const auto cfg = microi_mpc::cbf::normalizeRows(CbfConfig{});
+    const CbfConfig cfg{};
     EXPECT_FALSE(cfg.enabled);
     EXPECT_EQ(cfg.safety.knots, KnotSelection::kAll);
     EXPECT_EQ(cfg.safety.hard_knots, KnotSelection::kFirst);
@@ -52,7 +52,8 @@ TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
     config.max_solver_iterations = 1;
     CbfConfig cbf;
     cbf.enabled = true;
-    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kFullHorizonHard;
+    cbf.safety.hard_knots = microi_mpc::cbf::KnotSelection::kAll;
+    cbf.decay.hard_knots = microi_mpc::cbf::KnotSelection::kAll;
     cbf.max_rows = 1;
     StateEstimator estimator(config.dt);
     estimator.reset(JointPosition{});
@@ -69,6 +70,7 @@ TEST(HardCbfAcceptance, RejectsInfeasibleCappedIterate)
 
 TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
 {
+    using microi_mpc::cbf::KnotSelection;
     for (bool full_decay : {false, true})
         for (bool safety : {false, true})
             for (bool decay : {false, true})
@@ -80,16 +82,15 @@ TEST(HardCbfAcceptance, RowFamiliesCanBeDisabledIndependently)
                     config.max_solver_iterations = 10000;
                     CbfConfig cbf;
                     cbf.enabled = true;
-                    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kFullHorizonHard;
                     cbf.max_rows = 1;
-                    cbf.enable_safety_rows = safety;
-                    cbf.enable_decay_rows = decay;
-                    cbf.decay_full_horizon = full_decay;
-                    cbf.margin_growth_per_step_m = 0.0;
-                    // Separate the row families: safety demands an unreachable margin,
-                    // or decay demands recovery while safety permits the current h.
-                    cbf.margin_epsilon_m = safety_obstruction ? 1.0 : -1.0;
-                    cbf.decay_gamma = 1.0;
+                    cbf.safety.knots = safety ? KnotSelection::kAll : KnotSelection::kNone;
+                    cbf.safety.hard_knots = cbf.safety.knots;
+                    cbf.decay.knots =
+                        decay ? (full_decay ? KnotSelection::kAll : KnotSelection::kFirst) : KnotSelection::kNone;
+                    cbf.decay.hard_knots = cbf.decay.knots;
+                    cbf.safety.margin.growth_per_step_m = 0.0;
+                    cbf.safety.margin.epsilon_m = safety_obstruction ? 1.0 : -1.0;
+                    cbf.decay.gamma = 1.0;
                     CbfRow row;
                     row.active = true;
                     row.h = safety_obstruction ? 0.1 : -0.1;
@@ -112,8 +113,8 @@ TEST(CbfMpcTest, Step1ExactSafetyEnforcesHardKnot1WhileHorizonAllowsSlack)
     auto cbf = enabledCbf();
     cbf.max_rows = 1;
     cbf.constrained_step_stride = 1;
-    cbf.margin_epsilon_m = 0.0;
-    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard;  // Step-1 Exact Hard Safety
+    cbf.safety.margin.epsilon_m = 0.0;
+    cbf.safety.hard_knots = microi_mpc::cbf::KnotSelection::kFirst;
 
     StateEstimator estimator(config.dt);
     estimator.reset(JointPosition{});
@@ -131,7 +132,7 @@ TEST(CbfMpcTest, Step1ExactSafetyEnforcesHardKnot1WhileHorizonAllowsSlack)
 
 TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
 {
-    using microi_mpc::cbf::CbfSafetyPolicy;
+    using microi_mpc::cbf::KnotSelection;
     auto config = trackingConfig();
     config.dt = 0.016;
     config.horizon = 4;
@@ -139,8 +140,9 @@ TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
     config.max_solver_iterations = 200;
     auto cbf = enabledCbf();
     cbf.max_rows = 1;
-    cbf.enable_brake_margin = true;
-    cbf.safety_policy = CbfSafetyPolicy::kStep1ExactHard;
+    cbf.safety.hard_knots = KnotSelection::kFirst;
+    cbf.safety.margin.brake_margin_knots = KnotSelection::kAfterFirst;
+    cbf.decay.margin.brake_margin_knots = KnotSelection::kAll;
     const auto limits = getJbtC12aDefaultLimits();
     StateEstimator estimator(config.dt);
     JointPosition q{}, v{}, a{};
@@ -172,17 +174,20 @@ TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
         MPCSolver solver(config, limits, cbf);
         const auto result = solver.compute(estimator, reference, 0, anchored);
         ASSERT_TRUE(result.ok()) << result.message << " scp=" << scp;
-        EXPECT_GT(result.value.max_slack, 0.0);  // Soft rows still buy the brake margin.
+        EXPECT_GT(result.value.max_slack, 0.0);  // Soft rows still allow relaxation of the brake-margin constraint.
         EXPECT_GE(rows[0].raw_h - result.value.next_command[0], -1e-5);
     }
 }
 
 TEST(CbfMpcTest, StoppableRowsBypassesInitialBrakeMarginAndTightensWithVelocity)
 {
+    using microi_mpc::cbf::KnotSelection;
     auto config = trackingConfig();
     config.horizon = 4;
     auto cbf = enabledCbf();
-    cbf.enable_stoppable_rows = true;
+    cbf.safety.stoppable_knots = KnotSelection::kAll;
+    cbf.safety.margin.brake_margin_knots = KnotSelection::kNone;
+    cbf.decay.margin.brake_margin_knots = KnotSelection::kNone;
     cbf.max_rows = 1;
     cbf.constrained_step_stride = 1;
 
@@ -201,7 +206,7 @@ TEST(CbfMpcTest, StoppableRowsBypassesInitialBrakeMarginAndTightensWithVelocity)
     std::vector<CbfRow> rows{approaching};
     ASSERT_TRUE(builder.finalize(estimator, rows).ok());
 
-    // When stoppable_rows is enabled, finalize preserves raw h (does not pre-deduct static margin)
+    // When stoppable_knots is enabled without initial brake margin, finalize preserves raw h
     EXPECT_DOUBLE_EQ(rows[0].h, 0.20);
 
     MPCSolver solver(config, limits, cbf);
@@ -477,7 +482,7 @@ TEST(CbfMpcTest, UnreachableHardGeometryIsRejectedWithoutSaturatingItsBound)
     auto config = trackingConfig();
     config.horizon = 4;
     auto cbf = enabledCbf();
-    cbf.safety_policy = microi_mpc::cbf::CbfSafetyPolicy::kStep1ExactHard;
+    cbf.safety.hard_knots = microi_mpc::cbf::KnotSelection::kFirst;
     StateEstimator estimator(config.dt);
     estimator.reset(JointPosition{});
     ReferenceBuffer reference;
@@ -491,7 +496,8 @@ TEST(CbfBuilderTest, SoftMinKeepsIndependentGeometryAndBrakeAwareAnchors)
 {
     const auto limits = getJbtC12aDefaultLimits();
     auto cbf = enabledCbf();
-    cbf.enable_brake_margin = true;
+    cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
+    cbf.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
     StateEstimator estimator(0.016);
     JointPosition q{}, v{}, a{};
     v[0] = 0.2;
@@ -1071,7 +1077,8 @@ TEST(CbfBuilderTest, FinalizeDropsInactiveRowsAndTruncatesToMaxRows)
     CbfConfig cfg;
     cfg.enabled = true;
     cfg.max_rows = 2;
-    cfg.enable_brake_margin = false;
+    cfg.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kNone;
+    cfg.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kNone;
     CbfConstraintBuilder builder(cfg, limits);
 
     StateEstimator estimator(kDt);

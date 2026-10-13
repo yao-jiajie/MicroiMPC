@@ -2,17 +2,17 @@
 
 ## 摘要
 
-**CBF 默认结点配方**：库与 `realtime.py` 统一为 Safety ALL / hard FIRST / stoppable NONE / margin AFTER_FIRST；Decay FIRST / hard NONE / margin ALL。CBF 总开关仍默认关闭，全部软约束实验需要显式设 Safety hard_knots=NONE。
+**CBF 默认结点配置**：库 API 默认为 Safety ALL / hard FIRST / stoppable NONE / margin AFTER_FIRST；Decay FIRST / hard NONE / margin ALL。CBF 总开关仍默认关闭，全部软约束实验需要显式设 Safety hard_knots=NONE；示例脚本可在默认值上覆盖实验。
 
-**CBF 结点选择重构（2026-10）**：Safety / Decay 使用嵌套配置，用统一 `KnotSelection::{None,First,AfterFirst,All}` 选择作用结点、硬结点和初始制动裕度结点；每接触的软行共用一个 slack，罚权重位于 `cbf.slack`，硬行各自不接 slack。Stoppable 归入 Safety，delay margin 从新 API 删除。实现与边界见 [terminal_stoppable_cbf_design.md](terminal_stoppable_cbf_design.md)。
+**CBF 结点选择重构（2026-10）**：Safety / Decay 使用嵌套配置，用统一 `KnotSelection::{None,First,AfterFirst,All}` 选择作用结点、硬结点和初始制动裕度结点；每接触的软行共用一个 slack，罚权重位于 `cbf.slack`，硬行各自不接 slack。Stoppable 归入 Safety，delay margin 从新 API 删除。实现与边界见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
 
 **MIR 1.4 realtime 适配（2026-10）**：内部目标参考和 `MirRealtimeSource` 默认使用 Optimized，目标预测配置改为 `look_ahead_time=0.1 s`、`adaptive_horizon=true`、`max_iterations=8`；增加 Predictive（Kalman）模式。CMake 要求 MIR ≥ 1.4；Python 与示例同步，DIRECT 映射为 Fast + 零预测时间并关闭自适应。MPC 的 N+1 解析采样继续由 control period 与 horizon 决定。迁移见 [psf.md](psf.md) §2。
 
 **连杆碰撞改为 `kMixGroup`（2026-10）**：臂与 MRMP 一样按 URDF 的每个 `<convex>` 块装载，不再读 `<convex_hull>` 单壳。工具与静态障碍本来就用声明的凸块。
 
-**硬几何行与软预测裕度分离（2026-10）**：`STEP1_EXACT_HARD` 首步 safety 行使用未扣制动距离的几何 anchor，远期软 safety 与 decay 保留 brake margin；SCP 与 soft-min 同步保存两套 anchor 数据。撤掉临时首步硬下界饱和，真实不可行仍拒绝。SCP 每个结点查询一次，已有 `pair_key` 的行按同一接触对重锚。
+**几何硬约束与软预测裕度分离（2026-10）**：原 `STEP1_EXACT_HARD` 对应的首步安全行使用未扣制动距离的几何线性化锚点，远期软安全行与衰减行保留制动裕度；SCP 与软最小聚合同步保存两套线性化数据。首步硬约束下界不再临时截断，不可行的候选仍被拒绝。SCP 每个结点查询一次，已有 `pair_key` 的约束按同一接触对更新锚点。
 
-**CBF 策略收敛与旧滤波方案清理（2026-10）**：统一使用 `CbfConfig::safety_policy`。`kStep1ExactHard` 的首个预测 safety 行不带 slack，远期 safety 与 decay 行保留 slack；`kSoftRelaxed` 全部可松弛，`kFullHorizonHard` 全部锁零（消融策略）。删除独立 `OneStepSafetyFilter`、其 `BrakeProfile` 依赖与专用测试，以及旧布尔配置别名。运行时只有一个 MPC QP。首步线性化硬行不等于已证明的可停不变集或连续几何安全保证；详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
+**CBF 策略收敛与旧滤波方案清理（2026-10）**：首步硬/全硬/全软改由 `safety.hard_knots` / `decay.hard_knots` 位置选择表达（旧 `CbfConfig::safety_policy` 枚举已删除）。首个预测 safety 行不带 slack，远期 safety 与 decay 行保留 slack；删除独立 `OneStepSafetyFilter`、其 `BrakeProfile` 依赖与专用测试。运行时只有一个 MPC QP。首步线性化硬行不等于已证明的可停不变集或连续几何安全保证；详见 [collision_avoidance_cbf.md](collision_avoidance_cbf.md)。
 
 **外部运动专项跟进**：非受控附属工具保留 mount-link 元数据并接入外生速度投影；真实双臂间隙导数测试、统一 12 轴去重入口测试和 N=8 动态约束开关测试通过。附属工具专用场景验收仍待补齐。
 
@@ -20,7 +20,7 @@
 
 **外生相对运动首版**：动态帧支持世界线/角速度，分实例外部机器人支持解析关节速度；CBF 裕度和 safety/decay 下界使用外生间隙导数，SCP 与 soft-min 同步传递。静态输入默认零速度。自动激活范围、速度过期与完整动态几何验收仍待完成，详见 [relative_motion_cbf.md](relative_motion_cbf.md)。
 
-**外生运动开关**：`CbfConfig::enable_external_motion` 可独立关闭外生速度/位移项；`enable_brake_margin` 不再承担该兼容开关的职责。
+**外生运动开关**：`CbfConfig::enable_external_motion` 可独立关闭外生速度/位移项；制动裕度改由 Safety / Decay 各自的 `margin.brake_margin_knots` 控制，与该项解耦。
 
 **参考与实验逻辑整理**：统一 MIR 诊断快照及有效标志，清理 reset/configure 生命周期；每周期只生成一次 Regulate 参考；同步 `prepareStep()` 成为主入口，bool 重载弃用；发送前失败不再重复写回未改变的 command。扫描组合一旦失败即终止并报告原因，不把部分双臂提交后的轨迹混入成功统计；区分 command–ball 与 command–nominal 状态误差。
 
@@ -39,8 +39,8 @@ q/v 极值。MPC 对原始/裁剪后解计算物理单位行残差，并检查�
 C++ 的 `captureFirstRejectedQp(true)` 可在 configure 后启用首个拒绝候选的
 内存快照（诊断用途，有分配，无文件 I/O）；尚未捕获 solver 内部 warm-start
 历史，也未完成同一失败 QP 的重放归因。详见 [technical.md](technical.md) §8.1。
-soft CBF 的 post-clip slack 修复已加入：只修复执行 jerk 造成的 barrier 行残差，
-不修复硬 q/v/a/j 行；双臂 6d 默认 200 次迭代仍会因真实硬运动学出盒而拒绝。
+软 CBF 已加入 jerk 裁剪后的松弛量修正：只增大松弛量以满足执行 jerk 对应的屏障约束，
+不修改硬 q/v/a/j 约束；双臂 6d 默认 200 次迭代仍会因候选状态违反硬运动学上下界而拒绝。
 这表示有限迭代候选未通过验收，不表示 soft CBF 使 QP 不可行；只要硬运动学
 约束有可行点，非负无上界 slack 可以满足有限的 CBF 下界。
 
@@ -48,12 +48,12 @@ soft CBF 的 post-clip slack 修复已加入：只修复执行 jerk 造成的 ba
 运行时使用 MPC 返回的 jerk 计算解析状态，避免滤波改变已验证动作。
 
 2026-09-21 hard-CBF 审计：`MPCSolver` 对 jerk 裁剪后的预测方案置零 slack 并复核
-CBF 行，超过 10 μm 的残差返回失败，避免接受违反硬约束的 capped iterate。
+CBF 行，超过 10 μm 的残差返回失败，避免接受达到迭代上限后仍违反硬约束的候选解。
 这不是持续可行性保证。
 实验及原始 QP 独立可行性检查见 [experiments.md](experiments.md) §10。
-`CbfConfig::enable_safety_rows` / `enable_decay_rows` 现已通过 C++ 和 Python
-独立控制两类约束，默认均开启，供消融实验使用。
-默认关闭的 `decay_full_horizon` 已实现全预测时域相邻节点衰减实验；当前
+`CbfConfig::safety.knots` / `decay.knots` 现已通过 C++ 和 Python
+独立控制两类约束（旧平铺布尔开关已移除），供消融实验使用。
+`decay.knots=ALL` 对应全预测时域相邻节点衰减实验；当前
 500 mm / 24 行对照仍失败，高迭代预算明显超时，尚不是产品修复方案。
 
 **配置入口收敛（2026-09）**：`MicroiMPCConfig` 只保留
@@ -146,7 +146,7 @@ MORA 与 MIR 是硬依赖：MIR 只生成参考轨迹（终点停稳、离线时
 
 - 上机顺序：`--hold` → `--replay-deg`（无 QP）→ 空旷 `--delta-deg` → 再 `--cbf`。四步验收的完整说明在 [protocol_agilebot_realtime.md](protocol_agilebot_realtime.md) §6。
 
-- `TRACE` 已有每包 slack / h / 限幅比 / 求解耗时、真最小间隙与对标识（`min_clearance_m` / `closest_pair`）、对向（`opposing_rows`）、停滞（`stalled`）与未收敛计数（`unconverged_steps`；`max_consecutive_unconverged > 0` 时连续未收敛升格为安全事件停发）。`result.servo_delay_s` 给出 command→servo 延迟（交叉相关），标到 `CbfConfig.brake_delay_s` 后制动裕度才定量成立。光滑值若做了，必须和真距离对照。
+- `TRACE` 已有每包 slack / h / 限幅比 / 求解耗时、真最小间隙与对标识（`min_clearance_m` / `closest_pair`）、对向（`opposing_rows`）、停滞（`stalled`）与未收敛计数（`unconverged_steps`；`max_consecutive_unconverged > 0` 时连续未收敛升格为安全事件停发）。`result.servo_delay_s` 给出 command→servo 延迟（交叉相关），作为发送环诊断；CBF 已无延迟距离项。光滑值若做了，必须和真距离对照。
 
 ## 5. 怎么跑
 
@@ -174,7 +174,7 @@ ctest --test-dir build --output-on-failure
 当前实现包括实时层闭环（参考策略 + CBF + 发送环；Regulate 下即 SCM）和预注册固定形状障碍的位姿更新。完整产品仍缺三项能力：**动态拓扑或点云环境、笛卡尔目标入口、在线选择绕行方向**。前两项依赖 MORA 接口，明细见 [mora_todo.md](mora_todo.md)，建议顺序如下：
 
 ```text
-① 点云 → 多凸块（MORA，C++）     先离线 PLY 打通「分解 → 距离查询」
+① 点云 → 多凸块（MORA，C++）     先用离线 PLY 验证「凸分解 → 距离查询」流程
 ② ReplaceSource + 读者快照（MORA）静态 CAD 仍在，相机层可热替换
 ③ 少分配的 DetectCollision（MORA）给 16 ms 窗留出算术时间
 ④ 本库 CollisionQuery 改读快照     CBF 公式不动
@@ -439,7 +439,7 @@ C12A 装载点的物理净空约为 5.6 mm，因此 15 mm 气隙不可达。演�
 
 ## 9. 0.3.0 轨迹能力与安全执行（已实现）
 
-本节是 0.3.0 的**实施计划与状态记录**；现行 PSF 设计见 [psf.md](psf.md)，当时的 Track/Fallback 状态机归档在 `archive/notes/track_fallback_state_machine_0_3_0.md`。它把 [survey.md](survey.md) §5 的中期方向（参考轨迹生成运动、QP 退回安全滤波）实施：`Regulate`（静止目标）保留，新增 `Track`（移动参考轨迹跟踪），持续可回退能力抽为独立安全约定 `StoppableBackup`。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
+本节是 0.3.0 的**实施计划与状态记录**；现行 PSF 设计见 [psf.md](psf.md)，当时的 Track/Fallback 状态机归档在 `archive/notes/track_fallback_state_machine_0_3_0.md`。它实现了 [survey.md](survey.md) §5 的中期方向（参考轨迹生成运动、QP 作为安全滤波器）：保留 `Regulate`（静止目标），新增 `Track`（移动参考轨迹跟踪），并将可回退能力定义为独立的 `StoppableBackup` 安全约定。`RealtimeLoop` 仍是唯一的 1 ms command 位置流出口，1 ms 填充、校验和 ACK 记账不变。本计划与 §6 的 ①–⑦ 并行推进。
 
 **实施状态**：前置（`ReferenceValidator` / `StoppableBackup`）、A（`PositionMpc::ReferenceMode::kTrack`）、B（`NominalSource` / `MirNominalSource`）以及 C 的 sequence / source time / age、只保留最新一帧的参考窗口缓存、从 command 状态重接续已实现，C++ 测试覆盖前置契约、制动验证、Track 跟踪与运行时模式机，Python 绑定覆盖端到端。**参考走完是正常结束**：在窗口末端停到终点并继续跟踪该端点直到 command 收敛；`stale_after_s = 0` 关闭过期停机（预计算窗口在被走完前一直有效），`backup_message` 报告回退拒绝原因。`TrackConfig` 默认关闭，`Regulate`（SGR）行为不变；本节的“后续阶段”（几何路径、进度管理、在线路径更新）未做，逐轴可停车投影仍不等于碰撞环境下的递归安全证明。
 
@@ -530,15 +530,15 @@ RealtimeLoop 1 ms command 位置流（不变）
 | 场景 | 通过条件 |
 | --- | --- |
 | 空旷直达 | 到达时间接近 MIR 基线（差 < 5%）；最小净空不受影响；无新抖动 |
-| 擦边通过 | 安全约束激活后命令有界偏离参考轨迹，无穿透，偏离有界 |
+| 近障碍边界通过 | 安全约束激活后命令有界偏离参考轨迹，无穿透，偏离有界 |
 | 完全阻挡 | `Fallback` 刹停并保持，上报 `blocked` / `stalled`；不生成隐式路点 |
 | 动态障碍移开 | 新参考轨迹通过回退验证后恢复；恢复过程无命令跳变 |
 | 参考轨迹失效注入 | 参考轨迹失败 / 过期 当窗进 `Fallback`，无未过滤命令下发 |
 | 参考走完 | 在末端停到终点并继续跟踪到收敛（`Track`，不回退），不提前停车 |
 | 数值回归 | solve p99 与 SGR 模式同量级；fallback 次数、偏离量、模式进 TRACE |
-| 实机回归 | SGR-only 配方四步验收不变；Track 由独立配置开关启用 |
+| 实机回归 | 仅启用 SGR 的配置按原有四步流程验收；Track 由独立配置开关启用 |
 
-实测（[experiments.md](experiments.md) §8.18）：擦边、完全阻挡、动态障碍移开已闭环；**空旷到达为 MIR 基线的 1.45×，尚未达到 < 5% 的目标**，回归测试守 1.6×。
+实测（[experiments.md](experiments.md) §8.18）：近障碍边界通过、完全阻挡、动态障碍移开三个场景已完成闭环验证；**空旷场景到达时间为 MIR 基线的 1.45 倍，尚未达到差值 < 5% 的目标**，回归测试采用 1.6 倍的时间上限。
 
 ### 9.7 版本边界
 

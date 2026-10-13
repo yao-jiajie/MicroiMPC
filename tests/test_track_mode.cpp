@@ -161,13 +161,14 @@ namespace
         return out;
     }
 
-    /// The runtime recipe (slack 1e6/1e3); test_support's 1e5 wall recipe is
+    /// The runtime configuration (slack 1e6/1e3); test_support's 1e5 wall configuration is
     /// too soft for Track, which pulls hard against a clipping barrier.
     microi_mpc::cbf::CbfConfig trackCbfConfig()
     {
         auto cbf = microi_mpc::test::enabledCbf();
-        cbf.slack_weight_quadratic = 1.0e6;  // runtime recipe
-        cbf.enable_brake_margin = true;      // reserve the stopping distance
+        cbf.slack.weight_quadratic = 1.0e6;  // runtime configuration
+        cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
+        cbf.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
         return cbf;
     }
 
@@ -360,7 +361,7 @@ TEST(TrackMode, OpenSpaceArrivalRegressionGuard)
 
 // 0.3.0 acceptance: a barrier that the path only grazes. The goal sits exactly
 // on the diagonal wall, so the nominal stays executable and the command tracks
-// it without buying the row.
+// it without relaxing the constraint.
 TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
 {
     const auto limit = getJbtC12aDefaultLimits();
@@ -376,7 +377,7 @@ TEST(TrackModeCbf, GrazingTheBarrierStaysWithinSlackAndBudget)
     ref.setStateReference(states);
     // experiments.md §8.18 measured this acceptance at weight_track_jerk = 1;
     // the shipped default 0.1 trades the grazing budget margin for realtime
-    // following, so the budget pass condition pins the validated recipe.
+    // following, so the budget pass condition pins the validated configuration.
     auto config = trackConfig();
     config.weight_track_jerk = 1.0;
     MPCSolver mpc(config, limit, trackCbfConfig());

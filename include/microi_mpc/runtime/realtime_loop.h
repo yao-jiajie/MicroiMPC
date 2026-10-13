@@ -102,7 +102,7 @@ namespace microi_mpc
         /// path, which only makes sense off the wire (tests / dry-run): at the
         /// cabinet's 1 ms sample it would mean one TCP packet per millisecond.
         /// Official file player uses 16 (16 ms of play at 1 ms), and the
-        /// cabinet path uses the same 16x16 recipe (docs/tuning.md). The proto
+        /// cabinet path uses the same 16x16 configuration (docs/tuning.md). The proto
         /// caps the list at 50.
         int points_per_segment = 1;
         /// Wire sample inside a multi-point segment [s]. Ignored when
@@ -165,7 +165,7 @@ namespace microi_mpc
         /// sample — play-out is then proven, not estimated. Without feedback
         /// this is slept as-is, so it must cover the possibly-unplayed
         /// previous segment plus the last segment plus margin: 3 play
-        /// windows + 12 ms at the default recipe. It also bounds the
+        /// windows + 12 ms at the default configuration. It also bounds the
         /// feedback drain when the stream is missing or the clock stalls.
         double drain_after_last_s = 0.06;
 

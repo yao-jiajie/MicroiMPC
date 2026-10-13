@@ -1,7 +1,7 @@
 /*
  * microi_mpc - Shared fixtures for the C++ tests
  *
- * Builders several suites must agree on: the QP recipe the wall / limiter
+ * Builders several suites must agree on: the QP configuration the wall / limiter
  * assertions were tuned at, its matching CBF config, the synthetic wall row
  * and the scene-loading options the planner tests share. Header-only and
  * inline so the single GTest target picks it up without CMake changes.
@@ -20,7 +20,7 @@
 namespace microi_mpc::test
 {
 
-    /// QP recipe the wall-distance and limiter-correction assertions were
+    /// QP configuration the wall-distance and limiter-correction assertions were
     /// tuned on: 32 ms window, 16 steps, warm-started, no jerk regularization.
     inline mpc::MpcConfig trackingConfig()
     {
@@ -47,11 +47,12 @@ namespace microi_mpc::test
         c.enabled = true;
         c.safety.hard_knots = cbf::KnotSelection::kNone;  // explicit soft-barrier fixture
         c.max_rows = 4;
-        c.margin_growth_per_step_m = 0.0;
-        c.enable_brake_margin = false;  // fed rows are already final in these tests
+        c.safety.margin.growth_per_step_m = 0.0;
+        c.safety.margin.brake_margin_knots = cbf::KnotSelection::kNone;
+        c.decay.margin.brake_margin_knots = cbf::KnotSelection::kNone;
         c.constrained_step_stride = 1;  // exercise the dense formulation
-        c.slack_weight_quadratic = 1.0e5;
-        c.slack_weight_linear = 1.0e3;  // wall-settling behaviour was tuned at 1e3
+        c.slack.weight_quadratic = 1.0e5;
+        c.slack.weight_linear = 1.0e3;  // wall-settling behaviour was tuned at 1e3
         return c;
     }
 

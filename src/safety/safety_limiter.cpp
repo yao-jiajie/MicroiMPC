@@ -25,23 +25,18 @@ namespace microi_mpc::safety
         const auto v_cmd = estimator.commandVelocity();
         const auto a_cmd = estimator.commandAcceleration();
 
-        // Each limit is an interval the next command may lie in. Project onto
-        // their intersection rather than applying them one after another: when
-        // the state arrives infeasible the intervals can be disjoint, and
-        // whichever limit is applied last then wins outright.
+        // Each limit defines an interval for the next command position.
+        // Intersect the intervals in priority order: position, velocity,
+        // acceleration, then jerk. If a lower-priority interval has no
+        // intersection, narrow() leaves the previously accepted interval intact.
         //
-        // Sequential clamping gave jerk that last word, which let the velocity
-        // box out by up to 12% -- and once the command velocity is above v_max,
-        // the QP's own first step becomes self-contradictory: its velocity row
-        // insists |v1| <= v_max while the starting state it was handed already
-        // carries v0 > v_max. The next command comes back worse, so the escape
-        // feeds itself; that runaway is what made the C12A closed loop depend
-        // on where ADMM happened to stop (see the solver tolerance notes in
-        // docs/regulate.md). The controller consumes the stream for control
-        // and does not validate it, so this ordering is the library's own
-        // policy: position and velocity are the boxes the command history is
-        // trusted for, and a lower-priority box is dropped rather than
-        // allowing it to override the ones above it.
+        // Earlier sequential clamps let the final jerk clamp override velocity
+        // limits (up to 12% in the recorded case). Such states can make the next
+        // QP infeasible when it cannot return within the limits in one step.
+        // This utility therefore preserves higher-priority limits when their
+        // intersection with a later limit is empty; it does not guarantee all
+        // limits in that case. The runtime commits the accepted QP analytic
+        // state directly and does not use this clamp to repair it.
         for (size_t i = 0; i < out.size(); ++i)
         {
             double lo = limit_.position_min[i];

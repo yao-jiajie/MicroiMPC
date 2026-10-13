@@ -18,7 +18,7 @@ namespace microi_mpc::cbf
     }  // namespace
 
     CbfConstraintBuilder::CbfConstraintBuilder(CbfConfig config, robot_model::JointLimit limit)
-        : config_(normalizeRows(config)), limit_(std::move(limit))
+        : config_(config), limit_(std::move(limit))
     {
         min_acceleration_ = limit_.acceleration_max[0];
         for (size_t j = 1; j < limit_.dof; ++j)
@@ -93,7 +93,8 @@ namespace microi_mpc::cbf
                 continue;
             }
 
-            // Retain both anchors so each row family can select its own margin.
+            // Retain geometric and brake-adjusted linearization data so
+            // Safety and Decay can select their margins independently.
             row.h = brakeAwareMargin(row.h, row.grad, -h_dot);
             row.linearization_step = 0;
             rows[kept++] = row;

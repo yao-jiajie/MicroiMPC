@@ -39,7 +39,7 @@ namespace
         c.mpc.weight_jerk = 0.5;
         c.mpc.polish = false;
         c.cbf.enabled = true;
-        c.cbf.slack_weight_quadratic = 1.0e6;
+        c.cbf.slack.weight_quadratic = 1.0e6;
         c.collision.safe_distance_m = 0.015;
         c.collision.witness_hysteresis_m = 0.005;
         return c;
@@ -217,9 +217,14 @@ int main(int argc, char** argv)
          {
              {"gamma=0", [](MicroiMPCConfig& c) { c.cbf.decay_gamma = 0.0; }},
              {"gamma=0.2", [](MicroiMPCConfig& c) { c.cbf.decay_gamma = 0.2; }},
-             {"grow=0", [](MicroiMPCConfig& c) { c.cbf.margin_growth_per_step_m = 0.0; }},
-             {"grow=2mm", [](MicroiMPCConfig& c) { c.cbf.margin_growth_per_step_m = 0.002; }},
-             {"brake-off", [](MicroiMPCConfig& c) { c.cbf.enable_brake_margin = false; }},
+             {"grow=0", [](MicroiMPCConfig& c) { c.cbf.safety.margin.growth_per_step_m = 0.0; }},
+             {"grow=2mm", [](MicroiMPCConfig& c) { c.cbf.safety.margin.growth_per_step_m = 0.002; }},
+             {"brake-off",
+              [](MicroiMPCConfig& c)
+              {
+                  c.cbf.safety.margin.brake_margin_knots = cbf::KnotSelection::kNone;
+                  c.cbf.decay.margin.brake_margin_knots = cbf::KnotSelection::kNone;
+              }},
              {"stride=4", [](MicroiMPCConfig& c) { c.cbf.constrained_step_stride = 4; }},
              {"rows=4", [](MicroiMPCConfig& c) { c.cbf.max_rows = 4; }},
              {"scale=1mm", [](MicroiMPCConfig& c) { c.cbf.barrier_length_scale_m = 0.001; }},
@@ -230,10 +235,10 @@ int main(int argc, char** argv)
          }},
         {"slack",
          {
-             {"Q=1e4", [](MicroiMPCConfig& c) { c.cbf.slack_weight_quadratic = 1.0e4; }},
-             {"Q=1e5", [](MicroiMPCConfig& c) { c.cbf.slack_weight_quadratic = 1.0e5; }},
-             {"L=0", [](MicroiMPCConfig& c) { c.cbf.slack_weight_linear = 0.0; }},
-             {"L=1e4", [](MicroiMPCConfig& c) { c.cbf.slack_weight_linear = 1.0e4; }},
+             {"Q=1e4", [](MicroiMPCConfig& c) { c.cbf.slack.weight_quadratic = 1.0e4; }},
+             {"Q=1e5", [](MicroiMPCConfig& c) { c.cbf.slack.weight_quadratic = 1.0e5; }},
+             {"L=0", [](MicroiMPCConfig& c) { c.cbf.slack.weight_linear = 0.0; }},
+             {"L=1e4", [](MicroiMPCConfig& c) { c.cbf.slack.weight_linear = 1.0e4; }},
          }},
         {"geom",
          {

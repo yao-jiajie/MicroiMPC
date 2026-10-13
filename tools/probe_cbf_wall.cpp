@@ -43,15 +43,16 @@ int main(int argc, char **argv)
     CbfConfig cbf;
     cbf.enabled = true;
     cbf.max_rows = 4;
-    cbf.margin_growth_per_step_m = 0.0;
-    cbf.enable_brake_margin = false;
+    cbf.safety.margin.growth_per_step_m = 0.0;
+    cbf.safety.margin.brake_margin_knots = cbf::KnotSelection::kNone;
+    cbf.decay.margin.brake_margin_knots = cbf::KnotSelection::kNone;
     if (argc > 5)
     {
-        cbf.slack_weight_linear = std::atof(argv[5]);
+        cbf.slack.weight_linear = std::atof(argv[5]);
     }
     if (argc > 6)
     {
-        cbf.slack_weight_quadratic = std::atof(argv[6]);
+        cbf.slack.weight_quadratic = std::atof(argv[6]);
     }
     if (argc > 7)
     {
@@ -59,7 +60,7 @@ int main(int argc, char **argv)
     }
     if (argc > 8)
     {
-        cbf.margin_growth_per_step_m = std::atof(argv[8]);
+        cbf.safety.margin.growth_per_step_m = std::atof(argv[8]);
     }
     if (argc > 9)
     {

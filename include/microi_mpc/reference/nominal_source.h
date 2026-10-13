@@ -5,7 +5,8 @@
  * reference, the mailbox carries it, and the fast layer filters it. A
  * NominalSource runs on the caller's slow thread and must always plan from
  * the last command state the fast layer actually sent -- never from its own
- * previous nominal, or the two states chase each other (docs/roadmap.md §9).
+ * previous nominal, which can diverge from the filtered command state
+ * (docs/roadmap.md §9).
  *
  * MirNominalSource is the in-tree implementation. It wraps
  * reference::mirPlanStates so every synthesized motion keeps the project

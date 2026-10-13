@@ -23,7 +23,7 @@ namespace
 {
     MicroiMPCConfig walkConfig()
     {
-        // The cabinet recipe: 16 ms window x 16 = 256 ms lookahead, the
+        // The cabinet configuration: 16 ms window x 16 = 256 ms lookahead, the
         // configuration the Regulate mode is designed around. A 4 ms offline
         // period shortens the rest-reachable lookahead to 64 ms and the arm
         // crawls at ~1 mrad/s.

@@ -1,4 +1,4 @@
-// RealtimeLoop sweep for the 16 ms x 16 horizon cabinet recipe.
+// RealtimeLoop sweep for the 16 ms x 16 horizon cabinet configuration.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -69,7 +69,7 @@ namespace
         cfg.mpc.weight_jerk = 0.5;
         cfg.mpc.polish = false;
         cfg.cbf.enabled = true;
-        cfg.cbf.slack_weight_quadratic = 1.0e6;
+        cfg.cbf.slack.weight_quadratic = 1.0e6;
         cfg.cbf.soft_min_temperature_m = 0.010;
         cfg.collision.safe_distance_m = 0.015;
         return cfg;
@@ -424,7 +424,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_quadratic = 5.0e5;
+             c.cbf.slack.weight_quadratic = 5.0e5;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"final", "Q=1e5",
@@ -433,7 +433,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_quadratic = 1.0e5;
+             c.cbf.slack.weight_quadratic = 1.0e5;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"final", "L=1e3",
@@ -442,7 +442,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_linear = 1.0e3;
+             c.cbf.slack.weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L=0",
@@ -451,7 +451,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_linear = 0.0;
+             c.cbf.slack.weight_linear = 0.0;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L=1e3",
@@ -460,7 +460,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_linear = 1.0e3;
+             c.cbf.slack.weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L=3e3",
@@ -469,7 +469,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_linear = 3.0e3;
+             c.cbf.slack.weight_linear = 3.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L=5e3",
@@ -478,7 +478,7 @@ int main(int argc, char** argv)
              c.mpc.weight_jerk = 1.0;
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
-             c.cbf.slack_weight_linear = 5.0e3;
+             c.cbf.slack.weight_linear = 5.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L1e3-eps1e-4",
@@ -488,7 +488,7 @@ int main(int argc, char** argv)
              c.mpc.weight_velocity = 0.0;
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-4;
-             c.cbf.slack_weight_linear = 1.0e3;
+             c.cbf.slack.weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"last", "L1e3-eps-i400",
@@ -499,7 +499,7 @@ int main(int argc, char** argv)
              c.mpc.weight_acceleration = 0.0;
              c.mpc.solver_eps_abs = c.mpc.solver_eps_rel = 1.0e-4;
              c.mpc.max_solver_iterations = 400;
-             c.cbf.slack_weight_linear = 1.0e3;
+             c.cbf.slack.weight_linear = 1.0e3;
              c.cbf.soft_min_temperature_m = 0.0;
          }},
         {"final", "wj1.5-i400",

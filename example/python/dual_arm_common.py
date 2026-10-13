@@ -36,7 +36,8 @@ SAFE_DISTANCE_M = 0.05
 # Build barrier rows at 0.5 m, not 0.25 m: the row carries the brake-aware
 # margin v_n^2 / (2 * a_n), so the activation radius must leave room for the
 # stopping distance, or the first active window is born violated and the QP
-# can only buy slack (163 mm at 0.25 m on the full-speed crossing).
+# can only relax the soft CBF constraint (163 mm at 0.25 m in the full-speed
+# crossing).
 ACTIVATION_M = 0.5
 # One speed knob: scale C12A URDF v/a/j after the model load. QP, limiter,
 # SGR, Track and MIR all share that box. MIR speed_scale stays 1.0 — no
@@ -134,14 +135,15 @@ def base_config(
         cfg.mpc.solver_eps_rel = eps_rel
     cfg.mpc.max_solver_iterations = 200
     cfg.mpc.polish = False
-    cfg.cbf.slack_weight_quadratic = 1e6
-    cfg.cbf.slack_weight_linear = 1e3
+    cfg.cbf.slack.weight_quadratic = 1e6
+    cfg.cbf.slack.weight_linear = 1e3
     cfg.cbf.soft_min_temperature_m = 0.0
-    cfg.cbf.enable_brake_margin = True
+    cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.ALL
+    cfg.cbf.decay.margin.brake_margin_knots = mim.KnotSelection.ALL
     cfg.cbf.enable_external_motion = False
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.scp_iterations = 1
-    cfg.cbf.decay_gamma = 0.05
+    cfg.cbf.decay.gamma = 0.05
     cfg.collision.activation_distance_m = ACTIVATION_M
     cfg.collision.safe_distance_m = safe_distance_m
     cfg.collision.max_rows = max_rows

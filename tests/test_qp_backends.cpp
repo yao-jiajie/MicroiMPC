@@ -54,7 +54,7 @@ TEST(QpBackends, DefaultsArePiqpWithTightAbsoluteTolerance)
     EXPECT_EQ(config.qp_backend, QpBackend::kPiqp);
     EXPECT_DOUBLE_EQ(config.solver_eps_abs, 1e-6);
     // OSQP-only relative term keeps the ADMM practical stopping point at the
-    // 16 ms recipe value and keeps the QP kinematic inset at the 1e-4 scale.
+    // 16 ms configuration value and keeps the QP kinematic inset at the 1e-4 scale.
     EXPECT_DOUBLE_EQ(config.solver_eps_rel, 1e-4);
     EXPECT_DOUBLE_EQ(config.clarabel_time_limit_s, 0.0);
 }

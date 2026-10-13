@@ -41,8 +41,8 @@ def audit(mpc, cfg, packet, rows):
             for gamma in (0.05, 1.0):
                 deficit = -gamma * h - best
                 safety_deficit = (
-                    cfg.cbf.margin_epsilon_m
-                    + cfg.cbf.margin_growth_per_step_m
+                    cfg.cbf.safety.margin.epsilon_m
+                    + cfg.cbf.safety.margin.growth_per_step_m
                     - h
                     - best
                 )

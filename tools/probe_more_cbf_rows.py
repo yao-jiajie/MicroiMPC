@@ -56,11 +56,24 @@ def run_trace(
     cfg.collision.max_rows_per_group = max_rows_per_group
 
     cfg.cbf.enabled = True
-    cfg.cbf.safety_policy = mim.CbfSafetyPolicy.FULL_HORIZON_HARD
-    cfg.cbf.enable_brake_margin = brake_margin
-    cfg.cbf.decay_gamma = decay_gamma
-    cfg.cbf.decay_full_horizon = full_decay
-    cfg.cbf.enable_safety_rows, cfg.cbf.enable_decay_rows = row_switches
+    safety_on, decay_on = row_switches
+    cfg.cbf.safety.knots = (
+        mim.KnotSelection.ALL if safety_on else mim.KnotSelection.NONE
+    )
+    cfg.cbf.safety.hard_knots = cfg.cbf.safety.knots
+    cfg.cbf.safety.margin.brake_margin_knots = (
+        mim.KnotSelection.NONE
+    )  # full-hard disables brake margin
+    cfg.cbf.decay.knots = (
+        (mim.KnotSelection.ALL if full_decay else mim.KnotSelection.FIRST)
+        if decay_on
+        else mim.KnotSelection.NONE
+    )
+    cfg.cbf.decay.hard_knots = cfg.cbf.decay.knots
+    cfg.cbf.decay.margin.brake_margin_knots = (
+        mim.KnotSelection.ALL if brake_margin else mim.KnotSelection.NONE
+    )
+    cfg.cbf.decay.gamma = decay_gamma
     cfg.cbf.soft_min_temperature_m = 0.0
     cfg.cbf.constrained_step_stride = 4
     cfg.cbf.max_rows = max_rows

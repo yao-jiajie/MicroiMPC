@@ -24,7 +24,7 @@ saves the matplotlib traces.
 
 `--case N` selects one of the 100 predefined goal pairs from
 `dual_arm_cases.py` (all modes); `--list-cases` prints them. `--no-brake-margin`
-turns CbfConfig::enable_brake_margin off for the experiment.
+turns the Safety/Decay margin.brake_margin_knots masks off for the experiment.
 
 Run:
     pip install -e .
@@ -331,7 +331,7 @@ def main() -> int:
     parser.add_argument(
         "--no-brake-margin",
         action="store_true",
-        help="CbfConfig::enable_brake_margin = false (brake-margin A/B)",
+        help="Safety/Decay margin.brake_margin_knots = NONE (brake-margin A/B)",
     )
     parser.add_argument(
         "--safety-policy",
@@ -366,11 +366,13 @@ def main() -> int:
 
         def with_safety_policy(*call_args, **kw):
             cfg = orig_config(*call_args, **kw)
-            cfg.cbf.safety_policy = {
-                "soft": mim.CbfSafetyPolicy.SOFT_RELAXED,
-                "step1-hard": mim.CbfSafetyPolicy.STEP1_EXACT_HARD,
-                "full-hard": mim.CbfSafetyPolicy.FULL_HORIZON_HARD,
-            }[args.safety_policy]
+            if args.safety_policy == "step1-hard":
+                cfg.cbf.safety.hard_knots = mim.KnotSelection.FIRST
+                cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.AFTER_FIRST
+            elif args.safety_policy == "full-hard":
+                cfg.cbf.safety.hard_knots = mim.KnotSelection.ALL
+                cfg.cbf.decay.hard_knots = mim.KnotSelection.ALL
+                cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
             return cfg
 
         common.base_config = with_safety_policy
@@ -381,7 +383,8 @@ def main() -> int:
 
         def without_brake_margin(*call_args, **kw):
             cfg = base_config(*call_args, **kw)
-            cfg.cbf.enable_brake_margin = False
+            cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
+            cfg.cbf.decay.margin.brake_margin_knots = mim.KnotSelection.NONE
             return cfg
 
         common.base_config = without_brake_margin

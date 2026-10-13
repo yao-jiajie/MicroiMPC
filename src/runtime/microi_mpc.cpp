@@ -90,7 +90,6 @@ namespace microi_mpc
         // The reference strategy is the sole runtime selector; derive the QP
         // interpretation and the external-window mailbox from it.
         MicroiMPCConfig config = requested;
-        config.cbf = cbf::normalizeRows(config.cbf);
         if (!cbf::validRows(config.cbf))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid CBF knot selection or subset");
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
@@ -110,9 +109,9 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
         }
-        if (config.cbf.safety_policy != cbf::CbfSafetyPolicy::kSoftRelaxed && !config.cbf.enabled)
+        if (!cbf::validRows(config.cbf))
         {
-            return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfSafetyPolicy requires CbfConfig::enabled");
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid CBF knot selection or subset");
         }
         if (config.nullspace_cost.enabled && !config.cbf.enabled)
         {

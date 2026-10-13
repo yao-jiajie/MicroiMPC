@@ -289,15 +289,15 @@ def main():
         if args.soft_min is not None:
             cfg.cbf.soft_min_temperature_m = args.soft_min
         if args.decay_gamma is not None:
-            cfg.cbf.decay_gamma = args.decay_gamma
+            cfg.cbf.decay.gamma = args.decay_gamma
         if args.margin_growth is not None:
-            cfg.cbf.margin_growth_per_step_m = args.margin_growth
+            cfg.cbf.safety.margin.growth_per_step_m = args.margin_growth
         if args.barrier_scale is not None:
             cfg.cbf.barrier_length_scale_m = args.barrier_scale
         if args.slack_linear is not None:
-            cfg.cbf.slack_weight_linear = args.slack_linear
+            cfg.cbf.slack.weight_linear = args.slack_linear
         if args.slack_quadratic is not None:
-            cfg.cbf.slack_weight_quadratic = args.slack_quadratic
+            cfg.cbf.slack.weight_quadratic = args.slack_quadratic
         if args.jerk_weight is not None:
             cfg.mpc.weight_track_jerk = args.jerk_weight
         cfg.mpc.qp_backend = {

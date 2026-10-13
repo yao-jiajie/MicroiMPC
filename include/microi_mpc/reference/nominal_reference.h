@@ -250,7 +250,7 @@ namespace microi_mpc::reference
         /// when nothing new is pending.
         bool drain(std::shared_ptr<const NominalWindow>* out);
 
-        /// Snapshot of the counters (cheap; mutex-guarded).
+        /// Snapshot of the counters, copied under the mailbox mutex.
         [[nodiscard]] NominalReferenceDiagnostics diagnostics() const;
 
        private:

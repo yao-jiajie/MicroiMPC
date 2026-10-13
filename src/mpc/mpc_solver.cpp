@@ -65,7 +65,7 @@ namespace microi_mpc::mpc
         /// acceleration rows in. The acceleration row is the shortest-scaled
         /// kinematic row (physical a = j_max * T * row residual), so an ADMM /
         /// IPM stop at eps can leak eps * j_max * T into the returned wire
-        /// state. Measurements on the 32 ms recipe showed ~7.5x eps; 10x covers
+        /// state. Measurements on the 32 ms configuration showed ~7.5x eps; 10x covers
         /// it with a negligible physical allowance (1e-3 * 40 * 0.032 =
         /// 1.3e-3 rad/s^2 for the C12A). Position and velocity rows already
         /// carry chordMargin, which dwarfs the solver leak.
@@ -263,7 +263,6 @@ namespace microi_mpc::mpc
     {
         impl_->config = config;
         impl_->limit = std::move(limit);
-        cbf = cbf::normalizeRows(cbf);
         impl_->cbf = cbf;
         impl_->ns_cost = nullspace_cost;
 
@@ -364,7 +363,8 @@ namespace microi_mpc::mpc
 
             // Predicted safety: g' (q_k - q_0) + xi_b >= eps_k - h_b, and
             // q_k - q_0 carries every window before k.
-            // Under kStep1ExactHard policy, the k=1 safety row carries NO slack variable (zero penetration on command).
+            // Hard safety rows have no slack coefficient. This enforces the
+            // linearized inequality, subject to numerical acceptance tolerance.
             for (Eigen::Index s = 0; s < num_steps; ++s)
             {
                 const Eigen::Index row = impl_->row_cbf_safety + b * num_steps + s;
@@ -1066,9 +1066,8 @@ namespace microi_mpc::mpc
                     impl_->u[decay_row] = kInf;
                 }
 
-                // Slack is non-negative when the row is live and pinned to zero
-                // otherwise, so a parked row cannot buy freedom for the others.
-                // Only pin the shared slack when neither family has a live soft row.
+                // The contact's shared slack is non-negative when either row
+                // family has an active soft row. Otherwise, fix it to zero.
                 {
                     bool allow_slack = false;
                     if (enforced)
