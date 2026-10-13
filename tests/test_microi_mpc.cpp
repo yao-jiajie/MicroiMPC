@@ -307,6 +307,11 @@ TEST(MicroiMPCRuntime, SubmitDynamicObstacleFrameAppliesOnTheNextStep)
 
     MicroiMPCConfig cfg = regulateConfig();
     cfg.cbf.enabled = true;
+    // This fixture starts already inside the moved device. The pre-knot-selection
+    // default was a soft barrier with the braking distance on every row.
+    cfg.cbf.safety.hard_knots = microi_mpc::cbf::KnotSelection::kNone;
+    cfg.cbf.safety.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
+    cfg.cbf.decay.margin.brake_margin_knots = microi_mpc::cbf::KnotSelection::kAll;
     MicroiMPC stream;
     stream.model().setJointLimit(getJbtC12aDefaultLimits());
     ASSERT_TRUE(stream.configure(cfg));
