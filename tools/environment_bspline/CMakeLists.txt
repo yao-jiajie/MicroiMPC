@@ -8,7 +8,7 @@ find_package(Threads REQUIRED)
 set(_native_sources experimental_bspline_provider.cpp experimental_bspline_provider.h compare_bspline.cpp
     shua_self_collision.cpp shua_self_collision.h shua_group_query.cpp shua_group_query.h
     fused_bspline_query.cpp fused_bspline_query.h fused_bspline_finish.inc fused_bspline_support.inc
-    query_batch_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h
+    query_batch_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h hpipm_initialization_variants.h
     prepare_bspline_fused.py prepare_shua_groups.py CMakeLists.txt)
 set(_native_identity "{\n  \"schema\": \"microimpc-native-build-v1\",\n  \"sources\": {")
 set(_native_separator "")
@@ -16,6 +16,21 @@ foreach(_source IN LISTS _native_sources)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${_source}")
     file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${_source}" _source_sha)
     string(APPEND _native_identity "${_native_separator}\n    \"${_source}\": \"${_source_sha}\"")
+    set(_native_separator ",")
+endforeach()
+string(APPEND _native_identity "\n  },\n  \"build\": {")
+string(TOUPPER "${CMAKE_BUILD_TYPE}" _native_config)
+set(_native_separator "")
+foreach(_setting CMAKE_CXX_COMPILER CMAKE_CXX_COMPILER_ID CMAKE_CXX_COMPILER_VERSION
+    CMAKE_BUILD_TYPE CMAKE_CXX_FLAGS CMAKE_CXX_FLAGS_${_native_config}
+    CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+    set(_value "${${_setting}}")
+    string(REPLACE "\\" "\\\\" _value "${_value}")
+    string(REPLACE "\"" "\\\"" _value "${_value}")
+    string(REPLACE "\n" "\\n" _value "${_value}")
+    string(REPLACE "\r" "\\r" _value "${_value}")
+    string(REPLACE "\t" "\\t" _value "${_value}")
+    string(APPEND _native_identity "${_native_separator}\n    \"${_setting}\": \"${_value}\"")
     set(_native_separator ",")
 endforeach()
 string(APPEND _native_identity "\n  }\n}\n")

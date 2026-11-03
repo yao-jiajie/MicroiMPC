@@ -351,6 +351,10 @@ PYBIND11_MODULE(microi_mpc, m)
                        "Native HPIPM: -1 selects from actual Hessians, 0 classical, 1 requires positive definite costs.")
         .def_readwrite("hpipm_condensed_horizon", &microi_mpc::mpc::MpcConfig::hpipm_condensed_horizon,
                        "Native HPIPM partial-condensing horizon; 0 retains the full chain and all constraints.")
+        .def_readwrite("hpipm_mu0", &microi_mpc::mpc::MpcConfig::hpipm_mu0,
+                       "Initial complementarity product; zero preserves the backend default and all tolerances.")
+        .def_readwrite("hpipm_split_step", &microi_mpc::mpc::MpcConfig::hpipm_split_step,
+                       "-1 preserves the mode; 0 couples and 1 separates primal/dual step lengths.")
         .def_readwrite("hpipm_dual_warm_start", &microi_mpc::mpc::MpcConfig::hpipm_dual_warm_start,
                        "Experimental inequality multiplier reuse by sample/contact identity; default false.")
         .def_readwrite("weight_tracking", &microi_mpc::mpc::MpcConfig::weight_tracking)

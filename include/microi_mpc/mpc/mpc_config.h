@@ -62,6 +62,13 @@ namespace microi_mpc::mpc
         /// Condensing preserves every original bound and geometric inequality.
         int hpipm_condensed_horizon = 0;
 
+        /// Initial complementarity product; zero keeps the backend default.
+        /// Changes initialization only, never the residual stopping tolerances.
+        double hpipm_mu0 = 0;
+        /// -1 keeps the existing mode; 0 couples and 1 separates primal/dual
+        /// step lengths. Experimental, with all acceptance checks retained.
+        int hpipm_split_step = -1;
+
         /// Experimental identity-matched inequality multiplier initialization.
         /// Contact order alone never identifies a multiplier. Default off.
         bool hpipm_dual_warm_start = false;

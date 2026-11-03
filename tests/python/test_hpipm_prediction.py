@@ -135,3 +135,15 @@ def test_quadratic_hint_requires_verified_constraint_generation():
     cfg.mpc.hpipm_lqr_row_hint = True
     with pytest.raises(mim.Error, match="LQR row hint requires constraint generation"):
         mim.MicroiMPC().configure(cfg)
+
+
+def test_initialization_options_preserve_defaults_and_validate():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_mu0 == 0
+    assert cfg.mpc.hpipm_split_step == -1
+    cfg.mpc.hpipm_mu0 = .1
+    cfg.mpc.hpipm_split_step = 1
+    mim.MicroiMPC().configure(cfg)
+    cfg.mpc.hpipm_mu0 = float("nan")
+    with pytest.raises(mim.Error, match="HPIPM initialization"):
+        mim.MicroiMPC().configure(cfg)

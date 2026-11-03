@@ -1742,3 +1742,62 @@ TEST(HpipmConstraintGeneration, QuadraticHintUsesDynamicsAtKnotsAndInteriorSampl
         EXPECT_FALSE(mpc::HpipmSolver::validate(p.config,b));
     }
 }
+
+TEST(HpipmPrediction, InitializationOptionsPreserveIndependentHardWallOptimum)
+{
+    auto l = oneAxis();
+    auto b = geometryConfig();
+    b.prediction.segment_samples = 1;
+    b.prediction.compact_qp = true;
+    mpc::MpcConfig c;
+    c.qp_backend = mpc::QpBackend::kHpipm;
+    c.horizon = 1;
+    c.dt = .1;
+    c.weight_tracking = 100;
+    c.weight_jerk = 1e-5;
+    c.solver_eps_abs = 1e-9;
+    c.max_solver_iterations = 80;
+    estimation::StateEstimator estimator(c.dt);
+    JointPosition zero{}, goal{};
+    goal[0] = 1;
+    estimator.setCommandState(zero, zero, zero);
+    reference::ReferenceBuffer reference;
+    reference.setReference({goal});
+    mpc::GeometryKnot knot;
+    knot.anchor = zero;
+    knot.rows.push_back(wall(1e-4, 0));
+    for (double mu0 : {0., .01, .1, 1.})
+        for (int split : {-1, 0, 1})
+        {
+            c.hpipm_mu0 = mu0;
+            c.hpipm_split_step = split;
+            mpc::HpipmSolver solver(c, l, b);
+            const auto result = solver.solve(estimator, reference, 0, {knot}, 1);
+            ASSERT_TRUE(result.ok()) << result.message << " mu0=" << mu0 << " split=" << split;
+            // Unconstrained cost decreases up to this wall. With q=j*T^3/6,
+            // the independent constrained minimizer is j=0.6, q=0.1 mm.
+            EXPECT_NEAR(result.value.next_jerk[0], .6, 1e-4);
+            EXPECT_LE(result.value.next_command[0], 1e-4 + b.prediction.tolerance_m);
+            EXPECT_NEAR(result.value.next_command[0], result.value.next_jerk[0] * .001 / 6, 1e-12);
+            EXPECT_TRUE(result.value.solver_converged);
+        }
+}
+
+TEST(HpipmPrediction, RejectsNonfiniteOrInvalidInitializationOptions)
+{
+    mpc::MpcConfig c;
+    const cbf::CbfConfig b;
+    EXPECT_EQ(c.hpipm_mu0, 0);
+    EXPECT_EQ(c.hpipm_split_step, -1);
+    for (double value : {-1., std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()})
+    {
+        c.hpipm_mu0 = value;
+        EXPECT_FALSE(mpc::HpipmSolver::validate(c, b));
+    }
+    c.hpipm_mu0 = 0;
+    for (int value : {-2, 2})
+    {
+        c.hpipm_split_step = value;
+        EXPECT_FALSE(mpc::HpipmSolver::validate(c, b));
+    }
+}

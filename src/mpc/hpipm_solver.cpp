@@ -68,6 +68,8 @@ namespace microi_mpc::mpc
         if (c.hpipm_riccati_algorithm < -1 || c.hpipm_riccati_algorithm > 1 || c.hpipm_condensed_horizon < 0 ||
             c.hpipm_condensed_horizon > c.horizon)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid native HPIPM algorithm configuration");
+        if (!std::isfinite(c.hpipm_mu0) || c.hpipm_mu0 < 0 || c.hpipm_split_step < -1 || c.hpipm_split_step > 1)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid HPIPM initialization configuration");
         if (!std::isfinite(c.hpipm_constraint_margin_m) || c.hpipm_constraint_margin_m < 0 ||
             c.hpipm_constraint_max_refinements < 0 || c.hpipm_constraint_max_refinements > 4)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid HPIPM constraint generation settings");
@@ -664,6 +666,12 @@ namespace microi_mpc::mpc
             // Square-root Riccati requires a positive stage Hessian; classical
             // Riccati also covers callers selecting semidefinite stage costs.
             int max_iter = c.max_solver_iterations, warm = 1, riccati = 0, split_step = b.enabled ? 0 : 1;
+            if (c.hpipm_split_step >= 0) split_step = c.hpipm_split_step;
+            if (c.hpipm_mu0 > 0)
+            {
+                double mu0 = c.hpipm_mu0;
+                d_ocp_qp_ipm_arg_set_mu0(&mu0, &arg);
+            }
             double stat = c.solver_eps_abs;
             const double original_feasibility = std::min(stat, 1e-9);
             // r_stat,physical = S^-1*r_stat,scaled, with S >= I. Equality

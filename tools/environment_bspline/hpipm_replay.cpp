@@ -1,3 +1,4 @@
+#include "hpipm_initialization_variants.h"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -30,8 +31,14 @@ int main(int argc, char** argv)
             for (int repeat = 0; repeat < request.value("repeats", 3); ++repeat)
                 for (std::size_t order = 0; order < variants.size(); ++order)
                 {
-                    const auto& variant = variants[repeat % 2 ? variants.size() - order - 1 : order];
+                    const auto& label = variants[repeat % 2 ? variants.size() - order - 1 : order];
+                    const bool initialization = label.rfind("init_", 0) == 0;
+                    const auto variant = initialization ? std::string("lqr") : label;
                     auto config = problems.at(0).config;
+                    const auto settings = initialization ? experiment::initializationVariant(label)
+                                                         : std::pair<double, int>{0, -1};
+                    config.hpipm_mu0 = settings.first;
+                    config.hpipm_split_step = settings.second;
                     config.hpipm_dual_warm_start = variant == "dual" || variant == "hot" || variant == "combined";
                     config.hpipm_hot_start = variant == "hot" || variant == "combined";
                     config.hpipm_state_scaling = variant == "scaled" || variant == "combined";
@@ -52,7 +59,7 @@ int main(int argc, char** argv)
                     auto valid = mpc::HpipmSolver::validate(config, problems.front().cbf);
                     if (!valid)
                     {
-                        results.push_back({{"variant", variant}, {"unsupported", valid.message}});
+                        results.push_back({{"variant", label}, {"unsupported", valid.message}});
                         continue;
                     }
                     mpc::HpipmSolver solver(config, problems.front().limits, problems.front().cbf);
@@ -110,13 +117,13 @@ int main(int argc, char** argv)
                     }
                     results.push_back({{"case", record.at("name")},
                                        {"horizon", config.horizon},
-                                       {"variant", variant},
+                                       {"variant", label},
                                        {"repeat", repeat},
                                        {"trace", trace}});
                     std::ofstream(argv[2])
                         << Json{{"hot_start_supported", mpc::hpipmSupportsHotStart()}, {"runs", results}}.dump(2)
                         << '\n';
-                    std::cout << record.at("name") << " N=" << config.horizon << ' ' << variant << " repeat=" << repeat
+                    std::cout << record.at("name") << " N=" << config.horizon << ' ' << label << " repeat=" << repeat
                               << '\n'
                               << std::flush;
                 }

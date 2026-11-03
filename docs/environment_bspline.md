@@ -2691,3 +2691,181 @@ bash build-deps/run_microimpc.sh /home/yjj/distance-query-method-comparison/.ven
 同时显式增加 `--prefix-jacobians --hpipm-lqr-row-hint --hpipm-constraint-generation
 --hpipm-reachable-screening`；`working` 保留这些请求开关。所有新增库和独立提供器开关
 仍默认关闭，不改变 `example/python/realtime.py` 的原对照。
+
+## 26. 15 ms 最大周期目标：内点初始化与编译对照（2026-11-03）
+
+本阶段保持同一 606 球、30 mm 环境净空、1 mm 自碰撞净空、0.1 mm 场修正、N=32 及
+16 ms 积分步长。目标改为完整离线 `computeStep()` 的观测最大值严格小于 15 ms。
+MIR、参考检查、所有几何批次和 QP 工作仍在计时内；原几何提交段 1 ms 审计在计时外。
+没有减少预测位置、改变约束为软约束、降低残差精度或打开柜控传输。
+
+### 26.1 单独减少初装行不足以解决尾部
+
+先固定 §25 的二进制与产品库，对动力学提示的 0、1、2、3 mm 初选余量与原 5 mm 做
+三轮交替比较。余量仅决定第一次求解的工作集，不是环境安全距离。以下是各候选的
+330 个周期，单位 ms：
+
+| 初选余量 | 均值 | P99 | 最大值 | ≥15 ms | 增行补解 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 mm | 10.478 | 13.728 | 16.909 | 1 | 24 |
+| 1 mm | 10.201 | 13.609 | 13.944 | 0 | 0 |
+| 2 mm | 10.187 | 14.015 | 15.076 | 1 | 0 |
+| 3 mm | 10.220 | 13.541 | 14.259 | 0 | 0 |
+
+1 mm 将平均初装行数从约 389 降到 346，短测值得继续，但十五轮原目标各 1650 周期的
+同轮对照中，5 mm 最大值为 15.763 ms，1 mm 达到 **21.116 ms**。后者第 104 周期几何
+批次约 13.271 ms，关键工作线程 CPU 约 3.540 ms、墙钟工作约 7.543 ms、唤醒约
+1.988 ms，主线程也有一次抢占。计数不能把全部差额归因到某一次事件；它足以说明
+没有通过单独减少初装行取得本轮 15 ms 目标。全部闭环及原几何抽样通过，仍不将这个
+短测候选作为已达标的配置。
+
+### 26.2 初始化试验保持原问题
+
+新增 `hpipm_mu0` 与 `hpipm_split_step`，默认分别为 0（保留后端初始值）与 -1
+（保留已有模式）。详细语义见 [预测几何 §17](prediction_geometry.md#17-内点初始化与原对偶步长实验2026-11-03)。
+原碰撞模式的初始互补乘积为 10；试验比较 0.01、0.1、1 及原/对偶分离步长。
+它们改变内点迭代的起点或步长更新，不改变原 QP、几何硬行、代价和物理可行性验收。
+
+新产品单独安装到 `build-deps/n32-sub15/product-install`。普通及 LTO 查询程序分别在
+同目录的 `native`、`native-lto`，两者链接同一个新产品库及同一现代 HPIPM/BLASFEO。
+LTO 组显式使用 CMake 的跨过程优化，并增加 `-mtune=native -fno-semantic-interposition`；
+没有改变指令集要求、Eigen 对齐或启用 fast-math。构建记录新增编译器及版本、构建类型、
+全局/Release 标志和跨过程选项，区分两个二进制。
+
+新增独立硬墙解析最优解覆盖四种初始值和三种步长选项的组合；C++ 全套 **284 项通过**。
+Python 新参数默认、配置拒绝及接口检查后为 **125 项通过**，可选柜控 SDK 对照跳过一项。
+自动生成的 stub 含新参数。固定旧产品安装前缀未被覆盖。
+
+### 26.3 同输入重放筛选
+
+冻结的正常捕获包括 N=16 的 123 个、N=32 的 114 个问题，各做三轮交替重放。所有
+缩减组仍完整扫描原仿射行，以下 N=32 数字只表示这批相同输入的 QP 求解时间：
+
+| 配置 | 平均 QP 时间，ms | 最大 QP 时间，ms | 平均迭代 | 新增失败 |
+| --- | ---: | ---: | ---: | ---: |
+| 全行基线 | 4.136 | 5.569 | 13.99 | 0 |
+| 动力学提示，原初始化 | 3.165 | 4.994 | 13.62 | 0 |
+| 初始互补乘积 0.01 | 2.608 | 4.015 | 10.62 | 0 |
+| 初始互补乘积 0.1 | 2.826 | 4.918 | 11.61 | 0 |
+| 初始互补乘积 1 | 3.186 | 6.364 | 12.75 | 0 |
+| 原初始值＋分离步长 | 3.006 | 5.221 | 12.69 | 0 |
+| 0.1＋分离步长 | 2.742 | 4.693 | 10.80 | 0 |
+
+另对先前半凝聚闭环捕获的 105 个问题重放三轮，完整基线在已知位置仍失败三次，试验
+组均无新增失败。0.01 组在该数据上出现一次 8.610 ms 的 QP 最大值，不能把正常捕获的
+4.015 ms 当成全部重放的最大值。两种数据上，0.01 组可比较成功问题的预测位置最大差
+约 3.411e-7 rad、目标值绝对差约 2.414e-9；原始盒界最大归一化误差约 2.122e-15。
+该同输入试验只支持继续做完整周期验证，不替代闭环或几何审计。
+
+### 26.4 完整周期、编译对照与未达标候选
+
+同一新产品库先分别搭配普通、LTO 查询程序，三轮在两种构建间交替，每次比较三种
+初始化配置。每个格子为 330 周期的均值/P99/最大值，单位 ms：
+
+| 初始化 | 普通构建 | LTO＋主机调优构建 |
+| --- | --- | --- |
+| 原默认 | 10.423 / 13.806 / 14.235 | 10.524 / 14.081 / 14.631 |
+| 0.01 | 9.551 / 12.381 / 13.136 | 9.580 / 12.172 / 12.936 |
+| 0.1＋分离步长 | 9.658 / 12.361 / 12.757 | 9.701 / 12.455 / 13.074 |
+
+LTO 没有一致的平均、P99 或最大值收益，本轮不采用它。两种构建的提供器审计均通过，
+仍保留原始数据及编译记录，不能将不同二进制的短测与长测直接合并。
+
+普通构建的十五轮原目标长测，每组 1650 周期：
+
+| 初始化 | 均值，ms | P99，ms | 最大值，ms | ≥15 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 原默认 | 10.560 | 14.425 | 26.982 | 11 |
+| 0.01 | 9.605 | 12.280 | 14.163 | 0 |
+| 0.1＋分离步长 | 9.726 | 13.043 | 14.535 | 0 |
+
+但 0.01 在随后三工况/双时域矩阵的原目标 N=32 达到 **16.664 ms**；普通命令行复测又
+出现 **19.716 ms**。这两个周期的几何批次约为 10.432/13.510 ms，关键工作线程墙钟与
+CPU 时间存在明显差额。0.01 的平均速度更快，并没有在本轮全样本上满足 15 ms 目标。
+这些反例保留，不用十五轮的有利子序列代替全部结果。
+
+0.1＋分离步长通过了该矩阵，N=32 原目标/短程/近障碍保持最大值分别为
+**13.947/10.646/1.618 ms**；N=16 分别为 **6.029/4.651/0.914 ms**。
+再用普通 `working` 变式显式指定 `--hpipm-mu0 .1 --hpipm-split-step 1`，做三种 N=32
+工况各三轮，最大值为 **13.500/9.791/1.578 ms**。逐字段核对其有效配置与
+`init_mu01_split` 完全相同后，才合并两种标签。
+
+六份同一普通构建报告（含三份交替短测）合并，原目标 N=32 每组各 24 次闭环、
+2640 周期：
+
+| 初始化 | 均值，ms | P99，ms | 最大值，ms | ≥15 ms | 平均内点迭代 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 原默认 | 10.499 | 14.320 | 26.982 | 11 | 13.682 |
+| 0.01 | 9.593 | 12.306 | 19.716 | 2 | 10.455 |
+| **0.1＋分离步长** | **9.709** | **12.732** | **14.535** | **0** | **10.836** |
+
+本轮选择第三行，其同轮均值下降约 7.5%、P99 约 11.1%；最大值是有限样本的观测值，
+不能把约 46.1% 的观测差额当作确定性执行时间缩短。所选配置所有三工况 N=32 共
+**36 次闭环、3114 周期**，均严格小于 15 ms；加上 N=16 为 **45 次闭环、3672 周期**，
+最大值仍为 **14.534919 ms**。完整候选检查、全部硬行复核、预测时域和物理距离均保留。
+
+所选最大周期在长测第 12 轮、第 34 步：几何批次约 8.905 ms，内点求解约 3.250 ms、
+11 次迭代；关键几何线程唤醒约 3.565 ms、CPU 工作约 2.555 ms。调度扰动仍存在，
+本轮只是减少了计算负担，为已观测扰动留下空间；不能证明该初始化具有普遍抗抢占性质。
+
+新 ABI 的两种构建共 **144 次闭环、12006 周期**全部到达并通过原几何提交段 1 ms 审计；
+原先冻结构建的余量实验另有 **54 次、5940 周期**。没有物理软松弛、硬恢复、增行补解或
+在线 MORA 距离查询（0 mm 余量试验的增行补解除外）。所选组合最大命令 q 差约
+8.369e-7 rad，原目标原几何最小屏障约 4.653 mm，已扣除物理安全距离。
+
+- [普通构建完整性、各序列与合并分布](../assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_initialization.json)
+- [初选余量全部结果及反例](../assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_margin.json)
+- [LTO 对照汇总](../assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_lto.json)
+- [同输入重放与失败位置汇总](../assets/environment_fields/c12a_per_link_30mm/qp_replay_sub15_initialization_summary.json)
+- [当前源码、构建、测试与所选样本一致性清单](../assets/environment_fields/c12a_per_link_30mm/validation_manifest_sub15.json)
+
+### 26.5 构建、运行和严格时限汇总
+
+产品与独立程序必须配套重建；本轮产品安装前缀为 `build-deps/n32-sub15/product-install`，
+没有覆盖以前的固定安装。可沿用 §24.8 的完整重建步骤，将目录换为 `n32-sub15`。
+普通独立程序的配置命令为：
+
+```bash
+bash build-deps/run_microimpc.sh cmake -S tools/environment_bspline \
+  -B build-deps/n32-sub15/native -DCMAKE_BUILD_TYPE=Release \
+  -Dmicroi_mpc_DIR="$PWD/build-deps/n32-sub15/product-install/lib/cmake/microi_mpc" \
+  -DMICROI_MPC_HPIPM_ROOT="$PWD/build-deps/hpipm-modern/install"
+cmake --build build-deps/n32-sub15/native -j3
+
+sub15_options=(--native-dir build-deps/n32-sub15/native
+  --product-prefix "$PWD/build-deps/n32-sub15/product-install"
+  --hpipm-prefix build-deps/hpipm-modern/install
+  --fused-queries --dynamic-queries --query-chunk-size 2
+  --seeded-selection --vector-supports --query-thread-timing --prefix-jacobians
+  --hpipm-lqr-row-hint --hpipm-reachable-screening --hpipm-constraint-generation
+  --report-tag sub15_std)
+
+bash build-deps/run_microimpc.sh /home/yjj/distance-query-method-comparison/.venv/bin/python \
+  tools/compare_environment_bspline.py audit "${sub15_options[@]}"
+bash build-deps/run_microimpc.sh /home/yjj/distance-query-method-comparison/.venv/bin/python \
+  tools/compare_environment_bspline.py solver_profile "${sub15_options[@]}" \
+  --solver-variants init_baseline working --hpipm-mu0 .1 --hpipm-split-step 1 \
+  --horizons 32 --workloads original prefix near --acceleration-repeats 3
+```
+
+该实验保持 5 mm 初选余量，不把短测的 1 mm 余量或 LTO 顺便叠加到所选配置。
+比较内点参数可用 `--solver-variants init_baseline init_mu001 init_mu01_split`；内置变式
+显式固定配置，`working` 才保留用户传入的初始化参数。
+
+严格时限汇总增加 `--deadline-ms 15`，等于 15 也计为未达标。对本轮六份普通构建报告，
+在 `tools/summarize_n32_acceleration.py` 后列出它们的路径，再指定：
+
+```bash
+--baseline init_baseline --deadline-ms 15 --pool \
+--alias working=init_mu01_split \
+--audits assets/environment_fields/c12a_per_link_30mm/candidate_filter_validation_sub15_std.json \
+--output assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_initialization.json
+```
+
+工具拒绝混合模型/二进制、缺少相应几何审计、不同有效配置或查询上下文，以及缺少同工况/
+时域参照的标签合并。五项专门测试检查严格边界、计数、参数混合、调度混合和无参照别名。
+这些检查用于保证汇总含义，不代替原来的几何与求解测试。
+
+本轮满足的是当前离线样本中最大周期低于 15 ms 的实验目标。操作系统负载、其他模型/
+场景、未来目标、柜控填充与发送均不在这一时限结论内；也未建立连续碰撞自由或递归
+可行性证明。新的库参数默认保持原初始化，原 `realtime.py` 默认不变。

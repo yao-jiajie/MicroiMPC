@@ -15,6 +15,7 @@ namespace microi_mpc::experiment
                 F(terminal_weight_factor) F(weight_track_velocity) F(weight_track_acceleration) F(weight_track_jerk) \
                     F(max_solver_iterations) F(solver_eps_abs) F(solver_eps_rel) F(solver_warm_start)
 #define MICROI_REPLAY_SUBSET(F)    \
+    F(hpipm_mu0) F(hpipm_split_step) \
     F(hpipm_constraint_generation) F(hpipm_reference_row_hint) F(hpipm_lqr_row_hint) \
     F(hpipm_constraint_margin_m) F(hpipm_constraint_max_refinements) F(hpipm_optimality_screening)
     inline ReplayJson replayJson(const mpc::HpipmReplayProblem& p)

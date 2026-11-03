@@ -1,0 +1,157 @@
+{
+  "scope": "Finite offline computeStep observations with complete hard-row and candidate checks; no cabinet transport or WCET bound",
+  "created_at": "2026-11-03T11:34:27.333468+08:00",
+  "deadline_ms": 15,
+  "summaries": [
+    {
+      "path": "assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_initialization.json",
+      "sha256": "460709555b437a233b7b0061f9b0efff99ecf391a4530a9ee310a0e06d6ebc79"
+    },
+    {
+      "path": "assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_lto.json",
+      "sha256": "208c1d9b686ac44623091d04b732b27e56343079cc15fd0d37f9c6ab948c1f8f"
+    },
+    {
+      "path": "assets/environment_fields/c12a_per_link_30mm/validation_summary_sub15_margin.json",
+      "sha256": "8279bb3dbc4840595e988ccb21f0d057a73f752ae4ab7d5fc3f7aa56e6bde62f"
+    }
+  ],
+  "native_builds": {
+    "native": {
+      "executable_sha256": "e771d540ec016f5f9a9eb4caf17cffc3a216647ae88ad5442b4850e4f741ad53",
+      "build_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "79529a8fdfe0920d287960fb051898de1cb8e7c27f07178ea06cfabfeff18c8a",
+          "experimental_bspline_provider.h": "db0c30ac185a7be912f6ae3e0d7de338574119af74d71c4760201d9c7d1e3d0d",
+          "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+          "shua_self_collision.cpp": "4dfb7911688a0050e6b6c58d2eca83fdc275382dc2dffc491a289403e78b4b5b",
+          "shua_self_collision.h": "9b13e635e7b630bef4f4a4ee2e4f5ebb0ce581fd29ffad75d0f38b2219dc7777",
+          "shua_group_query.cpp": "722d114679394a857a8f9114e33b14e6355f9e5256c2975cd89aa64ce08c87e6",
+          "shua_group_query.h": "9011208e854ceec3b70e24d2be481824a66229d36c27b5cba3f542d32c9d4464",
+          "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+          "fused_bspline_query.h": "97cb4ba9e00252349f623750a4cd64e9341b491c7d6da972412df2dffbdd18e4",
+          "fused_bspline_finish.inc": "e9ad356f762fc6d05b464778c58b3c44a64877dc5710d0c51a3c23261a9b5abf",
+          "fused_bspline_support.inc": "ae77669f8b9d57fa772dfb16413ef140f0db21a88faeee72a74eef05f1f658e9",
+          "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "prepare_bspline_fused.py": "56f86c368f309b8e66567e424ed8d997802e8ea6d229d970437cc20068f2daf4",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "618783e0d7552718471107443279c3b0d6f693b86c269d495dc9ceaa68d6ac39"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+        }
+      }
+    },
+    "native-lto": {
+      "executable_sha256": "5cb01c6e44561d4b250f82d2a62198c8d9d15ae3e9de14c3202097b6c94e5f0e",
+      "build_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "79529a8fdfe0920d287960fb051898de1cb8e7c27f07178ea06cfabfeff18c8a",
+          "experimental_bspline_provider.h": "db0c30ac185a7be912f6ae3e0d7de338574119af74d71c4760201d9c7d1e3d0d",
+          "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+          "shua_self_collision.cpp": "4dfb7911688a0050e6b6c58d2eca83fdc275382dc2dffc491a289403e78b4b5b",
+          "shua_self_collision.h": "9b13e635e7b630bef4f4a4ee2e4f5ebb0ce581fd29ffad75d0f38b2219dc7777",
+          "shua_group_query.cpp": "722d114679394a857a8f9114e33b14e6355f9e5256c2975cd89aa64ce08c87e6",
+          "shua_group_query.h": "9011208e854ceec3b70e24d2be481824a66229d36c27b5cba3f542d32c9d4464",
+          "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+          "fused_bspline_query.h": "97cb4ba9e00252349f623750a4cd64e9341b491c7d6da972412df2dffbdd18e4",
+          "fused_bspline_finish.inc": "e9ad356f762fc6d05b464778c58b3c44a64877dc5710d0c51a3c23261a9b5abf",
+          "fused_bspline_support.inc": "ae77669f8b9d57fa772dfb16413ef140f0db21a88faeee72a74eef05f1f658e9",
+          "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "prepare_bspline_fused.py": "56f86c368f309b8e66567e424ed8d997802e8ea6d229d970437cc20068f2daf4",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "618783e0d7552718471107443279c3b0d6f693b86c269d495dc9ceaa68d6ac39"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "-mtune=native -fno-semantic-interposition",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+        }
+      }
+    }
+  },
+  "product_library_sha256": "b4b651a7c014af6f4b5d966936692b81d6bb9af3ed77be891109697c11427dcd",
+  "core_source_sha256": {
+    "src/mpc/hpipm_solver.cpp": "43372f84d68678a95262c8adaa0b58613155af49967d0c3bca7eb68e928555d1",
+    "include/microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+    "src/bindings.cpp": "ccf5f65d85330314a0d273f72123b895bffd8ee5dfe47cffb06e29bd33374ba0",
+    "src/runtime/prediction_geometry.cpp": "faa13987ea8407c055e5ed702317b1629baac90354dc4ec8e28a7427cec6b4f2"
+  },
+  "tests": {
+    "cpp_passed": 284,
+    "python_passed": 125,
+    "python_optional_sdk_skipped": 1,
+    "summary_checks_passed": 5,
+    "log_sha256": {
+      "cpp": "2bac6c61b01aeac9c9ccfc056c8487fff346005a1c98d34f9cf04c6ed1e0cdbe",
+      "python": "58d8f82240af1a9fc3143b9c2f2d859e837e5045e7d561c679e5c17eb7f7c0d8",
+      "summary": "9223c8410b8f68bee30901145f3fe97ffcaa532e723c88891f33438e41c8990a"
+    }
+  },
+  "selected_all": {
+    "runs": 45,
+    "cycles": 3672,
+    "max_ms": 14.534919,
+    "at_or_above_deadline": 0
+  },
+  "selected_n32": {
+    "runs": 36,
+    "cycles": 3114,
+    "max_ms": 14.534919,
+    "at_or_above_deadline": 0
+  },
+  "selected_configuration": {
+    "condensed_horizon": 0,
+    "constraint_generation": true,
+    "constraint_margin_m": 0.005,
+    "dual_warm_start": false,
+    "fixed_query_selection": false,
+    "fused_queries": true,
+    "hot_start": false,
+    "lqr_row_hint": true,
+    "mu0": 0.1,
+    "optimality_screening": false,
+    "pin_query_workers": false,
+    "prefix_jacobians": true,
+    "query_caller_participates": false,
+    "query_task_completion": false,
+    "query_workers": 8,
+    "reachable_screening": true,
+    "reference_row_hint": false,
+    "reuse_self_rows": true,
+    "reuse_supports": false,
+    "riccati": -1,
+    "seeded_selection": true,
+    "self_cache_admission": false,
+    "split_step": 1,
+    "state_scaling": false,
+    "vector_supports": true
+  },
+  "original_realtime_py_unchanged": true,
+  "research": {
+    "path": "docs/max_latency_strategy_research.md",
+    "sha256": "44c3b9cec04785b3852a22837a0a478e7de94aa932fecffcead4ec187d7c4ed5"
+  },
+  "wcet_proved": false,
+  "recursive_feasibility_proved": false
+}

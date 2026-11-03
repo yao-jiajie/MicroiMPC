@@ -1,3 +1,4 @@
+#include "hpipm_initialization_variants.h"
 #include <microi_mpc/mpc/hpipm_solver.h>
 #include <microi_mpc/reference/mir_p2p.h>
 #include <microi_mpc/runtime/microi_mpc_runtime.h>
@@ -85,6 +86,8 @@ namespace
         c.mpc.max_solver_iterations = 30;
         c.mpc.hpipm_riccati_algorithm = r.value("hpipm_riccati_algorithm", -1);
         c.mpc.hpipm_condensed_horizon = r.value("hpipm_condensed_horizon", 0);
+        c.mpc.hpipm_mu0 = r.value("hpipm_mu0", 0.);
+        c.mpc.hpipm_split_step = r.value("hpipm_split_step", -1);
         c.mpc.hpipm_dual_warm_start = r.value("hpipm_dual_warm_start", false);
         c.mpc.hpipm_hot_start = r.value("hpipm_hot_start", false);
         c.mpc.hpipm_state_scaling = r.value("hpipm_state_scaling", false);
@@ -1140,8 +1143,17 @@ namespace
                 for (int repeat = 0; repeat < request.value("acceleration_repeats", 2); ++repeat)
                     for (std::size_t order = 0; order < variants.size(); ++order)
                     {
-                        const auto& variant = variants[repeat % 2 ? variants.size() - 1 - order : order];
+                        const auto& label = variants[repeat % 2 ? variants.size() - 1 - order : order];
+                        const bool initialization = label.rfind("init_", 0) == 0;
+                        const auto variant = initialization ? std::string("latency_prefix_lqr") : label;
                         auto r = request;
+                        if (label != "working")
+                        {
+                            const auto settings = initialization ? experiment::initializationVariant(label)
+                                                                 : std::pair<double, int>{0, -1};
+                            r["hpipm_mu0"] = settings.first;
+                            r["hpipm_split_step"] = settings.second;
+                        }
                         const bool tail_variant = variant.rfind("tail_", 0) == 0;
                         const bool latency_variant = variant.rfind("latency_", 0) == 0;
                         const bool query_variant = variant.rfind("query_", 0) == 0 || tail_variant || latency_variant;
@@ -1267,7 +1279,7 @@ namespace
                                            {"horizon", horizon},
                                            {"repeat", repeat},
                                            {"execution_order", order},
-                                           {"variant", variant},
+                                           {"variant", label},
                                            {"warmup", warmup},
                                            {"configuration",
                                             {{"riccati", r["hpipm_riccati_algorithm"]},
@@ -1275,6 +1287,8 @@ namespace
                                              {"fused_queries", r["fused_queries"]},
                                              {"dual_warm_start", r["hpipm_dual_warm_start"]},
                                              {"hot_start", r["hpipm_hot_start"]},
+                                             {"mu0", r.value("hpipm_mu0", 0.)},
+                                             {"split_step", r.value("hpipm_split_step", -1)},
                                              {"state_scaling", r["hpipm_state_scaling"]},
                                              {"reachable_screening", r["hpipm_reachable_screening"]},
                                              {"constraint_generation", r["hpipm_constraint_generation"]},
@@ -1296,7 +1310,7 @@ namespace
                                            {"run", run},
                                            {"provider", provider->statistics()}});
                         std::ofstream(r.at("output_json").get<std::string>()) << results.dump(2) << '\n';
-                        std::cout << "Solver " << workload.at("name") << " N=" << horizon << " variant=" << variant
+                        std::cout << "Solver " << workload.at("name") << " N=" << horizon << " variant=" << label
                                   << " repeat=" << repeat << " reached=" << run.at("reached") << '\n'
                                   << std::flush;
                     }

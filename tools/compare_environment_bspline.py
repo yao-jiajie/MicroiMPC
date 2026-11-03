@@ -107,6 +107,8 @@ def main() -> None:
     parser.add_argument("--acceleration-repeats", type=int, default=2)
     parser.add_argument("--hpipm-riccati-algorithm", type=int, choices=(-1,0,1), default=-1)
     parser.add_argument("--hpipm-condensed-horizon", type=int, default=0)
+    parser.add_argument("--hpipm-mu0", type=float, default=0.)
+    parser.add_argument("--hpipm-split-step", type=int, choices=(-1,0,1), default=-1)
     parser.add_argument("--hpipm-dual-warm-start", action="store_true")
     parser.add_argument("--hpipm-hot-start", action="store_true")
     parser.add_argument("--hpipm-state-scaling", action="store_true")
@@ -134,7 +136,9 @@ def main() -> None:
                                  "latency_combined", "latency_reference", "latency_uncached",
                                  "latency_caller_uncached", "latency_combined_uncached",
                                  "latency_admission", "latency_admission_combined", "latency_lqr",
-                                 "latency_lqr_admission", "latency_prefix", "latency_prefix_lqr"),
+                                 "latency_lqr_admission", "latency_prefix", "latency_prefix_lqr",
+                                 "init_baseline", "init_mu001", "init_mu01", "init_mu1",
+                                 "init_split", "init_mu01_split"),
                         default=["baseline","riccati","fused","half","quarter","four","dual","half_dual"])
     parser.add_argument("--field-shift-mm", type=float, default=.1,
                         help="runtime correction in mm; sealed asset lower-bound audit remains unchanged")
@@ -150,6 +154,8 @@ def main() -> None:
         parser.error("self cache admission requires SHUA and enabled kinematics/self row reuse")
     if args.prefix_jacobians and (args.no_kinematics_reuse or args.self_backend != "shua"):
         parser.error("prefix Jacobians require SHUA and enabled kinematics reuse")
+    if not math.isfinite(args.hpipm_mu0) or args.hpipm_mu0 < 0:
+        parser.error("HPIPM mu0 must be finite and nonnegative")
     native = args.native_dir.resolve()
     product = args.product_prefix.resolve()
     hpipm = args.hpipm_prefix.resolve()
@@ -205,6 +211,7 @@ def main() -> None:
         "hpipm_condensed_horizon": args.hpipm_condensed_horizon,
         "hpipm_dual_warm_start": args.hpipm_dual_warm_start,
         "hpipm_hot_start": args.hpipm_hot_start,
+        "hpipm_mu0": args.hpipm_mu0, "hpipm_split_step": args.hpipm_split_step,
         "hpipm_state_scaling": args.hpipm_state_scaling,
         "hpipm_reachable_screening": args.hpipm_reachable_screening,
         "hpipm_constraint_generation": args.hpipm_constraint_generation,

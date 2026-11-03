@@ -9,9 +9,20 @@ MicroiMPC 用于关节空间目标跟踪与局部避障。本目录记录当前�
 SHUA 每组启用连杆配对输出一条硬约束，另扣除 0.01 mm FP32 数值预留。
 当前独立组已启用完整候选净空查询、共享包围树更新、合格候选提前结束及 HPIPM 行维度压缩。
 
+**2026-11-03 的 15 ms 实验**：在前缀雅可比、动力学提示、5 mm 初选余量与八个工作线程
+配置上，显式使用 `hpipm_mu0=.1`、`hpipm_split_step=1`。原目标 N=32 的 2640 周期均值/
+P99/最大值为 **9.709/12.732/14.535 ms**，三工况 N=32 共 3114 周期严格低于 15 ms。
+这是离线有限观测，产品和 `realtime.py` 默认不变，不是最坏执行时间或柜控发送界。
+当前源码须使用新的配套产品 ABI；复现见 [环境场 §26](../../../docs/environment_bspline.md#26-15-ms-最大周期目标内点初始化与编译对照2026-11-03)，
+数据见 [合并汇总](validation_summary_sub15_initialization.json)、[余量反例](validation_summary_sub15_margin.json)、
+[LTO 对照](validation_summary_sub15_lto.json) 和 [重放汇总](qp_replay_sub15_initialization_summary.json)。
+源码、构建、测试与所选样本的最终核对见 [一致性清单](validation_manifest_sub15.json)。
+
 新模型的预测球心在旧场范围中发生过越界拒绝，已使用同一静态几何的
 [扩展查询域](../c12a_expanded/README.md)重新绑定。原区域的控制系数逐项保留，
 扩展区域重新采样和审计，没有外推或 MORA 环境查询回退。
+
+以下 `*_accelerated.json` 的数值与测试计数对应较早的 §18 阶段，后续各轮记录分别保留。
 
 - [清单](manifest.json)、[44,254 点绑定验证](binding_validation.json)。
 - [当前约束审计](candidate_filter_validation_accelerated.json)：环境最近三条、780 个自碰撞组最小值穷举对照、净空接口、共享/独立内核及关节梯度。

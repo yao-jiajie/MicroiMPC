@@ -253,11 +253,30 @@ Ordinary working-mode flags matched the profile variant exactly. Matrix N=32
 short/near-hold maxima were 10.493/1.786 ms for the combination. Only prefix sharing
 still hit 16.075 ms, so do not report that group as fully below 16 ms. These are
 finite offline computeStep observations, not a WCET or cabinet send-path bound.
-Current sources require the matching `n32-lqr/product-install` ABI. See
+That round uses the matching `n32-lqr/product-install` ABI. See
 `docs/environment_bspline.md` §25, `docs/prediction_geometry.md` §16, and
 `docs/max_latency_strategy_research.md`. The native build records compiled adapter
 hashes in `build_inputs.json`; do not mislabel later working-tree edits as compiled
 source. Product/default realtime.py behavior remains unchanged.
+
+The subsequent 15 ms experiment adds `MpcConfig::hpipm_mu0` (0 keeps the
+backend default) and `hpipm_split_step` (-1 keeps the mode), with residual
+tolerances, hard rows and complete candidate checks unchanged. Current sources
+require the matching `n32-sub15/product-install` ABI; earlier prefixes stay frozen.
+LTO plus host tuning had no consistent benefit and was not adopted. Smaller row
+selection margins did not meet the target; mu0=0.01 alone later reached 19.716 ms.
+The selected explicit configuration is mu0=0.1 plus split_step=1, retaining the
+previous prefix/LQR hints, 5 mm initial-row margin and eight workers. Same-build
+original-goal N=32 pooling (2640 cycles each) measured baseline mean/P99/max
+10.499/14.320/26.982 ms versus 9.709/12.732/14.535 ms, with >=15 ms counts 11 -> 0.
+All selected N=32 workloads (36 closed loops/3114 cycles) stayed below 15 ms;
+N=16 included gives 45 loops/3672 cycles. All 144 new-build closed loops/12006
+cycles passed original-geometry 1 ms sampling. 284 C++ and 125 Python tests passed;
+five summary tests prevent equality/alias/configuration mistakes. Pooling aliases
+require exactly matching effective configurations and a reference per workload
+and horizon. Defaults and realtime.py remain unchanged. These are finite offline
+observations, not a WCET or cabinet path bound. See `docs/environment_bspline.md`
+§26, `docs/prediction_geometry.md` §17 and `docs/max_latency_strategy_research.md` §8.
 
 ## Read These First
 

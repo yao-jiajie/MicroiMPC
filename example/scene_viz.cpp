@@ -24,8 +24,12 @@
 #include <mora/tools/osg_helper/osg_utils.h>
 #include <mora/tools/osg_helper/path_visualizer.h>
 
+#include <osg/Depth>
 #include <osg/Geode>
+#include <osg/Geometry>
 #include <osg/Group>
+#include <osg/LineWidth>
+#include <osg/Point>
 #include <osgViewer/Viewer>
 #endif
 
@@ -108,6 +112,7 @@ namespace
                      "                      [--activation METERS] [--safe METERS]\n"
                      "                      [--exclude piece[,piece...]] [--no-tools]\n"
                      "                      [--no-info] [--no-collision] [--no-decimate]\n"
+                     "                      [--trace-overlay]\n"
                      "                      [--dynamic FILE.csv]\n"
                      "                      [--dynamic-shape box|sphere]\n"
                      "                      [--window W,H] [--seek N]\n"
@@ -136,6 +141,8 @@ namespace
                      "  --safe     env air gap [m]. Collision highlight and HUD use the same\n"
                      "             CBF margin h = d − d_safe (self is always 1 mm). h < 0 is a hit.\n"
                      "  --no-decimate  keep every --path sample (caller already chose the rate).\n"
+                     "  --trace-overlay  draw the selected static --path TCP line through objects\n"
+                     "             (display only; does not change collision checks).\n"
                      "  --window   viewer window size in pixels, W,H.\n"
                      "  --seek     open an indexed track at sample N instead of 0\n"
                      "             (offline frame capture; Left/Right still step).\n"
@@ -464,6 +471,93 @@ namespace
         return trace;
     }
 
+#if defined(MORA_HAS_OSG)
+    /// One primitive for the whole TCP path avoids per-segment small-feature
+    /// culling at dense samples. MORA supplies FK in the configured user frame.
+    osg::ref_ptr<osg::Group> makePathLine(const mora::RobotSharedPtr& robot,
+                                        const std::vector<JointPosition>& path, size_t index, bool overlay)
+    {
+        osg::ref_ptr<osg::Vec3dArray> vertices = new osg::Vec3dArray;
+        vertices->reserve(path.size());
+        for (const auto& q : path)
+        {
+            const mora::SE3 world_tcp = robot->GetUserFrame() * robot->ComputeFK(toMoraJoints(q, robot->GetDOF()));
+            const mora::Vector3 p = world_tcp.translation();
+            if (!p.allFinite())
+            {
+                return nullptr;
+            }
+            vertices->push_back(osg::Vec3d(p.x(), p.y(), p.z()));
+        }
+        osg::ref_ptr<osg::Vec4Array> colors = new osg::Vec4Array;
+        colors->push_back(index % 2 == 0 ? osg::Vec4(0.12f, 0.48f, 0.86f, 1.0f)
+                                         : osg::Vec4(0.95f, 0.48f, 0.05f, 1.0f));
+        osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
+        geometry->setVertexArray(vertices);
+        geometry->setColorArray(colors, osg::Array::BIND_OVERALL);
+        geometry->addPrimitiveSet(new osg::DrawArrays(path.size() == 1 ? GL_POINTS : GL_LINE_STRIP,
+                                                     0, static_cast<GLsizei>(path.size())));
+        geometry->setUseDisplayList(false);
+        geometry->setUseVertexBufferObjects(true);
+        osg::ref_ptr<osg::Geode> geode = new osg::Geode;
+        geode->addDrawable(geometry);
+        osg::ref_ptr<osg::Group> line = new osg::Group;
+        line->setName("TCP path " + std::to_string(index));
+        line->addChild(geode);
+        auto* state = line->getOrCreateStateSet();
+        state->setMode(GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
+        state->setAttributeAndModes(new osg::LineWidth(3.0f), osg::StateAttribute::ON);
+        state->setAttributeAndModes(new osg::Point(6.0f), osg::StateAttribute::ON);
+        if (overlay)
+        {
+            state->setAttributeAndModes(new osg::Depth(osg::Depth::ALWAYS, 0.0, 1.0, false),
+                                       osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+            state->setRenderBinDetails(20, "RenderBin", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
+        }
+        return line;
+    }
+
+    void installPathLines(mora::PathVisualizationBuilder& builder, osg::Group& root,
+                          const std::vector<osg::ref_ptr<osg::Group>>& lines)
+    {
+        // This static --path branch has no indexed-object callback to preserve.
+        // Keep the SDK's stepping, robot placement and HUD; replace only its lines.
+        const auto native_traces = builder.GetHandler()->GetTrace();
+        for (const auto& trace : native_traces)
+        {
+            if (trace)
+            {
+                trace->setNodeMask(0);
+            }
+        }
+        for (size_t i = 0; i < lines.size(); ++i)
+        {
+            lines[i]->setNodeMask(i == 0 ? ~0u : 0u);
+            root.addChild(lines[i]);
+        }
+        builder.GetHandler()->SetPointChangeCallback(
+            [native_traces, lines](size_t path_index, size_t, const std::vector<std::string>**)
+            {
+                if (path_index >= lines.size())
+                {
+                    return false;
+                }
+                for (const auto& trace : native_traces)
+                {
+                    if (trace)
+                    {
+                        trace->setNodeMask(0);
+                    }
+                }
+                for (size_t i = 0; i < lines.size(); ++i)
+                {
+                    lines[i]->setNodeMask(i == path_index ? ~0u : 0u);
+                }
+                return true;
+            });
+    }
+#endif
+
     std::string marginLabel(const std::string& file, size_t step, double h, double safe_distance_m)
     {
         char buf[192];
@@ -774,6 +868,7 @@ int main(int argc, char** argv)
     bool per_point_info = true;
     bool highlight_collisions = true;
     bool decimate_paths = true;
+    bool trace_overlay = false;
     std::string dynamic_file;
     std::string dynamic_shape;
     std::string dynamic_size_csv;
@@ -858,6 +953,10 @@ int main(int argc, char** argv)
         {
             decimate_paths = false;
         }
+        else if (arg == "--trace-overlay")
+        {
+            trace_overlay = true;
+        }
         else if (arg == "--dynamic" && has_value)
         {
             dynamic_file = argv[++i];
@@ -910,6 +1009,12 @@ int main(int argc, char** argv)
     if (!track_files.empty() && teach)
     {
         std::fprintf(stderr, "--track cannot be combined with --teach\n");
+        return 2;
+    }
+    if (trace_overlay && (path_files.empty() || !track_files.empty() || teach ||
+                          !dynamic_file.empty() || !dynamic_shape.empty()))
+    {
+        std::fprintf(stderr, "--trace-overlay requires static --path replay\n");
         return 2;
     }
 
@@ -1284,6 +1389,9 @@ int main(int argc, char** argv)
         // plays one path at a time and Up / Down switch between them.
         mora::VectorOfMatrix traces;
         std::vector<std::vector<std::string>> hud;
+#if defined(MORA_HAS_OSG)
+        std::vector<osg::ref_ptr<osg::Group>> path_lines;
+#endif
         for (const auto& file : path_files)
         {
             const auto path = readPath(file, decimate_paths);
@@ -1300,6 +1408,15 @@ int main(int argc, char** argv)
                         worst < 1e29 ? worst * 1000.0 : 0.0, cfg.safe_distance_m * 1000.0);
             traces.push_back(makeTrace(path, dof));
             hud.push_back(std::move(labels));
+#if defined(MORA_HAS_OSG)
+            auto line = makePathLine(query.scene().robot, path, path_lines.size(), trace_overlay);
+            if (!line)
+            {
+                std::fprintf(stderr, "non-finite TCP position in %s\n", file.c_str());
+                return 1;
+            }
+            path_lines.push_back(std::move(line));
+#endif
         }
 
         std::printf(
@@ -1307,7 +1424,7 @@ int main(int argc, char** argv)
             " T toggles the info line, close the window to exit\n",
             traces.size());
         mora::PathVisualizationConfig viz(env);
-        viz.SetMultiRobotPaths(traces).SetWindow(100, 100, window_w, window_h);
+        viz.SetMultiRobotPaths(traces).SetWindow(100, 100, window_w, window_h).DisableDownsample();
         if (highlight_collisions)
         {
             const double highlight_m = cfg.safe_distance_m > 0.0 ? cfg.safe_distance_m : 0.001;
@@ -1318,7 +1435,17 @@ int main(int argc, char** argv)
         {
             viz.SetUserData({{robot_id, hud}});
         }
+#if defined(MORA_HAS_OSG)
+        mora::PathVisualizationBuilder builder(viz);
+        auto root = builder.BuildScene();
+        installPathLines(builder, *root, path_lines);
+        applySeek(builder, seek_index);
+        std::printf("continuous TCP line: %s; only the selected path is visible\n",
+                    trace_overlay ? "overlay (visible through objects)" : "depth tested");
+        builder.RunViewer();
+#else
         mora::ShowPathUnified(viz);
+#endif
         return 0;
     }
 

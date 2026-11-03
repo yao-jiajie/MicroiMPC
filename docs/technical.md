@@ -324,6 +324,20 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 
 ---
 
+### 10.1 静态轨迹的三维回放
+
+`microi_mpc_scene_viz <scene_dir> --path command.csv --no-decimate` 按 CSV 的关节
+采样调用 MORA 正运动学，绘制工具中心点（TCP）的世界坐标折线。整条轨迹使用一个
+`GL_LINE_STRIP` 图元，避免密集采样被拆成大量独立短线后，受 OpenSceneGraph 的小尺寸
+图元剔除影响而显示缺段。`--no-decimate` 保留 CSV 全部采样，查看器不再额外降采样。
+折线仅连接已有采样位置，不代表两点之间的机器人连续扫掠体。
+
+重复 `--path` 可载入多条轨迹；上下键同步选择可见折线和机器人执行的轨迹，左右键逐点
+查看，`--seek N` 可从指定采样打开。默认线条参与深度测试，因此会被机器人和机台遮挡。
+加 `--trace-overlay` 可让所选折线穿透显示，方便检查完整形状；此选项仅用于静态
+`--path` 回放，不改变场景、碰撞检查、轨迹数据或求解器。动态及多臂 `--track` 回放
+继续使用原有 MORA 绘制链路。
+
 ## 11. 实机
 
 1. `AgilebotRealtimeClient`：默认 TCP :5604 / UDP :5605。实机上 16 × 1 ms、16 ms QP 窗、恒定 jerk 填充。
