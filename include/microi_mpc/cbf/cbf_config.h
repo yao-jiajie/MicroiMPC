@@ -65,9 +65,40 @@ namespace microi_mpc::cbf
         RowMarginConfig margin;
     };
 
+    /// Bounded sequential QP with hard geometric clearance at every knot.
+    /// This is a separate policy from the legacy Safety/Decay row families.
+    struct PredictionGeometryConfig
+    {
+        bool enabled = false;
+        int max_iterations = 3;
+        double trust_region_rad = 0.1;
+        double minimum_trust_region_rad = 1e-4;
+        double step_tolerance_rad = 1e-4;
+        /// Physical tolerance for the geometric hard constraints [m].
+        double tolerance_m = 1e-5;
+        /// 0 disables the internal deadline (offline use). Includes the
+        /// cycle's reference generation, geometry, QPs and validation.
+        double wall_budget_s = 0.0;
+        /// Divide every predicted cubic into this many geometry intervals.
+        /// Discrete probes do not prove continuous-time collision freedom.
+        int segment_samples = 4;
+        /// Opt-in RTI-style termination after the first merit-approved,
+        /// geometry-valid candidate. Does not imply nonlinear convergence.
+        bool early_accept = false;
+        /// Opt-in native HPIPM dimension compaction after affine redundancy
+        /// checks. Retains every nonredundant row and preallocates maximum memory.
+        bool compact_qp = false;
+        /// One cold hard-QP restoration after a classified recoverable failure.
+        /// No slack is introduced; every restored candidate is fully validated.
+        bool feasibility_recovery = false;
+        double restoration_trust_region_rad = 0.3;
+    };
+
     struct CbfConfig
     {
         bool enabled = false;
+
+        PredictionGeometryConfig prediction;
 
         SafetyRowsConfig safety;
         DecayRowsConfig decay;

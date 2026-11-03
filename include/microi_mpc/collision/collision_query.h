@@ -15,10 +15,12 @@
 
 #pragma once
 
+#include <mora/collision/collision_checker.h>
 #include <mora/env_objects/box_object.h>
 #include <mora/env_objects/sphere_object.h>
 
 #include <Eigen/Core>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -32,6 +34,7 @@
 
 namespace microi_mpc::collision
 {
+    enum class QueryScope { kAll, kSelfOnly };
 
     /// Contacts are grouped per moving body before the top-k cut. Robot links use
     /// their link index; flange tools start above any possible link index so two
@@ -110,10 +113,30 @@ namespace microi_mpc::collision
             double min_gradient_norm = 1e-2;
         };
 
+        /// Summary owned by the original query, independent of provider rows.
+        /// Only strict, complete full-scene CBF queries can validate a horizon.
+        struct FullGeometryStamp
+        {
+            JointPosition pose{};
+            std::uint64_t sequence = 0, revision = 0;
+            double minimum_h = std::numeric_limits<double>::infinity();
+            double inactive_minimum_h = std::numeric_limits<double>::infinity();
+            bool valid = false, complete = false, finite = false;
+        };
+        [[nodiscard]] const FullGeometryStamp& fullGeometryStamp() const noexcept { return full_geometry_stamp_; }
+        [[nodiscard]] std::uint64_t geometryRevision() const noexcept { return geometry_revision_; }
+        void enableFullGeometryStamps(bool enabled) noexcept
+        { full_geometry_stamps_enabled_=enabled;full_geometry_stamp_.valid=false; }
+
         CollisionQuery() = default;
 
         [[nodiscard]] bool initialized() const noexcept { return initialized_; }
         [[nodiscard]] const Config& config() const noexcept { return config_; }
+        struct QueryCounts
+        {
+            std::uint64_t full_scene = 0, self_only = 0;
+        };
+        [[nodiscard]] QueryCounts queryCounts() const noexcept { return query_counts_; }
 
         /// Take ownership of a Scene (robot + env + flange tools).
         [[nodiscard]] Result<void> initialize(Scene scene, const Config& config);
@@ -123,6 +146,14 @@ namespace microi_mpc::collision
         /// Move the robot and its flange tools to q without querying distances.
         /// Exposed so callers can inspect / visualize the same pose the query uses.
         [[nodiscard]] Result<void> setJointPosition(const JointPosition& q_model_rad);
+
+        /// Optional single-arm workspace for callers sharing FK/Jacobians with
+        /// collision queries. Geometry and collision-response rules are unchanged.
+        [[nodiscard]] Result<void> enableKinematicsReuse(bool enabled);
+        [[nodiscard]] Result<mora::SE3> linkPose(const JointPosition& q_model_rad, int link) const;
+        /// Borrowed until the next pose or workspace update; reference point is
+        /// the world origin, matching toJointGradients().
+        [[nodiscard]] Result<const mora::Jacobian*> worldOriginJacobian(const JointPosition& q_model_rad, int link) const;
 
         /// Move a non-controlled arm of a multi-robot scene to q (model-space
         /// radians), so the next query sees arm-arm clearance against its real
@@ -136,7 +167,8 @@ namespace microi_mpc::collision
 
         /// Exhaustive distance query at q (model-space radians).
         /// Returns number of ContactRows written to out (<= max_rows).
-        [[nodiscard]] Result<int> query(const JointPosition& q_model_rad, std::vector<ContactRow>& out);
+        [[nodiscard]] Result<int> query(const JointPosition& q_model_rad, std::vector<ContactRow>& out,
+                                        bool update_hysteresis = true, QueryScope scope = QueryScope::kAll);
 
         /// Map ContactRows -> joint-space CBF rows via point Jacobians.
         [[nodiscard]] Result<int> toJointGradients(const JointPosition& q_model_rad,
@@ -144,7 +176,11 @@ namespace microi_mpc::collision
                                                    std::vector<cbf::CbfRow>& out) const;
 
         /// Convenience: query + toJointGradients.
-        [[nodiscard]] Result<int> queryCbfRows(const JointPosition& q_model_rad, std::vector<cbf::CbfRow>& out);
+        [[nodiscard]] Result<int> queryCbfRows(const JointPosition& q_model_rad, std::vector<cbf::CbfRow>& out,
+                                               bool update_hysteresis = true, QueryScope scope = QueryScope::kAll);
+        /// True if the preceding query dropped any candidates by capacity.
+        [[nodiscard]] bool coverageTruncated() const noexcept { return coverage_truncated_; }
+        [[nodiscard]] bool hasExternalMotion() const noexcept;
 
         /// Drop witness hysteresis state (use when jumping to an unrelated pose).
         void resetHysteresis() noexcept
@@ -198,6 +234,23 @@ namespace microi_mpc::collision
         std::vector<std::vector<Candidate>> by_group_;
         std::vector<std::string> sticky_by_group_;
         std::vector<ContactRow> contact_scratch_;
+        struct LinkJacobianCache
+        {
+            mora::Jacobian at_world_origin;
+            bool valid = false;
+        };
+        // Reset per gradient query by default; opt-in reuse also shares identical poses.
+        mutable std::vector<std::vector<LinkJacobianCache>> jacobian_cache_;
+        bool reuse_kinematics_ = false, prepared_pose_valid_ = false, prepared_for_query_ = false;
+        JointPosition prepared_pose_{};
+        mora::SE3 prepared_base_ = mora::SE3::Identity(), prepared_user_ = mora::SE3::Identity();
+        mora::VectorOfSE3 prepared_link_poses_, prepared_external_poses_;
+        mutable bool jacobian_pose_valid_ = false;
+        mutable JointPosition jacobian_pose_{};
+        mutable mora::SE3 jacobian_base_ = mora::SE3::Identity(), jacobian_user_ = mora::SE3::Identity();
+        std::unordered_map<const mora::ObjectsBase*, ContactSide> object_sides_;
+        [[nodiscard]] bool preparedPoseMatches(const JointPosition& q_model_rad) const;
+        void prepareJacobianCache(const JointPosition& q_model_rad) const;
 
         /// Index into the per-group arrays for a ContactRow::group_id.
         [[nodiscard]] size_t groupSlot(int group_id) const noexcept;
@@ -223,6 +276,14 @@ namespace microi_mpc::collision
         /// dof block start of each Scene::robots entry (size robots+1).
         std::vector<size_t> robot_offsets_;
         bool initialized_ = false;
+        bool coverage_truncated_ = false;
+        /// MORA query index over the same robot objects, including passive
+        /// bases. No copied geometry or alternative scene ownership.
+        std::unique_ptr<mora::CollisionChecker> self_query_;
+        QueryCounts query_counts_;
+        FullGeometryStamp full_geometry_stamp_;
+        std::uint64_t geometry_revision_ = 0;
+        bool full_geometry_stamps_enabled_ = false;
     };
 
 }  // namespace microi_mpc::collision

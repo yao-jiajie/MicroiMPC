@@ -13,9 +13,13 @@
 
 产品定义见 [docs/product.md](docs/product.md)。阅读顺序见 [docs/README.md](docs/README.md)。
 
-已实现：关节目标调节（可停目标镇定，SGR）、带时间参考跟踪（预测安全滤波，PSF）、MicroiRuckig（MIR）参考生成、局部 CBF 约束、离线 RRT 路点链、Agilebot 传输与实时循环，以及单臂和双臂示例。预注册的固定形状动态障碍支持世界位姿、线速度和角速度更新。二次规划（QP）默认使用 PIQP，也可选择 Clarabel 或 OSQP；序列凸规划（SCP）重新线性化默认关闭。库内笛卡尔逆解入口、在线规划线程、动态场景拓扑替换和点云接入尚未实现。
+已实现：关节目标调节（可停目标镇定，SGR）、带时间参考跟踪（预测安全滤波，PSF）、MicroiRuckig（MIR）参考生成、局部 CBF 约束、离线 RRT 路点链、Agilebot 传输与实时循环，以及单臂和双臂示例。预注册的固定形状动态障碍支持世界位姿、线速度和角速度更新。二次规划（QP）库默认使用 PIQP，也可选择 Clarabel、OSQP 或原生 HPIPM。新增 HPIPM 静态场景路径逐预测结点更新几何，以全硬净空约束、信赖域及真实几何验收替代旧 Safety/Decay 策略；`realtime.py` 默认启用该路径。实现、限制与验证见 [预测几何求解文档](docs/prediction_geometry.md)。库内笛卡尔逆解入口、在线规划线程、动态场景拓扑替换和点云接入尚未实现。
 
 ## 快速开始
+
+构建还需 HPIPM / BLASFEO 安装前缀，可设置
+`-DMICROI_MPC_HPIPM_ROOT=/path/to/install`；本机自动发现 `build-deps/ocs2-test/install`。
+依赖版本见 [构建说明](docs/prediction_geometry.md#7-使用与构建)。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -30,8 +34,10 @@ ctest --test-dir build --output-on-failure
 # Regulate 实机示例：先显示 scene_viz，再按 CONTROLLER_IP 发送
 python3 example/python/realtime.py --strategy regulate
 
-# PSF 跟踪：--plot 写出每步最小距离和各轴指令的 q / v / a / jerk
-python3 example/python/realtime.py --strategy psf --mode direct --plot
+# PSF + 原生 HPIPM 硬几何约束；--plot 写出距离和各轴 q/v/a/jerk
+python3 example/python/realtime.py --backend hpipm --strategy psf --mode direct --plot
+# 旧 Safety/Decay 配置对照
+python3 example/python/realtime.py --backend piqp --strategy psf --mode direct --plot
 
 # 固定拓扑动态障碍闭环 + MORA Left/Right 同步点动
 python3 example/python/dynamic_obstacle_cbf.py
@@ -42,7 +48,7 @@ URDF 声明的凸包片段加载（与 planning 一致），不需要排除。
 
 ## Python 绑定
 
-依赖系统已安装的 **MORA ≥ 1.6 / Eigen / OSQP**，以及 `pybind11>=3.0.4`。
+依赖已安装的 **MORA ≥ 1.6 / MIR ≥ 1.4 / Eigen / OSQP / HPIPM / BLASFEO**，以及 `pybind11>=3.0.4`。
 
 ```bash
 pip install -e .
@@ -77,6 +83,7 @@ out = stream.compute_step()
 | [docs/survey.md](docs/survey.md) | 方法调研：为什么是窗口 MPC + CBF |
 | [docs/regulate.md](docs/regulate.md) | 可停目标镇定 SGR / SCM（算法正文） |
 | [docs/psf.md](docs/psf.md) | 预测安全滤波 PSF（移动目标跟踪） |
+| [docs/prediction_geometry.md](docs/prediction_geometry.md) | 原生 HPIPM、逐结点几何更新与全硬约束验收 |
 | [docs/roadmap.md](docs/roadmap.md) | 现在代码在跑什么、下一步做什么 |
 | [docs/experiments.md](docs/experiments.md) | 实验与选型依据 |
 | [docs/tuning.md](docs/tuning.md) | 参数地图与调参 |

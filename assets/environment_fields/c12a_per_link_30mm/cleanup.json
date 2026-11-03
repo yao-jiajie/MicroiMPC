@@ -1,0 +1,99 @@
+{
+  "scope": "replaced sphere-model bindings and superseded results; no backup copies created",
+  "removed_files": 81,
+  "removed_bytes": 22846248,
+  "removed": [
+    {
+      "path": "assets/environment_fields/c12a_456",
+      "files": 6,
+      "bytes": 1808726
+    },
+    {
+      "path": "assets/environment_fields/c12a_456_30mm",
+      "files": 10,
+      "bytes": 4192318
+    },
+    {
+      "path": "build-deps/environment-bspline/bindings/09a67667eca7d1505efc",
+      "files": 37,
+      "bytes": 9446070
+    },
+    {
+      "path": "build-deps/environment-bspline/shua-self-probe",
+      "files": 11,
+      "bytes": 916905
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/export-check",
+      "files": 4,
+      "bytes": 625051
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/bodies/link3-a7e18a7d149d10238309.json",
+      "files": 1,
+      "bytes": 86066
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/bodies/link3-6786242a6795a124f6f3.json",
+      "files": 1,
+      "bytes": 86066
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/dense/link3-2db2bd4c673d29b29970.repair.npz",
+      "files": 1,
+      "bytes": 2334702
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/dense/link3-2db2bd4c673d29b29970.json",
+      "files": 1,
+      "bytes": 868
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/link3-initial.npz",
+      "files": 1,
+      "bytes": 2259028
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/link3.log",
+      "files": 1,
+      "bytes": 977
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/bodies/link5-101fb47d75edee474f53.json",
+      "files": 1,
+      "bytes": 30558
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/bodies/link5-d2493672d81e5f0c9751.json",
+      "files": 1,
+      "bytes": 30558
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/dense/link5-5ba5e106863d17e8823d.json",
+      "files": 1,
+      "bytes": 298
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/dense/link5-5ba5e106863d17e8823d.verified.json",
+      "files": 1,
+      "bytes": 28809
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/dense/link5-5ba5e106863d17e8823d.repair.npz",
+      "files": 1,
+      "bytes": 424990
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/link5-initial.npz",
+      "files": 1,
+      "bytes": 573300
+    },
+    {
+      "path": "build-deps/c12a-spheres/continuous-10mm/link5.log",
+      "files": 1,
+      "bytes": 958
+    }
+  ],
+  "preserved_original_field": "assets/environment_fields/c12a",
+  "current_binding": "assets/environment_fields/c12a_per_link_30mm"
+}

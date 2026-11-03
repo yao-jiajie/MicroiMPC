@@ -29,6 +29,7 @@
 | **OSQP** | $\ge 0.6.2$ | 静态/动态库（系统 / vcpkg） | 热启动 ADMM 备选后端（`QpBackend::kOsqp`）；`find_package(osqp)`，沿用系统安装。 |
 | **PIQP** | `v0.6.4` | 静态库（thirdparty，header-only + 模板实例化） | 默认后端（`QpBackend::kPiqp`）：原生双边行约束（无锥行翻倍）的近端内点法；12d 实测 mean 11.0 / p99 14.8 ms，6d 每 QP 4.2 ms。 |
 | **Clarabel** | `v0.11.1` | Rust 静态库（thirdparty） | 高精度内点法备选（`QpBackend::kClarabel`，`solver_eps_abs = 1e-6`）；`thirdparty/Clarabel.cpp` 含 Clarabel.rs 与 `cargo vendor`，需要 rustc $\ge 1.70$。 |
+| **HPIPM / BLASFEO** | 见 [预测几何文档](prediction_geometry.md#7-使用与构建)的提交版本 | 外部安装前缀 | 原生阶段式硬约束 OCP-QP；`MICROI_MPC_HPIPM_ROOT` 指定前缀，CMake 导出包同样查找此依赖。 |
 | **MORA (cpp_mora)**| $\ge 1.6$ | 动态链接 | 正向/逆向运动学（FK/IK）、雅可比计算、FCL 凸多面体碰撞检测引擎。`find_package(MORA 1.6)`。 |
 | **MicroiRuckig (MIR)**| $\ge 1.3.0$ | 静态/动态库 | 每周期在 QP 前同步生成目标参考，计入 16 ms 工作预算；另支持离线时序生成。 |
 | **OpenSceneGraph** | $\ge 3.6$ | 可选链接 | 离线场景与机器人状态可视化回放（`MICROI_MPC_BUILD_VIZ`）。 |

@@ -1,0 +1,80 @@
+{
+  "scope": "current per-link sphere asset against original static environment; offline goal audit",
+  "model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "tool_sha256": "27b1afc8a8e1aff8726c21430522dae553b124cda0982e03f34c87f852b8bd77",
+  "exact_environment_geometry_sha256": "0199db3bca23f723e417129087d64c8bdd18d05aca00999e6fe868351e2dff31",
+  "goal_q_rad": [
+    1.61787,
+    0.588721,
+    -1.46917,
+    2.68441,
+    1.54869,
+    -1.59173
+  ],
+  "safe_distance_m": 0.03,
+  "minimum_h_m": 0.01031350761347477,
+  "minimum_surface_clearance_m": 0.04031350761347477,
+  "original_robot_h_m_reused_from_mora_reference": 0.012970149625227433,
+  "mora_reference_report_sha256": "470f514dce0108f457dd7f9961981c4ae41ffaead767c6a2b72812dd5bac8330",
+  "violating_sphere_count": 0,
+  "bodies": [
+    {
+      "body": "link1",
+      "sphere_count": 67,
+      "minimum_h_m": 0.05795151724458608,
+      "minimum_surface_clearance_m": 0.08795151724458608,
+      "winning_sphere_id": 71,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    },
+    {
+      "body": "link2",
+      "sphere_count": 144,
+      "minimum_h_m": 0.07256288007465594,
+      "minimum_surface_clearance_m": 0.10256288007465594,
+      "winning_sphere_id": 150,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    },
+    {
+      "body": "link3",
+      "sphere_count": 152,
+      "minimum_h_m": 0.03323440932692037,
+      "minimum_surface_clearance_m": 0.06323440932692037,
+      "winning_sphere_id": 405,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    },
+    {
+      "body": "link4",
+      "sphere_count": 30,
+      "minimum_h_m": 0.015969381608173176,
+      "minimum_surface_clearance_m": 0.045969381608173175,
+      "winning_sphere_id": 451,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    },
+    {
+      "body": "link5",
+      "sphere_count": 126,
+      "minimum_h_m": 0.01031350761347477,
+      "minimum_surface_clearance_m": 0.04031350761347477,
+      "winning_sphere_id": 542,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    },
+    {
+      "body": "link6",
+      "sphere_count": 20,
+      "minimum_h_m": 0.010771410550990061,
+      "minimum_surface_clearance_m": 0.04077141055099006,
+      "winning_sphere_id": 592,
+      "violating_sphere_count": 0,
+      "centers_outside_old_field_query_domain": 0
+    }
+  ],
+  "notes": [
+    "No B-spline evaluation or MPC execution; finite endpoint audit only",
+    "An outward cap of 10 mm alone does not preserve every originally feasible goal"
+  ]
+}

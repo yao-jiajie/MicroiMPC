@@ -1,0 +1,131 @@
+{
+  "passed": true,
+  "seed": 20261102,
+  "fitting_seed": 20261031,
+  "probe_count": 170336,
+  "pieces": [
+    {
+      "body": "base_link",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/base_link_000.STL",
+      "probe_count": 15818,
+      "maximum_gap_m": -0.00040256168897429,
+      "worst_point_m": [
+        0.05767525856204671,
+        0.07818657201664114,
+        -0.0008260342166314918
+      ]
+    },
+    {
+      "body": "link1",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link1_000.STL",
+      "probe_count": 15896,
+      "maximum_gap_m": -0.0002369748855508766,
+      "worst_point_m": [
+        -0.02406675752689072,
+        0.06679780469987319,
+        0.1040978631015115
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link2_000.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0002400647559050624,
+      "worst_point_m": [
+        -0.07314424216747284,
+        -0.03708656132221222,
+        -0.29192692041397095
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link2_001.STL",
+      "probe_count": 15122,
+      "maximum_gap_m": -0.00013663441134383059,
+      "worst_point_m": [
+        0.4383323731066404,
+        -0.0369859008106579,
+        -0.24147969092202431
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link2_002.STL",
+      "probe_count": 15182,
+      "maximum_gap_m": -0.00027826234125620866,
+      "worst_point_m": [
+        0.6300845141998299,
+        0.06020433316855152,
+        -0.2775038182735443
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link3_000.STL",
+      "probe_count": 15404,
+      "maximum_gap_m": -0.00024678832854920646,
+      "worst_point_m": [
+        0.07822756053343996,
+        -0.062164320148338614,
+        -0.08353378442199437
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link3_001.STL",
+      "probe_count": 15173,
+      "maximum_gap_m": -0.0003274197065804424,
+      "worst_point_m": [
+        0.5845865607261658,
+        0.04666333645582199,
+        0.018086537718772888
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link3_002.STL",
+      "probe_count": 15101,
+      "maximum_gap_m": -0.0002385216346145816,
+      "worst_point_m": [
+        0.1118372426078911,
+        -0.04939435422420502,
+        -0.05775157848856876
+      ]
+    },
+    {
+      "body": "link4",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link4_000.STL",
+      "probe_count": 15896,
+      "maximum_gap_m": -0.0002578769280879578,
+      "worst_point_m": [
+        -0.03353864327073097,
+        0.07324155420064926,
+        0.0264928936958313
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link5_000.STL",
+      "probe_count": 15896,
+      "maximum_gap_m": -0.0001435564267025513,
+      "worst_point_m": [
+        0.03920131178074968,
+        -0.07462316005739623,
+        0.0045873042415895925
+      ]
+    },
+    {
+      "body": "link6",
+      "source": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link6_000.STL",
+      "probe_count": 15612,
+      "maximum_gap_m": -0.0002798115704240739,
+      "worst_point_m": [
+        -0.03735577190915743,
+        -0.025488301490743954,
+        -0.006228848205258449
+      ]
+    }
+  ],
+  "scope": "holdout probes; full-volume box validation is a separate mandatory check",
+  "model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c"
+}

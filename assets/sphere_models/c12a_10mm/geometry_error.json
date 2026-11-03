@@ -1,0 +1,160 @@
+{
+  "model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "sphere_count": 606,
+  "reference": "per-link union of URDF-declared convex-piece vertex hulls",
+  "maximum_link_outward_upper_m": 0.009999000000000112,
+  "maximum_link_outward_witness_m": 0.009999000000000037,
+  "maximum_link_inward_numerical_upper_m": 0.0,
+  "formal_interval_certificate": false,
+  "inward_evidence": "hash-matched full-volume adaptive convex-box validation",
+  "validation_report_sha256": "4bd018a520d8d34966443d3c708336f393e4806e33e3336841a78b5f03f138f7",
+  "bodies": [
+    {
+      "body": "base_link",
+      "sphere_count": 67,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000015,
+      "outward_witness_distance_m": 0.009999000000000037,
+      "witness": {
+        "sphere_id": 23,
+        "point_in_link_m": [
+          -0.04590374477508168,
+          0.09255748955016337,
+          0.054138258884185164
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.04165958459746063,
+          0.08406916919492126,
+          0.05098936654981124
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link1",
+      "sphere_count": 67,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000015,
+      "outward_witness_distance_m": 0.009999000000000004,
+      "witness": {
+        "sphere_id": 133,
+        "point_in_link_m": [
+          0.08643913871725022,
+          0.07682562669096293,
+          -0.016034923342702255
+        ],
+        "closest_reference_point_in_link_m": [
+          0.07644208273041639,
+          0.07667724765465171,
+          -0.015905091691348024
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link2",
+      "sphere_count": 144,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000112,
+      "outward_witness_distance_m": 0.009998999999999996,
+      "witness": {
+        "sphere_id": 154,
+        "point_in_link_m": [
+          -0.04626590931782311,
+          0.08128182833373157,
+          -0.10125
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.04179422196239286,
+          0.07233845015793663,
+          -0.10124999999999998
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link3",
+      "sphere_count": 152,
+      "outward_budget_m": 0.008,
+      "outward_analytic_upper_m": 0.00799900000000011,
+      "outward_witness_distance_m": 0.00799899999999994,
+      "witness": {
+        "sphere_id": 367,
+        "point_in_link_m": [
+          0.6135661448917152,
+          -0.028532981911495933,
+          0.0015000000000000013
+        ],
+        "closest_reference_point_in_link_m": [
+          0.606411612218368,
+          -0.024955739506233695,
+          0.0015000000000000018
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link4",
+      "sphere_count": 30,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000001,
+      "outward_witness_distance_m": 0.009998999999999996,
+      "witness": {
+        "sphere_id": 430,
+        "point_in_link_m": [
+          -0.05591548377625502,
+          0.014708381658033655,
+          0.054514585418385574
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.04595786614279869,
+          0.014080554954233519,
+          0.05385755749213364
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link5",
+      "sphere_count": 126,
+      "outward_budget_m": 0.004,
+      "outward_analytic_upper_m": 0.003999000000000015,
+      "outward_witness_distance_m": 0.003999000000000001,
+      "witness": {
+        "sphere_id": 568,
+        "point_in_link_m": [
+          0.03599996820505534,
+          -0.07884321874999166,
+          0.013031234026486855
+        ],
+        "closest_reference_point_in_link_m": [
+          0.03575250999963636,
+          -0.07485296131048962,
+          0.012938438535920617
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link6",
+      "sphere_count": 20,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000001,
+      "outward_witness_distance_m": 0.009999,
+      "witness": {
+        "sphere_id": 586,
+        "point_in_link_m": [
+          -0.0525538181601735,
+          0.018517940766152624,
+          -0.038250000000000006
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.04306793408982554,
+          0.015355978653172975,
+          -0.038250000000000006
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    }
+  ]
+}

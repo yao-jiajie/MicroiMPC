@@ -1,0 +1,1384 @@
+{
+  "passed": true,
+  "scope": "offline serial probe on 65 synthetic interpolated poses; precomputed MORA centers; no controller changes or hardware sends",
+  "online_self_backend": "MORA convex geometry; SHUA is an offline audit only",
+  "source_manifest_sha256": "9373a94bd0f9708817c8fd8bd85b9f308d4e6d3dbca6c3f8b3062f7af0a5e16c",
+  "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "q_states_sha256": "a00057dd8e32d7cf1eaa6b576e1107be2907cf8dcee989dc0f2e1503df6e0775",
+  "source_sha256": "7603a69cfea933e0ef6037ec62d262c4fd022b76a45e241fe2f9c3431b9c3503",
+  "binary_sha256": "c307d82b4609bf7fc14e5657ca14fefe20abb09342a7a662050f380c5642c124",
+  "driver_sha256": "bfd9bfb9ba861f2425330c4ac8c2521e87b81718f990bff3d61727d6c06c8f4d",
+  "sphere_count": 606,
+  "enabled_body_pair_count": 12,
+  "pose_count": 65,
+  "queries_per_mode_per_repeat": 6500,
+  "repeats": 3,
+  "comparison_scope": "Both SHUA modes exclude FK/Jacobians/CBF rows; MORA includes pose update and self CBF rows; not an end-to-end speedup",
+  "start": {
+    "body_a": 3,
+    "body_b": 5,
+    "checks": 2960,
+    "contact_body_pairs": [
+      [
+        3,
+        5
+      ]
+    ],
+    "contacts_within_20mm": 69,
+    "double_enumeration_m": 0.006538196414019863,
+    "mora_minimum_within_20mm_m": 0.015786266493045903,
+    "shua_distance_m": 0.006538198329508305,
+    "shua_witness_a": 364,
+    "shua_witness_b": 576,
+    "state_index": 0
+  },
+  "goal": {
+    "body_a": 3,
+    "body_b": 5,
+    "checks": 897,
+    "contact_body_pairs": [
+      [
+        3,
+        5
+      ]
+    ],
+    "contacts_within_20mm": 49,
+    "double_enumeration_m": 0.008890836392547952,
+    "mora_minimum_within_20mm_m": 0.01564306723235885,
+    "shua_distance_m": 0.008890833705663681,
+    "shua_witness_a": 366,
+    "shua_witness_b": 461,
+    "state_index": 64
+  },
+  "minimum_sphere_clearance_case": {
+    "body_a": 3,
+    "body_b": 5,
+    "checks": 385,
+    "contact_body_pairs": [
+      [
+        3,
+        5
+      ]
+    ],
+    "contacts_within_20mm": 67,
+    "double_enumeration_m": 0.006528680906056759,
+    "mora_minimum_within_20mm_m": 0.01626333804954595,
+    "shua_distance_m": 0.006528682075440884,
+    "shua_witness_a": 370,
+    "shua_witness_b": 570,
+    "state_index": 2
+  },
+  "poses_below_1mm_self_clearance": 0,
+  "fp32_against_double_enumeration_max_error_m": 5.410825648644035e-09,
+  "contacts_count_verified_by_exhaustive_enumeration": true,
+  "timing_mean_us": {
+    "shua_timing": 10.558864615384614,
+    "shua_20mm_contacts_timing": 24.08335251282053,
+    "mora_cbf_timing": 64.19121497435908
+  },
+  "input_reports_sha256": {
+    "build-deps/environment-bspline/bindings/6f119900250a7fda2549/safe_30mm/self/run_1.json": "882d21e86392de0f6266b636a1c56f5116da4fcf76520bf7151b293ebc97bc77",
+    "build-deps/environment-bspline/bindings/6f119900250a7fda2549/safe_30mm/self/run_2.json": "3dbdd72175c9c3b883aa82e38ff7deb3cd86eba1617e473cd6ae9bc70820ad70",
+    "build-deps/environment-bspline/bindings/6f119900250a7fda2549/safe_30mm/self/run_3.json": "6b1038ffc670c58b8d83bb652ed0765ccbd0d5e90cec4dd3a957182c7117ffde"
+  },
+  "cases": [
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 2960,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 69,
+      "double_enumeration_m": 0.006538196414019863,
+      "mora_minimum_within_20mm_m": 0.015786266493045903,
+      "shua_distance_m": 0.006538198329508305,
+      "shua_witness_a": 364,
+      "shua_witness_b": 576,
+      "state_index": 0
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 68,
+      "double_enumeration_m": 0.006543570968750724,
+      "mora_minimum_within_20mm_m": 0.01599645995817739,
+      "shua_distance_m": 0.006543572060763836,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 1
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 67,
+      "double_enumeration_m": 0.006528680906056759,
+      "mora_minimum_within_20mm_m": 0.01626333804954595,
+      "shua_distance_m": 0.006528682075440884,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 2
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 65,
+      "double_enumeration_m": 0.006565409510375569,
+      "mora_minimum_within_20mm_m": 0.016511150234648653,
+      "shua_distance_m": 0.00656540971249342,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 3
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 65,
+      "double_enumeration_m": 0.006654027085776858,
+      "mora_minimum_within_20mm_m": 0.016278464905342203,
+      "shua_distance_m": 0.006654026918113232,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 4
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 63,
+      "double_enumeration_m": 0.006794996265520624,
+      "mora_minimum_within_20mm_m": 0.016095401116943624,
+      "shua_distance_m": 0.006794995628297329,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 5
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 385,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 58,
+      "double_enumeration_m": 0.006988999081494675,
+      "mora_minimum_within_20mm_m": 0.015962135927516177,
+      "shua_distance_m": 0.00698899757117033,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 6
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 449,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 59,
+      "double_enumeration_m": 0.0072370620930124405,
+      "mora_minimum_within_20mm_m": 0.015878798230253205,
+      "shua_distance_m": 0.0072370609268546104,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 7
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 60,
+      "double_enumeration_m": 0.007540332327598383,
+      "mora_minimum_within_20mm_m": 0.015845468628814145,
+      "shua_distance_m": 0.007540333084762096,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 8
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 56,
+      "double_enumeration_m": 0.00790012385368527,
+      "mora_minimum_within_20mm_m": 0.01586217935936503,
+      "shua_distance_m": 0.007900125347077847,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 9
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 58,
+      "double_enumeration_m": 0.008317747213266925,
+      "mora_minimum_within_20mm_m": 0.015928914259400007,
+      "shua_distance_m": 0.00831774901598692,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 10
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 54,
+      "double_enumeration_m": 0.008794755638254305,
+      "mora_minimum_within_20mm_m": 0.016045608783373008,
+      "shua_distance_m": 0.008794757537543774,
+      "shua_witness_a": 370,
+      "shua_witness_b": 570,
+      "state_index": 11
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 51,
+      "double_enumeration_m": 0.008742683409503807,
+      "mora_minimum_within_20mm_m": 0.01621215006512662,
+      "shua_distance_m": 0.00874268263578415,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 12
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 50,
+      "double_enumeration_m": 0.008636612408845612,
+      "mora_minimum_within_20mm_m": 0.016428377027055012,
+      "shua_distance_m": 0.008636616170406342,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 13
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 51,
+      "double_enumeration_m": 0.008583469810057934,
+      "mora_minimum_within_20mm_m": 0.01637608119216183,
+      "shua_distance_m": 0.008583471179008484,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 14
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 50,
+      "double_enumeration_m": 0.008583473975491293,
+      "mora_minimum_within_20mm_m": 0.016245991676015994,
+      "shua_distance_m": 0.008583471179008484,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 15
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 47,
+      "double_enumeration_m": 0.008636599311262524,
+      "mora_minimum_within_20mm_m": 0.016165555108666695,
+      "shua_distance_m": 0.008636601269245148,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 16
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 45,
+      "double_enumeration_m": 0.008742782318033854,
+      "mora_minimum_within_20mm_m": 0.01613484928782037,
+      "shua_distance_m": 0.008742786943912506,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 17
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 45,
+      "double_enumeration_m": 0.008902029434439226,
+      "mora_minimum_within_20mm_m": 0.016153903911940232,
+      "shua_distance_m": 0.008902028203010559,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 18
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 41,
+      "double_enumeration_m": 0.00911442776079753,
+      "mora_minimum_within_20mm_m": 0.016222700551521432,
+      "shua_distance_m": 0.009114429354667664,
+      "shua_witness_a": 372,
+      "shua_witness_b": 548,
+      "state_index": 19
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1025,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 39,
+      "double_enumeration_m": 0.009372597564324833,
+      "mora_minimum_within_20mm_m": 0.016341172666917963,
+      "shua_distance_m": 0.009372595697641373,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 20
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1025,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 36,
+      "double_enumeration_m": 0.009327957229530254,
+      "mora_minimum_within_20mm_m": 0.016509205672698285,
+      "shua_distance_m": 0.009327951818704605,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 21
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1089,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.009332426139458366,
+      "mora_minimum_within_20mm_m": 0.01672663704847088,
+      "shua_distance_m": 0.00933242216706276,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 22
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1089,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 34,
+      "double_enumeration_m": 0.0093857756999534,
+      "mora_minimum_within_20mm_m": 0.016993256496073184,
+      "shua_distance_m": 0.009385775774717331,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 23
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1089,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 31,
+      "double_enumeration_m": 0.009487957094825736,
+      "mora_minimum_within_20mm_m": 0.017308806142972574,
+      "shua_distance_m": 0.009487953037023544,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 24
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1025,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 32,
+      "double_enumeration_m": 0.009638995766790559,
+      "mora_minimum_within_20mm_m": 0.017672980791675192,
+      "shua_distance_m": 0.009638991206884384,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 25
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.009838849604455718,
+      "mora_minimum_within_20mm_m": 0.018085428214914163,
+      "shua_distance_m": 0.009838845580816269,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 26
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.01008739764585384,
+      "mora_minimum_within_20mm_m": 0.01854574949632059,
+      "shua_distance_m": 0.010087396949529648,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 27
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1025,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 36,
+      "double_enumeration_m": 0.010384657878833317,
+      "mora_minimum_within_20mm_m": 0.01905349941625119,
+      "shua_distance_m": 0.010384652763605118,
+      "shua_witness_a": 374,
+      "shua_witness_b": 528,
+      "state_index": 28
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.01066136654070525,
+      "mora_minimum_within_20mm_m": 0.01879433805964419,
+      "shua_distance_m": 0.010661367326974869,
+      "shua_witness_a": 375,
+      "shua_witness_b": 512,
+      "state_index": 29
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.010403471060756384,
+      "mora_minimum_within_20mm_m": 0.018382112693188696,
+      "shua_distance_m": 0.010403472930192947,
+      "shua_witness_a": 375,
+      "shua_witness_b": 512,
+      "state_index": 30
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 36,
+      "double_enumeration_m": 0.010194179537437245,
+      "mora_minimum_within_20mm_m": 0.018020934021465436,
+      "shua_distance_m": 0.01019417867064476,
+      "shua_witness_a": 375,
+      "shua_witness_b": 512,
+      "state_index": 31
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 36,
+      "double_enumeration_m": 0.00994343463223673,
+      "mora_minimum_within_20mm_m": 0.017702724080815614,
+      "shua_distance_m": 0.009943436831235886,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 32
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 31,
+      "double_enumeration_m": 0.009655839788062212,
+      "mora_minimum_within_20mm_m": 0.017432459556913714,
+      "shua_distance_m": 0.009655836969614029,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 33
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.0094211109876534,
+      "mora_minimum_within_20mm_m": 0.017202364776189097,
+      "shua_distance_m": 0.00942111387848854,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 34
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 32,
+      "double_enumeration_m": 0.009238968364347011,
+      "mora_minimum_within_20mm_m": 0.017035937595002385,
+      "shua_distance_m": 0.009238969534635544,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 35
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.009109237655290703,
+      "mora_minimum_within_20mm_m": 0.016901609269055984,
+      "shua_distance_m": 0.009109240025281906,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 36
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 34,
+      "double_enumeration_m": 0.009031727034360323,
+      "mora_minimum_within_20mm_m": 0.016823406648484793,
+      "shua_distance_m": 0.00903172418475151,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 37
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.00900627594506085,
+      "mora_minimum_within_20mm_m": 0.016798477430916496,
+      "shua_distance_m": 0.009006280452013016,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 38
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 32,
+      "double_enumeration_m": 0.00903289388074767,
+      "mora_minimum_within_20mm_m": 0.016819183230774876,
+      "shua_distance_m": 0.009032893925905228,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 39
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 33,
+      "double_enumeration_m": 0.00911150147256587,
+      "mora_minimum_within_20mm_m": 0.016896619687078878,
+      "shua_distance_m": 0.009111505001783371,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 40
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.009242062649059399,
+      "mora_minimum_within_20mm_m": 0.017016931071016195,
+      "shua_distance_m": 0.009242061525583267,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 41
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.009424815334259942,
+      "mora_minimum_within_20mm_m": 0.01719215722744447,
+      "shua_distance_m": 0.009424816817045212,
+      "shua_witness_a": 375,
+      "shua_witness_b": 496,
+      "state_index": 42
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 1025,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 35,
+      "double_enumeration_m": 0.009441157357503636,
+      "mora_minimum_within_20mm_m": 0.01741181254235977,
+      "shua_distance_m": 0.00944115687161684,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 43
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 37,
+      "double_enumeration_m": 0.009178998778362285,
+      "mora_minimum_within_20mm_m": 0.0173074331454305,
+      "shua_distance_m": 0.00917899701744318,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 44
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 39,
+      "double_enumeration_m": 0.008973792846771557,
+      "mora_minimum_within_20mm_m": 0.01717438726644143,
+      "shua_distance_m": 0.008973793126642704,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 45
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 38,
+      "double_enumeration_m": 0.008825457108039704,
+      "mora_minimum_within_20mm_m": 0.01709128807023532,
+      "shua_distance_m": 0.008825455792248249,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 46
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 38,
+      "double_enumeration_m": 0.008733902447081228,
+      "mora_minimum_within_20mm_m": 0.017058504813388168,
+      "shua_distance_m": 0.008733903057873249,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 47
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 41,
+      "double_enumeration_m": 0.008699022090202492,
+      "mora_minimum_within_20mm_m": 0.0170763463207592,
+      "shua_distance_m": 0.00869902316480875,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 48
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 40,
+      "double_enumeration_m": 0.008720710009075656,
+      "mora_minimum_within_20mm_m": 0.017145058739150464,
+      "shua_distance_m": 0.008720711804926395,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 49
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 39,
+      "double_enumeration_m": 0.008799234068490647,
+      "mora_minimum_within_20mm_m": 0.017264823248532353,
+      "shua_distance_m": 0.008799233473837376,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 50
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 40,
+      "double_enumeration_m": 0.00893457754829035,
+      "mora_minimum_within_20mm_m": 0.017435753710388864,
+      "shua_distance_m": 0.008934576995670795,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 51
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 769,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 42,
+      "double_enumeration_m": 0.009127014106224726,
+      "mora_minimum_within_20mm_m": 0.017657894223675412,
+      "shua_distance_m": 0.009127014316618443,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 52
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 44,
+      "double_enumeration_m": 0.009376674517812982,
+      "mora_minimum_within_20mm_m": 0.017927617345004098,
+      "shua_distance_m": 0.009376675821840763,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 53
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 42,
+      "double_enumeration_m": 0.009683962263768518,
+      "mora_minimum_within_20mm_m": 0.017870268500431247,
+      "shua_distance_m": 0.009683960117399693,
+      "shua_witness_a": 373,
+      "shua_witness_b": 480,
+      "state_index": 54
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 44,
+      "double_enumeration_m": 0.009856072518944901,
+      "mora_minimum_within_20mm_m": 0.017414097654165118,
+      "shua_distance_m": 0.009856071323156357,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 55
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 43,
+      "double_enumeration_m": 0.009512562508172333,
+      "mora_minimum_within_20mm_m": 0.017006398904273783,
+      "shua_distance_m": 0.009512562304735184,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 56
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 833,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 45,
+      "double_enumeration_m": 0.009231191511108724,
+      "mora_minimum_within_20mm_m": 0.016652756633842945,
+      "shua_distance_m": 0.009231191128492355,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 57
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 45,
+      "double_enumeration_m": 0.009011486967234736,
+      "mora_minimum_within_20mm_m": 0.01635282007974587,
+      "shua_distance_m": 0.009011488407850266,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 58
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 43,
+      "double_enumeration_m": 0.008852909711176138,
+      "mora_minimum_within_20mm_m": 0.016106148327688592,
+      "shua_distance_m": 0.00885290652513504,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 59
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 961,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 46,
+      "double_enumeration_m": 0.008755248276059661,
+      "mora_minimum_within_20mm_m": 0.015912221452933833,
+      "shua_distance_m": 0.00875525176525116,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 60
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 44,
+      "double_enumeration_m": 0.008717946413727785,
+      "mora_minimum_within_20mm_m": 0.015770449696785115,
+      "shua_distance_m": 0.008717946708202362,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 61
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 47,
+      "double_enumeration_m": 0.00874093845716397,
+      "mora_minimum_within_20mm_m": 0.01568018112795484,
+      "shua_distance_m": 0.008740939199924469,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 62
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 46,
+      "double_enumeration_m": 0.008824064164606488,
+      "mora_minimum_within_20mm_m": 0.015644094471909537,
+      "shua_distance_m": 0.008824065327644348,
+      "shua_witness_a": 366,
+      "shua_witness_b": 460,
+      "state_index": 63
+    },
+    {
+      "body_a": 3,
+      "body_b": 5,
+      "checks": 897,
+      "contact_body_pairs": [
+        [
+          3,
+          5
+        ]
+      ],
+      "contacts_within_20mm": 49,
+      "double_enumeration_m": 0.008890836392547952,
+      "mora_minimum_within_20mm_m": 0.01564306723235885,
+      "shua_distance_m": 0.008890833705663681,
+      "shua_witness_a": 366,
+      "shua_witness_b": 461,
+      "state_index": 64
+    }
+  ],
+  "mora_pair_rules": [
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 0,
+      "link_b": 1,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 0,
+      "link_b": 2,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 0,
+      "link_b": 3,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 0,
+      "link_b": 4,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 0,
+      "link_b": 5,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 0,
+      "link_b": 6,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 1,
+      "link_b": 2,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 1,
+      "link_b": 3,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 1,
+      "link_b": 4,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 1,
+      "link_b": 5,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 1,
+      "link_a": 1,
+      "link_b": 6,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 2,
+      "link_b": 3,
+      "total_piece_pairs": 9
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 2,
+      "link_b": 4,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 2,
+      "link_b": 5,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 2,
+      "link_b": 6,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 3,
+      "link_b": 4,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 3,
+      "link_b": 5,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 3,
+      "link_a": 3,
+      "link_b": 6,
+      "total_piece_pairs": 3
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 4,
+      "link_b": 5,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 4,
+      "link_b": 6,
+      "total_piece_pairs": 1
+    },
+    {
+      "enabled_piece_pairs": 0,
+      "link_a": 5,
+      "link_b": 6,
+      "total_piece_pairs": 1
+    }
+  ]
+}

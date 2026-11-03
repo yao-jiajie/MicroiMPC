@@ -1,0 +1,75 @@
+{
+  "scope": "All three second-stage original-goal N32 profiles; identical effective configuration per variant; computeStep wall time; no WCET claim",
+  "sources": [
+    {
+      "path": "/home/yjj/MicroiStream/assets/environment_fields/c12a_per_link_30mm/runtime_solver_profile_n32_ref_complete.json",
+      "sha256": "bfcc18704615667481121302a98605505e166d0173967548317b6f1ebddf9c91"
+    },
+    {
+      "path": "/home/yjj/MicroiStream/assets/environment_fields/c12a_per_link_30mm/runtime_solver_profile_n32_ref_long.json",
+      "sha256": "1c9353b04beefa8646a62acc5d80c3fa9a0490adf3e0de6aa38621521c5d3ff7"
+    },
+    {
+      "path": "/home/yjj/MicroiStream/assets/environment_fields/c12a_per_link_30mm/runtime_solver_profile_n32_ref_matrix.json",
+      "sha256": "5a9a398aa45ee57a6d25643469b299bfff79c70d248de240f75642c3ec32d950"
+    }
+  ],
+  "groups": {
+    "tail_baseline": {
+      "configuration": {
+        "condensed_horizon": 0,
+        "constraint_generation": true,
+        "constraint_margin_m": 0.005,
+        "dual_warm_start": false,
+        "fused_queries": true,
+        "hot_start": false,
+        "optimality_screening": false,
+        "pin_query_workers": false,
+        "query_task_completion": false,
+        "query_workers": 8,
+        "reachable_screening": true,
+        "reference_row_hint": false,
+        "reuse_supports": false,
+        "riccati": -1,
+        "seeded_selection": true,
+        "state_scaling": false,
+        "vector_supports": true
+      },
+      "samples": 2310,
+      "mean_ms": 10.03708651948052,
+      "p99_ms": 15.106991,
+      "max_ms": 26.172741,
+      "above_16_ms": 10,
+      "ipm_calls": 2478,
+      "refinements": 168
+    },
+    "working": {
+      "configuration": {
+        "condensed_horizon": 0,
+        "constraint_generation": true,
+        "constraint_margin_m": 0.001,
+        "dual_warm_start": false,
+        "fused_queries": true,
+        "hot_start": false,
+        "optimality_screening": false,
+        "pin_query_workers": false,
+        "query_task_completion": true,
+        "query_workers": 8,
+        "reachable_screening": true,
+        "reference_row_hint": true,
+        "reuse_supports": false,
+        "riccati": -1,
+        "seeded_selection": true,
+        "state_scaling": false,
+        "vector_supports": true
+      },
+      "samples": 2310,
+      "mean_ms": 10.636616932467533,
+      "p99_ms": 14.243585,
+      "max_ms": 26.184349,
+      "above_16_ms": 2,
+      "ipm_calls": 2310,
+      "refinements": 0
+    }
+  }
+}

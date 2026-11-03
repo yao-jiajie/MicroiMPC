@@ -1,0 +1,106 @@
+{
+  "scope": "Offline goal-only geometry attribution; no optimization, no robot transport",
+  "reference": "MORA original robot convex pieces and exported 56-piece static environment; SI units",
+  "goal_q_rad": [
+    1.61787,
+    0.588721,
+    -1.46917,
+    2.68441,
+    1.54869,
+    -1.59173
+  ],
+  "environment_safe_distance_m": 0.042,
+  "original_robot_mora_minimum_h_m": 0.0009701496252274289,
+  "original_robot_mora_minimum_surface_clearance_m": 0.04297014962522743,
+  "sphere_count_queried": 577,
+  "winning_environment_piece": "obs/2042523338059812864/base_link_027",
+  "nearest_environment_point_world_m": [
+    -0.3034193287653954,
+    0.9896721904227209,
+    0.17181164795191323
+  ],
+  "models": {
+    "sphere_exact_environment": {
+      "minimum_h_m": -0.00594462751952652,
+      "minimum_surface_clearance_m": 0.03605537248047348,
+      "sphere_id": 593,
+      "body": "link5",
+      "radius_m": 0.048382550900384375,
+      "source_robot_piece": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link5_000.STL",
+      "center_world_m": [
+        -0.22168236111017686,
+        0.9715005320317616,
+        0.16092028188866586
+      ],
+      "exact_environment_center_distance_m": 0.08443792338085786,
+      "raw_bspline_center_value_m": 0.08444581882053438,
+      "raw_bspline_minus_exact_center_distance_m": 7.895439676525173e-06
+    },
+    "sphere_raw_bspline": {
+      "minimum_h_m": -0.005936732079849995,
+      "minimum_surface_clearance_m": 0.03606326792015001,
+      "sphere_id": 593,
+      "body": "link5",
+      "radius_m": 0.048382550900384375,
+      "source_robot_piece": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link5_000.STL",
+      "center_world_m": [
+        -0.22168236111017686,
+        0.9715005320317616,
+        0.16092028188866586
+      ],
+      "exact_environment_center_distance_m": 0.08443792338085786,
+      "raw_bspline_center_value_m": 0.08444581882053438,
+      "raw_bspline_minus_exact_center_distance_m": 7.895439676525173e-06
+    },
+    "sphere_shifted_bspline": {
+      "minimum_h_m": -0.007937732079849998,
+      "minimum_surface_clearance_m": 0.034062267920150005,
+      "sphere_id": 593,
+      "body": "link5",
+      "radius_m": 0.048382550900384375,
+      "source_robot_piece": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link5_000.STL",
+      "center_world_m": [
+        -0.22168236111017686,
+        0.9715005320317616,
+        0.16092028188866586
+      ],
+      "exact_environment_center_distance_m": 0.08443792338085786,
+      "raw_bspline_center_value_m": 0.08444581882053438,
+      "raw_bspline_minus_exact_center_distance_m": 7.895439676525173e-06
+    },
+    "sphere_runtime_with_arithmetic_guard": {
+      "minimum_h_m": -0.007937742079849998,
+      "minimum_surface_clearance_m": 0.03406225792015,
+      "sphere_id": 593,
+      "body": "link5",
+      "radius_m": 0.048382550900384375,
+      "source_robot_piece": "assets/machine_2042522135246671872/device_2042522135309586432/collision/link5_000.STL",
+      "center_world_m": [
+        -0.22168236111017686,
+        0.9715005320317616,
+        0.16092028188866586
+      ],
+      "exact_environment_center_distance_m": 0.08443792338085786,
+      "raw_bspline_center_value_m": 0.08444581882053438,
+      "raw_bspline_minus_exact_center_distance_m": 7.895439676525173e-06
+    }
+  },
+  "decomposition_of_minimum_h_change_m": {
+    "sphere_replacement_reduction": 0.006914777144753949,
+    "raw_spline_change": 7.895439676525173e-06,
+    "uniform_lower_shift": -0.002001,
+    "arithmetic_guard": -1e-08
+  },
+  "source_manifest_sha256": "58a632e518de3502370bfcf153c22c836f8a361de82147cc4ee8bd2219612917",
+  "sphere_model_sha256": "c520a651df1f5c86173b36f5e33d2dca7c35ce8c5a02b27c4853ad5547742c65",
+  "control_data_sha256": "eb06b7d8851c2e4b5995f5e7c17aadbbcd160781f048e20466f1553d6fa94419",
+  "query_data_sha256": "9eee571ae7611f16dcabd761dad7c6d26878579496e6f7de1d53e9eab32086bf",
+  "exact_environment_geometry_sha256": "0199db3bca23f723e417129087d64c8bdd18d05aca00999e6fe868351e2dff31",
+  "mora_goal_reference_report_sha256": "8d22f83e37f486c862119b2e5a5d8277dd1223275413384815619d357275777a",
+  "fresh_probe_binary_sha256": "6ec33e47e4b728381dff617b4015979cc20f4d39b1b57c01268d3176d08dc883",
+  "notes": [
+    "Decomposition compares the minima of each model; it is not a universal sphere outward-error bound",
+    "All three sphere model variants have the same winning sphere at this goal",
+    "The 2.001 mm shift is a uniform conservative correction, not the actual interpolation error at this point"
+  ]
+}

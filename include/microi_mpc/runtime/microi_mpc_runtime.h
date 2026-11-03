@@ -5,10 +5,12 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,6 +19,7 @@
 #include "microi_mpc/cbf/cbf_row.h"
 #include "microi_mpc/collision/collision_query.h"
 #include "microi_mpc/collision/dynamic_obstacles.h"
+#include "microi_mpc/collision/prediction_geometry_provider.h"
 #include "microi_mpc/collision/scene_loader.h"
 #include "microi_mpc/error.h"
 #include "microi_mpc/estimation/state_estimator.h"
@@ -124,6 +127,12 @@ namespace microi_mpc
         JointPosition jerk{};
         bool solver_success = false;
         double solve_time_ms = 0.0;
+        int geometry_iterations = 0;
+        int geometry_queries = 0;
+        int feasibility_restorations = 0;
+        int working_set_updates = 0;
+        bool geometry_converged = false;
+        double min_geometry_h = std::numeric_limits<double>::infinity();
 
         /// Model dof this step was computed for (JointLimit::dof).
         std::size_t dof = 0;
@@ -212,6 +221,19 @@ namespace microi_mpc
 
         [[nodiscard]] bool hasScene() const noexcept;
 
+        /// C++ experimental HPIPM geometry source. Install after configure and
+        /// loadScene, outside a running loop. Null restores MORA. Configure or
+        /// scene replacement clears it. kOriginal independently validates the
+        /// accepted horizon with MORA; kProvider accepts the provider's model
+        /// and never retries original geometry. Not a Python RT callback.
+        [[nodiscard]] Result<void> setPredictionGeometryProvider(
+            std::shared_ptr<collision::PredictionGeometryProvider> provider,
+            collision::PredictionGeometryValidation validation = collision::PredictionGeometryValidation::kOriginal);
+        [[nodiscard]] collision::CollisionQuery::QueryCounts collisionQueryCounts() const noexcept
+        {
+            return query_ ? query_->queryCounts() : collision::CollisionQuery::QueryCounts{};
+        }
+
         /// Slow thread: offer one dynamic-obstacle frame (pose mailbox).
         /// Validated against the devices registered at loadScene(); the newest
         /// frame wins, older pending frames are dropped and counted. Returns
@@ -256,6 +278,9 @@ namespace microi_mpc
         /// cycle's target/command snapshot. The deprecated bool overload is a
         /// source compatibility wrapper with identical synchronous behavior.
         [[nodiscard]] Result<ControlStepResult> prepareStep();
+        /// Cabinet deadline for reference generation + predictive geometry.
+        /// A single MORA/HPIPM call is not preemptible; expiry rejects before commit.
+        [[nodiscard]] Result<ControlStepResult> prepareStepWithBudget(double wall_budget_s);
         [[deprecated("Reference generation is synchronous; use prepareStep()")]] [[nodiscard]] Result<ControlStepResult>
         prepareStep(bool)
         {
@@ -341,6 +366,12 @@ namespace microi_mpc
         [[nodiscard]] bool cbfEnabled() const noexcept { return config_.cbf.enabled; }
         [[nodiscard]] bool hasGoal() const noexcept { return has_goal_; }
         [[nodiscard]] const JointPosition& goal() const noexcept { return goal_; }
+        /// Offline diagnostics only. Copies the accepted prediction, including
+        /// its unexecuted tail; invalidated by the next prepare/reset/configure.
+        /// No snapshot is retained or copied unless explicitly enabled.
+        void capturePredictionForAudit(bool enabled) { capture_prediction_ = enabled; audit_prediction_.reset(); }
+        [[nodiscard]] const mpc::MpcOutput* lastPredictionForAudit() const noexcept
+        { return audit_prediction_ ? &*audit_prediction_ : nullptr; }
 
        private:
         [[nodiscard]] Result<void> installRegulateReference();
@@ -360,11 +391,15 @@ namespace microi_mpc
         /// attach per-step (h, grad, anchor) to the active rows. Returns how
         /// many (row, step) pairs were refreshed; 0 means nothing changed.
         [[nodiscard]] Result<int> reanchorCbfRows(const mpc::MpcOutput& plan);
+        [[nodiscard]] Result<mpc::MpcOutput> computePredictionGeometry(
+            size_t reference_index, std::chrono::steady_clock::time_point cycle_begin, double wall_budget_s);
         /// Lazily create the dynamic-obstacle mailbox from the scene's device
         /// list, or extend an existing one with `id`.
         [[nodiscard]] Result<void> ensureDynamicMailbox(const std::string& id);
 
         MicroiMPCConfig config_{};
+        bool capture_prediction_ = false;
+        std::optional<mpc::MpcOutput> audit_prediction_;
         robot_model::RobotModelAdapter model_;
         estimation::StateEstimator estimator_;
         reference::ReferenceBuffer reference_;
@@ -377,7 +412,12 @@ namespace microi_mpc
         std::vector<collision::ContactRow> barrier_scratch_;
         /// Scratch for the SCP re-anchor queries, one knot at a time.
         std::vector<cbf::CbfRow> scp_scratch_;
+        std::vector<mpc::GeometryKnot> prediction_anchors_, prediction_candidate_, prediction_correction_base_;
         std::unique_ptr<collision::CollisionQuery> query_;
+        std::shared_ptr<collision::PredictionGeometryProvider> prediction_geometry_provider_;
+        collision::PredictionGeometryValidation prediction_geometry_validation_ =
+            collision::PredictionGeometryValidation::kOriginal;
+        std::vector<collision::CollisionQuery::FullGeometryStamp> prediction_original_candidate_, prediction_original_accepted_;
         /// Pose mailbox; created by loadScene() when the scene has
         /// dynamic devices. submit() runs on the slow thread, drain() at the
         /// top of computeStep().

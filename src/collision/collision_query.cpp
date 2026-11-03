@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <functional>
 #include <optional>
 
 #include "microi_mpc/constants.h"
@@ -103,6 +104,33 @@ namespace microi_mpc::collision
         }
 
         scene_ = std::move(scene);
+        reuse_kinematics_ = prepared_pose_valid_ = jacobian_pose_valid_ = prepared_for_query_ = false;
+        prepared_link_poses_.clear();
+        prepared_external_poses_.clear();
+        object_sides_.clear();
+        const size_t mapped_robots = drives_all_arms ? scene_.robots.size() : 1u;
+        for (size_t r = 0; r < mapped_robots; ++r)
+        {
+            const auto& robot = drives_all_arms ? scene_.robots[r] : scene_.robot;
+            for (const auto& object : robot->GetAllColObjectsSharedPtr())
+                if (const auto link = robot->GetLinkIndexFromObject(object.get()))
+                {
+                    ContactSide side;
+                    side.robot = static_cast<int>(r);
+                    side.link = static_cast<int>(*link);
+                    const std::function<void(const mora::ObjectsBaseSharedPtr&)> remember =
+                        [&](const mora::ObjectsBaseSharedPtr& item) {
+                            object_sides_.emplace(item.get(), side);
+                            if (const auto group = std::dynamic_pointer_cast<mora::ObjectGroup>(item))
+                                for (const auto& child : group->GetAllObjects()) remember(child);
+                        };
+                    remember(object);
+                }
+        }
+        ++geometry_revision_;
+        full_geometry_stamp_.valid=false;
+        self_query_.reset();
+        query_counts_ = {};
         motion_frame_ = {};
         external_q_.clear();
         external_v_.clear();
@@ -113,6 +141,10 @@ namespace microi_mpc::collision
         const size_t group_slots = dof + 1 + scene_.flange_tools.size();
         by_group_.assign(group_slots, {});
         sticky_by_group_.assign(group_slots, std::string{});
+        jacobian_cache_.clear();
+        jacobian_cache_.resize(scene_.robots.size());
+        for (size_t r = 0; r < scene_.robots.size(); ++r)
+            jacobian_cache_[r].resize(scene_.robots[r]->GetDOF() + 1);
         initialized_ = true;
         return Result<void>::success();
     }
@@ -151,6 +183,7 @@ namespace microi_mpc::collision
             it->second->SetTransform(frame.poses[i].tf_world_obstacle);
             ++applied;
         }
+        if(applied>0){++geometry_revision_;full_geometry_stamp_.valid=false;}
         return Result<int>::success(applied);
     }
 
@@ -176,6 +209,8 @@ namespace microi_mpc::collision
         }
         scene_.dynamic_devices[id] = group;
         scene_.dynamic_device_ids.push_back(id);
+        ++geometry_revision_;
+        full_geometry_stamp_.valid=false;
         return Result<void>::success();
     }
 
@@ -236,10 +271,100 @@ namespace microi_mpc::collision
         auto &robot = *scene_.robot;
         const size_t dof = robot.GetDOF();
         const mora::JointArray q = toJointArray(q_model_rad, dof);
+        if (reuse_kinematics_)
+        {
+            for (size_t j = 0; j < dof; ++j)
+                if (!std::isfinite(q_model_rad[j]))
+                    return Result<void>::failure(ErrorCode::kInvalidArgument, "nonfinite kinematics pose");
+            prepared_pose_valid_ = false;
+            // MORA accepts populated pose vectors as precomputed transforms.
+            // Retain their allocation, but never submit a previous pose's frames.
+            prepared_link_poses_.clear();
+            prepared_external_poses_.clear();
+            robot.SetJointPosition(q, prepared_link_poses_, prepared_external_poses_);
+            prepared_pose_ = q_model_rad;
+            prepared_base_ = robot.GetBaseTransform();
+            prepared_user_ = robot.GetUserFrame();
+            prepared_pose_valid_ = prepared_link_poses_.size() == dof + 1;
+            prepared_for_query_ = true;
+            prepareJacobianCache(q_model_rad);
+            return Result<void>::success();
+        }
         // Flange tools are mora::Mountable objects on the robot, so moving the
         // robot also moves them; no manual tool transform update here.
         robot.SetJointPosition(q);
         return Result<void>::success();
+    }
+
+    Result<void> CollisionQuery::enableKinematicsReuse(bool enabled)
+    {
+        if (auto ok = ensureInitialized(); !ok) return ok;
+        if (enabled && (scene_.robots.size() != 1 || !scene_.flange_tools.empty() || drives_all_arms_))
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "kinematics reuse requires a bare single arm");
+        if (enabled != reuse_kinematics_)
+        {
+            prepared_pose_valid_ = jacobian_pose_valid_ = prepared_for_query_ = false;
+            for (auto& cache : jacobian_cache_) for (auto& item : cache) item.valid = false;
+        }
+        reuse_kinematics_ = enabled;
+        return Result<void>::success();
+    }
+
+    bool CollisionQuery::preparedPoseMatches(const JointPosition& q) const
+    {
+        if (!reuse_kinematics_ || !prepared_pose_valid_) return false;
+        for (size_t j = 0; j < dof_; ++j) if (q[j] != prepared_pose_[j]) return false;
+        return prepared_base_.matrix().isApprox(scene_.robot->GetBaseTransform().matrix(), 0) &&
+               prepared_user_.matrix().isApprox(scene_.robot->GetUserFrame().matrix(), 0);
+    }
+
+    void CollisionQuery::prepareJacobianCache(const JointPosition& q) const
+    {
+        bool matches = reuse_kinematics_ && jacobian_pose_valid_;
+        for (size_t j = 0; j < dof_ && matches; ++j) matches = q[j] == jacobian_pose_[j];
+        matches = matches && jacobian_base_.matrix().isApprox(scene_.robot->GetBaseTransform().matrix(), 0) &&
+                  jacobian_user_.matrix().isApprox(scene_.robot->GetUserFrame().matrix(), 0);
+        if (!matches)
+        {
+            for (auto& cache : jacobian_cache_) for (auto& item : cache) item.valid = false;
+            jacobian_pose_ = q;
+            jacobian_base_ = scene_.robot->GetBaseTransform();
+            jacobian_user_ = scene_.robot->GetUserFrame();
+            jacobian_pose_valid_ = reuse_kinematics_;
+        }
+    }
+
+    Result<mora::SE3> CollisionQuery::linkPose(const JointPosition& q, int link) const
+    {
+        if (auto ok = ensureInitialized(); !ok) return Result<mora::SE3>::failure(ok.code, ok.message);
+        if (scene_.robots.size() != 1 || link < 0 || static_cast<size_t>(link) > dof_)
+            return Result<mora::SE3>::failure(ErrorCode::kInvalidArgument, "invalid single-arm link pose request");
+        for (size_t j = 0; j < dof_; ++j)
+            if (!std::isfinite(q[j])) return Result<mora::SE3>::failure(ErrorCode::kInvalidArgument, "nonfinite link pose");
+        // The experiment uses identity frames. Retain SDK FK semantics for
+        // other frames rather than assuming the pose-output frame convention.
+        if (preparedPoseMatches(q) && prepared_base_.matrix().isApprox(mora::SE3::Identity().matrix(), 0) &&
+            prepared_user_.matrix().isApprox(mora::SE3::Identity().matrix(), 0))
+            return Result<mora::SE3>::success(prepared_link_poses_[link]);
+        return Result<mora::SE3>::success(scene_.robot->ComputeFK(toJointArray(q, dof_), link));
+    }
+
+    Result<const mora::Jacobian*> CollisionQuery::worldOriginJacobian(const JointPosition& q, int link) const
+    {
+        if (auto ok = ensureInitialized(); !ok) return Result<const mora::Jacobian*>::failure(ok.code, ok.message);
+        if (scene_.robots.size() != 1 || link < 0 || static_cast<size_t>(link) > dof_)
+            return Result<const mora::Jacobian*>::failure(ErrorCode::kInvalidArgument, "invalid single-arm Jacobian request");
+        for (size_t j = 0; j < dof_; ++j)
+            if (!std::isfinite(q[j])) return Result<const mora::Jacobian*>::failure(ErrorCode::kInvalidArgument, "nonfinite Jacobian pose");
+        prepareJacobianCache(q);
+        auto& entry = jacobian_cache_[0][link];
+        if (!entry.valid)
+        {
+            const mora::Vector3 zero = mora::Vector3::Zero();
+            entry.at_world_origin = scene_.robot->ComputeJacobian(toJointArray(q, dof_), link, &zero);
+            entry.valid = true;
+        }
+        return Result<const mora::Jacobian*>::success(&entry.at_world_origin);
     }
 
     Result<void> CollisionQuery::setExternalRobotJoints(std::size_t arm_index, const JointPosition &q_model_rad,
@@ -268,6 +393,8 @@ namespace microi_mpc::collision
         external_q_[arm_index] = q_model_rad;
         external_v_[arm_index] = velocity_model;
         robot.SetJointPosition(toJointArray(q_model_rad, robot.GetDOF()));
+        ++geometry_revision_;
+        full_geometry_stamp_.valid=false;
         return Result<void>::success();
     }
 
@@ -293,14 +420,23 @@ namespace microi_mpc::collision
         return static_cast<size_t>(group_id);
     }
 
-    Result<int> CollisionQuery::query(const JointPosition &q_model_rad, std::vector<ContactRow> &out)
+    Result<int> CollisionQuery::query(const JointPosition &q_model_rad, std::vector<ContactRow> &out,
+                                      bool update_hysteresis, QueryScope scope)
     {
         out.clear();
+        coverage_truncated_ = false;
+        if (scope == QueryScope::kSelfOnly && (scene_.robots.size()!=1 || !scene_.flange_tools.empty()))
+            return Result<int>::failure(ErrorCode::kInvalidArgument,"self-only query index currently requires a bare single arm");
 
-        if (auto placed = setJointPosition(q_model_rad); !placed.ok())
-        {
-            return Result<int>::failure(placed.code, placed.message);
-        }
+        const bool already_placed = prepared_for_query_ && preparedPoseMatches(q_model_rad) &&
+            scene_.robot->GetCurrentJointPosition().isApprox(toJointArray(q_model_rad, dof_), 0);
+        prepared_for_query_ = false;
+        if (!already_placed)
+            if (auto placed = setJointPosition(q_model_rad); !placed.ok())
+                return Result<int>::failure(placed.code, placed.message);
+        // A prepared pose is consumed by one query. A subsequent query still
+        // refreshes MORA's collision-update flags even at the same joints.
+        prepared_for_query_ = false;
         mora::CollisionConfig cfg;
         cfg.calculate_collision = true;
         cfg.calculate_self_collision = config_.include_self_collision;
@@ -310,8 +446,40 @@ namespace microi_mpc::collision
         cfg.distance_threshold = config_.activation_distance_m;
         cfg.self_distance_threshold = config_.self_activation_distance_m;
 
-        scene_.env->DetectCollision(cfg);
-        const auto &result = scene_.env->GetCollisionChecker()->GetDetailResult();
+        if (scope == QueryScope::kSelfOnly)
+        {
+            ++query_counts_.self_only;
+            if (!self_query_)
+            {
+                self_query_ = std::make_unique<mora::CollisionChecker>();
+                for (const auto& robot : scene_.robots)
+                    self_query_->RegisterObjects(robot->GetAllColObjectsSharedPtr());
+            }
+            self_query_->Update();
+            self_query_->DetectCollision(cfg);
+        }
+        else
+        {
+            if (self_query_)
+            {
+                // MORA consumes object update flags in each checker. A
+                // preceding self-only query can leave the environment index
+                // stale even at an unchanged pose. Re-register the robot
+                // objects before returning to the original index.
+                self_query_.reset();
+                auto checker = scene_.env->GetCollisionChecker();
+                for (const auto& robot : scene_.robots)
+                {
+                    const auto objects = robot->GetAllColObjectsSharedPtr();
+                    checker->UnregisterObjects(objects);
+                    checker->RegisterObjects(objects);
+                }
+            }
+            ++query_counts_.full_scene;
+            scene_.env->DetectCollision(cfg);
+        }
+        const auto &result = scope == QueryScope::kSelfOnly ? self_query_->GetDetailResult()
+                                                           : scene_.env->GetCollisionChecker()->GetDetailResult();
 
         candidates_.clear();
         for (const auto &contact : result.contacts)
@@ -332,6 +500,12 @@ namespace microi_mpc::collision
             for (int s = 0; s < 2; ++s)
             {
                 const auto *obj = (s == 0) ? contact.obj_0 : contact.obj_1;
+                if (reuse_kinematics_)
+                    if (const auto cached = object_sides_.find(obj); cached != object_sides_.end())
+                    {
+                        sides[s] = cached->second;
+                        continue;
+                    }
                 const size_t robot_count = drives_all_arms_ ? scene_.robots.size() : 1u;
                 for (size_t r = 0; r < robot_count; ++r)
                 {
@@ -366,6 +540,7 @@ namespace microi_mpc::collision
                 continue;
             }
             const bool self_collision = sides[0].isRobot() && sides[1].isRobot() && sides[0].robot == sides[1].robot;
+            if (scope == QueryScope::kSelfOnly && !self_collision) continue;
             if (self_collision && !config_.include_self_collision)
             {
                 continue;
@@ -394,6 +569,8 @@ namespace microi_mpc::collision
             const double nrm = normal.norm();
             if (!std::isfinite(nrm) || nrm < 1e-9)
             {
+                if (!update_hysteresis)
+                    return Result<int>::failure(ErrorCode::kModelError, "unusable predicted contact normal");
                 // Degenerate witness (coincident points); no usable gradient.
                 continue;
             }
@@ -494,7 +671,7 @@ namespace microi_mpc::collision
             {
                 continue;
             }
-            if (!sticky_by_group_[slot].empty())
+            if (update_hysteresis && !sticky_by_group_[slot].empty())
             {
                 const std::string &sticky = sticky_by_group_[slot];
                 const auto it =
@@ -506,7 +683,8 @@ namespace microi_mpc::collision
             }
 
             const size_t take = std::min(static_cast<size_t>(config_.max_rows_per_group), list.size());
-            sticky_by_group_[slot] = list.front().name_other;
+            coverage_truncated_ |= take < list.size();
+            if (update_hysteresis) sticky_by_group_[slot] = list.front().name_other;
             selected_.insert(selected_.end(), std::make_move_iterator(list.begin()),
                              std::make_move_iterator(list.begin() + static_cast<long>(take)));
         }
@@ -515,6 +693,7 @@ namespace microi_mpc::collision
                   [](const Candidate &a, const Candidate &b) { return a.distance < b.distance; });
         if (selected_.size() > static_cast<size_t>(config_.max_rows))
         {
+            coverage_truncated_ = true;
             selected_.resize(static_cast<size_t>(config_.max_rows));
         }
 
@@ -537,6 +716,7 @@ namespace microi_mpc::collision
 
         out.clear();
         out.reserve(rows.size());
+        prepareJacobianCache(q_model_rad);
 
         for (const auto &row : rows)
         {
@@ -563,7 +743,6 @@ namespace microi_mpc::collision
                 auto &robot = *scene_.robots[static_cast<size_t>(contact_side.robot)];
                 const size_t arm_dof = robot.GetDOF();
                 const size_t block = robot_offsets_[static_cast<size_t>(contact_side.robot)];
-                const mora::JointArray q = toJointArrayBlock(q_model_rad, block, arm_dof);
                 int link = contact_side.link;
                 if (contact_side.tool >= 0)
                 {
@@ -574,15 +753,28 @@ namespace microi_mpc::collision
                     continue;
                 }
                 const mora::Vector3 ref = (s == 0) ? row.point_world : row.point_world_other;
-                const mora::Jacobian jac = robot.ComputeJacobian(q, link, &ref);
+                auto& cached = jacobian_cache_[static_cast<size_t>(contact_side.robot)][link];
+                if (!cached.valid)
+                {
+                    const auto q = toJointArrayBlock(q_model_rad, block, arm_dof);
+                    const mora::Vector3 world_origin = mora::Vector3::Zero();
+                    cached.at_world_origin = robot.ComputeJacobian(q, link, &world_origin);
+                    cached.valid = true;
+                }
                 // MORA returns the Jacobian in the robot base frame; the
                 // normal is world-frame, so rotate it into that base.
-                const mora::Vector3 n_base = robot.GetBaseTransform().linear().transpose() * row.normal_world;
+                const auto rotation = robot.GetBaseTransform().linear().transpose().eval();
+                const mora::Vector3 n_base = rotation * row.normal_world;
+                const mora::Vector3 displacement = robot.GetBaseTransform().linear() * ref;
                 const double sign = (s == 0) ? 1.0 : -1.0;
                 for (size_t j = 0; j < arm_dof; ++j)
                 {
-                    // Bottom three rows are the linear velocity Jacobian.
-                    cbf.grad[block + j] += sign * n_base.dot(jac.block<3, 1>(3, static_cast<Eigen::Index>(j)));
+                    // MORA rotates the supplied reference point by the base
+                    // rotation in its affine point-shift convention. Compare
+                    // against direct SDK calls for translated/rotated bases.
+                    const auto& jac = cached.at_world_origin;
+                    const mora::Vector3 linear = jac.block<3, 1>(3, j) + jac.block<3, 1>(0, j).cross(displacement);
+                    cbf.grad[block + j] += sign * n_base.dot(linear);
                 }
             }
 
@@ -598,13 +790,45 @@ namespace microi_mpc::collision
         return Result<int>::success(static_cast<int>(out.size()));
     }
 
-    Result<int> CollisionQuery::queryCbfRows(const JointPosition &q_model_rad, std::vector<cbf::CbfRow> &out)
+    Result<int> CollisionQuery::queryCbfRows(const JointPosition &q_model_rad, std::vector<cbf::CbfRow> &out,
+                                             bool update_hysteresis, QueryScope scope)
     {
-        if (auto n = query(q_model_rad, contact_scratch_); !n.ok())
+        if(full_geometry_stamps_enabled_ && scope==QueryScope::kAll)
+        {
+            ++full_geometry_stamp_.sequence;
+            full_geometry_stamp_.valid=false;
+        }
+        if (auto n = query(q_model_rad, contact_scratch_, update_hysteresis, scope); !n.ok())
         {
             return n;
         }
-        return toJointGradients(q_model_rad, contact_scratch_, out);
+        auto converted=toJointGradients(q_model_rad, contact_scratch_, out);
+        if(full_geometry_stamps_enabled_ && scope==QueryScope::kAll && converted)
+        {
+            auto& stamp=full_geometry_stamp_;
+            stamp.pose=q_model_rad;stamp.revision=geometry_revision_;
+            stamp.minimum_h=stamp.inactive_minimum_h=std::numeric_limits<double>::infinity();
+            stamp.complete=!coverage_truncated_;stamp.finite=true;
+            for(const auto& row:out)
+            {
+                stamp.minimum_h=std::min(stamp.minimum_h,row.h);
+                if(!row.active)stamp.inactive_minimum_h=std::min(stamp.inactive_minimum_h,row.h);
+                stamp.finite&=std::isfinite(row.h);
+                for(std::size_t j=0;j<dof_;++j)stamp.finite&=std::isfinite(row.grad[j]);
+            }
+            stamp.valid=!update_hysteresis;
+        }
+        return converted;
+    }
+
+    bool CollisionQuery::hasExternalMotion() const noexcept
+    {
+        for (size_t i=0;i<motion_frame_.size;++i)
+            if (motion_frame_.poses[i].linear_velocity_world.squaredNorm()>0 ||
+                motion_frame_.poses[i].angular_velocity_world.squaredNorm()>0) return true;
+        for (const auto& velocity:external_v_)
+            if (jointMaxAbsValue(velocity.second)>0) return true;
+        return false;
     }
 
 }  // namespace microi_mpc::collision

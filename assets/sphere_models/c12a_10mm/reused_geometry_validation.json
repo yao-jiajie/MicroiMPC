@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "source_model_sha256": "09a67667eca7d1505efc71857079806bd388a331b6bba6cc710c37709cd586dd",
+  "current_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "scope": "same link-local geometry and source metadata; global sphere IDs are reassigned",
+  "unchanged_spheres": 328,
+  "bodies": [
+    {
+      "body": "base_link",
+      "sphere_count": 67,
+      "geometry_unchanged": true,
+      "geometry_sha256": "7b7e7deac743b473fc0da469c9dadd44432743e94347a478e1c9227af5d891ea"
+    },
+    {
+      "body": "link1",
+      "sphere_count": 67,
+      "geometry_unchanged": true,
+      "geometry_sha256": "8b88295299dd27b336fa427e77d11c6e247e5783db9b2b78c764dcc058056e68"
+    },
+    {
+      "body": "link2",
+      "sphere_count": 144,
+      "geometry_unchanged": true,
+      "geometry_sha256": "a9e1264f09719a227fb977017f5010bcd4c0efa76381ef5e542b2d739f2a2a83"
+    },
+    {
+      "body": "link4",
+      "sphere_count": 30,
+      "geometry_unchanged": true,
+      "geometry_sha256": "733768460f57321348ed03965db7848626c5871d7031e847996d3e5f57431096"
+    },
+    {
+      "body": "link6",
+      "sphere_count": 20,
+      "geometry_unchanged": true,
+      "geometry_sha256": "a720a6c4f76ce34fdc205870545613df7c604d4c8dae4223c2dcc6d5771ab109"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "passed": true,
+  "scope": "independent offline C++ sphere/B-spline/SHUA experiment; original realtime.py MORA path unchanged; no robot transport",
+  "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "environment_rows_per_link": 3,
+  "environment_rows_per_pose_maximum": 18,
+  "self_backend": "shua",
+  "self_pairs": 12,
+  "self_rows_per_pair": 1,
+  "row_capacity_per_pose": 30,
+  "environment_clearance_m": 0.03,
+  "self_clearance_m": 0.001,
+  "field_shift_m": 0.0001,
+  "shua_numeric_guard_m": 1e-05,
+  "query_workers": 8,
+  "shua_threads_per_context": 1,
+  "offline_tests_passed": 37,
+  "kernel_checks_passed": 7,
+  "groups_checked_against_exhaustive_pairs": 780,
+  "maximum_self_distance_error_m": 3.3306690738754696e-16,
+  "maximum_self_gradient_error_m_per_rad": 2.1937035521446546e-10,
+  "closed_loop_runs_total": 24,
+  "shua_closed_loop_runs": 12,
+  "mora_self_closed_loop_runs": 12,
+  "all_runs_reached": true,
+  "online_mora_distance_calls_shua_runs": 0,
+  "original_1ms_audit_deficient_cycles": 0,
+  "runtime_tolerance_m": 1e-05,
+  "performance": [
+    {
+      "workload": "original_goal",
+      "horizon": 16,
+      "mora": {
+        "cycle_mean_ms": 25.101828642276427,
+        "repeat_mean_ms": [
+          25.113182138211393,
+          25.09047514634146
+        ],
+        "repeat_p99_ms": [
+          35.120626,
+          35.417053
+        ],
+        "self_worker_time_per_cycle_ms": 11.304553662601615,
+        "batch_wall_time_per_cycle_ms": 11.168053146341471,
+        "minimum_original_1ms_h_m": 0.006798722582447042
+      },
+      "shua": {
+        "cycle_mean_ms": 31.442523191056914,
+        "repeat_mean_ms": [
+          31.370209878048783,
+          31.51483650406505
+        ],
+        "repeat_p99_ms": [
+          44.396234,
+          44.080666
+        ],
+        "self_worker_time_per_cycle_ms": 36.40935302439024,
+        "batch_wall_time_per_cycle_ms": 16.342970101626012,
+        "minimum_original_1ms_h_m": 0.006798722582447042
+      },
+      "cycle_mean_change_percent": 25.25989097902417,
+      "observed_trajectory_identical_all_four_runs": true
+    },
+    {
+      "workload": "original_goal",
+      "horizon": 32,
+      "mora": {
+        "cycle_mean_ms": 55.21396940594061,
+        "repeat_mean_ms": [
+          55.42146958415843,
+          55.00646922772278
+        ],
+        "repeat_p99_ms": [
+          75.308144,
+          69.54096
+        ],
+        "self_worker_time_per_cycle_ms": 22.825404148514856,
+        "batch_wall_time_per_cycle_ms": 22.04709889108911,
+        "minimum_original_1ms_h_m": 0.005791044159688626
+      },
+      "shua": {
+        "cycle_mean_ms": 64.52469869801985,
+        "repeat_mean_ms": [
+          64.71369419801985,
+          64.33570319801983
+        ],
+        "repeat_p99_ms": [
+          86.674407,
+          84.441025
+        ],
+        "self_worker_time_per_cycle_ms": 73.75989923267323,
+        "batch_wall_time_per_cycle_ms": 29.416725930693055,
+        "minimum_original_1ms_h_m": 0.005791044159688626
+      },
+      "cycle_mean_change_percent": 16.862995709700733,
+      "observed_trajectory_identical_all_four_runs": true
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 16,
+      "mora": {
+        "cycle_mean_ms": 18.504264791666667,
+        "repeat_mean_ms": [
+          18.49057979166667,
+          18.517949791666663
+        ],
+        "repeat_p99_ms": [
+          22.27255,
+          22.284882
+        ],
+        "self_worker_time_per_cycle_ms": 8.119432499999998,
+        "batch_wall_time_per_cycle_ms": 8.688597187499997,
+        "minimum_original_1ms_h_m": 0.01478561811143823
+      },
+      "shua": {
+        "cycle_mean_ms": 23.588741145833335,
+        "repeat_mean_ms": [
+          23.388557770833334,
+          23.788924520833334
+        ],
+        "repeat_p99_ms": [
+          26.974575,
+          28.246344
+        ],
+        "self_worker_time_per_cycle_ms": 29.64747913541667,
+        "batch_wall_time_per_cycle_ms": 12.761960020833333,
+        "minimum_original_1ms_h_m": 0.01478561811143823
+      },
+      "cycle_mean_change_percent": 27.477321641313978,
+      "observed_trajectory_identical_all_four_runs": true
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 32,
+      "mora": {
+        "cycle_mean_ms": 37.36477232352941,
+        "repeat_mean_ms": [
+          37.23788860784314,
+          37.491656039215684
+        ],
+        "repeat_p99_ms": [
+          42.7938,
+          46.599817
+        ],
+        "self_worker_time_per_cycle_ms": 16.203552676470583,
+        "batch_wall_time_per_cycle_ms": 16.08900733333333,
+        "minimum_original_1ms_h_m": 0.014785617604892106
+      },
+      "shua": {
+        "cycle_mean_ms": 46.54578892156863,
+        "repeat_mean_ms": [
+          46.50049039215687,
+          46.59108745098039
+        ],
+        "repeat_p99_ms": [
+          55.975225,
+          55.701518
+        ],
+        "self_worker_time_per_cycle_ms": 63.32904877450976,
+        "batch_wall_time_per_cycle_ms": 23.533487000000004,
+        "minimum_original_1ms_h_m": 0.014785617604892106
+      },
+      "cycle_mean_change_percent": 24.571316850384605,
+      "observed_trajectory_identical_all_four_runs": true
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 16,
+      "mora": {
+        "cycle_mean_ms": 2.332578529411765,
+        "repeat_mean_ms": [
+          2.4219948823529407,
+          2.2431621764705882
+        ],
+        "repeat_p99_ms": [
+          3.806553,
+          3.406266
+        ],
+        "self_worker_time_per_cycle_ms": 0.021735617647058825,
+        "batch_wall_time_per_cycle_ms": 0.650695176470588,
+        "minimum_original_1ms_h_m": 0.015165555108666674
+      },
+      "shua": {
+        "cycle_mean_ms": 2.6069216470588237,
+        "repeat_mean_ms": [
+          2.635516941176471,
+          2.578326352941177
+        ],
+        "repeat_p99_ms": [
+          3.678108,
+          4.19953
+        ],
+        "self_worker_time_per_cycle_ms": 0.0507734705882353,
+        "batch_wall_time_per_cycle_ms": 0.7017230588235295,
+        "minimum_original_1ms_h_m": 0.015165555108666674
+      },
+      "cycle_mean_change_percent": 11.761366838793762,
+      "observed_trajectory_identical_all_four_runs": true
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 32,
+      "mora": {
+        "cycle_mean_ms": 4.484782303030303,
+        "repeat_mean_ms": [
+          3.555182151515152,
+          5.414382454545454
+        ],
+        "repeat_p99_ms": [
+          6.118433,
+          8.357177
+        ],
+        "self_worker_time_per_cycle_ms": 0.007583530303030303,
+        "batch_wall_time_per_cycle_ms": 0.0,
+        "minimum_original_1ms_h_m": 0.015165555108666674
+      },
+      "shua": {
+        "cycle_mean_ms": 4.278117560606061,
+        "repeat_mean_ms": [
+          4.253892545454547,
+          4.302342575757576
+        ],
+        "repeat_p99_ms": [
+          6.614201,
+          6.602228
+        ],
+        "self_worker_time_per_cycle_ms": 0.011648924242424242,
+        "batch_wall_time_per_cycle_ms": 0.0,
+        "minimum_original_1ms_h_m": 0.015165555108666674
+      },
+      "cycle_mean_change_percent": -4.608133203803488,
+      "observed_trajectory_identical_all_four_runs": true
+    }
+  ],
+  "timing_scope": "computeStep wall time includes MIR, geometric queries, QP and candidate validation; original 1ms geometry audits outside the timer. self_worker_time is summed across workers and is not cycle wall time. Two repeats, no CPU affinity or realtime priority; hold runs vary, no worst-case or universal speedup claim.",
+  "comparison_scope": "same environment field, 3 environment rows per link and QP capacity; SHUA spheres and MORA convex self geometry differ. Trajectory equality is only an observation for these tasks.",
+  "safety_scope": "finite sampled validation; no continuous-time collision freedom, recursive feasibility or interval arithmetic certificate.",
+  "evidence_sha256": {
+    "assets/environment_fields/c12a_per_link_30mm/candidate_filter_validation_shua.json": "a6d02d3663ad730b211d02a28681248edf819f002ad7bef348bfb70a4625e807",
+    "assets/environment_fields/c12a_per_link_30mm/runtime_self_profile_shua.json": "d6678d3052fbc0f80eebcbfe8bbc515bed1b877c140189c8edd6cdc04e9eb2ba",
+    "assets/environment_fields/c12a_per_link_30mm/shua_kernel_checks.json": "fb774347c9a22ba897bc8795a36f228fed4928b83e43e0d45b5cb848a1f739f3",
+    "assets/environment_fields/c12a_per_link_30mm/binding_validation.json": "9d77b7e077bdf56e32b6f1d6b7584f76de77cf8c8dbe531b886e4fff9bb6451b",
+    "assets/environment_fields/c12a_per_link_30mm/manifest.json": "9373a94bd0f9708817c8fd8bd85b9f308d4e6d3dbca6c3f8b3062f7af0a5e16c",
+    "build-deps/environment-bspline/shua_offline_tests.log": "50b55322b71f347c4a9859299f60d1fe9cb7bcd75e790a3bb1bf50da702f448f",
+    "build-deps/environment-bspline/shua_invalid_rows.log": "90201014bda9b3a246c20722c3b7dcb363e1c5e5e051ecaba74f605a16fcfbd3",
+    "tools/compare_environment_bspline.py": "0159ae7ae93bba80a7a94a07ffd3f536ca92a1c87ddf321064a966d651462d7d",
+    "tools/environment_bspline/shua_self_collision.h": "2299c53c23ad54751b5ed37c6d92646b1fe7a0c1e1b25ce83eeb63f15c1d7165",
+    "tools/environment_bspline/shua_self_collision.cpp": "44c2442b8567ba752fcbd95793f9a422027a71d72ab9f1160a0f6685082e043f",
+    "tools/environment_bspline/experimental_bspline_provider.cpp": "7e195279536a7def3ad39c1c7c08588628f36181c6908621ebe82db7f958053c",
+    "tools/environment_bspline/compare_bspline.cpp": "e3ae903f152653e0a54f913e455be4552d07bc6615ab1cf592247b99b328acba"
+  }
+}

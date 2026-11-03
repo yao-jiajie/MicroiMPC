@@ -1,0 +1,235 @@
+{
+  "passed": true,
+  "scope": "finite offline geometry and closed-loop numerical validation; no robot transport",
+  "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "sphere_count": 606,
+  "moving_spheres": 539,
+  "fixed_base_spheres": 67,
+  "maximum_outward_by_body_m": {
+    "base_link": 0.01,
+    "link1": 0.01,
+    "link2": 0.01,
+    "link3": 0.008,
+    "link4": 0.01,
+    "link5": 0.004,
+    "link6": 0.01
+  },
+  "full_volume_boxes": 233553,
+  "holdout_probes": 170336,
+  "unchanged_spheres": 328,
+  "self_minimum_sampled_clearance_m": 0.006528682075440884,
+  "self_margin_m": 0.001,
+  "self_poses_below_margin": 0,
+  "online_self_backend": "MORA convex geometry; SHUA offline audit only",
+  "expanded_field": "assets/environment_fields/c12a_expanded/manifest.json",
+  "offline_tests_passed": 37,
+  "closed_loop_runs": 6,
+  "additional_hold_profile_runs": 4,
+  "results": [
+    {
+      "workload": "original_goal",
+      "horizon": 16,
+      "cycles": 128,
+      "timing": {
+        "max_ms": 36.775619,
+        "mean_ms": 26.0863231015625,
+        "p50_ms": 27.429182,
+        "p95_ms": 33.601927,
+        "p99_ms": 35.56666,
+        "samples": 128
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.006813960814984775,
+      "maximum_self_rows_per_pose": 1
+    },
+    {
+      "workload": "original_goal",
+      "horizon": 32,
+      "cycles": 114,
+      "timing": {
+        "max_ms": 120.06334,
+        "mean_ms": 57.61685390350877,
+        "p50_ms": 61.917107,
+        "p95_ms": 89.829823,
+        "p99_ms": 104.572561,
+        "samples": 114
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.005462693084264732,
+      "maximum_self_rows_per_pose": 1
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 16,
+      "cycles": 48,
+      "timing": {
+        "max_ms": 24.945934,
+        "mean_ms": 19.93658147916667,
+        "p50_ms": 20.373289,
+        "p95_ms": 24.238225,
+        "p99_ms": 24.767973,
+        "samples": 48
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.01478561811143823,
+      "maximum_self_rows_per_pose": 1
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 32,
+      "cycles": 51,
+      "timing": {
+        "max_ms": 54.882792,
+        "mean_ms": 39.534589274509806,
+        "p50_ms": 40.616425,
+        "p95_ms": 46.381662,
+        "p99_ms": 48.570198,
+        "samples": 51
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.014785617604892106,
+      "maximum_self_rows_per_pose": 1
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 16,
+      "cycles": 17,
+      "timing": {
+        "max_ms": 3.722038,
+        "mean_ms": 2.540378235294117,
+        "p50_ms": 2.416669,
+        "p95_ms": 3.304231,
+        "p99_ms": 3.304231,
+        "samples": 17
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.015165555108666674,
+      "maximum_self_rows_per_pose": 1
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 32,
+      "cycles": 33,
+      "timing": {
+        "max_ms": 17.345402,
+        "mean_ms": 11.235599393939394,
+        "p50_ms": 11.07953,
+        "p95_ms": 16.811155,
+        "p99_ms": 17.330186,
+        "samples": 33
+      },
+      "reached": true,
+      "online_original_environment_queries": 0,
+      "minimum_original_1ms_h_m": 0.015165555108666674,
+      "maximum_self_rows_per_pose": 1
+    }
+  ],
+  "hold_profile": [
+    {
+      "repeat": 0,
+      "reuse_kinematics": false,
+      "timing": {
+        "max_ms": 6.660518,
+        "mean_ms": 4.007416212121213,
+        "p50_ms": 3.654948,
+        "p95_ms": 5.855075,
+        "p99_ms": 6.337804,
+        "samples": 33
+      }
+    },
+    {
+      "repeat": 0,
+      "reuse_kinematics": true,
+      "timing": {
+        "max_ms": 7.481608,
+        "mean_ms": 4.211318575757575,
+        "p50_ms": 3.718154,
+        "p95_ms": 6.466524,
+        "p99_ms": 7.020416,
+        "samples": 33
+      }
+    },
+    {
+      "repeat": 1,
+      "reuse_kinematics": true,
+      "timing": {
+        "max_ms": 8.350526,
+        "mean_ms": 4.277432878787878,
+        "p50_ms": 3.787948,
+        "p95_ms": 6.472709,
+        "p99_ms": 6.653329,
+        "samples": 33
+      }
+    },
+    {
+      "repeat": 1,
+      "reuse_kinematics": false,
+      "timing": {
+        "max_ms": 6.827381,
+        "mean_ms": 4.077339969696971,
+        "p50_ms": 3.707796,
+        "p95_ms": 6.214327,
+        "p99_ms": 6.27554,
+        "samples": 33
+      }
+    }
+  ],
+  "hold_shared_repeat_mean_ms": 4.244375727272727,
+  "timing_limitations": "One main comparison run per workload/horizon; no CPU affinity or realtime priority. N32 hold main mean 11.236 ms varied from isolated shared repeats about 4.24 ms; do not infer a stable worst-case bound or speedup.",
+  "baseline_observations": [
+    {
+      "workload": "original_goal",
+      "horizon": 16,
+      "mode": "baseline",
+      "reached": false,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=4.0728139882 model=0.790236473362 actual=14.1797386098 h=-2.33895021365e-05 model_h=-2.53703308362e-16 box=0 step=0.0203125760202 trust=0.025",
+      "cycles_below_1ms_h_tolerance": 0,
+      "minimum_original_1ms_h_m": -5.051891245565904e-06
+    },
+    {
+      "workload": "original_goal",
+      "horizon": 16,
+      "mode": "mora_matched_capacity",
+      "reached": true,
+      "failure": "",
+      "cycles_below_1ms_h_tolerance": 1,
+      "minimum_original_1ms_h_m": -6.206333183142107e-05
+    },
+    {
+      "workload": "original_goal",
+      "horizon": 32,
+      "mode": "baseline",
+      "reached": true,
+      "failure": "",
+      "cycles_below_1ms_h_tolerance": 2,
+      "minimum_original_1ms_h_m": -2.8682244948355362e-05
+    }
+  ],
+  "runtime_tolerance_m": 1e-05,
+  "safety_limitations": "Sampled checks do not prove continuous-time collision freedom or recursive feasibility; numerical geometry validation has no interval certificate.",
+  "evidence_sha256": {
+    "assets/environment_fields/c12a_per_link_30mm/runtime_profile_per_link.json": "4ca7cf7510829a1deafb3dd16b28ca15ecb2434a32968b59dbbddeff9f1ed127",
+    "assets/environment_fields/c12a_per_link_30mm/candidate_filter_validation_per_link.json": "f9751d83d60768ab87bbc9e1ad42e5d885c62b2f8c7d95eab18d46bba1540d0d",
+    "assets/environment_fields/c12a_per_link_30mm/binding_validation.json": "9d77b7e077bdf56e32b6f1d6b7584f76de77cf8c8dbe531b886e4fff9bb6451b",
+    "assets/environment_fields/c12a_per_link_30mm/manifest.json": "9373a94bd0f9708817c8fd8bd85b9f308d4e6d3dbca6c3f8b3062f7af0a5e16c",
+    "assets/environment_fields/c12a_per_link_30mm/runtime_comparison_per_link.json": "60f27dc78d44d3a0fdf78337be3bfe70ee9f61c48101dca0869d6b56e28d5bee",
+    "assets/environment_fields/c12a_per_link_30mm/cleanup.json": "370ad7e261edc41234626e278025c5ef3bc82e514e7c7c1b6aaadf59cc330193",
+    "assets/environment_fields/c12a_per_link_30mm/self_collision_validation.json": "d0eaee90ebdf06ab41c717a6df9ff435ab1805b56659b71ab2779d58bd4eb87e",
+    "assets/sphere_models/c12a_10mm/model.json": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+    "assets/sphere_models/c12a_10mm/validation.json": "4bd018a520d8d34966443d3c708336f393e4806e33e3336841a78b5f03f138f7",
+    "assets/sphere_models/c12a_10mm/reused_geometry_validation.json": "620c3a563b78f7743e3664ed33b9f5476ba4395c8bad3340e9724bc4a5c59dd5",
+    "assets/sphere_models/c12a_10mm/goal_geometry.json": "78260f22e1a8e5d3fcec98ea2ecb5971037679eb728147992c11ad882a46c129",
+    "assets/sphere_models/c12a_10mm/geometry_error.json": "aa380060914b2c67aa2e94167fe82327db179ef82a988d1194d9af9ea92a34a1",
+    "assets/sphere_models/c12a_10mm/holdout.json": "fadfebe94c7581d155c2066a63a5a38b1acca1e68076628841c121fe808f3523",
+    "assets/sphere_models/c12a_10mm/selection.json": "a1125dbe6cf26d5ae20dbc43305c4ebc822a9693dcf8c7818dde162272300324",
+    "assets/sphere_models/c12a_10mm/self_collision_validation.json": "d0eaee90ebdf06ab41c717a6df9ff435ab1805b56659b71ab2779d58bd4eb87e",
+    "assets/environment_fields/c12a_expanded/manifest.json": "2d95cf7fb90f65f5f6802c2e27888b6688e3693e6f1ff5427648a8a77e2b1b0c",
+    "assets/environment_fields/c12a_expanded/validation.json": "6a145155104e1294b53b3c7585db11bd8bcb6373a2d91f86338850934c1a10fc",
+    "assets/environment_fields/c12a_expanded/geometry_error.json": "df6a8dd758c49750cbfa9a7a6a05c6c2fa9af27eaf170daf27b8acb691247039"
+  }
+}

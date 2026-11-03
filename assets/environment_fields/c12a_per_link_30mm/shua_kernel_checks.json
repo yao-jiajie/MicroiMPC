@@ -1,0 +1,14 @@
+{
+  "checks": 7,
+  "enabled_pairs": 12,
+  "passed": true,
+  "scope": "pair coverage, signed overlap, changing witnesses, degenerate/nonfinite/out-of-range rejection",
+  "executable_sha256": "64fded96d37ff6493b6c337d7c77237a2680fa9b8941dbf4e071bcfed679823c",
+  "source_sha256": "cf50cedd58bc13e3f32f7007dd9a80aa954add619a6226ba235e0292e3f537b2",
+  "adapter_source_sha256": {
+    "shua_self_collision.h": "2299c53c23ad54751b5ed37c6d92646b1fe7a0c1e1b25ce83eeb63f15c1d7165",
+    "shua_self_collision.cpp": "44c2442b8567ba752fcbd95793f9a422027a71d72ab9f1160a0f6685082e043f"
+  },
+  "shua_source_manifest_sha256": "373cfb55e962bbc270a0c1e426a8857fb1019995871e5fe4b5626b8a97f6cfc5",
+  "command": "bash build-deps/run_microimpc.sh build-deps/environment-bspline/native/shua_self_checks assets/machine_2042522135246671872"
+}

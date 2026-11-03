@@ -21,6 +21,20 @@
 
 namespace microi_mpc::mpc
 {
+    /// HPIPM stopping codes do not certify primal infeasibility. Affine
+    /// infeasibility below is reported only when a row cannot hold in its box.
+    enum class PredictionQpFailure
+    {
+        kNone, kInvalidProblem, kTrustBounds, kAffineInfeasible,
+        kIterationLimit, kMinimumStep, kNumerical, kOutputValidation
+    };
+    /// One knot's geometry queried at anchor, before any brake adjustment.
+    struct GeometryKnot
+    {
+        JointPosition anchor{};
+        std::vector<cbf::CbfRow> rows;
+    };
+
     struct QpRowResidual
     {
         int row = -1;
@@ -71,7 +85,7 @@ namespace microi_mpc::mpc
     {
         JointPosition next_command{};
         /// Constant jerk the QP chose for the first window, clipped to the
-        /// jerk box after OSQP. The command above is the cubic it defines
+        /// jerk box after solving. The command above is the cubic it defines
         /// evaluated at the end of that window, so a batch sender fills the
         /// window from this instead of re-deriving one.
         JointPosition next_jerk{};
@@ -80,7 +94,20 @@ namespace microi_mpc::mpc
         /// pass to re-query geometry at the knots the rows will constrain.
         std::vector<JointPosition> predicted_knots;
         std::vector<JointPosition> predicted_velocities;
+        std::vector<JointPosition> predicted_accelerations;
+        std::vector<JointPosition> predicted_jerks;
+        double objective_value = 0.0;
+        /// Native rollout's maximum normalized violation of inset knot/input boxes.
+        /// The shifted initial guess need not satisfy those boxes.
+        double max_box_violation = 0.0;
+        int geometry_iterations = 0;
+        int geometry_queries = 0;
+        bool geometry_converged = false;
+        double min_geometry_h = std::numeric_limits<double>::infinity();
         bool solver_success = false;
+        PredictionQpFailure prediction_failure = PredictionQpFailure::kNone;
+        int feasibility_restorations = 0;
+        int working_set_updates = 0;
         double solve_time_ms = 0.0;
 
         /// Model dof the output was computed for (JointLimit::dof).
@@ -99,7 +126,7 @@ namespace microi_mpc::mpc
         /// CBF rows actually enforced this step.
         int active_cbf_rows = 0;
 
-        /// ADMM iterations and convergence diagnostic, separate from acceptance.
+        /// Solver iterations and convergence diagnostic, separate from acceptance.
         int solver_iterations = 0;
         bool solver_converged = false;
 
@@ -124,7 +151,7 @@ namespace microi_mpc::mpc
 
     /// Joint-space position MPC over the command trajectory.
     ///
-    /// The decision variable is the sequence of per-window constant jerks,
+    /// The condensed backends decide the sequence of per-window constant jerks,
     /// optionally followed by one slack per reserved CBF row. Velocity,
     /// acceleration and jerk limits are imposed on the analytically integrated
     /// state of the resulting cubic command sequence.
@@ -133,6 +160,8 @@ namespace microi_mpc::mpc
     /// (CbfConfig::max_rows) because the QP sparsity structure cannot change
     /// afterwards. SafetyRowsConfig::hard_knots and DecayRowsConfig::hard_knots
     /// select which prediction rows may use the per-contact shared slack.
+    /// HPIPM instead keeps a native state/input chain and accepts per-knot
+    /// GeometryKnot data with hard inequalities, without relaxation variables.
     class MPCSolver
     {
        public:
@@ -158,6 +187,15 @@ namespace microi_mpc::mpc
         /// Prediction steps carrying a safety row, counted from the current
         /// command (k = 1 is the first predicted step). Empty when CBF is off.
         [[nodiscard]] const std::vector<int>& constrainedSteps() const noexcept;
+
+        /// Native-HPIPM path: initialize from the previous numerical plan or
+        /// zero jerk, always repropagating from the actual command state.
+        [[nodiscard]] Result<MpcOutput> initialPrediction(const estimation::StateEstimator& estimator,
+                                                         const reference::ReferenceBuffer& reference, size_t start);
+        [[nodiscard]] Result<MpcOutput> computePrediction(const estimation::StateEstimator& estimator,
+                                                         const reference::ReferenceBuffer& reference, size_t start,
+                                                         const std::vector<GeometryKnot>& geometry,
+                                                         double trust_region_rad, bool feasibility_only = false);
 
         /// Diagnostic/offline use only. Not thread-safe with compute().
         /// Enabling clears an earlier capture; no file I/O occurs in compute().

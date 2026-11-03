@@ -1,0 +1,265 @@
+{
+  "scope": "independent offline C++ experiment; no robot transport; original realtime.py unchanged in this change",
+  "implementation_checks_passed": true,
+  "cpp_tests_passed": 266,
+  "python_tests_passed": 119,
+  "python_tests_skipped": 1,
+  "offline_tests_passed": 37,
+  "geometry_audit_passed": true,
+  "working_set_audit": {
+    "serial_parallel": true,
+    "capacity_rejection": true
+  },
+  "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+  "configuration": {
+    "safe_distance_m": 0.03,
+    "field_shift_m": 0.0001,
+    "query_workers": 8,
+    "rows_per_link": 3,
+    "self_row_capacity": 12,
+    "self_backend": "shua",
+    "feasibility_recovery": true,
+    "early_accept": true,
+    "compact_qp": true
+  },
+  "pure_closed_loop_runs": 12,
+  "continuation_closed_loop_runs": 6,
+  "all_closed_loops_reached": true,
+  "original_committed_segment_deficient_cycles": 0,
+  "timing": [
+    {
+      "workload": "original_goal",
+      "horizon": 16,
+      "cycles": 242,
+      "mean_ms": 9.54495544214876,
+      "p99_ms": 13.955817,
+      "maximum_ms": 23.052668,
+      "cycles_over_16ms": 3,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.0066973685363608815
+    },
+    {
+      "workload": "original_goal",
+      "horizon": 32,
+      "cycles": 220,
+      "mean_ms": 18.82101087272726,
+      "p99_ms": 23.395182,
+      "maximum_ms": 26.367479,
+      "cycles_over_16ms": 200,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.004653061206746516
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 16,
+      "cycles": 96,
+      "mean_ms": 8.524689447916666,
+      "p99_ms": 10.813378,
+      "maximum_ms": 11.71274,
+      "cycles_over_16ms": 0,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.01478561811143823
+    },
+    {
+      "workload": "shared_prefix",
+      "horizon": 32,
+      "cycles": 92,
+      "mean_ms": 16.267022967391302,
+      "p99_ms": 19.862481,
+      "maximum_ms": 20.910562,
+      "cycles_over_16ms": 59,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.014785617613875354
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 16,
+      "cycles": 34,
+      "mean_ms": 1.9578536764705878,
+      "p99_ms": 4.217313,
+      "maximum_ms": 4.273748,
+      "cycles_over_16ms": 0,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.015165555108666674
+    },
+    {
+      "workload": "near_obstacle_hold",
+      "horizon": 32,
+      "cycles": 66,
+      "mean_ms": 3.237203393939394,
+      "p99_ms": 6.91121,
+      "maximum_ms": 6.950165,
+      "cycles_over_16ms": 0,
+      "feasibility_restorations": 0,
+      "working_set_updates": 0,
+      "minimum_original_sample_h_m": 0.015165555108666674
+    }
+  ],
+  "continuation_audit": {
+    "sampled_states": 8,
+    "counts": {
+      "shifted_tail": {
+        "passed": 8,
+        "total": 8,
+        "minimum_model_h_m": 9.708148585317884e-09,
+        "minimum_original_h_m": 0.005286513545499513
+      },
+      "terminal_rest": {
+        "passed": 5,
+        "total": 8,
+        "minimum_model_h_m": -0.02085981183350455,
+        "minimum_original_h_m": -0.013191342140416434
+      },
+      "immediate_rest": {
+        "passed": 6,
+        "total": 8,
+        "minimum_model_h_m": -0.046070766078852535,
+        "minimum_original_h_m": -0.04369465056186535
+      }
+    },
+    "all_stop_witnesses_passed": false,
+    "all_mir_witnesses_reached_rest": true,
+    "failures": [
+      {
+        "workload": "original_goal",
+        "horizon": 16,
+        "cycle": 64,
+        "immediate_rest": {
+          "duration_s": 0.4447556596355953,
+          "error": "",
+          "minimum_model_h_m": -0.00069400060716617,
+          "minimum_original_h_m": 0.007217085230555434,
+          "passed": false,
+          "reached_rest": true,
+          "samples": 446
+        },
+        "scope": "offline sampled continuation and MIR same-position rest witnesses; no execution gate or cabinet-stop equivalence",
+        "shifted_tail": {
+          "analytic_segments_valid": true,
+          "error": "",
+          "minimum_model_h_m": 1.2056255816858829e-05,
+          "minimum_original_h_m": 0.007802942230356276,
+          "passed": true,
+          "samples": 255
+        },
+        "terminal_continuation_passed": false,
+        "terminal_rest": {
+          "duration_s": 0.8227098035976911,
+          "error": "",
+          "minimum_model_h_m": -0.015321221732939863,
+          "minimum_original_h_m": -0.013191342140416434,
+          "passed": false,
+          "reached_rest": true,
+          "samples": 824
+        }
+      },
+      {
+        "workload": "original_goal",
+        "horizon": 32,
+        "cycle": 0,
+        "immediate_rest": {
+          "duration_s": 0.09365081963303688,
+          "error": "",
+          "minimum_model_h_m": 0.005528737581669766,
+          "minimum_original_h_m": 0.014786013195128761,
+          "passed": true,
+          "reached_rest": true,
+          "samples": 95
+        },
+        "scope": "offline sampled continuation and MIR same-position rest witnesses; no execution gate or cabinet-stop equivalence",
+        "shifted_tail": {
+          "analytic_segments_valid": true,
+          "error": "",
+          "minimum_model_h_m": 1.9745356201142473e-06,
+          "minimum_original_h_m": 0.007661045309607366,
+          "passed": true,
+          "samples": 527
+        },
+        "terminal_continuation_passed": false,
+        "terminal_rest": {
+          "duration_s": 0.4754849627629233,
+          "error": "",
+          "minimum_model_h_m": -0.02085981183350455,
+          "minimum_original_h_m": -0.01271712769363956,
+          "passed": false,
+          "reached_rest": true,
+          "samples": 477
+        }
+      },
+      {
+        "workload": "original_goal",
+        "horizon": 32,
+        "cycle": 64,
+        "immediate_rest": {
+          "duration_s": 1.0634849551687282,
+          "error": "",
+          "minimum_model_h_m": -0.046070766078852535,
+          "minimum_original_h_m": -0.04369465056186535,
+          "passed": false,
+          "reached_rest": true,
+          "samples": 1065
+        },
+        "scope": "offline sampled continuation and MIR same-position rest witnesses; no execution gate or cabinet-stop equivalence",
+        "shifted_tail": {
+          "analytic_segments_valid": true,
+          "error": "",
+          "minimum_model_h_m": 9.708148585317884e-09,
+          "minimum_original_h_m": 0.005286513545499513,
+          "passed": true,
+          "samples": 527
+        },
+        "terminal_continuation_passed": false,
+        "terminal_rest": {
+          "duration_s": 0.3020323334060751,
+          "error": "",
+          "minimum_model_h_m": -0.015460731247568449,
+          "minimum_original_h_m": -0.012189478662526405,
+          "passed": false,
+          "reached_rest": true,
+          "samples": 304
+        }
+      }
+    ],
+    "interpretation": "A failed MIR same-position rest witness does not prove every stopping trajectory infeasible; no controller stop was executed or modeled."
+  },
+  "limits": "Finite geometry samples and offline stop witnesses do not prove continuous-time safety or recursive feasibility. Feasibility restoration cannot make an inherently infeasible problem feasible. Timing P99/max are observations, not worst-case bounds; N32 motion remains above 16ms.",
+  "evidence_sha256": {
+    "assets/environment_fields/c12a_per_link_30mm/candidate_filter_validation_recovery.json": "51f6d985050aab0774f4485aa53f411c8eedbc8b57ccfea13ce3fd35f1ba9f44",
+    "assets/environment_fields/c12a_per_link_30mm/runtime_acceleration_profile_recovery.json": "216981fa1d590dcf7fabdee3f614c9e5a367e5d82ea498bb4db14a76fba4d5b6",
+    "assets/environment_fields/c12a_per_link_30mm/runtime_continuation_audit_recovery.json": "14b7b2455ffc8755d81a6e0cb8b33d9ef15eae19e4eb1c8544084a04ed763530",
+    "build-deps/environment-bspline/recovery_clean_build.log": "3a65872f5e1654c1adcd658790969cce3f1eaf42a6587a3d6b6f716034fd8055",
+    "build-deps/environment-bspline/recovery_consistent_build.log": "2a1f0a6b095a9274d6beb3c26ceed7beb739f2d513bbd17a4e10ad5480cd4920",
+    "build-deps/environment-bspline/recovery_native_consistent_build.log": "f84fc0a615d1e0563f7004f8535b37d6424bb4f4b109d1ac916dc10bfc3701fa",
+    "build-deps/environment-bspline/recovery_ctest_final.log": "7f791233782ff39d14116163c86b02ea2f9856b1dd6a4fff9f32411c7b02c9d5",
+    "build-deps/environment-bspline/recovery_pytest_final.log": "cb80c0054d3f830ba92e407984d77db5931ee6f8bde4436a3b7088340b86d5c3",
+    "build-deps/environment-bspline/recovery_offline_verified.log": "c496540cd636a50a608386ca30f47acb021fd646f74b3e313c8f0281fa8b1a13",
+    "build-deps/environment-bspline/native/compare_bspline": "4b4da7f20d9fdba48b060ea41f81d42650e69431bc2da8fbaf6ceffe1c4d1082",
+    "build-deps/environment-bspline/product-install/lib/libmicroi_mpc.so": "a1d0975cde483e46ac381670ac4865cbe380e1e1584956b4fb163da027c6533a",
+    "build-hpipm/microi_mpc.cpython-310-x86_64-linux-gnu.so": "37e1ea6c6a3002ffc9cf1859d588ea08c3bb187aad7fc5a4985341e4fdc3fc00",
+    "build-deps/environment-bspline/recovery_final_api_build.log": "86a9b6127acab08efed6b59bbd5d4b15a6c95ca76ad09b97fce5826301eadcbf",
+    "build-deps/environment-bspline/recovery_final_install.log": "d0f830694853b1620c8e03ea0e519cdc89b719668411dd6e861555d8c8279a20",
+    "build-deps/environment-bspline/recovery_final_native_build.log": "36b3e22c0bf1f1884cb8d88e5384bb7fc400c66e7765760a15604c6fa5dc6ea0",
+    "build-hpipm/Testing/Temporary/LastTest.log": "18fc2206acd565d057174f61fd3db212100bfcbca5e56ccbf84cfb53c1fa16b9",
+    "build-hpipm/stubs/microi_mpc/__init__.pyi": "6c46099e122267250f38dc46071628deaab8572bec21b5b9031e825ef20183c3"
+  },
+  "source_sha256": {
+    "src/mpc/hpipm_solver.cpp": "114fb44b9e18cf65b22803c778764db285fbae04b0b732d2dcea5f49f7a48ce3",
+    "src/runtime/prediction_geometry.cpp": "faa13987ea8407c055e5ed702317b1629baac90354dc4ec8e28a7427cec6b4f2",
+    "src/runtime/microi_mpc.cpp": "d913c7c2859231b8b37555d916016d4db6972bbad2c7172059f991c4af0ec766",
+    "src/bindings.cpp": "4c47da795de3e2fd925e17ec07a91b7b48f148f8c6a815d62825c71d8a06c554",
+    "include/microi_mpc/mpc/mpc_solver.h": "12697924f7bc114046af6458b1998e1ba5c08953d33b5436b6ec74b95f362e19",
+    "include/microi_mpc/cbf/cbf_config.h": "f558b82af27c8b55a0adc703372fc23812b40faaad91059be467d30531b4ddf9",
+    "include/microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+    "include/microi_mpc/runtime/microi_mpc_runtime.h": "19c7dd54ebc53b1e6823e5e4b2d571cad4808b43a372519f60e33f3a96172c8d",
+    "tools/environment_bspline/experimental_bspline_provider.cpp": "031385c7a241f5475b30910e47a731637542e9fba23fca3f375c1b620589cb20",
+    "tools/environment_bspline/compare_bspline.cpp": "b81ce42dc29288fdb17b392e756135623db05bf765a76f8aa7289de80a5397e4",
+    "tools/compare_environment_bspline.py": "3c85a6179376b07740567b1850ae5f122acff4226792232cd065619f3c9a51bb",
+    "tests/test_hpipm_prediction.cpp": "fa80bb2017b9284abfa9ece046880fb7f72987f6556ed35fcd63b6d3f89a7369",
+    "tests/python/test_hpipm_prediction.py": "9a46bc1d2d665e457bc9037a7c2dcda6fc351218d6e74823936875f8572b672b"
+  }
+}

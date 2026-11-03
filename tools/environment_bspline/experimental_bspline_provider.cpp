@@ -1,0 +1,1382 @@
+#include "experimental_bspline_provider.h"
+
+#include <fcntl.h>
+#include <mora/env_objects/mesh_object.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <fstream>
+#include <map>
+#include <mutex>
+#include <numeric>
+#include <thread>
+#include <time.h>
+#include <pthread.h>
+#include <sched.h>
+
+#include "fused_bspline_query.h"
+#include "shua_self_collision.h"
+#include "query_batch_executor.h"
+#include "query_thread_stats.h"
+#include "selection_buffer.h"
+#include "repeat_admission.h"
+
+namespace microi_mpc::experiment
+{
+    using Json = nlohmann::json;
+    using Clock = std::chrono::steady_clock;
+    namespace
+    {
+        double seconds(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
+        double threadCpuSeconds()
+        {
+            timespec value{};
+            if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value)) return 0;
+            return value.tv_sec + value.tv_nsec * 1e-9;
+        }
+        Json read(const std::filesystem::path& p)
+        {
+            Json j;
+            std::ifstream(p) >> j;
+            return j;
+        }
+        struct Mapping
+        {
+            int fd = -1;
+            std::size_t bytes = 0;
+            const double* data = nullptr;
+            Mapping(const std::filesystem::path& p, std::size_t count)
+            {
+                bytes = count * sizeof(double);
+                if (std::filesystem::file_size(p) != bytes) throw std::runtime_error("mapped payload size mismatch");
+                fd = open(p.c_str(), O_RDONLY);
+                if (fd < 0) throw std::runtime_error("cannot open mapped payload");
+                auto ptr = mmap(nullptr, bytes, PROT_READ, MAP_SHARED, fd, 0);
+                if (ptr == MAP_FAILED)
+                {
+                    close(fd);
+                    fd = -1;
+                    throw std::runtime_error("cannot map payload");
+                }
+                data = static_cast<const double*>(ptr);
+            }
+            ~Mapping()
+            {
+                if (fd >= 0)
+                {
+                    munmap(const_cast<double*>(data), bytes);
+                    close(fd);
+                }
+            }
+        };
+        struct Ball
+        {
+            int link;
+            double radius;
+            Eigen::Vector3d center;
+            std::string key;
+        };
+    }  // namespace
+    struct BsplineProvider::Impl
+    {
+        Json manifest, tile_meta;
+        method05::Box bounds;
+        method05::Point lower, upper;
+        double h, shift, tolerance, guard;
+        std::size_t nx, ny, tx, ty, tz;
+        int tile_size;
+        std::shared_ptr<method05::Field> field;
+        std::shared_ptr<Mapping> tiles;
+        std::vector<Ball> balls;
+        std::size_t fixed_base_spheres = 0;
+        std::vector<Eigen::Vector3d> centers;
+        std::vector<std::size_t> candidates;
+        std::vector<std::size_t> required_scratch;
+        std::vector<method05::Point> query_points;
+        std::vector<double> augmented_radii;
+        std::vector<std::int64_t> ids;
+        method05::PrunedCache coarse_cache;
+        std::array<std::vector<method05::Point>, 7> group_points;
+        std::array<std::vector<double>, 7> group_radii;
+        std::array<std::vector<std::int64_t>, 7> group_ids;
+        std::array<method05::PrunedCache, 7> group_cache;
+        std::array<method05::experiment::FusedWorkspace, 7> fused_workspace;
+        method05::experiment::FusedWorkspace global_workspace;
+        std::vector<std::array<method05::experiment::FusedWorkspace::TemporalCache, 7>> temporal_cache;
+        std::size_t temporal_slot = 0;
+        std::array<std::vector<std::size_t>, 7> order;
+        int rows_per_link, self_capacity;
+        double previous_safe = -1;
+        bool filter, group_minima, reuse_kinematics, reuse_self_rows, use_shua, clearance_validation, fused_queries;
+        bool fixed_selection, self_cache_admission, prefix_jacobians;
+        bool prefix_ready = false;
+        std::array<mora::Jacobian,7> prefix_jac;
+        RepeatAdmission admission;
+        std::unique_ptr<ShuaSelfCollision> shua_self;
+        const collision::CollisionQuery* self_source = nullptr;
+        std::uint64_t self_revision = 0;
+        collision::CollisionQuery::Config self_config;
+        std::map<JointPosition, std::vector<cbf::CbfRow>> self_cache;
+        std::string root;
+        const mora::PlanEnvironment* verified_env = nullptr;
+        struct Object
+        {
+            std::shared_ptr<mora::MeshObject> mesh;
+            Eigen::Matrix4d transform;
+        };
+        std::vector<Object> objects;
+        struct Stats
+        {
+            std::uint64_t queries = 0, considered = 0, pruned = 0, exact = 0, fallbacks = 0, refinements = 0,
+                          original_retries = 0, reused_gradient = 0, reused_original_checks = 0, topk_values = 0,
+                          topk_gradients = 0, max_environment_rows = 0, max_self_rows = 0, self_cache_hits = 0,
+                          self_cache_misses = 0, validations = 0;
+            std::uint64_t self_cache_admissions = 0, self_cache_bypasses = 0, sdk_jacobian_calls = 0;
+            double fk = 0, selection = 0, spatial = 0, self = 0, total = 0;
+            double last_environment_lower = INFINITY;
+        } stats;
+
+        Impl(const Json& r, bool f, const Impl* shared = nullptr)
+            : rows_per_link(r.value("rows_per_link", 3)),
+              self_capacity(r.value("self_row_capacity", 12)),
+              filter(f),
+              group_minima(r.value("group_minima", false)),
+              reuse_kinematics(r.value("reuse_kinematics", true)),
+              reuse_self_rows(reuse_kinematics && r.value("reuse_self_rows", true)),
+              use_shua(r.value("self_backend", std::string("shua")) == "shua"),
+              clearance_validation(r.value("clearance_validation", true)),
+              fused_queries(r.value("fused_queries", false)),
+              fixed_selection(r.value("fixed_query_selection", false)),
+              self_cache_admission(r.value("self_cache_admission", false)),
+              prefix_jacobians(r.value("prefix_jacobians", false)),
+              root(r.at("repo_root"))
+        {
+            if (fixed_selection) required_scratch.reserve(3);
+            if (self_cache_admission && (!reuse_self_rows || !use_shua))
+                throw std::invalid_argument("self cache admission requires SHUA and enabled exact self row cache");
+            if (prefix_jacobians && (!reuse_kinematics || !use_shua))
+                throw std::invalid_argument("prefix Jacobians require SHUA and enabled kinematics reuse");
+            if (prefix_jacobians)
+                for (auto& j:prefix_jac) j = mora::Jacobian::Zero(6,6);
+            for (auto& workspace : fused_workspace)
+            {
+                workspace.reuse_supports = r.value("reuse_supports", false);
+                workspace.seeded_selection = r.value("seeded_selection", false);
+                workspace.vector_supports = r.value("vector_supports", false);
+            }
+            global_workspace.vector_supports = r.value("vector_supports", false);
+            if (r.value("temporal_bounds", false))
+            {
+                int horizon = 1;
+                for (int value : r.at("horizons").get<std::vector<int>>()) horizon = std::max(horizon, value);
+                if (horizon > 1024) throw std::invalid_argument("temporal cache horizon exceeds capacity");
+                temporal_cache.resize(4 * horizon);
+            }
+            if (r.value("self_backend", std::string("shua")) != "shua" &&
+                r.value("self_backend", std::string("shua")) != "mora")
+                throw std::invalid_argument("self_backend must be shua or mora");
+            if (rows_per_link < 1 || rows_per_link > 3 || self_capacity < 1)
+                throw std::invalid_argument("require 1..3 environment rows per link and positive self capacity");
+            manifest = read(r.at("manifest").get<std::string>());
+            const auto directory = std::filesystem::path(root) / manifest.at("cache_directory").get<std::string>();
+            const auto meta = read(directory / "field.json");
+            if (!meta.at("complete").get<bool>() || meta.at("field_kind") != "static_signed_distance_bspline" ||
+                meta.at("interpolation_correction_m") != 0 || meta.at("cover_radius_m") != 0)
+                throw std::runtime_error("expected raw signed coefficients");
+            h = meta.at("resolution_m");
+            shift = r.value("field_shift_m", 0.0001);
+            if (!std::isfinite(shift) || shift < 0)
+                throw std::invalid_argument("field_shift_m must be finite and nonnegative");
+            tolerance = r.value("tolerance_m", 1e-5);
+            bounds = {meta.at("control_lower").get<method05::Key>(),
+                      meta.at("control_upper_exclusive").get<method05::Key>()};
+            lower = manifest.at("query_lower_m").get<method05::Point>();
+            upper = manifest.at("query_upper_m").get<method05::Point>();
+            nx = bounds.upper[0] - bounds.lower[0];
+            ny = bounds.upper[1] - bounds.lower[1];
+            field = shared ? shared->field
+                           : std::make_shared<method05::Field>(method05::Policy(h, meta.at("cap_m"), true), bounds,
+                                                               directory / "controls.float64.bin");
+            const auto& b = field->prepare_query_bounds(1);
+            guard = b.arithmetic_guard;
+            tile_meta = read(r.at("tile_metadata").get<std::string>());
+            if (tile_meta.at("control_data_sha256") != manifest.at("control_data_sha256") ||
+                tile_meta.at("field_metadata_sha256") != manifest.at("field_metadata_sha256"))
+                throw std::runtime_error("foreign field tile bounds");
+            tile_size = tile_meta.at("tile_size_controls");
+            auto shape = tile_meta.at("dimensions_xyz").get<std::array<std::size_t, 3>>();
+            tx = shape[0];
+            ty = shape[1];
+            tz = shape[2];
+            if (tile_size <= 0 || tx != (nx - 3 + tile_size - 1) / tile_size ||
+                ty != (ny - 3 + tile_size - 1) / tile_size ||
+                tz != std::size_t(bounds.upper[2] - bounds.lower[2] - 3 + tile_size - 1) / tile_size)
+                throw std::runtime_error("invalid tile dimensions");
+            tiles = shared ? shared->tiles
+                           : std::make_shared<Mapping>(
+                                 std::filesystem::path(r.at("tile_metadata").get<std::string>()).parent_path() /
+                                     tile_meta.at("data_file").get<std::string>(),
+                                 tx * ty * tz * 4);
+            const auto model = read(std::filesystem::path(root) / manifest.at("sphere_model").get<std::string>());
+            if (use_shua) shua_self = std::make_unique<ShuaSelfCollision>(model, r.value("shared_shua", true));
+            if (model.at("sphere_count") != manifest.at("sphere_count"))
+                throw std::runtime_error("sphere model count disagrees with the binding manifest");
+            std::array<bool, 7> seen_links{};
+            for (const auto& body : model.at("bodies"))
+            {
+                const auto name = body.at("id").get<std::string>();
+                if (name == "base_link")
+                {
+                    if (seen_links[0]) throw std::runtime_error("duplicate fixed sphere body");
+                    seen_links[0] = true;
+                    fixed_base_spheres = body.at("spheres").size();
+                    continue;  // MORA treats the fixed base as passive environment geometry.
+                }
+                if (name.size() != 5 || name.substr(0, 4) != "link")
+                    throw std::runtime_error("unsupported sphere body");
+                const int link = std::stoi(name.substr(4));
+                if (link < 1 || link > 6 || seen_links[link]) throw std::runtime_error("unsupported sphere body");
+                seen_links[link] = true;
+                for (const auto& ball : body.at("spheres"))
+                {
+                    const auto c = ball.at("center_m").get<std::array<double, 3>>();
+                    balls.push_back({link, ball.at("radius_m"), Eigen::Vector3d(c[0], c[1], c[2]),
+                                     "sphere/" + std::to_string(ball.at("id").get<int>())});
+                }
+            }
+            if (!std::all_of(seen_links.begin(), seen_links.end(), [](bool x) { return x; }) ||
+                balls.size() + fixed_base_spheres != model.at("sphere_count").get<std::size_t>() ||
+                balls.size() != manifest.at("moving_sphere_count").get<std::size_t>() ||
+                fixed_base_spheres != manifest.at("fixed_base_spheres").get<std::size_t>())
+                throw std::runtime_error("sphere body inventory disagrees with the binding manifest");
+            centers.resize(balls.size());
+            candidates.reserve(balls.size());
+            query_points.resize(balls.size());
+            augmented_radii.resize(balls.size());
+            for (std::size_t i = 0; i < balls.size(); ++i)
+            {
+                ids.push_back(i);
+                const int link = balls[i].link;
+                group_points[link].push_back({});
+                group_radii[link].push_back(0);
+                group_ids[link].push_back(i);
+            }
+            for (int link = 1; link <= 6; ++link)
+            {
+                order[link].resize(group_ids[link].size());
+                std::iota(order[link].begin(), order[link].end(), 0);
+            }
+            for (auto& slot : temporal_cache)
+                for (int link = 0; link <= 6; ++link)
+                {
+                    const std::size_t size = link == 0 ? balls.size() : group_ids[link].size();
+                    slot[link].points.resize(size);
+                    slot[link].radii.resize(size);
+                    slot[link].lower.resize(size);
+                }
+        }
+
+        Result<const mora::Jacobian*> sharedJacobian(collision::CollisionQuery& query,
+                                                    const JointPosition& q,int link)
+        {
+            if (!prefix_jacobians) return query.worldOriginJacobian(q,link);
+            if (!prefix_ready)
+            {
+                mora::JointArray mq(6);
+                for (int j=0;j<6;++j) mq[j] = q[j];
+                const mora::Vector3 zero = mora::Vector3::Zero();
+                prefix_jac[6] = query.scene().robot->ComputeJacobian(mq,6,&zero);
+                ++stats.sdk_jacobian_calls;
+                if (prefix_jac[6].rows()!=6 || prefix_jac[6].cols()!=6 || !prefix_jac[6].allFinite())
+                    return Result<const mora::Jacobian*>::failure(ErrorCode::kModelError,"invalid prefix Jacobian");
+                // Space screw columns of a rigid open serial chain are shared
+                // by each downstream link. All maps use the same world origin.
+                for (int body=1;body<6;++body)
+                {
+                    prefix_jac[body].setZero();
+                    prefix_jac[body].leftCols(body) = prefix_jac[6].leftCols(body);
+                }
+                prefix_ready = true;
+            }
+            return Result<const mora::Jacobian*>::success(&prefix_jac[link]);
+        }
+
+        Result<int> selfRows(collision::CollisionQuery& query, const JointPosition& q,
+                             const std::array<mora::SE3, 7>& poses, std::vector<cbf::CbfRow>& rows)
+        {
+            const auto& c = query.config();
+            if (self_source != &query || self_revision != query.geometryRevision() ||
+                self_config.self_activation_distance_m != c.self_activation_distance_m ||
+                self_config.include_self_collision != c.include_self_collision || self_config.max_rows != c.max_rows ||
+                self_config.max_rows_per_group != c.max_rows_per_group ||
+                self_config.min_gradient_norm != c.min_gradient_norm ||
+                self_config.witness_hysteresis_m != c.witness_hysteresis_m)
+            {
+                self_cache.clear();
+                admission.clear();
+                self_source = &query;
+                self_revision = query.geometryRevision();
+                self_config = c;
+            }
+            // verify() has checked the fixed model, identity robot frames and
+            // static snapshot. Only an exactly identical joint array may hit.
+            if (reuse_self_rows && !query.coverageTruncated())
+                if (const auto cached = self_cache.find(q); cached != self_cache.end())
+                {
+                    rows = cached->second;
+                    ++stats.self_cache_hits;
+                    return Result<int>::success(static_cast<int>(rows.size()));
+                }
+            ++stats.self_cache_misses;
+            const bool store = !self_cache_admission || admission.admit(q);
+            Result<int> result;
+            if (use_shua)
+            {
+                if (!c.include_self_collision)
+                    return Result<int>::failure(ErrorCode::kInvalidArgument, "SHUA requires enabled self collision");
+                shua_self->initialize(query.scene());
+                if (shua_self->pairCount() > static_cast<std::size_t>(self_capacity))
+                    return Result<int>::failure(ErrorCode::kModelError,
+                                                "SHUA link-pair count exceeds self row capacity");
+                const auto& witnesses = shua_self->query(poses, shua_self->sharesGeometry() ? &centers : nullptr);
+                std::array<mora::Jacobian, 7> jacobians;
+                std::array<bool, 7> valid{};
+                rows.clear();
+                const mora::Vector3 zero = mora::Vector3::Zero();
+                mora::JointArray mq(6);
+                for (int j = 0; j < 6; ++j) mq[j] = q[j];
+                for (const auto& witness : witnesses)
+                {
+                    cbf::CbfRow row;
+                    row.h = witness.distance - constants::kSelfCollisionSafeDistanceM;
+                    row.pair_key =
+                        "self/link" + std::to_string(witness.link_a) + "/link" + std::to_string(witness.link_b);
+                    row.link_index = witness.link_b;
+                    row.is_self_collision = true;
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        const int link = side ? witness.link_b : witness.link_a;
+                        if (link == 0) continue;
+                        if (!valid[link])
+                        {
+                            if (reuse_kinematics)
+                            {
+                                auto shared = sharedJacobian(query, q, link);
+                                if (!shared) return Result<int>::failure(shared.code, shared.message);
+                                jacobians[link] = *shared.value;
+                            }
+                            else
+                                jacobians[link] = query.scene().robot->ComputeJacobian(mq, link, &zero);
+                            valid[link] = true;
+                        }
+                        const auto& center = side ? witness.center_b : witness.center_a;
+                        const double sign = side ? -1. : 1.;
+                        for (int j = 0; j < 6; ++j)
+                            row.grad[j] += sign * witness.normal.dot(jacobians[link].block<3, 1>(3, j) +
+                                                                     jacobians[link].block<3, 1>(0, j).cross(center));
+                    }
+                    row.active = cbf::gradientNormSq(row) > 1e-20;
+                    rows.push_back(std::move(row));
+                }
+                result = Result<int>::success(static_cast<int>(rows.size()));
+            }
+            else
+                result = query.queryCbfRows(q, rows, false, collision::QueryScope::kSelfOnly);
+            if (!result || query.coverageTruncated()) return result;
+            canonicalSelfRows(rows);
+            if (reuse_self_rows && store)
+            {
+                if (self_cache.size() >= 128) self_cache.erase(self_cache.begin());
+                self_cache.emplace(q, rows);
+                ++stats.self_cache_admissions;
+            }
+            else if (reuse_self_rows)
+                ++stats.self_cache_bypasses;
+            return result;
+        }
+
+        Result<void> verify(const collision::Scene& scene)
+        {
+            if (scene.robots.size() != 1 || scene.robot->GetDOF() != 6 || !scene.flange_tools.empty() ||
+                !scene.dynamic_devices.empty() || scene.drives_all_arms || scene.num_static_pieces != 56 ||
+                !scene.robot->GetBaseTransform().matrix().isApprox(Eigen::Matrix4d::Identity(), 1e-12) ||
+                !scene.robot->GetUserFrame().matrix().isApprox(Eigen::Matrix4d::Identity(), 1e-12))
+                return Result<void>::failure(
+                    ErrorCode::kInvalidArgument,
+                    "sphere-field trial requires bare single C12A, identity frames and static snapshot");
+            if (verified_env != scene.env.get())
+            {
+                objects.clear();
+                const auto loaded = scene.env->GetAllObjects();
+                for (const auto& item : manifest.at("objects"))
+                {
+                    auto it = std::find_if(loaded.begin(), loaded.end(),
+                                           [&](const auto& p) { return p->GetName() == item.at("name"); });
+                    if (it == loaded.end())
+                        return Result<void>::failure(ErrorCode::kModelError, "snapshot object missing");
+                    auto mesh = std::dynamic_pointer_cast<mora::MeshObject>(*it);
+                    if (!mesh || std::filesystem::weakly_canonical(mesh->GetFilePath()) !=
+                                     std::filesystem::weakly_canonical(std::filesystem::path(root) /
+                                                                       item.at("mesh").get<std::string>()))
+                        return Result<void>::failure(ErrorCode::kModelError, "snapshot mesh mismatch");
+                    Eigen::Matrix4d t;
+                    for (int a = 0; a < 4; ++a)
+                        for (int b = 0; b < 4; ++b) t(a, b) = item.at("T_world_mesh")[a][b];
+                    objects.push_back({mesh, t});
+                }
+                verified_env = scene.env.get();
+            }
+            for (const auto& o : objects)
+                if (!o.mesh->GetTransform().matrix().isApprox(o.transform, 1e-12) || !o.mesh->IsCollidable())
+                    return Result<void>::failure(ErrorCode::kModelError, "static field snapshot changed");
+            return Result<void>::success();
+        }
+
+        static void canonicalSelfRows(std::vector<cbf::CbfRow>& rows)
+        {
+            // Single-arm worker clones have different SDK instance ids. The
+            // modeled link/piece pair must retain one identity across workers.
+            for (auto& row : rows)
+                if (row.is_self_collision)
+                {
+                    std::size_t at = 0;
+                    while ((at = row.pair_key.find("/robot", at)) != std::string::npos)
+                    {
+                        auto end = at + 6;
+                        while (end < row.pair_key.size() && row.pair_key[end] >= '0' && row.pair_key[end] <= '9') ++end;
+                        if (end > at + 6 && end < row.pair_key.size() && row.pair_key[end] == '/')
+                            row.pair_key.erase(at + 6, end - at - 6);
+                        at += 7;
+                    }
+                }
+        }
+
+        Result<double> query(collision::CollisionQuery& original, const JointPosition& q, const JointPosition& radius,
+                             std::vector<cbf::CbfRow>& rows, bool clearance_only = false,
+                             const std::vector<std::string>* required_pairs = nullptr)
+        {
+            ++stats.queries;
+            prefix_ready = false;
+            if (clearance_only) ++stats.validations;
+            if (auto valid = verify(original.scene()); !valid)
+                return Result<double>::failure(valid.code, valid.message);
+            if (required_pairs)
+                for (const auto& key : *required_pairs)
+                    if (std::none_of(balls.begin(), balls.end(), [&](const auto& ball) { return ball.key == key; }))
+                        return Result<double>::failure(ErrorCode::kModelError, "unknown required sphere identity");
+            mora::JointArray mq(6);
+            for (int j = 0; j < 6; ++j)
+            {
+                if (!std::isfinite(q[j]) || !std::isfinite(radius[j]) || radius[j] < 0)
+                    return Result<double>::failure(ErrorCode::kInvalidArgument, "invalid sphere query position/radius");
+                mq[j] = q[j];
+            }
+            const auto begin = Clock::now();
+            if (auto enabled = original.enableKinematicsReuse(reuse_kinematics); !enabled)
+                return Result<double>::failure(enabled.code, enabled.message);
+            if (reuse_kinematics)
+                if (auto placed = original.setJointPosition(q); !placed)
+                    return Result<double>::failure(placed.code, placed.message);
+            std::array<mora::SE3, 7> poses;
+            mora::Jacobian jac[7];
+            const mora::Vector3 zero = mora::Vector3::Zero();
+            if (use_shua)
+            {
+                if (reuse_kinematics)
+                {
+                    auto base = original.linkPose(q, 0);
+                    if (!base) return Result<double>::failure(base.code, base.message);
+                    poses[0] = base.value;
+                }
+                else
+                    poses[0] = original.scene().robot->ComputeFK(mq, 0);
+            }
+            for (int link = 1; link <= 6; ++link)
+            {
+                if (reuse_kinematics)
+                {
+                    auto pose = original.linkPose(q, link);
+                    if (!pose) return Result<double>::failure(pose.code, pose.message);
+                    poses[link] = pose.value;
+                }
+                else
+                    poses[link] = original.scene().robot->ComputeFK(mq, link);
+                if (!group_minima && !reuse_kinematics)
+                    jac[link] = original.scene().robot->ComputeJacobian(mq, link, &zero);
+            }
+            bool outside = false;
+            std::array<std::size_t, 7> group_cursor{};
+            Eigen::Vector3d body_low[7], body_high[7];
+            for (int link = 1; link <= 6; ++link)
+            {
+                body_low[link].setConstant(INFINITY);
+                body_high[link].setConstant(-INFINITY);
+            }
+            for (std::size_t i = 0; i < balls.size(); ++i)
+            {
+                const auto& b = balls[i];
+                const auto p = (poses[b.link] * b.center).eval();
+                centers[i] = p;
+                query_points[i] = {p[0], p[1], p[2]};
+                group_points[b.link][group_cursor[b.link]++] = query_points[i];
+                if (!group_minima)
+                {
+                    body_low[b.link] = body_low[b.link].cwiseMin(p);
+                    body_high[b.link] = body_high[b.link].cwiseMax(p);
+                }
+                for (int a = 0; a < 3; ++a) outside |= p[a] < lower[a] || p[a] > upper[a];
+            }
+            stats.fk += seconds(begin);
+            if (outside)
+            {
+                ++stats.fallbacks;
+                rows.clear();
+                return Result<double>::failure(ErrorCode::kInvalidArgument,
+                                               "sphere center outside audited B-spline query domain");
+            }
+            const double safe = original.config().safe_distance_m;
+            if (safe != previous_safe)
+            {
+                for (std::size_t i = 0; i < balls.size(); ++i)
+                {
+                    const double required = balls[i].radius + safe;
+                    // This is a positive-clearance threshold, not a claim that
+                    // B-shift is a distance lower bound throughout the field.
+                    // The 1 um reserve is an engineering allowance, not an
+                    // interval certificate for the coefficient/evaluation error.
+                    const double ideal_extra = std::hypot(required, h) - required;
+                    if (!(required > 0) || shift < ideal_extra + 1e-6 || field->policy().cap <= required + shift)
+                        return Result<double>::failure(
+                            ErrorCode::kInvalidArgument,
+                            "field shift/cap does not cover the positive-clearance threshold");
+                    augmented_radii[i] = balls[i].radius + shift + safe;
+                }
+                for (int link = 1; link <= 6; ++link)
+                    for (std::size_t i = 0; i < group_ids[link].size(); ++i)
+                        group_radii[link][i] = augmented_radii[group_ids[link][i]];
+                previous_safe = safe;
+            }
+            if (!temporal_cache.empty())
+            {
+                auto& slot = temporal_cache[temporal_slot % temporal_cache.size()];
+                global_workspace.temporal = &slot[0];
+                for (int link = 1; link <= 6; ++link) fused_workspace[link].temporal = &slot[link];
+            }
+            if (clearance_only)
+            {
+                rows.clear();
+                if (!use_shua || !original.config().include_self_collision)
+                    return Result<double>::failure(ErrorCode::kInvalidArgument,
+                                                   "clearance-only trial requires SHUA self collision");
+                const auto self_begin = Clock::now();
+                shua_self->initialize(original.scene());
+                if (shua_self->pairCount() > static_cast<std::size_t>(self_capacity))
+                    return Result<double>::failure(ErrorCode::kModelError, "SHUA pair count exceeds capacity");
+                const double self_min = shua_self->minimum(poses, shua_self->sharesGeometry() ? &centers : nullptr) -
+                                        constants::kSelfCollisionSafeDistanceM;
+                stats.self += seconds(self_begin);
+                const auto environment_begin = Clock::now();
+                const auto minimum = fused_queries
+                                         ? method05::experiment::valueMinimum(*field, query_points, augmented_radii,
+                                                                              ids, coarse_cache, &global_workspace)
+                                         : method05::minimum_pruned_fast(*field, query_points, augmented_radii, ids,
+                                                                         coarse_cache, true, true, false);
+                stats.considered += balls.size();
+                stats.last_environment_lower = minimum.clearance - guard;
+                // Only rejected candidates need identities. Keep the common
+                // feasible check as one complete global reduction, without J.
+                if (stats.last_environment_lower < -tolerance)
+                    for (int link = 1; link <= 6; ++link)
+                    {
+                        const auto witness =
+                            fused_queries
+                                ? method05::experiment::valueMinimum(*field, group_points[link], group_radii[link],
+                                                                     group_ids[link], group_cache[link],
+                                                                     &fused_workspace[link])
+                                : method05::minimum_pruned_fast(*field, group_points[link], group_radii[link],
+                                                                group_ids[link], group_cache[link], true, true, false);
+                        if (witness.clearance - guard >= -tolerance) continue;
+                        cbf::CbfRow row;
+                        row.h = witness.clearance - guard;
+                        row.pair_key = balls[group_ids[link][witness.index]].key;
+                        row.link_index = link;
+                        row.active = true;  // identity only; re-query before any QP
+                        rows.push_back(std::move(row));
+                    }
+                stats.selection += seconds(environment_begin);
+                return Result<double>::success(std::min(self_min, stats.last_environment_lower));
+            }
+            if (group_minima)
+            {
+                const auto self_begin = Clock::now();
+                auto self = selfRows(original, q, poses, rows);
+                stats.self += seconds(self_begin);
+                if (!self) return Result<double>::failure(self.code, self.message);
+                canonicalSelfRows(rows);
+                if (original.coverageTruncated())
+                    return Result<double>::failure(ErrorCode::kModelError, "self-collision query truncated");
+                stats.max_self_rows = std::max(stats.max_self_rows, static_cast<std::uint64_t>(rows.size()));
+                if (rows_per_link > 1 && rows.size() > static_cast<std::size_t>(self_capacity))
+                    return Result<double>::failure(ErrorCode::kModelError, "self-collision row budget exceeded");
+                double minimum = INFINITY;
+                for (const auto& row : rows) minimum = std::min(minimum, row.h);
+                stats.last_environment_lower = INFINITY;
+                const auto selection = Clock::now();
+                for (int link = 1; link <= 6; ++link)
+                {
+                    method05::experiment::NearestResult fused;
+                    method05::Minimum closest;
+                    SelectionBuffer best(fixed_selection);
+                    if (fused_queries)
+                    {
+                        std::vector<std::size_t> local_required;
+                        auto& required = fixed_selection ? required_scratch : local_required;
+                        required.clear();
+                        if (required_pairs)
+                            for (const auto& key : *required_pairs)
+                                for (std::size_t i = 0; i < group_ids[link].size(); ++i)
+                                    if (balls[group_ids[link][i]].key == key &&
+                                        std::find(required.begin(), required.end(), i) == required.end())
+                                        required.push_back(i);
+                        if (required.size() > static_cast<std::size_t>(rows_per_link))
+                            return Result<double>::failure(
+                                ErrorCode::kInfeasible,
+                                "required environment working set exceeds per-link row capacity");
+                        fused = method05::experiment::nearest(*field, group_points[link], group_radii[link],
+                                                              group_ids[link], group_cache[link], fused_workspace[link],
+                                                              rows_per_link, required);
+                        closest = fused.minimum;
+                        for (std::size_t i = 0; i < fused.size; ++i)
+                            best.emplace_back(fused.selected[i].clearance, fused.selected[i].index);
+                    }
+                    else
+                    {
+                        closest = method05::minimum_pruned_fast(*field, group_points[link], group_radii[link],
+                                                                group_ids[link], group_cache[link], true, true, false);
+                        best.emplace_back(closest.clearance, closest.index);
+                    }
+                    stats.considered += group_points[link].size();
+                    stats.last_environment_lower = std::min(stats.last_environment_lower, closest.clearance - guard);
+                    // Exact nearest-k selection: only a certified lower bound
+                    // above the current kth evaluated value can omit a sphere.
+                    const auto less = [&](const auto& a, const auto& b) {
+                        return a.first != b.first ? a.first < b.first
+                                                  : group_ids[link][a.second] < group_ids[link][b.second];
+                    };
+                    if (!fused_queries && rows_per_link > 1)
+                    {
+                        best.front().first =
+                            field->value(group_points[link][closest.index]) - group_radii[link][closest.index];
+                        ++stats.topk_values;
+                        auto& sorted = order[link];
+                        const auto& lower_bound = group_cache[link].lower;
+                        std::sort(sorted.begin(), sorted.end(),
+                                  [&](auto a, auto b)
+                                  {
+                                      return lower_bound[a] != lower_bound[b] ? lower_bound[a] < lower_bound[b]
+                                                                              : group_ids[link][a] < group_ids[link][b];
+                                  });
+                        for (const auto i : sorted)
+                        {
+                            if (i == closest.index) continue;
+                            if (best.size() == static_cast<std::size_t>(rows_per_link) &&
+                                lower_bound[i] > best.back().first + guard)
+                                break;
+                            const double value = field->value(group_points[link][i]) - group_radii[link][i];
+                            if (!std::isfinite(value)) throw std::runtime_error("nonfinite nearest-k value");
+                            ++stats.topk_values;
+                            best.emplace_back(value, i);
+                            std::sort(best.begin(), best.end(), less);
+                            if (best.size() > static_cast<std::size_t>(rows_per_link)) best.pop_back();
+                        }
+                    }
+                    if (!fused_queries && required_pairs && !required_pairs->empty())
+                    {
+                        SelectionBuffer retained(fixed_selection);
+                        for (const auto& key : *required_pairs)
+                        {
+                            auto found = std::find_if(group_ids[link].begin(), group_ids[link].end(),
+                                                      [&](std::size_t id) { return balls[id].key == key; });
+                            if (found == group_ids[link].end()) continue;
+                            const auto index = static_cast<std::size_t>(found - group_ids[link].begin());
+                            if (std::any_of(retained.begin(), retained.end(),
+                                            [&](const auto& p) { return p.second == index; }))
+                                continue;
+                            retained.emplace_back(field->value(group_points[link][index]) - group_radii[link][index],
+                                                  index);
+                        }
+                        if (retained.size() > static_cast<std::size_t>(rows_per_link))
+                            return Result<double>::failure(
+                                ErrorCode::kInfeasible,
+                                "required environment working set exceeds per-link row capacity");
+                        for (const auto& value : best)
+                            if (retained.size() < static_cast<std::size_t>(rows_per_link) &&
+                                std::none_of(retained.begin(), retained.end(),
+                                             [&](const auto& p) { return p.second == value.second; }))
+                                retained.push_back(value);
+                        best.swap(retained);
+                    }
+                    // One shared spatial Jacobian, up to three point/normal rows.
+                    if (reuse_kinematics)
+                    {
+                        auto shared = sharedJacobian(original, q, link);
+                        if (!shared) return Result<double>::failure(shared.code, shared.message);
+                        jac[link] = *shared.value;
+                    }
+                    else
+                        jac[link] = original.scene().robot->ComputeJacobian(mq, link, &zero);
+                    for (const auto& selected : best)
+                    {
+                        const auto index = selected.second;
+                        const auto id = group_ids[link][index];
+                        method05::Point gradient;
+                        if (fused_queries)
+                        {
+                            const auto found = std::find_if(fused.selected.begin(), fused.selected.begin() + fused.size,
+                                                            [&](const auto& value) { return value.index == index; });
+                            gradient = found->gradient;
+                        }
+                        else
+                        {
+                            gradient = index == closest.index ? closest.gradient
+                                                              : field->sample(group_points[link][index]).gradient;
+                            if (index != closest.index) ++stats.topk_gradients;
+                        }
+                        cbf::CbfRow row;
+                        row.h = selected.first - guard;
+                        row.pair_key = rows_per_link == 1 && (!required_pairs || required_pairs->empty())
+                                           ? "link_min/" + std::to_string(link)
+                                           : balls[id].key;
+                        row.link_index = link;
+                        const Eigen::Vector3d g(gradient[0], gradient[1], gradient[2]);
+                        const auto moment = centers[id].cross(g).eval();
+                        double norm = 0;
+                        for (int j = 0; j < 6; ++j)
+                        {
+                            row.grad[j] = g.dot(jac[link].block<3, 1>(3, j)) + moment.dot(jac[link].block<3, 1>(0, j));
+                            norm += row.grad[j] * row.grad[j];
+                        }
+                        row.active = norm > 1e-20;
+                        minimum = std::min(minimum, row.h);
+                        rows.push_back(std::move(row));
+                        ++stats.exact;
+                    }
+                }
+                stats.max_environment_rows =
+                    std::max(stats.max_environment_rows, static_cast<std::uint64_t>(6 * rows_per_link));
+                stats.selection += seconds(selection);
+                // Required rows may occupy every slot. The returned minimum
+                // still covers all spheres, including an unselected witness.
+                return Result<double>::success(std::min(minimum, stats.last_environment_lower));
+            }
+            const auto coarse_begin = Clock::now();
+            // Reuse the external SIMD lower-bound pass, retaining every
+            // sphere's support key and bound. The single winning sphere is
+            // used only for the scalar minimum, never as the constraint set.
+            const auto closest = method05::minimum_pruned_fast(*field, query_points, augmented_radii, ids, coarse_cache,
+                                                               true, true, false);
+            stats.selection += seconds(coarse_begin);
+            stats.considered += balls.size();
+            stats.last_environment_lower = closest.clearance - guard;
+            const auto self_begin = Clock::now();
+            auto self = selfRows(original, q, poses, rows);
+            stats.self += seconds(self_begin);
+            if (!self) return Result<double>::failure(self.code, self.message);
+            canonicalSelfRows(rows);
+            if (reuse_kinematics)
+                for (int link = 1; link <= 6; ++link)
+                {
+                    auto shared = original.worldOriginJacobian(q, link);
+                    if (!shared) return Result<double>::failure(shared.code, shared.message);
+                    jac[link] = *shared.value;
+                }
+            double minimum = stats.last_environment_lower;
+            for (const auto& row : rows) minimum = std::min(minimum, row.h);
+            rows.reserve(rows.size() + balls.size());
+            const auto selection_begin = Clock::now();
+            Eigen::Vector3d movement[7];
+            for (int link = 1; link <= 6; ++link)
+            {
+                movement[link].setZero();
+                for (int j = 0; j < 6; ++j)
+                    for (int a = 0; a < 3; ++a)
+                    {
+                        const int b = (a + 1) % 3, c = (a + 2) % 3;
+                        const double wb = jac[link](b, j), wc = -jac[link](c, j), v = jac[link](a + 3, j);
+                        const double low = v + std::min(wb * body_low[link][c], wb * body_high[link][c]) +
+                                           std::min(wc * body_low[link][b], wc * body_high[link][b]);
+                        const double high = v + std::max(wb * body_low[link][c], wb * body_high[link][c]) +
+                                            std::max(wc * body_low[link][b], wc * body_high[link][b]);
+                        movement[link][a] += std::max(std::abs(low), std::abs(high)) * radius[j];
+                    }
+            }
+            candidates.clear();
+            for (std::size_t i = 0; i < balls.size(); ++i)
+            {
+                const auto& ball = balls[i];
+                std::size_t at[3];
+                for (int a = 0; a < 3; ++a) at[a] = coarse_cache.keys[i][a] - bounds.lower[a];
+                const auto* tile =
+                    tiles->data + 4 * (at[0] / tile_size + tx * (at[1] / tile_size + ty * (at[2] / tile_size)));
+                const double low = std::max(tile[0] - shift - ball.radius - safe - guard, coarse_cache.lower[i]);
+                double variation = 0;
+                for (int a = 0; a < 3; ++a) variation += tile[a + 1] * movement[ball.link][a];
+                if (filter && low - variation >= tolerance + guard)
+                {
+                    ++stats.pruned;
+                    continue;
+                }
+                candidates.push_back(i);
+            }
+            stats.selection += seconds(selection_begin);
+            const auto spatial = Clock::now();
+            for (auto i : candidates)
+            {
+                const auto& ball = balls[i];
+                const auto& p = centers[i];
+                method05::Sample sample;
+                if (i == closest.index)
+                {
+                    sample = {closest.field_value, closest.gradient};
+                    ++stats.reused_gradient;
+                }
+                else
+                    sample = field->sample(query_points[i]);
+                ++stats.exact;
+                cbf::CbfRow row;
+                row.h = sample.value - shift - ball.radius - safe;
+                row.pair_key = ball.key;
+                row.link_index = ball.link;
+                const Eigen::Vector3d g(sample.gradient[0], sample.gradient[1], sample.gradient[2]);
+                const auto moment = p.cross(g).eval();
+                double norm = 0;
+                for (int j = 0; j < 6; ++j)
+                {
+                    row.grad[j] =
+                        g.dot(jac[ball.link].block<3, 1>(3, j)) + moment.dot(jac[ball.link].block<3, 1>(0, j));
+                    norm += row.grad[j] * row.grad[j];
+                }
+                row.active = norm > 1e-20;
+                minimum = std::min(minimum, row.h);
+                rows.push_back(std::move(row));
+            }
+            stats.spatial += seconds(spatial);
+            return Result<double>::success(minimum);
+        }
+    };
+    struct BsplineProvider::Pool
+    {
+        struct Worker
+        {
+            std::unique_ptr<Impl> geometry;
+            collision::CollisionQuery query;
+            std::uint64_t completed_jobs = 0, last_epoch = 0, batch_jobs_begin = 0;
+            double work_seconds = 0, wake_seconds = 0, finish_seconds = 0, maximum_finish_seconds = 0,
+                   last_finish_seconds = 0, cpu_begin = 0;
+            Clock::time_point work_started;
+            Impl::Stats before;
+            QueryThreadStats usage_before,usage;
+            Timing last;
+        };
+        Json request;
+        int count, chunk_size;
+        bool dynamic_schedule, thread_timing, task_completion, caller_participates;
+        std::vector<int> worker_cpus;
+        std::vector<std::unique_ptr<Worker>> workers;
+        std::unique_ptr<QueryBatchExecutor> executor;
+        const std::vector<collision::PredictionGeometryRequest>* jobs = nullptr;
+        std::vector<Result<double>>* outputs = nullptr;
+        std::vector<Result<double>> output_storage;
+        double batch_wall = 0, finish_spread = 0;
+        Clock::time_point batch_started;
+        std::uint64_t batches = 0;
+        Timing timing;
+
+        explicit Pool(const Json& r)
+            : request(r), count(r.value("query_workers", 1)), chunk_size(r.value("query_chunk_size", 1)),
+              dynamic_schedule(r.value("query_dynamic_schedule", false)),
+              thread_timing(r.value("query_thread_timing", false)),
+              task_completion(r.value("query_task_completion", false)),
+              caller_participates(r.value("query_caller_participates", false))
+        {
+            if (count < 1 || count > 8) throw std::invalid_argument("query_workers must be in 1..8");
+            if (chunk_size < 1 || chunk_size > 32) throw std::invalid_argument("query_chunk_size must be in 1..32");
+            if (task_completion && !dynamic_schedule)
+                throw std::invalid_argument("task completion requires dynamic query scheduling");
+            if (caller_participates && (!dynamic_schedule || !task_completion || r.value("pin_query_workers", false)))
+                throw std::invalid_argument("caller queries require dynamic completion and unpinned workers");
+            if (r.value("pin_query_workers", false))
+            {
+                cpu_set_t available;
+                CPU_ZERO(&available);
+                if (sched_getaffinity(0, sizeof(available), &available))
+                    throw std::runtime_error("cannot read permitted worker CPUs");
+                for (int cpu=0; cpu<CPU_SETSIZE && worker_cpus.size()<static_cast<std::size_t>(count); ++cpu)
+                    if (CPU_ISSET(cpu, &available)) worker_cpus.push_back(cpu);
+                if (worker_cpus.size() != static_cast<std::size_t>(count))
+                    throw std::invalid_argument("pinning requires one permitted CPU per query worker");
+            }
+            output_storage.reserve(4096);
+        }
+        ~Pool() { if (executor) executor->stop(); }
+        void initialize(const Impl& shared, const collision::CollisionQuery::Config& config)
+        {
+            if (executor) return;
+            workers.clear();
+            collision::SceneLoaderOptions options;
+            options.load_flange_tools = false;
+            for (int lane=0; lane<count; ++lane)
+            {
+                auto worker = std::make_unique<Worker>();
+                auto scene = collision::SceneLoader::clone(request.at("scene_dir"), 1+lane, options);
+                if (!scene) throw std::runtime_error(scene.message);
+                auto loaded = worker->query.initialize(std::move(scene.value), config);
+                if (!loaded) throw std::runtime_error(loaded.message);
+                worker->geometry = std::make_unique<Impl>(request, shared.filter, &shared);
+                workers.push_back(std::move(worker));
+            }
+            QueryBatchExecutor::Callbacks callbacks;
+            callbacks.enter = [this](int lane, std::uint64_t epoch)
+            {
+                auto& w = *workers[lane];
+                w.work_started = Clock::now();
+                w.before = w.geometry->stats;
+                w.cpu_begin = thread_timing ? threadCpuSeconds() : 0;
+                if (thread_timing) w.usage_before = QueryThreadStats::read();
+                w.last_epoch = epoch;
+                w.batch_jobs_begin = w.completed_jobs;
+                w.last.critical_wake = std::chrono::duration<double>(w.work_started-batch_started).count();
+                w.wake_seconds += w.last.critical_wake;
+            };
+            callbacks.task = [this](int lane, std::size_t i)
+            {
+                auto& w = *workers[lane];
+                const auto begin = Clock::now();
+                try
+                {
+                    const auto& item = (*jobs)[i];
+                    if (!item.rows) throw std::runtime_error("null batch row destination");
+                    const auto before = w.query.queryCounts().full_scene;
+                    w.geometry->temporal_slot = i;
+                    (*outputs)[i] = w.geometry->query(w.query, item.anchor, item.maximum_deviation, *item.rows,
+                                                     item.clearance_only, item.required_pairs);
+                    if (w.query.queryCounts().full_scene != before)
+                        throw std::runtime_error("worker queried original environment");
+                }
+                catch (const std::exception& e)
+                {
+                    (*outputs)[i] = Result<double>::failure(ErrorCode::kModelError,e.what());
+                }
+                w.geometry->stats.total += seconds(begin);
+                ++w.completed_jobs;
+            };
+            callbacks.leave = [this](int lane, std::uint64_t)
+            {
+                auto& w = *workers[lane];
+                w.last_finish_seconds = seconds(batch_started);
+                w.last.critical_work = seconds(w.work_started);
+                w.last.critical_cpu = thread_timing ? threadCpuSeconds()-w.cpu_begin : 0;
+                w.usage = thread_timing ? QueryThreadStats::read()-w.usage_before : QueryThreadStats{};
+                w.last.critical_fk = w.geometry->stats.fk-w.before.fk;
+                w.last.critical_environment = w.geometry->stats.selection-w.before.selection;
+                w.last.critical_self = w.geometry->stats.self-w.before.self;
+                w.work_seconds += w.last.critical_work;
+                w.finish_seconds += w.last_finish_seconds;
+                w.maximum_finish_seconds = std::max(w.maximum_finish_seconds,w.last_finish_seconds);
+            };
+            callbacks.configure = [this](int lane, std::thread::native_handle_type thread)
+            {
+                if (worker_cpus.empty()) return;
+                cpu_set_t mask;
+                CPU_ZERO(&mask);
+                CPU_SET(worker_cpus[lane],&mask);
+                if (pthread_setaffinity_np(thread,sizeof(mask),&mask))
+                    throw std::runtime_error("cannot pin geometry worker");
+            };
+            executor = std::make_unique<QueryBatchExecutor>(count,chunk_size,dynamic_schedule,task_completion,
+                                                            std::move(callbacks),caller_participates);
+        }
+    };
+    BsplineProvider::BsplineProvider(const Json& r, bool filter)
+        : impl_(std::make_unique<Impl>(r, filter)), pool_(std::make_unique<Pool>(r))
+    {
+    }
+    BsplineProvider::~BsplineProvider() = default;
+    bool BsplineProvider::usesBatchQueries() const noexcept { return true; }
+    bool BsplineProvider::supportsClearanceQueries() const noexcept
+    {
+        return impl_->use_shua && impl_->clearance_validation;
+    }
+    Result<double> BsplineProvider::queryClearance(collision::CollisionQuery& q, const JointPosition& p,
+                                                   std::vector<cbf::CbfRow>& rows)
+    {
+        const auto started = Clock::now();
+        try
+        {
+            auto result = impl_->query(q, p, {}, rows, true);
+            impl_->stats.total += seconds(started);
+            return result;
+        }
+        catch (const std::exception& e)
+        {
+            return Result<double>::failure(ErrorCode::kModelError, e.what());
+        }
+    }
+
+    Result<std::vector<double>> BsplineProvider::queryBatch(
+        collision::CollisionQuery& original, const std::vector<collision::PredictionGeometryRequest>& requests)
+    {
+        using Out = Result<std::vector<double>>;
+        const auto start = Clock::now();
+        if (pool_->count == 1 || requests.size() < 2) return PredictionGeometryProvider::queryBatch(original, requests);
+        try
+        {
+            auto valid = impl_->verify(original.scene());
+            if (!valid) return Out::failure(valid.code, valid.message);
+            pool_->initialize(*impl_, original.config());
+            const auto& config = original.config();
+            const auto& saved = pool_->workers.front()->query.config();
+            if (config.safe_distance_m != saved.safe_distance_m ||
+                config.self_activation_distance_m != saved.self_activation_distance_m ||
+                config.include_self_collision != saved.include_self_collision || config.max_rows != saved.max_rows ||
+                config.max_rows_per_group != saved.max_rows_per_group)
+                return Out::failure(ErrorCode::kModelError,
+                                    "collision configuration changed after pool initialization");
+            auto& outputs = pool_->output_storage;
+            outputs.resize(requests.size());
+            pool_->jobs = &requests;
+            pool_->outputs = &outputs;
+            struct ClearBatch
+            {
+                Pool& pool;
+                ~ClearBatch() { pool.jobs = nullptr; pool.outputs = nullptr; }
+            } clear{*pool_};
+            pool_->batch_started = Clock::now();
+            const auto dispatched = pool_->executor->run(requests.size());
+            pool_->timing.skipped_workers += pool_->count-dispatched.admitted_workers;
+            double first = INFINITY, last = 0;
+            const Pool::Worker* critical = nullptr;
+            for (const auto& worker : pool_->workers)
+            {
+                if (worker->last_epoch != dispatched.epoch) continue;
+                const bool caller = pool_->caller_participates && worker.get() == pool_->workers.back().get();
+                if (caller)
+                {
+                    pool_->timing.caller_work += worker->last.critical_work;
+                    pool_->timing.caller_cpu += worker->last.critical_cpu;
+                    pool_->timing.caller_jobs += worker->completed_jobs-worker->batch_jobs_begin;
+                }
+                else
+                {
+                    pool_->timing.minor_faults += worker->usage.minor_faults;
+                    pool_->timing.major_faults += worker->usage.major_faults;
+                    pool_->timing.voluntary_switches += worker->usage.voluntary;
+                    pool_->timing.involuntary_switches += worker->usage.involuntary;
+                }
+                // The last-finish increment is recorded independently of the
+                // cumulative per-thread work and wake intervals below.
+                const double finish = worker->last_finish_seconds;
+                first = std::min(first, finish);
+                last = std::max(last, finish);
+                if (!critical || finish > critical->last_finish_seconds) critical = worker.get();
+            }
+            if (critical)
+            {
+                if (critical->completed_jobs == critical->batch_jobs_begin) ++pool_->timing.idle_barrier_batches;
+                pool_->timing.critical_fk += critical->last.critical_fk;
+                pool_->timing.critical_environment += critical->last.critical_environment;
+                pool_->timing.critical_self += critical->last.critical_self;
+                pool_->timing.critical_cpu += critical->last.critical_cpu;
+                pool_->timing.critical_work += critical->last.critical_work;
+                pool_->timing.critical_wake += critical->last.critical_wake;
+            }
+            // Per-batch spread is added by the workers' most recent durations.
+            pool_->finish_spread += last - first;
+            pool_->batch_wall += seconds(start);
+            ++pool_->batches;
+            // Publish in input order; scheduling cannot change row order.
+            std::vector<double> minima;
+            minima.reserve(outputs.size());
+            for (const auto& output : outputs)
+            {
+                if (!output) return Out::failure(output.code, output.message);
+                minima.push_back(output.value);
+            }
+            return Out::success(std::move(minima));
+        }
+        catch (const std::exception& e)
+        {
+            return Out::failure(ErrorCode::kModelError, e.what());
+        }
+    }
+    collision::CollisionQuery::QueryCounts BsplineProvider::workerQueryCounts() const
+    {
+        collision::CollisionQuery::QueryCounts result;
+        for (const auto& worker : pool_->workers)
+        {
+            const auto counts = worker->query.queryCounts();
+            result.full_scene += counts.full_scene;
+            result.self_only += counts.self_only;
+        }
+        return result;
+    }
+    BsplineProvider::Timing BsplineProvider::timing() const noexcept
+    {
+        auto result = pool_->timing;
+        result.batch_wall = pool_->batch_wall;
+        result.finish_spread = pool_->finish_spread;
+        return result;
+    }
+    Result<double> BsplineProvider::query(collision::CollisionQuery& q, const JointPosition& p, const JointPosition& r,
+                                          std::vector<cbf::CbfRow>& rows)
+    {
+        const auto started = Clock::now();
+        try
+        {
+            auto value = impl_->query(q, p, r, rows);
+            impl_->stats.total += seconds(started);
+            return value;
+        }
+        catch (const std::exception& e)
+        {
+            return Result<double>::failure(ErrorCode::kModelError, e.what());
+        }
+    }
+    Result<double> BsplineProvider::queryWorkingSet(collision::CollisionQuery& q, const JointPosition& p,
+                                                    const JointPosition& radius,
+                                                    const std::vector<std::string>& required,
+                                                    std::vector<cbf::CbfRow>& rows)
+    {
+        const auto started = Clock::now();
+        try
+        {
+            auto result = impl_->query(q, p, radius, rows, false, &required);
+            impl_->stats.total += seconds(started);
+            return result;
+        }
+        catch (const std::exception& e)
+        {
+            return Result<double>::failure(ErrorCode::kModelError, e.what());
+        }
+    }
+    Json BsplineProvider::statistics() const
+    {
+        auto s = impl_->stats;
+        std::uint64_t shua_queries = 0, shua_checks = 0, witness_changes = 0, global_queries = 0, tree_refits = 0,
+                      group_batches = 0;
+        double placement_time = 0, packing_time = 0, search_time = 0;
+        std::uint64_t temporal_queries = 0, temporal_bounds = 0;
+        const auto accumulate_temporal = [&](const Impl& implementation)
+        {
+            for (const auto& slot : implementation.temporal_cache)
+                for (const auto& cache : slot)
+                {
+                    temporal_queries += cache.queries;
+                    temporal_bounds += cache.improved_bounds;
+                }
+        };
+        accumulate_temporal(*impl_);
+        Json worker_timings = Json::array();
+        Json self_pairs = Json::array();
+        const auto accumulate_self = [&](const Impl& implementation)
+        {
+            if (!implementation.shua_self) return;
+            shua_queries += implementation.shua_self->queries;
+            global_queries += implementation.shua_self->global_queries;
+            tree_refits += implementation.shua_self->tree_refits;
+            group_batches += implementation.shua_self->group_batches;
+            placement_time += implementation.shua_self->placement_seconds;
+            packing_time += implementation.shua_self->packing_seconds;
+            search_time += implementation.shua_self->kernel_seconds;
+            shua_checks += implementation.shua_self->checks;
+            witness_changes += implementation.shua_self->witness_changes;
+            if (implementation.shua_self->pairCount()) self_pairs = implementation.shua_self->pairInventory();
+        };
+        accumulate_self(*impl_);
+        std::uint64_t evaluations = impl_->coarse_cache.statistics.evaluated_spheres;
+        std::uint64_t gradients = impl_->coarse_cache.statistics.gradient_queries;
+        std::uint64_t support_reuses = 0;
+        for (const auto& cache : impl_->group_cache)
+        {
+            evaluations += cache.statistics.evaluated_spheres;
+            gradients += cache.statistics.gradient_queries;
+            support_reuses += cache.statistics.reused_stencils;
+        }
+        for (const auto& worker : pool_->workers)
+        {
+            accumulate_temporal(*worker->geometry);
+            worker_timings.push_back({{"caller", pool_->caller_participates && worker.get() == pool_->workers.back().get()},
+                                      {"completed_jobs", worker->completed_jobs},
+                                      {"work_seconds", worker->work_seconds},
+                                      {"wake_seconds", worker->wake_seconds},
+                                      {"finish_seconds", worker->finish_seconds},
+                                      {"maximum_finish_seconds", worker->maximum_finish_seconds}});
+            accumulate_self(*worker->geometry);
+            const auto& t = worker->geometry->stats;
+            s.queries += t.queries;
+            s.validations += t.validations;
+            s.considered += t.considered;
+            s.pruned += t.pruned;
+            s.exact += t.exact;
+            s.fallbacks += t.fallbacks;
+            s.refinements += t.refinements;
+            s.original_retries += t.original_retries;
+            s.reused_gradient += t.reused_gradient;
+            s.reused_original_checks += t.reused_original_checks;
+            s.topk_values += t.topk_values;
+            s.topk_gradients += t.topk_gradients;
+            s.self_cache_hits += t.self_cache_hits;
+            s.self_cache_misses += t.self_cache_misses;
+            s.self_cache_admissions += t.self_cache_admissions;
+            s.self_cache_bypasses += t.self_cache_bypasses;
+            s.sdk_jacobian_calls += t.sdk_jacobian_calls;
+            s.fk += t.fk;
+            s.selection += t.selection;
+            s.spatial += t.spatial;
+            s.self += t.self;
+            s.total += t.total;
+            s.max_environment_rows = std::max(s.max_environment_rows, t.max_environment_rows);
+            s.max_self_rows = std::max(s.max_self_rows, t.max_self_rows);
+            evaluations += worker->geometry->coarse_cache.statistics.evaluated_spheres;
+            gradients += worker->geometry->coarse_cache.statistics.gradient_queries;
+            for (const auto& cache : worker->geometry->group_cache)
+            {
+                evaluations += cache.statistics.evaluated_spheres;
+                gradients += cache.statistics.gradient_queries;
+                support_reuses += cache.statistics.reused_stencils;
+            }
+        }
+        evaluations += s.topk_values;
+        gradients += s.topk_gradients;
+        const auto worker_counts = workerQueryCounts();
+        return {{"pose_queries", s.queries},
+                {"clearance_only_queries", s.validations},
+                {"clearance_validation", impl_->clearance_validation},
+                {"fused_queries", impl_->fused_queries},
+                {"fixed_query_selection", impl_->fixed_selection},
+                {"reuse_supports", impl_->fused_workspace.front().reuse_supports},
+                {"seeded_selection", impl_->fused_workspace.front().seeded_selection},
+                {"vector_supports", impl_->fused_workspace.front().vector_supports},
+                {"worker_cpu_affinity", pool_->worker_cpus},
+                {"query_thread_timing", pool_->thread_timing},
+                {"support_reuses", support_reuses},
+                {"shua_global_queries", global_queries},
+                {"self_backend", impl_->use_shua ? "shua" : "mora"},
+                {"self_constraint_representation",
+                 impl_->use_shua ? "one_minimum_per_enabled_link_pair" : "mora_convex_contacts"},
+                {"self_pair_inventory", self_pairs},
+                {"shua_pair_queries", shua_queries},
+                {"shua_sphere_checks", shua_checks},
+                {"shua_witness_changes", witness_changes},
+                {"shua_tree_refits", tree_refits},
+                {"shua_group_batches", group_batches},
+                {"shared_shua", pool_->request.value("shared_shua", true)},
+                {"shua_placement_seconds", placement_time},
+                {"shua_packing_seconds", packing_time},
+                {"shua_kernel_seconds", search_time},
+                {"self_numeric_guard_m", impl_->use_shua ? ShuaSelfCollision::kDistanceGuardM : 0},
+                {"reuse_kinematics", impl_->reuse_kinematics},
+                {"reuse_self_rows", impl_->reuse_self_rows},
+                {"self_cache_hits", s.self_cache_hits},
+                {"self_cache_misses", s.self_cache_misses},
+                {"self_cache_admission", impl_->self_cache_admission},
+                {"self_cache_admissions", s.self_cache_admissions},
+                {"self_cache_bypasses", s.self_cache_bypasses},
+                {"prefix_jacobians", impl_->prefix_jacobians},
+                {"prefix_sdk_jacobian_calls", s.sdk_jacobian_calls},
+                {"constraint_representation", impl_->group_minima ? "per_link_nearest_k" : "per_sphere_affine_rows"},
+                {"rows_per_link", impl_->rows_per_link},
+                {"query_workers", pool_->count},
+                {"query_chunk_size", pool_->chunk_size},
+                {"query_dynamic_schedule", pool_->dynamic_schedule},
+                {"query_task_completion", pool_->task_completion},
+                {"query_caller_participates", pool_->caller_participates},
+                {"caller_jobs", pool_->timing.caller_jobs},
+                {"caller_work_seconds", pool_->timing.caller_work},
+                {"caller_cpu_seconds", pool_->timing.caller_cpu},
+                {"thread_counter_scope", "geometry switch/fault totals exclude caller; main thread includes caller"},
+                {"skipped_workers", pool_->timing.skipped_workers},
+                {"idle_barrier_batches", pool_->timing.idle_barrier_batches},
+                {"temporal_bounds", !impl_->temporal_cache.empty() && impl_->fused_queries},
+                {"temporal_queries", temporal_queries},
+                {"temporal_improved_bounds", temporal_bounds},
+                {"temporal_extra_guard_m", 1e-9},
+                {"worker_timings", worker_timings},
+                {"batch_finish_spread_seconds", pool_->finish_spread},
+                {"field_shift_m", impl_->shift},
+                {"asset_distance_lower_shift_m", impl_->manifest.at("lower_estimate_shift_m")},
+                {"field_shift_scope", "positive_clearance_threshold; not a global signed-distance lower bound"},
+                {"worker_threads_started", pool_->executor ? pool_->count-int(pool_->caller_participates) : 0},
+                {"batch_count", pool_->batches},
+                {"batch_wall_seconds", pool_->batch_wall},
+                {"maximum_environment_rows_per_pose", s.max_environment_rows},
+                {"maximum_self_rows_per_pose", s.max_self_rows},
+                {"self_row_capacity", impl_->self_capacity},
+                {"worker_full_scene_queries", worker_counts.full_scene},
+                {"worker_self_queries", worker_counts.self_only},
+                {"topk_additional_values", s.topk_values},
+                {"moving_spheres", impl_->balls.size()},
+                {"fixed_base_spheres", impl_->fixed_base_spheres},
+                {"considered_spheres", s.considered},
+                {"pruned_spheres", s.pruned},
+                {"exact_spheres", s.exact},
+                {"environment_query_model", "corrected_cubic_bspline_and_robot_spheres"},
+                {"domain_rejections", s.fallbacks},
+                {"fk_seconds", s.fk},
+                {"selection_seconds", s.selection},
+                {"near_original_refinements", s.refinements},
+                {"original_geometry_retries", s.original_retries},
+                {"reused_original_geometry_checks", s.reused_original_checks},
+                {"global_min_value_evaluations", evaluations},
+                {"global_min_gradient_evaluations", gradients},
+                {"reused_minimum_gradients", s.reused_gradient},
+                {"total_query_seconds", s.total},
+                {"last_environment_lower_m",
+                 std::isfinite(s.last_environment_lower) ? Json(s.last_environment_lower) : Json(nullptr)},
+                {"spatial_query_seconds", s.spatial},
+                {"self_or_fallback_seconds", s.self}};
+    }
+    void BsplineProvider::resetStatistics()
+    {
+        const auto reset_self = [](Impl& implementation)
+        {
+            for (auto& slot : implementation.temporal_cache)
+                for (auto& cache : slot) cache.queries = cache.improved_bounds = 0;
+            if (!implementation.shua_self) return;
+            implementation.shua_self->queries = implementation.shua_self->checks =
+                implementation.shua_self->witness_changes = implementation.shua_self->global_queries =
+                    implementation.shua_self->tree_refits = implementation.shua_self->group_batches = 0;
+            implementation.shua_self->placement_seconds = implementation.shua_self->packing_seconds =
+                implementation.shua_self->kernel_seconds = 0;
+        };
+        reset_self(*impl_);
+        impl_->stats = {};
+        impl_->coarse_cache.statistics = {};
+        for (auto& cache : impl_->group_cache) cache.statistics = {};
+        pool_->batch_wall = 0;
+        pool_->batches = 0;
+        pool_->finish_spread = 0;
+        pool_->timing = {};
+        for (auto& worker : pool_->workers)
+        {
+            worker->completed_jobs = 0;
+            worker->work_seconds = worker->wake_seconds = worker->finish_seconds = worker->maximum_finish_seconds =
+                worker->last_finish_seconds = 0;
+            reset_self(*worker->geometry);
+            worker->geometry->stats = {};
+            worker->geometry->coarse_cache.statistics = {};
+            for (auto& cache : worker->geometry->group_cache) cache.statistics = {};
+        }
+    }
+    const std::vector<Eigen::Vector3d>& BsplineProvider::centers() const { return impl_->centers; }
+    void BsplineProvider::originalGeometryFallback() noexcept { ++impl_->stats.original_retries; }
+    void BsplineProvider::originalGeometryCacheHits(int count) noexcept
+    {
+        impl_->stats.reused_original_checks += count;
+    }
+}  // namespace microi_mpc::experiment

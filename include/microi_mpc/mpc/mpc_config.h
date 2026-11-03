@@ -27,7 +27,7 @@ namespace microi_mpc::mpc
         kPSF = 1
     };
 
-    /// Which solver solves the window QP. All three are always compiled in.
+    /// Which solver solves the window QP. All four are compiled in.
     /// PIQP is the product default (proximal IPM, native range rows, no cone
     /// doubling); Clarabel is the high-accuracy one-shot IPM; OSQP remains
     /// for warm-started comparison runs -- see docs/qp_solver_backends.md.
@@ -36,7 +36,9 @@ namespace microi_mpc::mpc
         kOsqp = 0,
         kClarabel,
         /// Proximal IPM with native range rows (no cone row doubling).
-        kPiqp
+        kPiqp,
+        /// Native x=[q,v,a], u=jerk OCP-QP, with hard geometric rows.
+        kHpipm
     };
 
     /// Configuration for position-level MPC.
@@ -51,6 +53,50 @@ namespace microi_mpc::mpc
         /// QP solver backend. PIQP is the default; Clarabel is the
         /// high-accuracy IPM alternative, OSQP the warm-started ADMM one.
         QpBackend qp_backend = QpBackend::kPiqp;
+
+        /// Native HPIPM Riccati selection: -1 selects from the assembled stage
+        /// Hessians, 0 forces classical, 1 requests square-root (requires PD).
+        int hpipm_riccati_algorithm = -1;
+
+        /// Native partial-condensing horizon; 0 or horizon keeps the full chain.
+        /// Condensing preserves every original bound and geometric inequality.
+        int hpipm_condensed_horizon = 0;
+
+        /// Experimental identity-matched inequality multiplier initialization.
+        /// Contact order alone never identifies a multiplier. Default off.
+        bool hpipm_dual_warm_start = false;
+
+        /// Opt-in level 3 initialization (requires HPIPM lam0_min/t0_min API).
+        /// Requires identity-matched dual reuse; unsupported builds reject it.
+        bool hpipm_hot_start = false;
+
+        /// Positive diagonal state-coordinate change x = S*x_hat. Physical
+        /// rows, objective and acceptance tolerances retain their meanings.
+        bool hpipm_state_scaling = false;
+
+        /// Remove affine geometry rows proved redundant over an outward
+        /// dynamics-reachable interval intersected with the state/trust boxes.
+        bool hpipm_reachable_screening = false;
+
+        /// Start with near-active affine rows, scan every original row after
+        /// each solve and add violations. Requires compact prediction QPs.
+        /// Restoration always uses the full hard problem. Default off.
+        bool hpipm_constraint_generation = false;
+        /// Also retain rows threatened at the existing reference knot position.
+        /// Interior rows use their segment's reference endpoint as a hint only.
+        /// Requires constraint generation; all original rows remain checked.
+        bool hpipm_reference_row_hint = false;
+        /// Add rows threatened by the input-clipped unconstrained quadratic
+        /// minimizer. Selection hint only; all physical rows remain checked.
+        bool hpipm_lqr_row_hint = false;
+        double hpipm_constraint_margin_m = 0.005;
+        /// Number of violation-addition passes before the final full solve.
+        int hpipm_constraint_max_refinements = 1;
+
+        /// Screen affine rows over an optimality ellipsoid only when the
+        /// current seed is feasible. All original rows are still checked.
+        /// Requires compact prediction QPs. Default off.
+        bool hpipm_optimality_screening = false;
 
         /// Weight on joint position tracking error.
         double weight_tracking = 100.0;

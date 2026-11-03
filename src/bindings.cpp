@@ -327,7 +327,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .value("OSQP", microi_mpc::mpc::QpBackend::kOsqp, "Warm-started OSQP ADMM.")
         .value("CLARABEL", microi_mpc::mpc::QpBackend::kClarabel, "One-shot Clarabel interior-point backend.")
         .value("PIQP", microi_mpc::mpc::QpBackend::kPiqp,
-               "Default: PIQP proximal interior-point backend with native range rows.");
+               "Default: PIQP proximal interior-point backend with native range rows.")
+        .value("HPIPM", microi_mpc::mpc::QpBackend::kHpipm,
+               "Native state/input OCP-QP with hard nodal geometric constraints.");
 
     m.def(
         "error_code_to_string",
@@ -344,8 +346,32 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("horizon", &microi_mpc::mpc::MpcConfig::horizon)
         .def_readwrite("dt", &microi_mpc::mpc::MpcConfig::dt)
         .def_readwrite("qp_backend", &microi_mpc::mpc::MpcConfig::qp_backend,
-                       "QP solver backend (PIQP default; CLARABEL and OSQP selectable).")
+                       "QP solver backend (PIQP default; CLARABEL, OSQP and native HPIPM selectable).")
+        .def_readwrite("hpipm_riccati_algorithm", &microi_mpc::mpc::MpcConfig::hpipm_riccati_algorithm,
+                       "Native HPIPM: -1 selects from actual Hessians, 0 classical, 1 requires positive definite costs.")
+        .def_readwrite("hpipm_condensed_horizon", &microi_mpc::mpc::MpcConfig::hpipm_condensed_horizon,
+                       "Native HPIPM partial-condensing horizon; 0 retains the full chain and all constraints.")
+        .def_readwrite("hpipm_dual_warm_start", &microi_mpc::mpc::MpcConfig::hpipm_dual_warm_start,
+                       "Experimental inequality multiplier reuse by sample/contact identity; default false.")
         .def_readwrite("weight_tracking", &microi_mpc::mpc::MpcConfig::weight_tracking)
+        .def_readwrite("hpipm_hot_start", &microi_mpc::mpc::MpcConfig::hpipm_hot_start,
+                       "Level 3 initialization; requires modern HPIPM and identity-matched dual reuse.")
+        .def_readwrite("hpipm_state_scaling", &microi_mpc::mpc::MpcConfig::hpipm_state_scaling,
+                       "Equivalent positive diagonal state-coordinate scaling; default false.")
+        .def_readwrite("hpipm_reachable_screening", &microi_mpc::mpc::MpcConfig::hpipm_reachable_screening,
+                       "Remove affine rows proved redundant over outward reachable intervals; default false.")
+        .def_readwrite("hpipm_constraint_generation", &microi_mpc::mpc::MpcConfig::hpipm_constraint_generation,
+                       "Opt-in compact hard QP working set with full-row scans and violation addition.")
+        .def_readwrite("hpipm_reference_row_hint", &microi_mpc::mpc::MpcConfig::hpipm_reference_row_hint,
+                       "Also retain rows threatened at existing reference knots; requires constraint generation.")
+        .def_readwrite("hpipm_lqr_row_hint", &microi_mpc::mpc::MpcConfig::hpipm_lqr_row_hint,
+                       "Retain rows threatened by input-clipped quadratic minimizer; selection hint only, default false.")
+        .def_readwrite("hpipm_constraint_margin_m", &microi_mpc::mpc::MpcConfig::hpipm_constraint_margin_m,
+                       "Initial affine working-set threshold [m]; does not change safety clearance.")
+        .def_readwrite("hpipm_constraint_max_refinements", &microi_mpc::mpc::MpcConfig::hpipm_constraint_max_refinements,
+                       "Violation-addition passes before a full hard solve (0..4).")
+        .def_readwrite("hpipm_optimality_screening", &microi_mpc::mpc::MpcConfig::hpipm_optimality_screening,
+                       "Opt-in feasible-seed optimality ellipsoid screening with full-row verification.")
         .def_readwrite("weight_velocity", &microi_mpc::mpc::MpcConfig::weight_velocity)
         .def_readwrite("weight_acceleration", &microi_mpc::mpc::MpcConfig::weight_acceleration)
         .def_readwrite("weight_jerk", &microi_mpc::mpc::MpcConfig::weight_jerk)
@@ -408,6 +434,23 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("gamma", &microi_mpc::cbf::DecayRowsConfig::gamma)
         .def_readwrite("margin", &microi_mpc::cbf::DecayRowsConfig::margin);
 
+    py::class_<microi_mpc::cbf::PredictionGeometryConfig>(m, "PredictionGeometryConfig")
+        .def(py::init<>())
+        .def_readwrite("enabled", &microi_mpc::cbf::PredictionGeometryConfig::enabled)
+        .def_readwrite("max_iterations", &microi_mpc::cbf::PredictionGeometryConfig::max_iterations)
+        .def_readwrite("trust_region_rad", &microi_mpc::cbf::PredictionGeometryConfig::trust_region_rad)
+        .def_readwrite("minimum_trust_region_rad", &microi_mpc::cbf::PredictionGeometryConfig::minimum_trust_region_rad)
+        .def_readwrite("step_tolerance_rad", &microi_mpc::cbf::PredictionGeometryConfig::step_tolerance_rad)
+        .def_readwrite("tolerance_m", &microi_mpc::cbf::PredictionGeometryConfig::tolerance_m)
+        .def_readwrite("wall_budget_s", &microi_mpc::cbf::PredictionGeometryConfig::wall_budget_s)
+        .def_readwrite("segment_samples", &microi_mpc::cbf::PredictionGeometryConfig::segment_samples)
+        .def_readwrite("early_accept", &microi_mpc::cbf::PredictionGeometryConfig::early_accept,
+                       "Accept the first merit-approved and geometry-valid candidate; does not imply nonlinear convergence.")
+        .def_readwrite("feasibility_recovery", &microi_mpc::cbf::PredictionGeometryConfig::feasibility_recovery)
+        .def_readwrite("restoration_trust_region_rad", &microi_mpc::cbf::PredictionGeometryConfig::restoration_trust_region_rad)
+        .def_readwrite("compact_qp", &microi_mpc::cbf::PredictionGeometryConfig::compact_qp,
+                       "Compact native HPIPM row dimensions after redundancy checks, retaining all necessary hard rows.");
+
     py::class_<microi_mpc::cbf::CbfConfig>(m, "CbfConfig")
         .def(py::init<>())
         .def_readwrite("safety", &microi_mpc::cbf::CbfConfig::safety)
@@ -415,6 +458,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("slack", &microi_mpc::cbf::CbfConfig::slack,
                        "Penalty for one shared slack per contact; hard rows do not use it.")
         .def_readwrite("enabled", &microi_mpc::cbf::CbfConfig::enabled)
+        .def_readwrite("prediction", &microi_mpc::cbf::CbfConfig::prediction,
+                       "HPIPM hard geometric prediction policy; legacy row-family settings do not apply.")
         .def_readwrite("max_rows", &microi_mpc::cbf::CbfConfig::max_rows)
         .def_readwrite("constrained_steps", &microi_mpc::cbf::CbfConfig::constrained_steps)
         .def_readwrite("constrained_step_stride", &microi_mpc::cbf::CbfConfig::constrained_step_stride)
@@ -599,6 +644,12 @@ PYBIND11_MODULE(microi_mpc, m)
             "fill is the cubic it defines.")
         .def_readonly("solver_success", &microi_mpc::ControlStepResult::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::ControlStepResult::solve_time_ms)
+        .def_readonly("geometry_iterations", &microi_mpc::ControlStepResult::geometry_iterations)
+        .def_readonly("feasibility_restorations", &microi_mpc::ControlStepResult::feasibility_restorations)
+        .def_readonly("working_set_updates", &microi_mpc::ControlStepResult::working_set_updates)
+        .def_readonly("geometry_queries", &microi_mpc::ControlStepResult::geometry_queries)
+        .def_readonly("geometry_converged", &microi_mpc::ControlStepResult::geometry_converged)
+        .def_readonly("min_geometry_h", &microi_mpc::ControlStepResult::min_geometry_h)
         .def_readonly("max_slack", &microi_mpc::ControlStepResult::max_slack)
         .def_readonly("min_predicted_h", &microi_mpc::ControlStepResult::min_predicted_h)
         .def_readonly("min_barrier_h", &microi_mpc::ControlStepResult::min_barrier_h)
@@ -974,6 +1025,10 @@ PYBIND11_MODULE(microi_mpc, m)
         .def(
             "compute_step", [](microi_mpc::MicroiMPC& self) { return unwrapResult(self.computeStep()); },
             py::call_guard<py::gil_scoped_release>())
+        .def("prepare_step", [](microi_mpc::MicroiMPC& self, double wall_budget_s)
+             { return unwrapResult(self.prepareStepWithBudget(wall_budget_s)); },
+             py::arg("wall_budget_s") = 0.0, py::call_guard<py::gil_scoped_release>(),
+             "Prepare and validate without committing. Optional prediction deadline in seconds.")
         .def("capture_first_rejected_qp", &microi_mpc::MicroiMPC::captureFirstRejectedQp, py::arg("enabled"),
              "Offline diagnostics: keep the first QP candidate rejected by acceptance.")
         .def(
@@ -985,6 +1040,7 @@ PYBIND11_MODULE(microi_mpc, m)
             {
                 const auto b = backend == "clarabel" ? microi_mpc::mpc::QpBackend::kClarabel
                                : backend == "piqp"   ? microi_mpc::mpc::QpBackend::kPiqp
+                               : backend == "hpipm"  ? microi_mpc::mpc::QpBackend::kHpipm
                                                      : microi_mpc::mpc::QpBackend::kOsqp;
                 const auto m = self.replayRejectedQp(b, max_iterations, tolerance);
                 py::dict out;
@@ -1207,6 +1263,8 @@ PYBIND11_MODULE(microi_mpc, m)
                                [](const microi_mpc::mpc::MpcOutput& self) { return fromJointPosition(self.next_jerk); })
         .def_readonly("solver_success", &microi_mpc::mpc::MpcOutput::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::mpc::MpcOutput::solve_time_ms)
+        .def_readonly("max_box_violation", &microi_mpc::mpc::MpcOutput::max_box_violation,
+                      "Native rollout's normalized violation of inset knot/input boxes; legacy backends report zero.")
         .def_readonly("max_slack", &microi_mpc::mpc::MpcOutput::max_slack,
                       "Largest CBF slack [m]. Anything above zero means a "
                       "barrier had to be violated to stay inside the kinematic "

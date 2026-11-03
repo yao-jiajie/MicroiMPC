@@ -1,0 +1,58 @@
+{
+  "scope": "isolated single-thread diagnostic; 65 synthetic poses, precomputed world centers, 100 sweeps per repeat, 3 alternating raw/profile repeats; excludes FK, Jacobians, row construction, environment and controller; profiling has instrumentation overhead",
+  "summary": {
+    "raw": {
+      "one_global_minimum": {
+        "api_us_per_pose": 8.096598615384615,
+        "checks_per_pose": 847.7692307692307,
+        "packing_us_per_pose": 1.1436227692307692
+      },
+      "twelve_group_minima": {
+        "api_us_per_pose": 70.94010738461539,
+        "checks_per_pose": 22174.061538461538,
+        "packing_us_per_pose": 4.581684307692307
+      }
+    },
+    "profile": {
+      "one_global_minimum": {
+        "api_us_per_pose": 8.989095846153846,
+        "checks_per_pose": 847.7692307692307,
+        "packing_us_per_pose": 1.435353076923077,
+        "refit_us_per_pose": 4.064822461538461,
+        "search_us_per_pose": 2.9888095384615383
+      },
+      "twelve_group_minima": {
+        "api_us_per_pose": 74.17737676923078,
+        "checks_per_pose": 22174.061538461538,
+        "packing_us_per_pose": 5.067649692307692,
+        "refit_us_per_pose": 14.289389384615385,
+        "search_us_per_pose": 52.44787553846154
+      }
+    }
+  },
+  "global_against_minimum_of_groups_maximum_error_m": 0.0,
+  "evidence_sha256": {
+    "assets/sphere_models/c12a_10mm/model.json": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c",
+    "assets/environment_fields/c12a_per_link_30mm/self_collision_validation.json": "d0eaee90ebdf06ab41c717a6df9ff435ab1805b56659b71ab2779d58bd4eb87e",
+    "build-deps/environment-bspline/shua-analysis/source/probe.cpp": "abde245a1fa658725c1633ece029c0b561152a742337839d91dcfbd351499506",
+    "build-deps/environment-bspline/shua-analysis/source/CMakeLists.txt": "d7a81c55215fae53dd11a5fdb72da640b25886978f8afc0d219d2e0693f684af",
+    "build-deps/environment-bspline/shua-analysis/build/probe_raw": "1c760b6879d33bc41b950ec34513a3ca09bf1a175b52d2d5f76ad1f17524597c",
+    "build-deps/environment-bspline/shua-analysis/build/probe_profile": "3d23b62bd2537adad07f63a9863c29ea2e326b26cb28240cad0a0b70957796fe",
+    "assets/environment_fields/c12a_per_link_30mm/runtime_self_profile_shua.json": "d6678d3052fbc0f80eebcbfe8bbc515bed1b877c140189c8edd6cdc04e9eb2ba"
+  },
+  "sphere_centers_input": {
+    "path": "build-deps/environment-bspline/bindings/6f119900250a7fda2549/safe_30mm/query_points.float64.bin",
+    "prefix_double_count": 118170,
+    "prefix_sha256": "74cfb0813dcf6c87653e29d5dcdc72d098d9d4ef917b944f96ac9e03c103c530"
+  },
+  "detailed_results": "build-deps/environment-bspline/shua-analysis/summary.json",
+  "detailed_results_sha256": "ec5e296019cf163c7e7ac9698f19acf18228d228ec5aa4cca30d5240c2727f77",
+  "current_runtime_rebuilt_or_modified": false,
+  "observations": {
+    "query_api_ratio_group_to_global": 8.761717204286223,
+    "sphere_check_ratio_group_to_global": 26.15577533799111,
+    "profile_group_search_fraction": 0.7070602631531347,
+    "profile_group_refit_fraction": 0.19263810621222602
+  },
+  "existing_runtime_executable_sha256": "251576d22e126ba577f7505d19537d2ed8d38160d714351fdce4ff2ab609c536"
+}

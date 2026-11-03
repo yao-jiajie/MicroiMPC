@@ -398,7 +398,14 @@ namespace microi_mpc
 
             const auto solve_start = Clock::now();
             // Includes synchronous MIR generation in the segment work budget.
-            auto step = stream.prepareStep();
+            const bool predictive_geometry = stream.config().cbf.prediction.enabled;
+            const double remaining_budget_s = work_budget_s - elapsedMs(cycle_start) / 1000.0;
+            if (predictive_geometry && remaining_budget_s <= 0.0)
+            {
+                auto st = faultStop(transport, "prediction work budget exhausted before prepare");
+                return Result<RealtimeLoopResult>::failure(st.code, st.message);
+            }
+            auto step = predictive_geometry ? stream.prepareStepWithBudget(remaining_budget_s) : stream.prepareStep();
             diag.solve_ms = elapsedMs(solve_start);
             if (!step)
             {
@@ -519,6 +526,11 @@ namespace microi_mpc
             }
             stampSegment(&points, seq, n, sample_dt, last_fragment);
 
+            if (predictive_geometry && elapsedMs(cycle_start) > work_budget_s * 1000.0)
+            {
+                auto st = faultStop(transport, "prediction work budget exhausted before send");
+                return Result<RealtimeLoopResult>::failure(st.code, st.message);
+            }
             const auto ack_start = Clock::now();
             if (auto st = sendSegmentAndAck(transport, points, !last_fragment, &sent_); !st)
             {

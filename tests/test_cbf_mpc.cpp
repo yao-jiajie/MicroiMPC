@@ -179,6 +179,56 @@ TEST(CbfMpcTest, HardFirstSafetyUsesGeometryWhileSoftRowsKeepBrakeMargin)
     }
 }
 
+TEST(CbfMpcTest, FirstDecayIsInvariantUnderEquivalentAffineReanchor)
+{
+    using microi_mpc::cbf::KnotSelection;
+    auto config = trackingConfig();
+    config.qp_backend = QpBackend::kPiqp;
+    config.horizon = 1;
+    config.dt = 0.016;
+    config.solver_eps_abs = config.solver_eps_rel = 1e-8;
+    config.weight_tracking = 1000;
+    config.terminal_weight_factor = 1;
+    config.weight_velocity = config.weight_acceleration = config.weight_jerk = 0;
+    config.weight_terminal_velocity = config.weight_terminal_acceleration = 0;
+    CbfConfig cbf;
+    cbf.enabled = true;
+    cbf.max_rows = 1;
+    cbf.safety.knots = cbf.safety.hard_knots = KnotSelection::kNone;
+    cbf.decay.knots = cbf.decay.hard_knots = KnotSelection::kFirst;
+    cbf.decay.gamma = 0.2;
+    cbf.decay.margin.brake_margin_knots = KnotSelection::kNone;
+    StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{}, goal{};
+    v[0] = 0.25;
+    goal[0] = 0.1;
+    estimator.setCommandState(q, v, a);
+    ReferenceBuffer reference;
+    reference.setSetpoint(goal, 2);
+    double endpoint = 0;
+    for (bool reanchor : {false, true})
+    {
+        auto row = wallOnJoint0(0.02, 0.0);
+        if (reanchor)
+        {
+            row.step_h = {0.016};
+            row.step_grad = {row.grad};
+            row.step_external_h_dot = {0.0};
+            JointPosition anchor{};
+            anchor[0] = 0.004;
+            row.step_anchor = {anchor};
+            row.step_anchored = {1};
+        }
+        MPCSolver solver(config, getJbtC12aDefaultLimits(), cbf);
+        const auto result = solver.compute(estimator, reference, 0, {row});
+        ASSERT_TRUE(result.ok()) << result.message;
+        const double residual = 0.02 - result.value.next_command[0] - 0.8 * 0.02;
+        EXPECT_GE(residual, -1e-8);
+        if (reanchor) EXPECT_NEAR(result.value.next_command[0], endpoint, 1e-8);
+        endpoint = result.value.next_command[0];
+    }
+}
+
 TEST(CbfMpcTest, StoppableRowsBypassesInitialBrakeMarginAndTightensWithVelocity)
 {
     using microi_mpc::cbf::KnotSelection;

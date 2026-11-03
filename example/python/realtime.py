@@ -59,7 +59,7 @@ CONTROLLER_IP = ""  # e.g. "10.27.1.254"; empty => preview + viz only
 USE_RPC = True  # compat only; the cabinet path is TCP-only
 SPEED = 1.0  # scale URDF vel/acc/jerk limits, in (0, 1]
 MAX_S = 20.0  # give up after this many seconds of playback
-BACKEND = "piqp"  # "osqp", "clarabel", or "piqp"
+BACKEND = "hpipm"  # hard geometric prediction; "piqp", "clarabel", "osqp" retain legacy rows
 START = [2.23518, 1.361, -0.94365, 0.693947, -1.15733, -0.56964]
 GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 
@@ -75,10 +75,11 @@ GOAL = [1.61787, 0.588721, -1.46917, 2.68441, 1.54869, -1.59173]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
 # START = [5.26470, 0.20791, 0.39737, 1.61035, -5.29415, -4.67407]
 # GOAL = [-0.32207, 3.39766, -2.38381, 2.13888, 4.55179, 4.57364]
-SAFE = 0.042  # CBF air gap, RRT margin, and scene_viz threshold [m]
+SAFE = 0.030  # CBF air gap, RRT margin, and scene_viz threshold [m]
 EXCLUDE = mim.default_excluded_devices()
 CBF = True  # needs the in-tree scene; --no-cbf skips it on either strategy
-# Each row family selects its active / hard knots independently.
+# Legacy backend configuration. HPIPM uses hard geometry at every knot and
+# first-segment sample, without these Safety/Decay/slack policies.
 SAFETY_KNOTS = mim.KnotSelection.ALL
 SAFETY_HARD_KNOTS = mim.KnotSelection.FIRST
 STOPPABLE_KNOTS = mim.KnotSelection.FIRST
@@ -102,11 +103,17 @@ ACTIVATION = 0.5
 # Top-K contacts kept per moving body (link / tool). K=1 has pierced; 2 is
 # the library default. Raise if one link sees two faces of the same obstacle.
 MAX_ROWS_PER_GROUP = 20
-# QP reserved CBF slots (sparsity is frozen at configure). Extra geometry is
-# dropped closest-first. Keep this >= groups × K you actually expect.
-CBF_MAX_ROWS = 200  # hard viability coverage for this cell; frozen at configure
+# Reserved QP rows. Native HPIPM rejects excess nonredundant rows; legacy
+# backends keep the closest rows according to their configured group quotas.
+CBF_MAX_ROWS = 200
+GEOMETRY_QUERY_ROWS = 4096  # complete near-contact queries; QP removes redundant affine rows
+GEOMETRY_ACTIVATION = 0.060  # query at each future pose; always >= SAFE
+GEOMETRY_SELF_ACTIVATION = 0.020
 DECAY_GAMMA = 0.2
 SCP_ITERATIONS = 1
+GEOMETRY_ITERATIONS = 3
+GEOMETRY_TRUST_RAD = 0.1
+GEOMETRY_SEGMENT_SAMPLES = 4
 CONSTRAINED_STEP_STRIDE = 8
 SLACK_WEIGHT_QUADRATIC = 1e6
 SLACK_WEIGHT_LINEAR = 1e3
@@ -130,6 +137,7 @@ HOLD_S = 0.0  # >0 streams the start pose that many seconds
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--backend", choices=("hpipm", "piqp", "clarabel", "osqp"), default=BACKEND)
     parser.add_argument(
         "--strategy",
         choices=("psf", "regulate"),
@@ -172,6 +180,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def _qp_backend(name: str):
+    if name == "hpipm":
+        return mim.QpBackend.HPIPM
     if name == "clarabel":
         return mim.QpBackend.CLARABEL
     if name == "piqp":
@@ -184,14 +194,19 @@ def output_prefix(strategy: str, mode: str = "") -> str:
     return str(OUTPUT_DIR / name)
 
 
-def apply_shared_cfg(cfg, use_cbf: bool) -> None:
+def apply_shared_cfg(cfg, use_cbf: bool, backend: str | None = None) -> None:
     """Cabinet-independent setup both strategies configure the same way."""
+    backend = BACKEND if backend is None else backend
     cfg.control_period = PLAN_DT
     cfg.mpc.dt = PLAN_DT
     cfg.mpc.horizon = HORIZON
-    cfg.mpc.qp_backend = _qp_backend(BACKEND)
+    cfg.mpc.qp_backend = _qp_backend(backend)
     cfg.mpc.polish = False
     cfg.cbf.enabled = use_cbf
+    cfg.cbf.prediction.enabled = use_cbf and backend == "hpipm"
+    cfg.cbf.prediction.max_iterations = GEOMETRY_ITERATIONS
+    cfg.cbf.prediction.trust_region_rad = GEOMETRY_TRUST_RAD
+    cfg.cbf.prediction.segment_samples = GEOMETRY_SEGMENT_SAMPLES
     cfg.cbf.decay.gamma = DECAY_GAMMA
     cfg.cbf.scp_iterations = SCP_ITERATIONS
     cfg.cbf.max_rows = CBF_MAX_ROWS
@@ -206,10 +221,10 @@ def apply_shared_cfg(cfg, use_cbf: bool) -> None:
     cfg.cbf.slack.weight_quadratic = SLACK_WEIGHT_QUADRATIC
     cfg.cbf.slack.weight_linear = SLACK_WEIGHT_LINEAR
     cfg.collision.safe_distance_m = SAFE
-    cfg.collision.activation_distance_m = ACTIVATION
-    cfg.collision.self_activation_distance_m = 0.2
-    cfg.collision.max_rows = CBF_MAX_ROWS
-    cfg.collision.max_rows_per_group = MAX_ROWS_PER_GROUP
+    cfg.collision.activation_distance_m = GEOMETRY_ACTIVATION if backend == "hpipm" else ACTIVATION
+    cfg.collision.self_activation_distance_m = GEOMETRY_SELF_ACTIVATION if backend == "hpipm" else 0.2
+    cfg.collision.max_rows = GEOMETRY_QUERY_ROWS if backend == "hpipm" else CBF_MAX_ROWS
+    cfg.collision.max_rows_per_group = GEOMETRY_QUERY_ROWS if backend == "hpipm" else MAX_ROWS_PER_GROUP
 
 
 def make_psf_stream(
@@ -217,19 +232,19 @@ def make_psf_stream(
     use_cbf: bool,
     mode: str,
     *,
-    backend: str = BACKEND,
+    backend: str | None = None,
     eps_abs: float | None = None,
     eps_rel: float | None = None,
     stoppable_rows: bool = False,
 ) -> mim.MicroiMPC:
+    backend = BACKEND if backend is None else backend
     stream = mim.MicroiMPC()
     stream.set_joint_limit(scale_limits(mim.get_jbt_c12a_default_limits(), SPEED))
     cfg = mim.MicroiMPCConfig()
-    apply_shared_cfg(cfg, use_cbf)
+    apply_shared_cfg(cfg, use_cbf, backend)
     if stoppable_rows:
         cfg.cbf.safety.stoppable_knots = mim.KnotSelection.ALL
         cfg.cbf.safety.margin.brake_margin_knots = mim.KnotSelection.NONE
-    cfg.mpc.qp_backend = _qp_backend(backend)
     cfg.reference_strategy = mim.ReferenceStrategy.MIR
     cfg.mir.mode = {
         "direct": mim.MirTrackingMode.DIRECT,
@@ -257,8 +272,8 @@ def make_psf_stream(
         print(
             f"scene  cell={info.cell_id}  static={len(info.static_device_ids)} "
             f"devices  tools={len(info.flange_tool_ids)}  "
-            f"gap={SAFE * 1000:.0f} mm  act={ACTIVATION * 1000:.0f} mm  "
-            f"K={MAX_ROWS_PER_GROUP}  rows={CBF_MAX_ROWS}"
+            f"gap={SAFE * 1000:.0f} mm  act={cfg.collision.activation_distance_m * 1000:.0f} mm  "
+            f"K={cfg.collision.max_rows_per_group}  rows={CBF_MAX_ROWS}"
         )
     stream.reset(start)
     return stream
@@ -1089,8 +1104,11 @@ def run_regulate(args) -> int:
 
 
 def main() -> int:
-    global STOPPABLE_KNOTS, DECAY_KNOTS
+    global STOPPABLE_KNOTS, DECAY_KNOTS, BACKEND
     args = parse_args()
+    BACKEND = args.backend
+    if BACKEND == "hpipm" and (args.stoppable_rows or args.stoppable_knots is not None or args.decay_knots is not None):
+        raise ValueError("HPIPM uses hard geometric prediction; legacy Decay/Stoppable options require --backend piqp/clarabel/osqp")
     selection = {
         "none": mim.KnotSelection.NONE,
         "first": mim.KnotSelection.FIRST,

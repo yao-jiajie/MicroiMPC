@@ -67,7 +67,7 @@ and no per-window brake veto; when there is no reference (or it is stale) the
 runtime holds the current command.
 `Regulate` (SGR) behavior is unchanged. 0.4.0 adds `MirRealtimeSource`
 (slow-thread MIR realtime signal tracking for a moving target), the
-Clarabel QP backend (all three solvers always built; `QpBackend` selects at
+Clarabel QP backend (all four solvers always built; `QpBackend` selects at
 runtime, PIQP is the product default), vendored PIQP (v0.6.4, proximal IPM
 with native bounds, `QpBackend::kPiqp`), experimental SCP CBF re-linearization (`CbfConfig::scp_iterations`,
 default 1), and dual-arm tracking demos (`dual_arm_logistics.py`,
@@ -85,6 +85,180 @@ velocity expiry stay caller-side.
 
 Reading map: `docs/README.md`.
 
+Native HPIPM path (2026-10): `QpBackend::kHpipm` plus
+`CbfConfig::prediction.enabled` selects per-knot geometric queries and hard
+clearance constraints, including every segment's interior samples. It replaces
+legacy Safety/Decay/slack/stopping-envelope selection for that path. Trust-region
+updates and true geometry validation precede prepare/commit; query truncation,
+known external motion and deadline expiry reject the cycle. Static snapshots and
+identity command/model coordinates only; this is not a continuous collision or
+recursive feasibility certificate. Library default remains PIQP; realtime.py
+defaults to HPIPM. See `docs/prediction_geometry.md`.
+
+The independent sphere/B-spline experiment explicitly selects
+`PredictionGeometryValidation::kProvider`: it replaces online environment
+distance queries and validates candidates against that declared approximate
+model. MORA retains scene ownership and FK/Jacobians; the experiment defaults
+to SHUA sphere self collision, with the original MORA self backend available
+as a comparison. Original geometry checks run only as offline audits. Unknown field domains reject,
+without MORA fallback. Product defaults remain unchanged. See
+`docs/environment_bspline.md` §10 for the model assumptions and performance scope.
+The experiment now supports a persistent 1–8 worker geometry pool (default 8)
+with independent MORA scenes/caches and one shared read-only field. Each sampled
+pose reselects up to three nearest environment sphere clearances per link
+Jacobian on every outer iteration. SHUA supplies one complete sphere-pair
+minimum for each of the 12 enabled link pairs, including the base. Default QP
+capacity is 18 environment + 12 self-collision rows. Final candidate checks
+use complete global minima, without constructing per-group Jacobian rows.
+Intermediate candidates are linearized again if another QP needs their rows.
+All-sphere environment and all-group self coverage remains mandatory; closest
+sphere witnesses can change at each pose. See the same document §18 (superseding §11/17).
+The runtime experiment's default field correction is now 0.1 mm, explicitly
+recorded as `field_shift_m` in its request/report. The sealed asset's 2.001 mm
+global-distance audit is historical and unchanged; the smaller runtime
+correction uses a positive-clearance threshold interpretation (§12).
+The current independent experiment binds the 606-sphere asset (539 moving, 67
+fixed) through `assets/environment_fields/c12a_per_link_30mm/`; counts and reference point
+indices follow the model inventory. The original field and its audit retain
+their identities. The current experiment uses an expanded finite query domain
+sampled from the same static geometry, with original overlap controls preserved
+exactly. Outside-domain queries still reject; see §16 for separate audits.
+The example and independent comparison now share the 30 mm environment clearance
+from `realtime.py::SAFE`; self clearance stays 1 mm and field shift 0.1 mm.
+See §16 and `tools/bind_environment_bspline.py`. Link3 has an 8 mm outward budget,
+link5 4 mm, and the other links 10 mm, each with numerical full-volume coverage.
+The current asset overwrites the uniform-10-mm model; superseded bindings and
+reports are removed instead of retained as copies. Each worker now owns one
+serial SHUA context: a local, hash-checked extension updates the seven body
+trees once, then returns 12 independent pair reductions with separate seeds.
+The external reference checkout stays unchanged. A separate 0.01 mm numerical
+allowance applies to the FP32 SHUA witness selection, with double-valued distance
+and Jacobian evaluation, within the declared +/-2 m center domain. This is an
+audited engineering allowance, not an interval certificate.
+The independent driver enables `PredictionGeometryConfig::early_accept` and
+`compact_qp`. Both default off in the library. Early acceptance still requires
+the existing merit, analytic box and complete candidate checks; it does not
+claim nonlinear convergence. Compaction retains every nonredundant hard row,
+recreates HPIPM views inside maximum-size preallocated arenas, and by default resets
+contact-dependent duals while preserving the primal warm start. Original
+`realtime.py` defaults remain unchanged. See §18 for the staged measurements.
+The prediction path classifies QP failures before retrying. The independent
+experiment opts into at most one cold hard-constraint feasibility restoration;
+library default is off. A fixed affine infeasible box is never retried by merely
+shrinking it. Rejected environment candidates return sphere identities per
+logical sample; subsequent linearizations retain those identities within the
+three-row link budget and fail explicitly on overflow. Offline prediction capture
+and `--continuation-audit` inspect the unexecuted tail and MIR same-position rest
+trajectories at 1 ms, outside cycle timing. They add no terminal constraint,
+runtime brake veto, cabinet-stop equivalence or recursive-feasibility claim.
+See `docs/prediction_geometry.md` §11.
+Native HPIPM now selects Riccati from the actual assembled diagonal stage
+Hessians (auto=-1, classical=0, square-root=1 requires positive definite costs).
+`MpcConfig::hpipm_condensed_horizon` optionally uses native partial condensing,
+retaining the original horizon and every hard row; maximum arenas are preallocated.
+`hpipm_dual_warm_start` optionally matches multipliers by logical sample/contact
+identity and nearby normals; it defaults off. The independent `--fused-queries`
+option combines nearest-three/minimum values and omits validation gradients using
+a local hash-checked extension of the read-only reference kernel. Forty closed
+loops passed original-geometry 1 ms sampling. Observed original-goal means are
+9.163/18.741 ms at N=16/32 (2.64%/0.94% below this run's classical/unfused baseline).
+Partial condensing and dual initialization had no net benefit and stay disabled;
+N=32 half condensing required hard restoration and changed the closed-loop trace.
+These samples do not establish a 16 ms bound or resolve the earlier stop witnesses.
+See `docs/environment_bspline.md` §20 and `docs/prediction_geometry.md` §12.
+The independent provider now opts into `CollisionQuery::enableKinematicsReuse`:
+per-pose link frames, shared world-origin Jacobians, fixed object/link lookup,
+and bounded exact-pose self-row caching. The MORA comparison backend's convex
+geometry and response rules remain unchanged; the library workspace defaults
+off and is bare-single-arm only.
+MORA's pose-vector overload treats populated vectors as precomputed transforms:
+clear vector contents before each new pose. See §15 for regression and timing;
+observed end-to-end gains are small and do not establish a 16 ms bound.
+
+The next independent acceleration experiment adds bounded native-QP capture and
+exact-state replay, a separately pinned modern HPIPM/BLASFEO prefix, optional
+level 3 initialization, positive diagonal state scaling, and affine-row screening
+over outward dynamics-reachable intervals. All three new MpcConfig switches
+default off. Level 3 requires a compatible library and identity-matched duals;
+an infeasible primal seed uses standard initialization. The B-spline experiment
+can reuse already loaded nearest/required support coefficients within a single
+query and reuses the pool's result buffer. It does not yet use cross-pose distance
+certificates. These experiments retain the original hard constraints, physical
+horizon and complete candidate checks. See `docs/prediction_geometry.md` §13 and
+`docs/environment_bspline.md` §21; experimental options require measured adoption
+rather than assuming that combining them is faster or more reliable.
+
+The independent N=32 experiment additionally implements opt-in native HPIPM
+constraint generation and feasible-seed optimality screening. Full affine rows
+remain in the workspace; every solution is scanned before acceptance, violations
+are added, and bounded refinement can fall back to the full hard problem.
+Restoration bypasses both reductions. The environment kernel can strengthen fresh
+coarse bounds with cross-pose bounds from globally audited coefficient differences;
+returned distances, selected witnesses and gradients remain fresh evaluations.
+This is an engineering floating-point allowance, not an interval certificate.
+Self collision still performs complete SHUA reductions. A dynamic small-chunk
+geometry schedule uses the same eight independent workers and ordered publication;
+per-worker wake/work/finish diagnostics are available. Defaults remain off/static
+and the original realtime.py comparison is unchanged. See
+`docs/prediction_geometry.md` §14 and `docs/environment_bspline.md` §22.
+
+The independent geometry experiment additionally supports seeded nearest-three
+selection (partial sort, then bound-filtered candidate sorting), an opt-in FP64
+AVX2 support transpose, per-cycle pool/critical-worker CPU and wall diagnostics,
+and optional affinity for its own query threads. All new options default off;
+the original realtime.py and hard geometry coverage are unchanged. In 138 closed
+loops, commands matched the corresponding baseline point for point and original
+geometry 1 ms audits passed. The moving-workload candidate is seeded selection
+plus vector supports, without affinity: ten original-goal N=32 repetitions measured
+10.592 -> 10.166 ms mean (4.02%), P99 15.200 ms, but 2/1100 cycles exceeded 16 ms
+and the observed maximum increased to 23.364 ms. The miss rate did not decrease;
+no worst-case bound was established. CPU frequency snapshots differ from the previous
+round; compare paired runs only. See `docs/environment_bspline.md` §23.
+
+The next maximum-latency round adds an opt-in completion-driven dynamic query
+executor, per-thread fault/context-switch counters, and native-QP reference-assisted
+initial row selection (`MpcConfig::hpipm_reference_row_hint`, default off, requires
+constraint generation). The executor returns only after every task and admitted
+callback finishes; late idle workers may skip epochs. Reference knots, or the next
+knot position for interior-row hints, only add original hard rows to the initial
+working set. Full affine scans, analytic gates, complete candidate geometry and
+full restoration remain unchanged. Wide initial sets, full rows and 6/7/8 workers
+did not establish a consistent maximum-time gain. In all second-stage original-goal
+N=32 samples (2310 per configuration), the 1 mm hint/completion combination reduced
+refinements 168 -> 0 and P99 15.107 -> 14.244 ms, but mean increased 10.037 -> 10.637 ms
+and maximum was 26.173 -> 26.184 ms; over-16-ms counts were 10 -> 2. Do not report the
+smaller 19.667 ms maximum from the long subsequence as the whole-round maximum.
+All 213 closed loops/21720 cycles passed the original-geometry 1 ms audit. Defaults
+and `realtime.py` stay unchanged; no 16 ms bound or recursive-feasibility claim.
+ThreadSanitizer could not start in this host environment; ASan/UBSan executor checks
+passed with leak scanning disabled under ptrace. See `docs/environment_bspline.md`
+§24 and `docs/prediction_geometry.md` §15. Rebuild the product and independent driver
+together after `MpcConfig` changes; frozen old prefixes must not use new headers.
+
+The 2026-11-03 independent round adds opt-in caller participation (seven background
+lanes plus the caller at parallelism eight), fixed nearest-three scratch storage,
+repeat-only admission to the existing exact-pose SHUA row cache, and per-pose
+space-Jacobian prefix sharing. Prefix sharing still calls MORA once per pose at
+the world origin; each rigid serial link keeps its joint prefix and zeros later
+columns. It is private to the identity-frame bare-C12A experiment, not a generic
+flexible/closed-chain model shortcut. 500 SDK/finite-difference pose checks passed.
+Native `hpipm_lqr_row_hint` optionally selects additional original rows using the
+input-clipped unconstrained quadratic minimizer, with full-row scans and candidate
+checks unchanged. All new options default off; cache/caller changes had no common
+maximum-time gain. Final same-build original-goal N=32 pooling (2640 cycles per
+baseline/combination) measured baseline mean/P99/max 10.238/15.338/17.512 ms versus
+prefix+quadratic hint 10.685/14.481/15.551 ms; over-16-ms counts 4 -> 0. All selected
+N=32 cases (36 closed loops/3114 cycles) stayed below 16 ms in these observations.
+Ordinary working-mode flags matched the profile variant exactly. Matrix N=32
+short/near-hold maxima were 10.493/1.786 ms for the combination. Only prefix sharing
+still hit 16.075 ms, so do not report that group as fully below 16 ms. These are
+finite offline computeStep observations, not a WCET or cabinet send-path bound.
+Current sources require the matching `n32-lqr/product-install` ABI. See
+`docs/environment_bspline.md` §25, `docs/prediction_geometry.md` §16, and
+`docs/max_latency_strategy_research.md`. The native build records compiled adapter
+hashes in `build_inputs.json`; do not mislabel later working-tree edits as compiled
+source. Product/default realtime.py behavior remains unchanged.
+
 ## Read These First
 
 | Doc | Path |
@@ -95,7 +269,7 @@ Reading map: `docs/README.md`.
 | Intro lecture (whole system in one pass) | `docs/lecture.md` |
 | SGR / SCM algorithm (stoppable-goal regulation) | `docs/regulate.md` |
 | PSF (moving target, prepare/commit, MIR boundary) | `docs/psf.md` |
-| QP solvers (OSQP / Clarabel / PIQP) | `docs/qp_solver_backends.md` |
+| QP solvers (OSQP / Clarabel / PIQP / HPIPM) | `docs/qp_solver_backends.md`, `docs/prediction_geometry.md` |
 | What runs now / what is next | `docs/roadmap.md` |
 | Measured numbers behind the choices | `docs/experiments.md` |
 | Perception contract (this lib reads snapshots) | `docs/product.md` §3.3 |
@@ -231,7 +405,7 @@ Implemented modules under `include/microi_mpc/` and `src/`:
   `MirRealtimeSource` (MIR realtime signal tracking: observed target q/v/a +
   last command state in, sampled window out), `trajectory_csv`
   (offline CSV playback used by examples/tools)
-- `mpc/`: `MPCSolver` + `OsqpSolver` / `ClarabelSolver` / `PiqpSolver`
+- `mpc/`: `MPCSolver` + `OsqpSolver` / `ClarabelSolver` / `PiqpSolver` / `HpipmSolver`
   (decision = per-window constant jerk; `ReferenceMode::{Regulate, PSF}`
   selects rest terminal vs nominal-state tracking; `QpBackend` selects the
   solver, PIQP is the product default and Clarabel is the high-accuracy
@@ -360,6 +534,10 @@ required part of the build (rustc >= 1.70); its crate sources are committed,
 so the cargo step needs no network. PIQP is vendored under `thirdparty/piqp`
 (v0.6.4, header-only + template instantiation, no Rust) and is likewise always
 built.
+
+HPIPM / BLASFEO are required external dependencies. Configure
+`MICROI_MPC_HPIPM_ROOT` to their installation prefix; this host also discovers
+`build-deps/ocs2-test/install`. The product links the native C libraries, not OCS2.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

@@ -1,5 +1,29 @@
 # 滚动时域二次规划：数学形式、工程规范与求解器理论
 
+**当前实现补充（2026-10-29）**：`QpBackend::kHpipm` 新增原生状态/输入 OCP-QP。
+无碰撞约束时代价、解析动力学及物理上下界与原路径对齐；启用
+`cbf.prediction.enabled` 后改为逐结点更新几何的全硬净空策略，与原 Safety/Decay
+问题不等价。完整问题、求解过程和适用限制见
+[prediction_geometry.md](prediction_geometry.md)。本页下文的统一 condensed 形式及
+三后端对照仍指 OSQP / Clarabel / PIQP。库默认后端仍为 PIQP。
+
+原生 HPIPM 可显式选择 `cbf.prediction.compact_qp`：保留全部非冗余硬约束，
+按实际阶段行数压缩 C/D 与上下界，在配置时预分配的最大内存中重建 QP 和工作区视图。
+默认仍采用固定阶段容量。外层可选 `early_accept` 与几何提供方的完整净空接口，详见
+[独立加速实验](environment_bspline.md#18-四项加速实施与分阶段对照2026-10-31)。
+
+原生 HPIPM 的 `hpipm_riccati_algorithm` 按本次实际 Hessian 选择算法；可选
+`hpipm_condensed_horizon` 保留原时域及全部硬行进行部分凝聚，`hpipm_dual_warm_start`
+按逻辑采样位置和约束身份复用乘子，后两项默认关闭。配置、缓存失效及预分配说明见
+[预测几何 §12](prediction_geometry.md#12-原生-hpipm-的结构加速选项2026-10-31)。
+本次独立模型的凝聚和对偶热启动均没有整周期净收益，实测见
+[环境场 §20](environment_bspline.md#20-求解器与场查询加速实验2026-10-31)。
+
+后续实验增加同输入 QP 捕获/重放、`hpipm_hot_start`（需新版 HPIPM）、
+`hpipm_state_scaling` 和 `hpipm_reachable_screening`。这些选项默认关闭；新版热启动
+与缩放并不保证降低迭代数，不能放宽原物理停止阈值来制造收益。配置和推导见
+[预测几何 §13](prediction_geometry.md#13-同输入重放状态缩放与可达范围筛选2026-10-31)。
+
 在机械臂高频闭环运动控制中，控制器在每个控制周期（通常为 16 ms）均需在线求解一个带箱式与不等式约束的凸二次规划（Quadratic Program, QP）问题。该优化问题的决策变量为预测时域内的分段常加加速度（Jerk），约束条件严格覆盖关节全阶运动学限幅及控制屏障函数（CBF）。算法后端支持在 OSQP、Clarabel 与 PIQP 之间切换，数学优化模型本身保持形式统一。
 
 本文系统阐述两项核心内容：

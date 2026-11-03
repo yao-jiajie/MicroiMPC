@@ -1,0 +1,17 @@
+{
+  "checks": 14,
+  "enabled_pairs": 12,
+  "passed": true,
+  "scope": "pair coverage, signed overlap, changing witnesses, degenerate/nonfinite/out-of-range rejection",
+  "binary_sha256": "2dc6947cfd4dce4900cc9a405f184a5c993f7f32b70c467cefccc96a670c3ff9",
+  "source_sha256": "ffbdf718208fc4b304517c5f41405f5448038c89a23891ef02728d1f24b1bd63",
+  "adapter_sources": {
+    "shua_self_collision.h": "9b13e635e7b630bef4f4a4ee2e4f5ebb0ce581fd29ffad75d0f38b2219dc7777",
+    "shua_self_collision.cpp": "4dfb7911688a0050e6b6c58d2eca83fdc275382dc2dffc491a289403e78b4b5b",
+    "shua_group_query.h": "9011208e854ceec3b70e24d2be481824a66229d36c27b5cba3f542d32c9d4464",
+    "shua_group_query.cpp": "722d114679394a857a8f9114e33b14e6355f9e5256c2975cd89aa64ce08c87e6",
+    "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+    "CMakeLists.txt": "ec8438531af2a475218c327ba65f9b599c8e949a05a1b0933b7c683d57f171df"
+  },
+  "generated_shua_kernel_sha256": "7b7a154183bea325d537af26177423a4679d99bb1c01dd6aff7e9ea38a403769"
+}

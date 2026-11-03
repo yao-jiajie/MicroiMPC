@@ -655,6 +655,31 @@ TEST(RealtimeLoop, WorkBudgetOverrunStopsInsteadOfStarvingTheQueue)
     EXPECT_GE(run.bus.stops, 1);
 }
 
+TEST(RealtimeLoop, PredictionDeadlineRejectsBeforeSendingMotion)
+{
+    BatchRun run;
+    auto cfg = batchConfig();
+    cfg.mpc.qp_backend = microi_mpc::mpc::QpBackend::kHpipm;
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = true;
+    ASSERT_TRUE(run.stream.configure(cfg));
+    JointPosition start{}, goal{};
+    start[0] = .05;
+    goal[0] = .2;
+    run.stream.reset(start);
+    ASSERT_TRUE(run.stream.setGoal(goal));
+    auto loop = dryBatchLoop(4 * kBatchSegment, false);
+    loop.segment_wall_budget_s = 1e-12;
+    const auto result = RealtimeLoop().run(run.stream, run.bus, loop);
+    ASSERT_FALSE(result.ok());
+    EXPECT_NE(result.message.find("budget"), std::string::npos) << result.message;
+    EXPECT_EQ(run.stream.estimator().commandPosition(), start);
+    EXPECT_GE(run.bus.stops, 1);
+    // Only the startup hold may be sent; no computed motion packet is accepted.
+    for (const auto& command : run.bus.sent)
+        for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
+            EXPECT_DOUBLE_EQ(command.position[j], start[j]);
+}
+
 TEST(RealtimeLoop, LastFragmentIsNotAcknowledgedAndIsDrained)
 {
     BatchRun run;

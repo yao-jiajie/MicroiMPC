@@ -100,6 +100,160 @@ TEST_F(CollisionSceneTest, SceneLoaderClassifiesDevices)
     EXPECT_EQ(scene.robot->GetDOF(), 6u);
 }
 
+TEST_F(CollisionSceneTest, SelfOnlyMatchesFullQuerySelfPairsForBareArm)
+{
+    CollisionQuery query;
+    CollisionQuery::Config config;
+    config.max_rows = config.max_rows_per_group = 4096;
+    config.self_activation_distance_m = .5;
+    SceneLoaderOptions options;options.load_flange_tools=false;
+    auto loaded=SceneLoader::load(scene_dir_,0,options);
+    ASSERT_TRUE(loaded);
+    ASSERT_TRUE(query.initialize(std::move(loaded.value), config));
+    for (auto q : {midRangePose(), JointPosition{}, JointPosition{.3,.7,-1.2,.6,-.3,1}})
+    {
+        std::vector<CbfRow> full, self;
+        ASSERT_TRUE(query.queryCbfRows(q, full, false));
+        ASSERT_TRUE(query.queryCbfRows(q, self, false, microi_mpc::collision::QueryScope::kSelfOnly));
+        full.erase(std::remove_if(full.begin(), full.end(), [](const auto& r){return !r.is_self_collision;}),full.end());
+        ASSERT_FALSE(full.empty());
+        EXPECT_EQ(full.size(), self.size());
+        for (const auto& row : full)
+        {
+            auto found = std::find_if(self.begin(), self.end(), [&](const auto& r){return r.pair_key==row.pair_key;});
+            ASSERT_NE(found, self.end()) << row.pair_key;
+            // GJK witnesses depend on query order. Compare within the hard
+            // prediction path's 10 um physical acceptance allowance.
+            EXPECT_NEAR(found->h, row.h, 1e-5);
+            EXPECT_TRUE(found->is_self_collision);
+            for (int j=0;j<6;++j) EXPECT_TRUE(std::isfinite(found->grad[j]));
+        }
+    }
+}
+
+TEST_F(CollisionSceneTest, FullGeometryStampRejectsHysteresisAndTracksKnownSceneChanges)
+{
+    SceneLoaderOptions options;options.load_flange_tools=false;
+    auto loaded=SceneLoader::load(scene_dir_,0,options);ASSERT_TRUE(loaded);
+    CollisionQuery query;CollisionQuery::Config config;
+    config.max_rows=config.max_rows_per_group=4096;
+    ASSERT_TRUE(query.initialize(std::move(loaded.value),config));query.enableFullGeometryStamps(true);
+    std::vector<CbfRow> rows;const auto q=midRangePose();
+    ASSERT_TRUE(query.queryCbfRows(q,rows,false));
+    const auto stamp=query.fullGeometryStamp();
+    ASSERT_TRUE(stamp.valid);ASSERT_TRUE(stamp.complete);ASSERT_TRUE(stamp.finite);
+    EXPECT_EQ(stamp.pose,q);
+    ASSERT_FALSE(rows.empty());rows[0].h=-1e6; // caller edits cannot alter the owned summary
+    EXPECT_EQ(query.fullGeometryStamp().minimum_h,stamp.minimum_h);
+    ASSERT_TRUE(query.queryCbfRows(q,rows,true));EXPECT_FALSE(query.fullGeometryStamp().valid);
+    ASSERT_TRUE(query.queryCbfRows(q,rows,false));
+    auto transform=mora::SE3::Identity();transform.translation()=Eigen::Vector3d(10,10,10);
+    ASSERT_TRUE(query.addDynamicSphere("stamp_test",.01,transform));
+    EXPECT_GT(query.geometryRevision(),stamp.revision);
+    EXPECT_FALSE(query.fullGeometryStamp().valid);
+}
+
+TEST_F(CollisionSceneTest, SelfOnlyFirstPreservesFullQueryAtUnchangedPose)
+{
+    SceneLoaderOptions options; options.load_flange_tools=false;
+    CollisionQuery query, independent;
+    CollisionQuery::Config config;
+    config.safe_distance_m=.042;config.activation_distance_m=.060;config.self_activation_distance_m=.020;
+    config.max_rows=config.max_rows_per_group=4096;
+    for(auto* target:{&query,&independent})
+    {
+        auto loaded=SceneLoader::load(scene_dir_,0,options);ASSERT_TRUE(loaded);
+        ASSERT_TRUE(target->initialize(std::move(loaded.value),config));
+    }
+    const JointPosition q{2.0808525,1.16793025,-1.07503,1.19156275,-.480825,-.8251625};
+    std::vector<CbfRow> expected, actual, self;
+    ASSERT_TRUE(independent.queryCbfRows(q,expected,false));ASSERT_FALSE(expected.empty());
+    ASSERT_TRUE(query.queryCbfRows(q,self,false,microi_mpc::collision::QueryScope::kSelfOnly));
+    ASSERT_TRUE(query.queryCbfRows(q,actual,false));
+    EXPECT_EQ(actual.size(),expected.size());
+    for(const auto& row:expected)
+    {
+        auto found=std::find_if(actual.begin(),actual.end(),[&](const auto& r){return r.pair_key==row.pair_key;});
+        ASSERT_NE(found,actual.end())<<row.pair_key;
+        EXPECT_NEAR(found->h,row.h,1e-5);
+    }
+}
+
+TEST_F(CollisionSceneTest, SharedKinematicsMatchesSdkAndInvalidatesAtNewPoseOrFrame)
+{
+    SceneLoaderOptions options; options.load_flange_tools = false;
+    auto loaded = SceneLoader::load(scene_dir_, 0, options); ASSERT_TRUE(loaded);
+    CollisionQuery query;
+    ASSERT_TRUE(query.initialize(std::move(loaded.value)));
+    ASSERT_TRUE(query.enableKinematicsReuse(true));
+    auto& robot = *query.scene().robot;
+    std::vector<CbfRow> rows;
+    for (int pass = 0; pass < 4; ++pass)
+    {
+        auto q = midRangePose(); q[1] += .13 * (pass % 2);
+        if (pass == 2)
+        {
+            auto base = mora::SE3::Identity();
+            base.translation() = Eigen::Vector3d(.1, -.2, .3);
+            robot.SetBaseTransform(base);
+        }
+        ASSERT_TRUE(query.setJointPosition(q));
+        ASSERT_TRUE(query.queryCbfRows(q, rows, false, microi_mpc::collision::QueryScope::kSelfOnly));
+        const mora::Vector3 zero = mora::Vector3::Zero();
+        for (int link = 0; link <= 6; ++link)
+        {
+            auto pose = query.linkPose(q, link); ASSERT_TRUE(pose);
+            EXPECT_LT((pose.value.matrix() - robot.ComputeFK(toMora(q, 6), link).matrix()).cwiseAbs().maxCoeff(), 1e-12);
+            auto jacobian = query.worldOriginJacobian(q, link); ASSERT_TRUE(jacobian);
+            EXPECT_LT((*jacobian.value - robot.ComputeJacobian(toMora(q, 6), link, &zero)).cwiseAbs().maxCoeff(), 1e-12);
+        }
+        auto external = toMora(q, 6); external[0] += .2;
+        robot.SetJointPosition(external);
+        ASSERT_TRUE(query.setJointPosition(q));
+        EXPECT_LT((robot.GetCurrentJointPosition() - toMora(q, 6)).cwiseAbs().maxCoeff(), 1e-15);
+    }
+    ASSERT_TRUE(query.enableKinematicsReuse(false));
+    EXPECT_FALSE(query.linkPose(midRangePose(), 7));
+}
+
+TEST_F(CollisionSceneTest, SharedKinematicsPreservesMovingSelfDistancesAndIndependentFrames)
+{
+    SceneLoaderOptions options; options.load_flange_tools = false;
+    auto loaded = SceneLoader::load(scene_dir_, 0, options); ASSERT_TRUE(loaded);
+    CollisionQuery query; CollisionQuery::Config config;
+    config.max_rows = config.max_rows_per_group = 4096;
+    config.self_activation_distance_m = .02;
+    ASSERT_TRUE(query.initialize(std::move(loaded.value), config));
+    const JointPosition start{2.23518, 1.361, -.94365, .693947, -1.15733, -.56964};
+    const JointPosition goal{1.61787, .588721, -1.46917, 2.68441, 1.54869, -1.59173};
+    std::vector<CbfRow> before, after;
+    for (int k = 0; k < 65; ++k)
+    {
+        JointPosition pose{};
+        for (int j = 0; j < 6; ++j) pose[j] = start[j] + (goal[j] - start[j]) * k / 64.;
+        ASSERT_TRUE(query.enableKinematicsReuse(false));
+        ASSERT_TRUE(query.queryCbfRows(pose, before, false, microi_mpc::collision::QueryScope::kSelfOnly));
+        std::vector<mora::SE3> expected;
+        for (int link = 0; link <= 6; ++link)
+            expected.push_back(query.scene().robot->ComputeFK(toMora(pose, 6), link));
+        ASSERT_TRUE(query.enableKinematicsReuse(true));
+        ASSERT_TRUE(query.setJointPosition(pose));
+        ASSERT_TRUE(query.queryCbfRows(pose, after, false, microi_mpc::collision::QueryScope::kSelfOnly));
+        ASSERT_EQ(before.size(), after.size());
+        for (const auto& row : before)
+        {
+            const auto found = std::find_if(after.begin(), after.end(), [&](const auto& x) { return x.pair_key == row.pair_key; });
+            ASSERT_NE(found, after.end());
+            EXPECT_NEAR(row.h, found->h, 5e-5) << k << " " << row.pair_key;
+        }
+        for (int link = 0; link <= 6; ++link)
+        {
+            const auto actual = query.linkPose(pose, link); ASSERT_TRUE(actual);
+            EXPECT_LT((actual.value.matrix() - expected[link].matrix()).cwiseAbs().maxCoeff(), 1e-12) << k << " " << link;
+        }
+    }
+}
+
 // Exclusions exist because a cell can ship collision geometry that sits inside
 // a link at every reachable pose (see the C12A machine base). Both granularities
 // have to work, and a typo must not silently keep the obstacle.
@@ -277,6 +431,56 @@ TEST_F(CollisionSceneTest, WitnessPointsLieOnTheReportedMovingBody)
             }
         }
         EXPECT_TRUE(inside_some_body) << "witness outside both bodies of " << row.pair_key;
+    }
+}
+
+TEST_F(CollisionSceneTest, SharedLinkJacobianMatchesDirectWitnessJacobians)
+{
+    auto scene = loadScene();
+    const auto robot = scene.robot;
+    mora::SE3 base = mora::SE3::Identity();
+    base.linear() = Eigen::AngleAxisd(.6, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    base.translation() = mora::Vector3(3, -2, .7);
+    robot->SetBaseTransform(base);
+    CollisionQuery query;
+    ASSERT_TRUE(query.initialize(std::move(scene)));
+    std::vector<ContactRow> contacts(40);
+    for (size_t r = 0; r < contacts.size(); ++r)
+    {
+        auto& row = contacts[r];
+        row.side[0].robot = 0;
+        row.side[0].link = r % 2 ? 3 : 6;
+        row.point_world = mora::Vector3(.1 * r, -.2, .3);
+        row.normal_world = mora::Vector3(1, 2, 3).normalized();
+        if (r % 3 == 0)
+        {
+            row.side[1].robot = 0;
+            row.side[1].link = 2;
+            row.point_world_other = mora::Vector3(-.1, .02 * r, .7);
+        }
+    }
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        auto q = midRangePose();
+        q[1] += .2 * pass;
+        std::vector<CbfRow> rows;
+        ASSERT_TRUE(query.toJointGradients(q, contacts, rows));
+        ASSERT_EQ(rows.size(), contacts.size());
+        const auto joints = toMora(q, 6);
+        for (size_t r = 0; r < contacts.size(); ++r)
+        {
+            JointPosition expected{};
+            for (int s = 0; s < 2; ++s)
+            {
+                if (!contacts[r].side[s].isRobot()) continue;
+                const auto point = s == 0 ? contacts[r].point_world : contacts[r].point_world_other;
+                const auto direct = robot->ComputeJacobian(joints, contacts[r].side[s].link, &point);
+                const auto normal = base.linear().transpose() * contacts[r].normal_world;
+                for (int j = 0; j < 6; ++j)
+                    expected[j] += (s == 0 ? 1 : -1) * normal.dot(direct.block<3, 1>(3, j));
+            }
+            EXPECT_LT(microi_mpc::jointMaxAbsDiff(rows[r].grad, expected), 1e-12);
+        }
     }
 }
 

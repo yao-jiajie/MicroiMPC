@@ -29,6 +29,7 @@ add_executable(
     test_analytic_limits.cpp
     test_mpc_solver.cpp
     test_qp_backends.cpp
+    test_hpipm_prediction.cpp
     test_piqp_solver.cpp
     test_osqp_solver.cpp
     test_cbf_mpc.cpp

@@ -1,0 +1,23 @@
+{
+  "scope": "0.1 mm runtime positive-clearance validation; finite-point numerical evidence, not a continuous-domain certificate",
+  "runtime_field_shift_m": 0.0001,
+  "sealed_asset_lower_shift_m": 0.002001,
+  "geometry_audit_passed": true,
+  "closed_loop_cases": 9,
+  "all_online_original_environment_queries_zero": true,
+  "all_committed_1ms_original_geometry_audits_within_tolerance": true,
+  "geometric_crosscheck_points": 55935,
+  "minimum_required_center_distance_m": 0.05595091387213166,
+  "maximum_ideal_extra_plus_existing_1um_reserve_m": 3.6734206912108044e-05,
+  "sampled_accepted_points": 41373,
+  "minimum_exact_geometric_margin_among_sampled_accepted_points_m": 0.00016535280159073878,
+  "solver_acceptance_tolerance_m": 1e-05,
+  "reject_insufficient_0p01mm_shift_checked": true,
+  "reject_nonfinite_cli_shift_checked": true,
+  "reject_mismatched_audit_shift_checked": true,
+  "formal_interval_certificate": false,
+  "runtime_report_sha256": "f01761788af7f3ece4fd3e2a83fef9209bb360a7cde84450b5e2347ee10ba4c6",
+  "runtime_audit_sha256": "ae1f7a48922d756361f9067a98c169e8fa27b1ee9bef1276a4bb46bbcb576ef1",
+  "query_points_sha256": "9eee571ae7611f16dcabd761dad7c6d26878579496e6f7de1d53e9eab32086bf",
+  "cached_samples_sha256": "03ebe7558d8ebe0be3000fc7632e3ce3206b79550499e67ce1da5f3186485e5d"
+}

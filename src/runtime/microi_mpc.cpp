@@ -7,6 +7,7 @@
 #include "microi_mpc/reference/regulate_setpoint.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
 #include "microi_mpc/safety/analytic_limits.h"
+#include "microi_mpc/mpc/hpipm_solver.h"
 
 namespace microi_mpc
 {
@@ -90,8 +91,22 @@ namespace microi_mpc
         // The reference strategy is the sole runtime selector; derive the QP
         // interpretation and the external-window mailbox from it.
         MicroiMPCConfig config = requested;
-        if (!cbf::validRows(config.cbf))
-            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid CBF knot selection or subset");
+        if (config.mpc.qp_backend == mpc::QpBackend::kHpipm)
+        {
+            auto valid = mpc::HpipmSolver::validate(config.mpc, config.cbf, config.nullspace_cost);
+            if (!valid) return valid;
+        }
+        else if (config.cbf.prediction.enabled)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "prediction geometry requires the HPIPM backend");
+        if (config.cbf.prediction.enabled &&
+            (!std::isfinite(config.collision.activation_distance_m) || config.collision.activation_distance_m <= 0 ||
+             !std::isfinite(config.collision.safe_distance_m) || config.collision.safe_distance_m < 0 ||
+             config.collision.activation_distance_m < config.collision.safe_distance_m ||
+             (config.collision.include_self_collision &&
+              (!std::isfinite(config.collision.self_activation_distance_m) ||
+               config.collision.self_activation_distance_m < constants::kSelfCollisionSafeDistanceM))))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                          "prediction activation range must cover its finite safety distance");
         const bool psf = config.reference_strategy != reference::ReferenceStrategy::kRegulate;
         if (config.reference_strategy == reference::ReferenceStrategy::kMir &&
             (!(config.mir.speed_scale > 0.0 && config.mir.speed_scale <= 1.0) ||
@@ -109,7 +124,7 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "CbfConfig::enabled requires max_rows > 0 (got " +
                                                                           std::to_string(config.cbf.max_rows) + ")");
         }
-        if (!cbf::validRows(config.cbf))
+        if (!config.cbf.prediction.enabled && !cbf::validRows(config.cbf))
         {
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid CBF knot selection or subset");
         }
@@ -166,6 +181,9 @@ namespace microi_mpc
         }
 
         config_ = config;
+        prediction_geometry_provider_.reset();
+        prediction_geometry_validation_ = collision::PredictionGeometryValidation::kOriginal;
+        if(query_)query_->enableFullGeometryStamps(false);
         config_.control_period = dt;
         config_.mpc.dt = dt;
         target_generator_ = std::make_unique<reference::TargetReferenceGenerator>(
@@ -178,6 +196,7 @@ namespace microi_mpc
         applied_target_sequence_ = 0;
         seed_command_sequence_ = 0;
         pending_step_ = false;
+        audit_prediction_.reset();
         estimator_ = estimation::StateEstimator(dt);
         safety_ = std::make_unique<safety::SafetyLimiter>(model_.jointLimit(), dt);
         mpc_.reset();
@@ -185,6 +204,20 @@ namespace microi_mpc
         cbf_builder_ = cbf::CbfConstraintBuilder(config.cbf, model_.jointLimit());
         cbf_rows_.clear();
         cbf_rows_.reserve(static_cast<size_t>(std::max(0, config.cbf.max_rows)));
+        prediction_anchors_.clear();
+        prediction_candidate_.clear();
+        prediction_correction_base_.clear();
+        if (config.cbf.prediction.enabled)
+        {
+            const auto samples = config.mpc.horizon * config.cbf.prediction.segment_samples;
+            prediction_original_candidate_.resize(samples);
+            prediction_original_accepted_.resize(samples);
+            prediction_anchors_.resize(samples);
+            prediction_candidate_.resize(samples);
+            prediction_correction_base_.resize(samples);
+            for (auto* knots : {&prediction_anchors_, &prediction_candidate_, &prediction_correction_base_})
+                for (auto& knot : *knots) knot.rows.reserve(std::max(config.cbf.max_rows, config.collision.max_rows));
+        }
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
 
@@ -244,6 +277,29 @@ namespace microi_mpc
                                                      std::vector<std::string>(dynamic_ids.begin(), dynamic_ids.end()));
 
         scene_dir_ = scene_dir;
+        prediction_geometry_provider_.reset();
+        prediction_geometry_validation_ = collision::PredictionGeometryValidation::kOriginal;
+        return Result<void>::success();
+    }
+
+    Result<void> MicroiMPC::setPredictionGeometryProvider(
+        std::shared_ptr<collision::PredictionGeometryProvider> provider,
+        collision::PredictionGeometryValidation validation)
+    {
+        if (validation != collision::PredictionGeometryValidation::kOriginal &&
+            validation != collision::PredictionGeometryValidation::kProvider)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid prediction geometry validation model");
+        if (provider && (!isConfigured() || !hasScene() || !config_.cbf.prediction.enabled ||
+                         config_.mpc.qp_backend != mpc::QpBackend::kHpipm))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                          "experimental geometry needs configured HPIPM prediction and a scene");
+        if (pending_step_)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "cannot change geometry with a pending step");
+        prediction_geometry_provider_ = std::move(provider);
+        prediction_geometry_validation_ = prediction_geometry_provider_ ? validation
+                                                                       : collision::PredictionGeometryValidation::kOriginal;
+        if (query_) query_->enableFullGeometryStamps(prediction_geometry_provider_ &&
+                         prediction_geometry_validation_ == collision::PredictionGeometryValidation::kOriginal);
         return Result<void>::success();
     }
 
@@ -314,6 +370,7 @@ namespace microi_mpc
     {
         mir_diagnostics_ = {};
         estimator_.reset(initial_command_rad);
+        audit_prediction_.reset();
         ++command_sequence_;
         pending_step_ = false;
         applied_target_sequence_ = 0;
@@ -803,9 +860,15 @@ namespace microi_mpc
         return Result<void>::success();
     }
 
-    Result<ControlStepResult> MicroiMPC::prepareStep()
+    Result<ControlStepResult> MicroiMPC::prepareStep() { return prepareStepWithBudget(0.0); }
+
+    Result<ControlStepResult> MicroiMPC::prepareStepWithBudget(double wall_budget_s)
     {
+        const auto cycle_begin = std::chrono::steady_clock::now();
         pending_step_ = false;
+        audit_prediction_.reset();
+        if (!std::isfinite(wall_budget_s) || wall_budget_s < 0.0)
+            return Result<ControlStepResult>::failure(ErrorCode::kInvalidArgument, "invalid prediction wall budget");
         if (!isConfigured())
         {
             return Result<ControlStepResult>::failure(ErrorCode::kSessionNotReady,
@@ -880,9 +943,10 @@ namespace microi_mpc
                 installHoldReference();
             }
         }
-        if (auto rows = collectCbfRows(); !rows)
+        if (!config_.cbf.prediction.enabled)
         {
-            return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
+            if (auto rows = collectCbfRows(); !rows)
+                return Result<ControlStepResult>::failure(rows.code, std::move(rows.message));
         }
 
         std::size_t reference_index = 0;
@@ -905,7 +969,9 @@ namespace microi_mpc
             installHoldReference();
         }
 
-        auto mpc_out = mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
+        auto mpc_out = config_.cbf.prediction.enabled
+                           ? computePredictionGeometry(reference_index, cycle_begin, wall_budget_s)
+                           : mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
         if (!mpc_out)
         {
             return Result<ControlStepResult>::failure(mpc_out.code, std::move(mpc_out.message));
@@ -914,7 +980,7 @@ namespace microi_mpc
         // SCP passes: re-query geometry at the constrained knots the plan
         // predicts, re-anchor those rows and solve again. 1 pass (default)
         // skips this entirely; a failed re-solve keeps the previous window.
-        if (config_.cbf.scp_iterations > 1 && config_.cbf.enabled && mpc_out.value.active_cbf_rows > 0)
+        if (!config_.cbf.prediction.enabled && config_.cbf.scp_iterations > 1 && config_.cbf.enabled && mpc_out.value.active_cbf_rows > 0)
         {
             for (int pass = 1; pass < config_.cbf.scp_iterations; ++pass)
             {
@@ -1001,6 +1067,12 @@ namespace microi_mpc
         out.jerk = exec_jerk;
         out.solver_success = mpc_out.value.solver_success;
         out.solve_time_ms = mpc_out.value.solve_time_ms;
+        out.geometry_iterations = mpc_out.value.geometry_iterations;
+        out.geometry_queries = mpc_out.value.geometry_queries;
+        out.feasibility_restorations = mpc_out.value.feasibility_restorations;
+        out.working_set_updates = mpc_out.value.working_set_updates;
+        out.geometry_converged = mpc_out.value.geometry_converged;
+        out.min_geometry_h = mpc_out.value.min_geometry_h;
         out.max_slack = mpc_out.value.max_slack;
         out.min_predicted_h = mpc_out.value.min_predicted_h;
         out.min_barrier_h = min_barrier_h_;
@@ -1022,6 +1094,17 @@ namespace microi_mpc
         out.mir_prediction_time_s = mir_diagnostics_.prediction_time_s;
         out.mir_diagnostics_valid = mir_diagnostics_.valid;
         out.mir_segment_duration_s = mir_diagnostics_.segment_duration_s;
+        if (config_.cbf.prediction.enabled)
+        {
+            double budget = config_.cbf.prediction.wall_budget_s;
+            if (wall_budget_s > 0) budget = budget > 0 ? std::min(budget, wall_budget_s) : wall_budget_s;
+            const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - cycle_begin).count();
+            if (budget > 0 && elapsed >= budget)
+                return Result<ControlStepResult>::failure(ErrorCode::kSolverFailed,
+                                                          "prediction deadline after final acceptance checks");
+            out.solve_time_ms = elapsed * 1000;
+        }
+        if (capture_prediction_ && config_.cbf.prediction.enabled) audit_prediction_ = mpc_out.value;
         pending_result_ = out;
         pending_step_ = true;
 

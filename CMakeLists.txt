@@ -34,7 +34,7 @@ option(
 option(MICROI_MPC_ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
 option(
     MICROI_MPC_BUNDLE_RUNTIME_LIBS
-    "Copy MORA/OSQP and non-distro shared deps next to the Python module (local wheels)"
+    "Copy required non-distro shared deps next to the Python module (local wheels)"
     OFF
 )
 
@@ -45,6 +45,8 @@ option(
 # without them would not be the same product. There is deliberately no option to
 # turn either off -- an unconditional dependency is one code path instead of two.
 find_package(Eigen3 3.4 REQUIRED)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+find_package(HPIPM REQUIRED)
 
 # --- Third-party QP solvers --------------------------------------------------
 #
@@ -78,7 +80,7 @@ target_compile_definitions(Eigen3::Eigen INTERFACE EIGEN_MPL2_ONLY)
 # ships the generated headers and a `cargo vendor` of every locked crate, so
 # building it needs only `cargo build --release --locked` in rust_wrapper/ --
 # no cbindgen, no network. The runtime selects the backend through
-# MpcConfig::qp_backend; both solvers are always compiled in.
+# MpcConfig::qp_backend; all four solvers are always compiled in.
 set(_MICROI_MPC_BUNDLED_CLARABEL
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/Clarabel.cpp"
 )
@@ -326,11 +328,13 @@ set(MICROI_MPC_SOURCES
     src/mpc/osqp_solver.cpp
     src/mpc/clarabel_solver.cpp
     src/mpc/piqp_solver.cpp
+    src/mpc/hpipm_solver.cpp
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp
     src/safety/safety_limiter.cpp
     src/safety/analytic_limits.cpp
     src/runtime/microi_mpc.cpp
+    src/runtime/prediction_geometry.cpp
     src/collision/scene_loader.cpp
     src/collision/collision_query.cpp
     src/collision/dynamic_obstacles.cpp
@@ -349,10 +353,12 @@ set(MICROI_MPC_LINK_LIBS
     Threads::Threads
     MORA::MORA
     microi_ruckig::microi_ruckig
-    microi_mpc_clarabel
-    # Vendored in-tree target: build-only, so the
-    # installed C++ export does not need it.
+    $<BUILD_INTERFACE:microi_mpc_clarabel>
+    $<INSTALL_INTERFACE:microi_mpc::clarabel>
+    HPIPM::hpipm
+    # Ship the vendored template-instantiation archive with the C++ export.
     $<BUILD_INTERFACE:piqp::piqp>
+    $<INSTALL_INTERFACE:microi_mpc::piqp>
 )
 
 # --- Shared library ---
@@ -367,7 +373,16 @@ target_include_directories(
 target_link_libraries(
     microi_mpc_shared PUBLIC ${MICROI_MPC_LINK_LIBS} PRIVATE ${MICROI_MPC_NNG}
 )
-set_target_properties(microi_mpc_shared PROPERTIES OUTPUT_NAME microi_mpc)
+set_target_properties(microi_mpc_shared PROPERTIES
+    OUTPUT_NAME microi_mpc
+    INSTALL_RPATH "$ORIGIN"
+    INSTALL_RPATH_USE_LINK_PATH TRUE
+)
+if(MICROI_MPC_BUILD_PYTHON_MODULE AND MICROI_MPC_BUNDLE_RUNTIME_LIBS)
+    # A combined Python/C++ install puts bundled dependencies beside the
+    # extension, one directory above the C++ shared library.
+    set_property(TARGET microi_mpc_shared APPEND PROPERTY INSTALL_RPATH "$ORIGIN/..")
+endif()
 
 # --- Static library ---
 add_library(microi_mpc_static STATIC ${MICROI_MPC_SOURCES})
@@ -417,7 +432,7 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
     # the install-time bundler copies them next to the .so.
     set(_MICROI_MPC_STUB_LIB_DIRS "")
     foreach(_tgt IN ITEMS microi_ruckig::microi_ruckig MORA::MORA
-                          osqp::osqp osqp::osqpshared
+                          osqp::osqp osqp::osqpshared HPIPM::hpipm
     )
         if(TARGET "${_tgt}")
             get_target_property(_stub_loc "${_tgt}" IMPORTED_LOCATION)
@@ -512,6 +527,10 @@ if(MICROI_MPC_BUILD_PYTHON_MODULE)
         if(_mir_lib)
             list(APPEND _MICROI_MPC_BUNDLE_ROOTS "${_mir_lib}")
         endif()
+        _microi_mpc_imported_location(_hpipm_lib HPIPM::hpipm)
+        if(_hpipm_lib AND NOT _hpipm_lib MATCHES "\\.(a|lib)$")
+            list(APPEND _MICROI_MPC_BUNDLE_ROOTS "${_hpipm_lib}")
+        endif()
 
         if(_MICROI_MPC_BUNDLE_ROOTS)
             # Prefer the active Python used by pybind11 / scikit-build.
@@ -569,6 +588,10 @@ if(NOT MICROI_MPC_BUILD_PYTHON_MODULE OR MICROI_MPC_INSTALL_CPP)
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     )
     install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    install(FILES "${MICROI_MPC_CLARABEL_LIB_DIR}/libclarabel_c.a"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR} RENAME libmicroi_mpc_clarabel.a)
+    install(FILES "$<TARGET_FILE:piqp>"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR} RENAME libmicroi_mpc_piqp.a)
 
     install(EXPORT MicroiMPCTargets FILE MicroiMPCTargets.cmake
             NAMESPACE microi_mpc::
@@ -586,6 +609,7 @@ if(NOT MICROI_MPC_BUILD_PYTHON_MODULE OR MICROI_MPC_INSTALL_CPP)
     )
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config.cmake"
                   "${CMAKE_CURRENT_BINARY_DIR}/microi_mpc-config-version.cmake"
+                  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindHPIPM.cmake"
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/microi_mpc
     )
 endif()

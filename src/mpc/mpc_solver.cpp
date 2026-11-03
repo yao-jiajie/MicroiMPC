@@ -12,6 +12,7 @@
 #include "microi_mpc/mpc/clarabel_solver.h"
 #include "microi_mpc/mpc/osqp_solver.h"
 #include "microi_mpc/mpc/piqp_solver.h"
+#include "microi_mpc/mpc/hpipm_solver.h"
 #include "microi_mpc/safety/analytic_limits.h"
 
 namespace microi_mpc::mpc
@@ -164,6 +165,7 @@ namespace microi_mpc::mpc
         std::unique_ptr<RejectedQpSnapshot> rejected;
         ClarabelSolver clarabel;
         PiqpSolver piqp;
+        std::unique_ptr<HpipmSolver> hpipm;
 
         // Problem dimensions. n_axes is the model dof: 6 for one arm, 12
         // for the unified dual-arm system.
@@ -265,6 +267,13 @@ namespace microi_mpc::mpc
         impl_->limit = std::move(limit);
         impl_->cbf = cbf;
         impl_->ns_cost = nullspace_cost;
+        if (config.qp_backend == QpBackend::kHpipm)
+        {
+            impl_->hpipm = std::make_unique<HpipmSolver>(config, impl_->limit, cbf);
+            if (cbf.enabled && cbf.prediction.enabled)
+                for (int k = 1; k <= config.horizon; ++k) impl_->constrained_steps.push_back(k);
+            return;
+        }
 
         impl_->n_axes = static_cast<Eigen::Index>(impl_->limit.dof);
         const size_t kNumAxes = static_cast<size_t>(impl_->n_axes);
@@ -629,6 +638,16 @@ namespace microi_mpc::mpc
                                          const reference::ReferenceBuffer& reference, size_t reference_start_index,
                                          const std::vector<cbf::CbfRow>& cbf_rows)
     {
+        if (impl_->hpipm)
+        {
+            auto valid = HpipmSolver::validate(impl_->config, impl_->cbf, impl_->ns_cost);
+            if (!valid) return Result<MpcOutput>::failure(valid.code, valid.message);
+            if (impl_->cbf.enabled)
+                return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "HPIPM requires nodal prediction geometry");
+            auto initial = impl_->hpipm->initialPrediction(estimator, reference, reference_start_index);
+            if (!initial) return initial;
+            return impl_->hpipm->solve(estimator, reference, reference_start_index, {}, 0.0);
+        }
         const auto start = std::chrono::steady_clock::now();
 
         if (impl_->layout_broken)
@@ -1057,8 +1076,15 @@ namespace microi_mpc::mpc
                         const double* anchor = data.position;
                         const double h = data.h;
                         const double b_ext = impl_->cbf.enable_external_motion ? data.external_h_dot : 0.0;
+                        // Knot zero is measured, not re-anchored. For first-step
+                        // decay use h_hat(q1) - (1-gamma) * h(q0), including when
+                        // the future geometry anchor differs from q0.
+                        const auto initial = barrierAnchor(*row, -1, !decay_rules.brakeMarginAt(k));
+                        const double offset = decay_steps == 1
+                                                  ? (1.0 - impl_->cbf.decay.gamma) * initial.h - h
+                                                  : -impl_->cbf.decay.gamma * h;
                         impl_->l[decay_row] =
-                            (-impl_->cbf.decay.gamma * h + anchorTerm(grad, anchor) - freeResponse(grad, k) +
+                            (offset + anchorTerm(grad, anchor) - freeResponse(grad, k) +
                              (1.0 - impl_->cbf.decay.gamma) * freeResponse(grad, k - 1) -
                              b_ext * dt * (1.0 + impl_->cbf.decay.gamma * (k - 1))) /
                             impl_->barrier_scale;
@@ -1532,11 +1558,27 @@ namespace microi_mpc::mpc
         impl_->rejected.reset();
     }
 
+    Result<MpcOutput> MPCSolver::initialPrediction(const estimation::StateEstimator& estimator,
+                                                   const reference::ReferenceBuffer& reference, size_t start)
+    {
+        if (!impl_->hpipm) return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "prediction requires HPIPM");
+        return impl_->hpipm->initialPrediction(estimator, reference, start);
+    }
+
+    Result<MpcOutput> MPCSolver::computePrediction(const estimation::StateEstimator& estimator,
+                                                   const reference::ReferenceBuffer& reference, size_t start,
+                                                   const std::vector<GeometryKnot>& geometry, double trust, bool feasibility_only)
+    {
+        if (!impl_->hpipm) return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "prediction requires HPIPM");
+        return impl_->hpipm->solve(estimator, reference, start, geometry, trust, feasibility_only);
+    }
+
     const RejectedQpSnapshot* MPCSolver::firstRejectedQp() const noexcept { return impl_->rejected.get(); }
 
     ReplayMetrics MPCSolver::replayRejectedQp(QpBackend backend, int max_iterations, double tolerance) const
     {
         ReplayMetrics out;
+        if (backend == QpBackend::kHpipm) return out;  // condensed snapshots have no OCP stage layout
         const RejectedQpSnapshot* qp = impl_->rejected.get();
         if (qp == nullptr)
         {

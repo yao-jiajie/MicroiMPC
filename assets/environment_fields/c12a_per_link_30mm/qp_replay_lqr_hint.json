@@ -1,0 +1,156 @@
+{
+  "scope": "Exact-state QP replay; geometry and reference generation excluded; unclipped-state LQR hint, input clipping only; not a WCET claim",
+  "product_library_sha256": "6fca2415dca5f1b793c40efd6cdf48af8ded2acd0c20dc8b2f85d855f61d8476",
+  "solver_source_sha256": "273043d368581df3a180a525428f019a7ddc019fff10fc32f226f53adb800256",
+  "executable_sha256": "a7b960d423d969dae258ce708107a74d0681f4dd0f4d6c3ae8e82bab210726d9",
+  "datasets": [
+    {
+      "path": "/home/yjj/MicroiStream/build-deps/n32-lqr/qp_dataset.json",
+      "sha256": "7f49c0f77b01b5f9cafe5a3e01d7d0a29f1c1bba4d80d363d248fb6e39293825",
+      "dataset_sha256": "bf95035e399c50dbc91f60e4862c47f50121c7da154844b8618b9126bfb60124",
+      "groups": {
+        "N16/baseline": {
+          "samples": 369,
+          "mean_ms": 1.8778643089430895,
+          "p99_ms": 2.561594,
+          "max_ms": 2.622585,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N16/working": {
+          "samples": 369,
+          "mean_ms": 1.2151901517615176,
+          "p99_ms": 1.964538,
+          "max_ms": 2.208201,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 6,
+          "max_q_delta_rad_on_successful_pairs": 9.656005151015279e-08,
+          "max_abs_objective_delta_on_successful_pairs": 1.84890114329761e-09
+        },
+        "N16/reference": {
+          "samples": 369,
+          "mean_ms": 1.3858812195121952,
+          "p99_ms": 2.075541,
+          "max_ms": 2.451417,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 3,
+          "max_q_delta_rad_on_successful_pairs": 9.656005151015279e-08,
+          "max_abs_objective_delta_on_successful_pairs": 2.6473010450445145e-09
+        },
+        "N16/lqr": {
+          "samples": 369,
+          "mean_ms": 1.3729914471544715,
+          "p99_ms": 2.039737,
+          "max_ms": 2.450242,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 9.656005151015279e-08,
+          "max_abs_objective_delta_on_successful_pairs": 2.7670949975799886e-09
+        },
+        "N32/baseline": {
+          "samples": 342,
+          "mean_ms": 4.489792944444445,
+          "p99_ms": 6.233991,
+          "max_ms": 6.443054,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N32/working": {
+          "samples": 342,
+          "mean_ms": 3.061353611111111,
+          "p99_ms": 5.749455,
+          "max_ms": 6.038184,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 24,
+          "max_q_delta_rad_on_successful_pairs": 1.9819409646792963e-07,
+          "max_abs_objective_delta_on_successful_pairs": 3.4915998980977747e-09
+        },
+        "N32/reference": {
+          "samples": 342,
+          "mean_ms": 3.3354072280701756,
+          "p99_ms": 5.23015,
+          "max_ms": 5.308747,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.2241635925780425e-07,
+          "max_abs_objective_delta_on_successful_pairs": 3.460680630951174e-09
+        },
+        "N32/lqr": {
+          "samples": 342,
+          "mean_ms": 3.3798913742690058,
+          "p99_ms": 5.588279,
+          "max_ms": 6.628064,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 8.248568929003497e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.5720083840496955e-09
+        }
+      }
+    },
+    {
+      "path": "/home/yjj/MicroiStream/build-deps/n32-lqr/qp_dataset_half.json",
+      "sha256": "2a100d254616ae64ec20ee38c561bb572da65dd5969faecc28751bfc1bf9273c",
+      "dataset_sha256": "5d00f8608650086a9938658d28921e641450b9b0477c29f24054996570f1acd2",
+      "groups": {
+        "N32/baseline": {
+          "samples": 315,
+          "mean_ms": 4.722669926984127,
+          "p99_ms": 6.266708,
+          "max_ms": 9.19094,
+          "failures": 3,
+          "failure_problem_indices": [
+            81
+          ],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N32/working": {
+          "samples": 315,
+          "mean_ms": 2.892941746031746,
+          "p99_ms": 5.280954,
+          "max_ms": 5.743346,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 24,
+          "max_q_delta_rad_on_successful_pairs": 1.9751015933877625e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.61877382001785e-08
+        },
+        "N32/reference": {
+          "samples": 315,
+          "mean_ms": 3.556922342857143,
+          "p99_ms": 5.734951,
+          "max_ms": 6.376309,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.4796786440562926e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.61877382001785e-08
+        },
+        "N32/lqr": {
+          "samples": 315,
+          "mean_ms": 3.3836700412698413,
+          "p99_ms": 5.304313,
+          "max_ms": 5.416238,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "refinements": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.2111731440000995e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.61877382001785e-08
+        }
+      }
+    }
+  ]
+}

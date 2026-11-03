@@ -1,0 +1,36 @@
+{
+  "scope": "Mathematical analysis and finite-point cross-check; current runtime and field correction unchanged",
+  "current_uniform_shift_m": 0.002001,
+  "grid_spacing_m": 0.002,
+  "ideal_bound": "B(x) <= sqrt(dist(x, original_obstacle_union)^2 + h^2)",
+  "ideal_safe_threshold": "B(c_i) >= sqrt((r_i + d_safe)^2 + h^2)",
+  "assumptions": [
+    "Exact nonnegative cubic basis weights summing to one",
+    "Weighted coefficient position mean equals query point; weighted squared radius is h^2",
+    "Full support present",
+    "Exact coefficient samples c_k <= dist(p_k, original_obstacle_union), as with the current signed-distance samples and positive cap"
+  ],
+  "proof": "Choose y in the obstacle union nearest to x. c_k <= |p_k-y|; Jensen/Cauchy and cubic moments give sum(w_k c_k) <= sqrt(sum(w_k |p_k-y|^2)) = sqrt(|x-y|^2+h^2).",
+  "floating_point_certificate": false,
+  "candidate_numeric_reserve_m": 1e-06,
+  "numeric_reserve_scope": "Existing 1 um reserve retained for illustration; not a certified bound on all coefficient and evaluation errors",
+  "sampled_points": 55935,
+  "maximum_observed_B_minus_ideal_upper_m": -3.3901205517827826e-06,
+  "sampled_result_is_global_certificate": false,
+  "goal_sphere": {
+    "id": 593,
+    "link": "link5",
+    "radius_m": 0.048382550900384375,
+    "required_center_distance_m": 0.09038255090038438,
+    "ideal_threshold_shift_m": 2.212545687367562e-05,
+    "shift_with_candidate_numeric_reserve_m": 2.312545687367562e-05,
+    "raw_spline_h_m": -0.005936732079849995,
+    "candidate_threshold_barrier_m": -0.0059598575367236705
+  },
+  "source_manifest_sha256": "58a632e518de3502370bfcf153c22c836f8a361de82147cc4ee8bd2219612917",
+  "control_data_sha256": "eb06b7d8851c2e4b5995f5e7c17aadbbcd160781f048e20466f1553d6fa94419",
+  "query_points_sha256": "9eee571ae7611f16dcabd761dad7c6d26878579496e6f7de1d53e9eab32086bf",
+  "cached_samples_sha256": "03ebe7558d8ebe0be3000fc7632e3ce3206b79550499e67ce1da5f3186485e5d",
+  "geometry_sha256": "0199db3bca23f723e417129087d64c8bdd18d05aca00999e6fe868351e2dff31",
+  "goal_attribution_sha256": "43ddcb81cbc41de4836657a61cd31fe4ef206dab4056ed6f3c9ca389d13c43f2"
+}

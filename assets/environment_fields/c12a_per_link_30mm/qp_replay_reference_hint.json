@@ -1,0 +1,162 @@
+{
+  "scope": "Exact-state offline QP replay; excludes geometry, MIR generation, transport and JSON parsing; no WCET claim",
+  "product_library_sha256": "8eb4f8116f7d3e9ada5b5417359198afe3990551ea104535735de3577441cdb3",
+  "executable_sha256": "285b200c42ae8c6479e545497da6641762ba4cdcc5b92ff240d9c26d56eb75c7",
+  "hpipm_library_sha256": "55797860f93a9e182e29a0b145b28fb854139283c552f6de1dc18347c0eb2411",
+  "solver_source_sha256": "6542644352abb7136525c72cbc8ea2c11b98f38357512c967c036924b4fa520a",
+  "datasets": [
+    {
+      "dataset": "/home/yjj/MicroiStream/build-deps/hpipm-modern/qp_dataset.msgpack",
+      "dataset_sha256": "bf95035e399c50dbc91f60e4862c47f50121c7da154844b8618b9126bfb60124",
+      "request": {
+        "dataset": "/home/yjj/MicroiStream/build-deps/hpipm-modern/qp_dataset.msgpack",
+        "variants": [
+          "baseline",
+          "working",
+          "reference"
+        ],
+        "repeats": 3
+      },
+      "raw_result": "/home/yjj/MicroiStream/build-deps/n32-max-ref/qp_dataset.json",
+      "raw_result_sha256": "ecde6fdce53e633cafe78a43be4e841be0d6c598fc59737e76b6b3cdf99a2564",
+      "groups": {
+        "N16/baseline": {
+          "samples": 369,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 1.788854647696477,
+          "p99_ms": 2.420496,
+          "max_ms": 2.455816,
+          "ipm_calls": 369,
+          "refinements": 0,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N16/working": {
+          "samples": 369,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 1.1725204823848239,
+          "p99_ms": 1.87009,
+          "max_ms": 2.150078,
+          "ipm_calls": 375,
+          "refinements": 6,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 9.656005151015279e-08,
+          "max_abs_objective_delta_on_successful_pairs": 1.84890114329761e-09
+        },
+        "N16/reference": {
+          "samples": 369,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 1.337292376693767,
+          "p99_ms": 2.007844,
+          "max_ms": 2.381084,
+          "ipm_calls": 372,
+          "refinements": 3,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 9.656005151015279e-08,
+          "max_abs_objective_delta_on_successful_pairs": 2.6473010450445145e-09
+        },
+        "N32/baseline": {
+          "samples": 342,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 4.20609032748538,
+          "p99_ms": 5.612628,
+          "max_ms": 5.81216,
+          "ipm_calls": 342,
+          "refinements": 0,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N32/working": {
+          "samples": 342,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 2.9626147280701756,
+          "p99_ms": 6.794703,
+          "max_ms": 7.786342,
+          "ipm_calls": 366,
+          "refinements": 24,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.9819409646792963e-07,
+          "max_abs_objective_delta_on_successful_pairs": 3.4915998980977747e-09
+        },
+        "N32/reference": {
+          "samples": 342,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 3.2133331900584796,
+          "p99_ms": 5.051793,
+          "max_ms": 5.161751,
+          "ipm_calls": 342,
+          "refinements": 0,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.2241635925780425e-07,
+          "max_abs_objective_delta_on_successful_pairs": 3.460680630951174e-09
+        }
+      }
+    },
+    {
+      "dataset": "/home/yjj/MicroiStream/build-deps/hpipm-modern/qp_dataset_half.msgpack",
+      "dataset_sha256": "5d00f8608650086a9938658d28921e641450b9b0477c29f24054996570f1acd2",
+      "request": {
+        "dataset": "/home/yjj/MicroiStream/build-deps/hpipm-modern/qp_dataset_half.msgpack",
+        "variants": [
+          "baseline",
+          "working",
+          "reference"
+        ],
+        "repeats": 3
+      },
+      "raw_result": "/home/yjj/MicroiStream/build-deps/n32-max-ref/qp_dataset_half.json",
+      "raw_result_sha256": "81df525bbd0c8f76fe283dfcfc99302764f757e727e96d1ec09cd3d469390e46",
+      "groups": {
+        "N32/baseline": {
+          "samples": 315,
+          "failures": 3,
+          "failure_problem_indices": [
+            81
+          ],
+          "mean_ms": 4.587366736507937,
+          "p99_ms": 5.955375,
+          "max_ms": 8.708332,
+          "ipm_calls": 315,
+          "refinements": 0,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 0.0,
+          "max_abs_objective_delta_on_successful_pairs": 0.0
+        },
+        "N32/working": {
+          "samples": 315,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 2.7840376698412697,
+          "p99_ms": 5.277074,
+          "max_ms": 5.773486,
+          "ipm_calls": 339,
+          "refinements": 24,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.9751015933877625e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.61877382001785e-08
+        },
+        "N32/reference": {
+          "samples": 315,
+          "failures": 0,
+          "failure_problem_indices": [],
+          "mean_ms": 3.361434273015873,
+          "p99_ms": 5.194807,
+          "max_ms": 5.342059,
+          "ipm_calls": 315,
+          "refinements": 0,
+          "full_fallbacks": 0,
+          "max_q_delta_rad_on_successful_pairs": 1.4796786440562926e-07,
+          "max_abs_objective_delta_on_successful_pairs": 2.61877382001785e-08
+        }
+      }
+    }
+  ]
+}
