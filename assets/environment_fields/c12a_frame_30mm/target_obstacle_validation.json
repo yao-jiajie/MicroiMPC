@@ -1,0 +1,1201 @@
+{
+  "scope": "offline original MORA whole-arm geometry; unfiltered direct MIR from each actual leg initial q/v/a, not a TCP chord or the rolling filtered trace",
+  "targets_sha256": "04fef443c7f4b856c76ce0ff81e61d28f658ed2bcbab15569dd1997add268323",
+  "scene_manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+  "original_geometry_sha256": "0199db3bca23f723e417129087d64c8bdd18d05aca00999e6fe868351e2dff31",
+  "source_report_sha256": "5c1043b4fbdf5eb9166f259cb0b63dd457dccbff68a05aee66ef07427367c340",
+  "auditor_executable_sha256": "be95d916c8379afe81cb5d9bce4d109923744a4b2d773421b5c7e20123e2ad81",
+  "auditor_script_sha256": "3a28accd5c0f17602c387913892c85b8666b5194b6680c3cd8ddf52f0a3c3b01",
+  "reference_sample_period_s": 0.001,
+  "penetration_witness_threshold_m": -1e-05,
+  "witness_scope": "first penetration only, not maximum penetration along the full reference",
+  "environment_safe_distance_m": 0.03,
+  "self_safe_distance_m": 0.001,
+  "whole_arm_obstructed_legs": 17,
+  "all_targets_reached": true,
+  "stationary_safe_pose_control": {
+    "environment_collision": false,
+    "minimum_environment_distance_until_witness_m": 0.04297014962522743,
+    "name": "__stationary_audit_control__",
+    "samples_checked": 1,
+    "witness": null
+  },
+  "directional_pairs": [
+    {
+      "sector": "left_upper",
+      "outside": "left_upper_outside",
+      "inside": "left_upper_inside",
+      "outside_world_tcp_m": [
+        -0.4999978709989054,
+        0.7799968795974376,
+        0.950003502354144
+      ],
+      "inside_world_tcp_m": [
+        -0.3200003217624598,
+        0.8199996403300331,
+        0.5399994485975111
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_031",
+        "q": [
+          1.784710379981845,
+          1.252314977492598,
+          -1.245940105396878,
+          1.7864867529552655,
+          -1.0901695615552986,
+          -0.5334765841082701
+        ],
+        "signed_distance_m": -0.0009293928318569976,
+        "time_s": 0.371,
+        "world_tcp_m": [
+          -0.4078255283518341,
+          0.8370777972643373,
+          0.7103716382106036
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_lower",
+      "outside": "left_lower_outside",
+      "inside": "left_lower_inside",
+      "outside_world_tcp_m": [
+        -0.5999999706707619,
+        0.45000040513822637,
+        0.20000063176615962
+      ],
+      "inside_world_tcp_m": [
+        -0.30000616518290074,
+        0.8499667227141497,
+        0.5000169797595116
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link5|obs/2042523338059812864/base_link_023",
+        "q": [
+          2.0156481838411637,
+          1.189045326608978,
+          -1.8062949568325999,
+          2.071899114101936,
+          -1.261738867988447,
+          0.23230646733179577
+        ],
+        "signed_distance_m": -0.00010306056888772369,
+        "time_s": 0.311,
+        "world_tcp_m": [
+          -0.528779490417602,
+          0.6387775324989328,
+          0.31475134303935065
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_back",
+      "outside": "left_back_outside",
+      "inside": "left_back_inside",
+      "outside_world_tcp_m": [
+        -0.49999065659817865,
+        1.0799468490904207,
+        0.4000160425703576
+      ],
+      "inside_world_tcp_m": [
+        -0.20999520736756155,
+        0.8199991893602614,
+        0.1699982707013739
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_017",
+        "q": [
+          1.7478733896733458,
+          0.7129352209723688,
+          -1.0030512197692731,
+          1.5295227554804993,
+          -1.2763874707381364,
+          -0.5785926480650375
+        ],
+        "signed_distance_m": -0.0002021092663490147,
+        "time_s": 0.292,
+        "world_tcp_m": [
+          -0.3897027388034226,
+          1.0377405109226485,
+          0.2884837121496471
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_upper",
+      "outside": "right_upper_outside",
+      "inside": "right_upper_inside",
+      "outside_world_tcp_m": [
+        -0.04000049685716876,
+        1.1199929804285682,
+        0.7500017466939498
+      ],
+      "inside_world_tcp_m": [
+        -0.22000118561088128,
+        0.9999677538656124,
+        0.2300200520494268
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_015",
+        "q": [
+          1.470632635417633,
+          0.8174089086166075,
+          -0.5523445433959283,
+          1.5290803939792659,
+          -1.4249880353991649,
+          -0.49527929316886715
+        ],
+        "signed_distance_m": -7.743610029658024e-05,
+        "time_s": 0.17,
+        "world_tcp_m": [
+          -0.07151653256253306,
+          1.1280399618221615,
+          0.7073730309185214
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_front",
+      "outside": "left_front_outside",
+      "inside": "left_front_inside",
+      "outside_world_tcp_m": [
+        -0.49999401967898083,
+        0.5499939641367058,
+        0.5499960223505532
+      ],
+      "inside_world_tcp_m": [
+        -0.3199993842062242,
+        0.8200249766565207,
+        0.43003388911973467
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_023",
+        "q": [
+          1.976108739585036,
+          1.3463219153633421,
+          -1.5925902887642234,
+          0.14729652140292415,
+          1.420982480570796,
+          2.467623198448622
+        ],
+        "signed_distance_m": -0.000341907609862805,
+        "time_s": 0.28,
+        "world_tcp_m": [
+          -0.47814301366781,
+          0.6466676804277696,
+          0.5149713278173096
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_front",
+      "outside": "right_front_outside",
+      "inside": "right_front_inside",
+      "outside_world_tcp_m": [
+        0.0799996055008963,
+        0.6299968895514039,
+        0.5500001622161665
+      ],
+      "inside_world_tcp_m": [
+        -0.209992443230433,
+        0.8199933260035029,
+        0.29999939863769287
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.4828542553601067,
+          1.313490966156852,
+          -1.7724451346619596,
+          0.37453906913635077,
+          1.7805930522321056,
+          2.3102773082315404
+        ],
+        "signed_distance_m": -0.00036463268747081307,
+        "time_s": 0.399,
+        "world_tcp_m": [
+          -0.0753629915986214,
+          0.7715908892200561,
+          0.3998456690015498
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_lower",
+      "outside": "right_lower_outside",
+      "inside": "right_lower_inside",
+      "outside_world_tcp_m": [
+        0.07999846343443476,
+        0.5499976793506658,
+        0.2000023174956374
+      ],
+      "inside_world_tcp_m": [
+        -0.20999784752412484,
+        0.8199943620595892,
+        0.539996651947504
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.3991575188118166,
+          1.3271221895230332,
+          -1.8934530490017085,
+          0.35530112274742864,
+          1.7886989146466017,
+          2.3102780908555123
+        ],
+        "signed_distance_m": -0.000143135717285945,
+        "time_s": 0.326,
+        "world_tcp_m": [
+          -0.01932282081913514,
+          0.7194463577136271,
+          0.3376265489123131
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_back",
+      "outside": "right_back_outside",
+      "inside": "right_back_inside",
+      "outside_world_tcp_m": [
+        0.4000310192074528,
+        1.1599535582682368,
+        0.5499742169593832
+      ],
+      "inside_world_tcp_m": [
+        -0.31998461578313164,
+        0.9599142943801957,
+        0.5400394824119356
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_2|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.174100455326342,
+          0.42402803126270494,
+          -0.2798564758977281,
+          1.041925713453408,
+          0.2828262515533928,
+          3.952490403690404
+        ],
+        "signed_distance_m": -0.00013107947402041936,
+        "time_s": 0.361,
+        "world_tcp_m": [
+          0.22541137451881377,
+          1.25952509947166,
+          0.5098670423145305
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "null_clearance_meaning": "no contact in configured activation band",
+  "legs": [
+    {
+      "from_name": "original_start",
+      "to_name": "original_goal",
+      "initial_committed_state": {
+        "a": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q": [
+          2.23518,
+          1.361,
+          -0.94365,
+          0.693947,
+          -1.15733,
+          -0.56964
+        ],
+        "v": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_031",
+        "q": [
+          2.037478010214263,
+          1.1136670635989387,
+          -1.1119549839986402,
+          1.3314200616625154,
+          -0.2906900000000001,
+          -0.8969783336412888
+        ],
+        "signed_distance_m": -0.0007959376121469824,
+        "time_s": 0.483,
+        "world_tcp_m": [
+          -0.677127752149283,
+          0.725095302174091,
+          0.6839964428200153
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 484,
+      "minimum_executed_original_environment_1ms_h_m": 0.005656842473019771,
+      "minimum_executed_original_self_1ms_h_m": 0.014638763395373414,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "original_goal",
+      "to_name": "left_upper_outside",
+      "initial_committed_state": {
+        "a": [
+          8.250025055472898e-05,
+          0.0,
+          -0.00012445696296464748,
+          1.6383294026978135e-05,
+          1.877732865029902e-05,
+          -0.00014831645807344973
+        ],
+        "q": [
+          1.617870599125934,
+          0.5887772596151765,
+          -1.4691708027181567,
+          2.684409894794633,
+          1.548689872134556,
+          -1.591731368748608
+        ],
+        "v": [
+          -1.1267632840650244e-05,
+          0.0,
+          1.5592733687563864e-05,
+          8.78328437758924e-07,
+          1.1079184930595787e-06,
+          2.431853302065079e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_004",
+        "q": [
+          1.6483435077180817,
+          0.6380306492417772,
+          -1.4145139461447442,
+          2.608267303823046,
+          1.454743660941244,
+          -1.5115360679992913
+        ],
+        "signed_distance_m": -0.0001073218243689486,
+        "time_s": 0.184,
+        "world_tcp_m": [
+          -0.2567134191049945,
+          0.9734785880183598,
+          0.31309848342700064
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 185,
+      "minimum_executed_original_environment_1ms_h_m": 0.003146118419312352,
+      "minimum_executed_original_self_1ms_h_m": 0.014638702825503034,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_upper_outside",
+      "to_name": "left_upper_inside",
+      "initial_committed_state": {
+        "a": [
+          8.673617379884035e-13,
+          0.00011734507723154541,
+          2.4013529446170745e-05,
+          1.2791764175679177e-07,
+          -0.00029575251449254214,
+          2.90803839342324e-07
+        ],
+        "q": [
+          1.920993451242151,
+          1.2223432848490612,
+          -0.8562406076029376,
+          1.768806504499029,
+          -1.2656937390727188,
+          -0.5839185336490003
+        ],
+        "v": [
+          1.3877787807814457e-14,
+          -1.180397206368422e-05,
+          -8.910087209712536e-06,
+          -4.09227318698413e-07,
+          2.923520162068094e-05,
+          -6.245664097015435e-06
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_031",
+        "q": [
+          1.784710379981845,
+          1.252314977492598,
+          -1.245940105396878,
+          1.7864867529552655,
+          -1.0901695615552986,
+          -0.5334765841082701
+        ],
+        "signed_distance_m": -0.0009293928318569976,
+        "time_s": 0.371,
+        "world_tcp_m": [
+          -0.4078255283518341,
+          0.8370777972643373,
+          0.7103716382106036
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 372,
+      "minimum_executed_original_environment_1ms_h_m": 0.00781705601687517,
+      "minimum_executed_original_self_1ms_h_m": 0.01594484826560295,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_upper_inside",
+      "to_name": "left_lower_outside",
+      "initial_committed_state": {
+        "a": [
+          6.500886200883071e-05,
+          0.00017434350057382586,
+          4.336808689942018e-12,
+          -0.0003955522671558742,
+          4.9104750213940784e-05,
+          -0.0003150639632000518
+        ],
+        "q": [
+          1.672292688470474,
+          1.2778471283007329,
+          -1.5389332219165779,
+          1.8016692735150717,
+          -0.9440652088951629,
+          -0.4905138796784372
+        ],
+        "v": [
+          -1.8962687961532332e-05,
+          -1.7988776385147176e-05,
+          -1.3877787807814457e-14,
+          1.793417303552758e-05,
+          -7.415135235000481e-06,
+          2.773403762548754e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link4|obs/2042523338059812864/base_link_023",
+        "q": [
+          1.7584566592110613,
+          1.2443954520792269,
+          -1.6350415049003357,
+          1.8627285326779188,
+          -1.0181016261022284,
+          -0.35007877819498334
+        ],
+        "signed_distance_m": -0.00026111604026532453,
+        "time_s": 0.217,
+        "world_tcp_m": [
+          -0.38025994166239857,
+          0.7797349575518181,
+          0.4515726473884593
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 218,
+      "minimum_executed_original_environment_1ms_h_m": 0.00226956614265212,
+      "minimum_executed_original_self_1ms_h_m": 0.015792958348481795,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_lower_outside",
+      "to_name": "left_lower_inside",
+      "initial_committed_state": {
+        "a": [
+          -3.469446951953614e-12,
+          5.812618789069468e-05,
+          0.00020127359327826166,
+          8.753178216969193e-05,
+          -1.571049020043791e-05,
+          2.3844658344172875e-05
+        ],
+        "q": [
+          2.220459148702854,
+          1.1517400643218507,
+          -1.9649930815311971,
+          2.034287136308872,
+          -1.2337708930339928,
+          0.23229277747640728
+        ],
+        "v": [
+          0.0,
+          2.5340850945410054e-06,
+          -7.103446927891888e-06,
+          -1.3173247853659475e-05,
+          1.516404543600025e-05,
+          -1.3039763394062653e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link5|obs/2042523338059812864/base_link_023",
+        "q": [
+          2.0156481838411637,
+          1.189045326608978,
+          -1.8062949568325999,
+          2.071899114101936,
+          -1.261738867988447,
+          0.23230646733179577
+        ],
+        "signed_distance_m": -0.00010306056888772369,
+        "time_s": 0.311,
+        "world_tcp_m": [
+          -0.528779490417602,
+          0.6387775324989328,
+          0.31475134303935065
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 312,
+      "minimum_executed_original_environment_1ms_h_m": 0.0029979293925694386,
+      "minimum_executed_original_self_1ms_h_m": 0.016089637974194534,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_lower_inside",
+      "to_name": "left_back_outside",
+      "initial_committed_state": {
+        "a": [
+          -0.00014143823438839132,
+          -0.00021586854873079098,
+          -6.938893903907228e-12,
+          -0.00033149906951412955,
+          0.00011297610416627357,
+          4.89779244721919e-05
+        ],
+        "q": [
+          1.6881742313936694,
+          1.2380161480494252,
+          -1.5871014581310994,
+          2.120774118247712,
+          -1.297921378985567,
+          0.23232396641137087
+        ],
+        "v": [
+          5.0311899785215886e-06,
+          1.4291417757550384e-05,
+          2.7755575615628914e-14,
+          2.2088050194435382e-05,
+          7.577950059123317e-06,
+          -4.145076358541555e-06
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link5|obs/2042523338059812864/base_link_031",
+        "q": [
+          1.7574201540337877,
+          0.986507671264269,
+          -1.247840809840967,
+          1.9825750166267668,
+          -1.2904728343296696,
+          -0.1426315259410828
+        ],
+        "signed_distance_m": -0.0002968051118855536,
+        "time_s": 0.343,
+        "world_tcp_m": [
+          -0.3864320048032392,
+          0.9727445964264413,
+          0.4715979725318367
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 344,
+      "minimum_executed_original_environment_1ms_h_m": 0.002298306490038114,
+      "minimum_executed_original_self_1ms_h_m": 0.015798036080327378,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_back_outside",
+      "to_name": "left_back_inside",
+      "initial_committed_state": {
+        "a": [
+          1.9081958235744878e-11,
+          -4.933535307713455e-05,
+          -6.301809334779973e-05,
+          7.050283273857261e-05,
+          -0.0002957640347911461,
+          -6.619695850501595e-05
+        ],
+        "q": [
+          1.8354535879537537,
+          0.6826973585013968,
+          -0.8354862469913062,
+          1.8265020779535965,
+          -1.282226514809971,
+          -0.5839188267557041
+        ],
+        "v": [
+          -9.71445146547012e-14,
+          1.970989649269228e-06,
+          -1.1340020866779099e-05,
+          1.0799381652826234e-05,
+          1.0953208604003173e-05,
+          1.9367893400179526e-07
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_017",
+        "q": [
+          1.7478733896733458,
+          0.7129352209723688,
+          -1.0030512197692731,
+          1.5295227554804993,
+          -1.2763874707381364,
+          -0.5785926480650375
+        ],
+        "signed_distance_m": -0.0002021092663490147,
+        "time_s": 0.292,
+        "world_tcp_m": [
+          -0.3897027388034226,
+          1.0377405109226485,
+          0.2884837121496471
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 293,
+      "minimum_executed_original_environment_1ms_h_m": 0.007309464652444454,
+      "minimum_executed_original_self_1ms_h_m": 0.014844779193957852,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_back_inside",
+      "to_name": "right_upper_outside",
+      "initial_committed_state": {
+        "a": [
+          6.172855802899502e-05,
+          -0.0002452590244610142,
+          -0.00021015367571153298,
+          1.214306433183765e-11,
+          -0.0003771138627067794,
+          -0.0004028086562218869
+        ],
+        "q": [
+          1.5806562282695054,
+          0.7663757486713272,
+          -1.3416364444181994,
+          0.7179554025912417,
+          -1.2665642198346783,
+          -0.5696401663210204
+        ],
+        "v": [
+          8.49091356946996e-06,
+          1.5863541938387904e-05,
+          2.4919003235868153e-05,
+          -4.163336342344337e-14,
+          2.345738819853338e-05,
+          1.6643955207118477e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link5|obs/2042523338059812864/base_link_019",
+        "q": [
+          1.5366549928910718,
+          0.7848289297146066,
+          -1.151677021995221,
+          0.9333684197105774,
+          -1.3260741002818688,
+          -0.5374872080392683
+        ],
+        "signed_distance_m": -5.4813730954433176e-05,
+        "time_s": 0.266,
+        "world_tcp_m": [
+          -0.16325746248263662,
+          0.9396901371121898,
+          0.25660674935740024
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 267,
+      "minimum_executed_original_environment_1ms_h_m": 0.004828469009357357,
+      "minimum_executed_original_self_1ms_h_m": 0.014844782428379177,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_upper_outside",
+      "to_name": "right_upper_inside",
+      "initial_committed_state": {
+        "a": [
+          -7.366195500790873e-05,
+          -2.168404344971009e-12,
+          -5.059360114016698e-05,
+          0.00020952125277806655,
+          0.00032856802174852096,
+          -4.681801626070514e-05
+        ],
+        "q": [
+          1.4441219389617133,
+          0.8216493392152705,
+          -0.49141216030499,
+          1.5043903497885271,
+          -1.4491334709956958,
+          -0.473302335877048
+        ],
+        "v": [
+          8.689698682839975e-06,
+          6.938893903907228e-15,
+          9.160967581745005e-06,
+          -2.469440900376707e-05,
+          -2.4280782523478095e-05,
+          -4.108513484285536e-06
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_015",
+        "q": [
+          1.470632635417633,
+          0.8174089086166075,
+          -0.5523445433959283,
+          1.5290803939792659,
+          -1.4249880353991649,
+          -0.49527929316886715
+        ],
+        "signed_distance_m": -7.743610029658024e-05,
+        "time_s": 0.17,
+        "world_tcp_m": [
+          -0.07151653256253306,
+          1.1280399618221615,
+          0.7073730309185214
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 171,
+      "minimum_executed_original_environment_1ms_h_m": 0.004414628881115684,
+      "minimum_executed_original_self_1ms_h_m": 0.01711101928866802,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_upper_inside",
+      "to_name": "left_front_outside",
+      "initial_committed_state": {
+        "a": [
+          -8.64221489510486e-05,
+          2.2104735576677914e-05,
+          -9.482880019423545e-05,
+          -5.338745938388012e-05,
+          -5.167023753305244e-05,
+          4.7704895589362195e-12
+        ],
+        "q": [
+          1.5955092252070404,
+          0.8019964232480724,
+          -1.265995149813595,
+          1.6304568145638572,
+          -1.3262022393563662,
+          -0.5840127484250034
+        ],
+        "v": [
+          1.200277506552272e-05,
+          1.4103237855334072e-05,
+          1.898068642536277e-05,
+          -1.4281751656297637e-05,
+          -1.406989848240503e-05,
+          -2.7755575615628914e-14
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_004",
+        "q": [
+          1.6308701649038586,
+          0.8426323255979212,
+          -1.3037404364597345,
+          1.560339762772601,
+          -1.2524185461423551,
+          -0.5102260817582851
+        ],
+        "signed_distance_m": -1.2536506248609497e-05,
+        "time_s": 0.168,
+        "world_tcp_m": [
+          -0.26181733875645674,
+          0.9640555121675086,
+          0.24577938148826983
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 169,
+      "minimum_executed_original_environment_1ms_h_m": 0.0034325086286755846,
+      "minimum_executed_original_self_1ms_h_m": 0.014425296025181063,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_front_outside",
+      "to_name": "left_front_inside",
+      "initial_committed_state": {
+        "a": [
+          0.0001284805473816819,
+          -0.00011353200324304424,
+          0.00021432012414779322,
+          6.505213034913027e-13,
+          0.00012090106346618334,
+          0.00015580566871398194
+        ],
+        "q": [
+          2.100917843361374,
+          1.4844355506693079,
+          -1.7376575682798518,
+          0.37499032163438156,
+          1.689649917584334,
+          2.310278559535182
+        ],
+        "v": [
+          -1.6103634176145576e-05,
+          1.4126606898146044e-05,
+          2.388852532453356e-06,
+          -3.469446951953614e-15,
+          -1.2682444594513953e-05,
+          -1.8009804259033757e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_023",
+        "q": [
+          1.976108739585036,
+          1.3463219153633421,
+          -1.5925902887642234,
+          0.14729652140292415,
+          1.420982480570796,
+          2.467623198448622
+        ],
+        "signed_distance_m": -0.000341907609862805,
+        "time_s": 0.28,
+        "world_tcp_m": [
+          -0.47814301366781,
+          0.6466676804277696,
+          0.5149713278173096
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 281,
+      "minimum_executed_original_environment_1ms_h_m": 0.0033268047623176283,
+      "minimum_executed_original_self_1ms_h_m": 0.010855699576475253,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "left_front_inside",
+      "to_name": "right_front_outside",
+      "initial_committed_state": {
+        "a": [
+          -0.0001720808591107459,
+          -6.983316919520477e-05,
+          -0.00025572155851194545,
+          -2.4257684836520577e-05,
+          -6.071532165918825e-12,
+          -0.0002949065523033534
+        ],
+        "q": [
+          1.6194586268494235,
+          0.9324119578118621,
+          -1.195082053489879,
+          -0.5308058584476374,
+          0.25054277419994875,
+          2.8854414630153333
+        ],
+        "v": [
+          6.787143375097671e-06,
+          7.565236492812488e-07,
+          1.0207429707032034e-05,
+          1.869519380276463e-05,
+          2.0816681711721685e-14,
+          9.12259320862141e-06
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_2|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.5163211475733933,
+          1.09147178022508,
+          -1.3680942464749895,
+          -0.31908174340395357,
+          0.5284894408664793,
+          2.7326331337660017
+        ],
+        "signed_distance_m": -0.00034272963921284927,
+        "time_s": 0.28400000000000003,
+        "world_tcp_m": [
+          -0.2236390187575828,
+          0.8115282356025242,
+          0.4451996077888201
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 285,
+      "minimum_executed_original_environment_1ms_h_m": 0.001863636909326928,
+      "minimum_executed_original_self_1ms_h_m": 0.010855970190300289,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_front_outside",
+      "to_name": "right_front_inside",
+      "initial_committed_state": {
+        "a": [
+          2.08334226606266e-05,
+          0.0003013688543510029,
+          -0.0005449296179224628,
+          -1.6969281882439624e-08,
+          0.00037746594044874016,
+          -6.970850979781673e-05
+        ],
+        "q": [
+          1.2243931706278905,
+          1.6486887077864156,
+          -1.890990537610613,
+          0.315753325902392,
+          1.8176040987355075,
+          2.3102768347469156
+        ],
+        "v": [
+          -1.0288296686811194e-05,
+          -2.09160957720389e-05,
+          2.8061674192669805e-05,
+          -1.596500709410975e-10,
+          -3.3697164975032834e-05,
+          1.3997139031163286e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.4828542553601067,
+          1.313490966156852,
+          -1.7724451346619596,
+          0.37453906913635077,
+          1.7805930522321056,
+          2.3102773082315404
+        ],
+        "signed_distance_m": -0.00036463268747081307,
+        "time_s": 0.399,
+        "world_tcp_m": [
+          -0.0753629915986214,
+          0.7715908892200561,
+          0.3998456690015498
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 400,
+      "minimum_executed_original_environment_1ms_h_m": 0.0021969548964643967,
+      "minimum_executed_original_self_1ms_h_m": 0.014367702784565825,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_front_inside",
+      "to_name": "right_lower_outside",
+      "initial_committed_state": {
+        "a": [
+          0.00010090455641181828,
+          -0.0001226704111553789,
+          1.8214596497756474e-11,
+          -9.202058841480121e-05,
+          0.00012005169774953472,
+          1.8661773515393776e-06
+        ],
+        "q": [
+          1.648210278578957,
+          1.1216477803685303,
+          -1.6885405133182192,
+          0.41744047695219405,
+          1.7533447754421878,
+          2.3102776480291634
+        ],
+        "v": [
+          9.787506777270139e-07,
+          2.110912876440718e-05,
+          -1.1102230246251565e-13,
+          1.2564020820254873e-05,
+          -2.344389210540143e-06,
+          1.438726915381494e-07
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.5620451760838732,
+          1.1784190759201585,
+          -1.7987001181873363,
+          0.3771856822516086,
+          1.774959332815529,
+          2.310277652934859
+        ],
+        "signed_distance_m": -0.00033492553542202597,
+        "time_s": 0.217,
+        "world_tcp_m": [
+          -0.136731945574039,
+          0.7718095710062838,
+          0.28132937145447284
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 218,
+      "minimum_executed_original_environment_1ms_h_m": 0.002928795336737615,
+      "minimum_executed_original_self_1ms_h_m": 0.014368006846829953,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_lower_outside",
+      "to_name": "right_lower_inside",
+      "initial_committed_state": {
+        "a": [
+          -4.040317126002835e-05,
+          0.0001930369327926562,
+          -3.958711657092717e-05,
+          -1.951563910473908e-12,
+          -0.00037989996565235273,
+          0.00039826130587838904
+        ],
+        "q": [
+          1.1756812445716853,
+          1.3363528114352037,
+          -2.184365502734161,
+          0.28028088285711994,
+          1.8245234549998255,
+          2.3102785086009803
+        ],
+        "v": [
+          -6.754428558131131e-06,
+          -1.667370568003701e-05,
+          -1.1785301401445736e-05,
+          6.938893903907228e-15,
+          6.190121137894522e-06,
+          -2.595209211420091e-05
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.3991575188118166,
+          1.3271221895230332,
+          -1.8934530490017085,
+          0.35530112274742864,
+          1.7886989146466017,
+          2.3102780908555123
+        ],
+        "signed_distance_m": -0.000143135717285945,
+        "time_s": 0.326,
+        "world_tcp_m": [
+          -0.01932282081913514,
+          0.7194463577136271,
+          0.3376265489123131
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 327,
+      "minimum_executed_original_environment_1ms_h_m": 0.003218214751720898,
+      "minimum_executed_original_self_1ms_h_m": 0.014367966601911926,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_lower_inside",
+      "to_name": "right_back_outside",
+      "initial_committed_state": {
+        "a": [
+          0.0002470194647788415,
+          -0.00011497635482582425,
+          0.00016727442868347264,
+          -0.00039248330128451026,
+          -1.5612511283791264e-11,
+          3.549591176543743e-08
+        ],
+        "q": [
+          1.647850542268717,
+          1.3173468514788287,
+          -1.5714268494693941,
+          0.43522818738118035,
+          1.7507644410319274,
+          2.310277663010709
+        ],
+        "v": [
+          -1.561199536315172e-05,
+          1.6542515246520395e-05,
+          -1.6225747495601794e-05,
+          6.888549362871199e-06,
+          6.938893903907228e-14,
+          9.358069874565444e-10
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.5606297863870513,
+          1.227593680560672,
+          -1.4525043373238196,
+          0.5758463668066129,
+          1.5972668806900558,
+          2.46408933050014
+        ],
+        "signed_distance_m": -0.00020671349647301274,
+        "time_s": 0.223,
+        "world_tcp_m": [
+          -0.1547395124692525,
+          0.9099330874664093,
+          0.5649468780434567
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 224,
+      "minimum_executed_original_environment_1ms_h_m": 0.004141417308749083,
+      "minimum_executed_original_self_1ms_h_m": 0.0144673714896437,
+      "arrived_and_settled": true
+    },
+    {
+      "from_name": "right_back_outside",
+      "to_name": "right_back_inside",
+      "initial_committed_state": {
+        "a": [
+          -1.620869757856802e-05,
+          -5.376247190491679e-06,
+          -0.00015505827394637905,
+          3.0293777902867802e-05,
+          2.5587171270657905e-11,
+          2.5977522216669158e-05
+        ],
+        "q": [
+          1.0135754371613515,
+          0.6260176257909321,
+          -0.6694569468355764,
+          1.414736293529557,
+          0.40603831572796417,
+          4.090875260228142
+        ],
+        "v": [
+          1.5897228949901532e-06,
+          -1.4750981658373519e-05,
+          2.803644604670863e-05,
+          -1.0537123368292711e-05,
+          -1.214306433183765e-13,
+          -1.1079878126096787e-06
+        ]
+      },
+      "unfiltered_robot_environment_collision": true,
+      "unfiltered_reference_witness": {
+        "pair": "/robot0/link3/child_2|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.174100455326342,
+          0.42402803126270494,
+          -0.2798564758977281,
+          1.041925713453408,
+          0.2828262515533928,
+          3.952490403690404
+        ],
+        "signed_distance_m": -0.00013107947402041936,
+        "time_s": 0.361,
+        "world_tcp_m": [
+          0.22541137451881377,
+          1.25952509947166,
+          0.5098670423145305
+        ]
+      },
+      "reference_samples_until_witness_or_arrival": 362,
+      "minimum_executed_original_environment_1ms_h_m": 0.0032010621076839912,
+      "minimum_executed_original_self_1ms_h_m": 0.014375523230585985,
+      "arrived_and_settled": true
+    }
+  ]
+}

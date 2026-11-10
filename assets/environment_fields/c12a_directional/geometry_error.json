@@ -1,0 +1,765 @@
+{
+  "passed": true,
+  "scope": "bounded offline corrected-field geometry audit",
+  "reference": "union of the 56 MORA-exported declared convex solids; queries restricted to the declared region",
+  "source_manifest_sha256": "ce25bc2bd1ffd8899a94f7a751b3e091c76a3286e40a3f60daf2743a6cd5adaf",
+  "point_validation_sha256": "a80fd149007a0ffd92efa0dfafbe6ddf0f19195e1cc7ee53809c1afa4286e528",
+  "field_metadata_sha256": "163363b0da72f42e348aa5495c038c247b925bd91b9f09da735487637e557af3",
+  "control_data_sha256": "acd144c68be173a5341ba84af6bcf7e4b1e2f242504a0bbc42a83bc72f5684e1",
+  "native_audit_binary_sha256": "86dcbce777d5ef446019af3c00b616f9443516b28739f0e4c7a9227bec127ca7",
+  "native_audit_source_sha256": "be90a4a47d80ce08c7f554c275fecf0e90dc878af59f75a74a0841da4423baa3",
+  "audit_source_sha256": "d2c9db4a46fceccb474de8014d1fbf825bf8051a09a503d948de64bdcc6d45d3",
+  "query_lower_m": [
+    -0.8,
+    -0.35,
+    -0.1
+  ],
+  "query_upper_m": [
+    0.6,
+    1.25,
+    1.2
+  ],
+  "shift_m": 0.002001,
+  "surface_points": 1138386,
+  "refinement_regions": [
+    {
+      "lower_m": [
+        -0.3462587701361627,
+        0.9282499999999999,
+        0.19280078125
+      ],
+      "upper_m": [
+        -0.3402587701361627,
+        0.9342499999999999,
+        0.19880078125
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3464683088678867,
+        0.9985624999999999,
+        0.21184374999999997
+      ],
+      "upper_m": [
+        -0.3404683088678867,
+        1.0045624999999998,
+        0.21784374999999997
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3465191786382348,
+        1.0110625000000002,
+        0.21057421875
+      ],
+      "upper_m": [
+        -0.3405191786382348,
+        1.0170625,
+        0.21657421875
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.9173125,
+        0.20805533682275557
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.9233125,
+        0.21405533682275557
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3490937500000001,
+        0.9283065234571694,
+        0.26897265625
+      ],
+      "upper_m": [
+        -0.3430937500000001,
+        0.9343065234571694,
+        0.27497265625
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34654133042506885,
+        0.9094999999999999,
+        0.21184374999999997
+      ],
+      "upper_m": [
+        -0.34054133042506884,
+        0.9154999999999999,
+        0.21784374999999997
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34628387645073233,
+        0.9173125,
+        0.16487109374999998
+      ],
+      "upper_m": [
+        -0.3402838764507323,
+        0.9233125,
+        0.17087109374999998
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3465812967363746,
+        0.8938749999999999,
+        0.20930468749999998
+      ],
+      "upper_m": [
+        -0.3405812967363746,
+        0.8998749999999999,
+        0.21530468749999998
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.91575,
+        0.20882559223379937
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.92175,
+        0.21482559223379938
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3490937500000001,
+        0.9282499999999999,
+        0.2700624813353642
+      ],
+      "upper_m": [
+        -0.3430937500000001,
+        0.9342499999999999,
+        0.2760624813353642
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3490937500000001,
+        0.9823983525186777,
+        0.26897265625
+      ],
+      "upper_m": [
+        -0.3430937500000001,
+        0.9883983525186777,
+        0.27497265625
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.9839738798588517,
+        0.17502734374999995
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.9899738798588517,
+        0.18102734374999996
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.8901195024400949,
+        0.14963671875
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.8961195024400949,
+        0.15563671875
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.9147593190222978,
+        0.20930468749999998
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.9207593190222978,
+        0.21530468749999998
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3490937500000001,
+        1.0167897497564555,
+        0.1534453125
+      ],
+      "upper_m": [
+        -0.3430937500000001,
+        1.0227897497564553,
+        0.1594453125
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.9874191765934228,
+        0.20803515624999996
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.9934191765934228,
+        0.21403515624999997
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34654946906678397,
+        1.018875,
+        0.20803515624999996
+      ],
+      "upper_m": [
+        -0.34054946906678396,
+        1.0248749999999998,
+        0.21403515624999997
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34643208004720527,
+        0.9876250000000001,
+        0.17121874999999998
+      ],
+      "upper_m": [
+        -0.34043208004720527,
+        0.9936250000000001,
+        0.17721874999999998
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34660813978128135,
+        1.01575,
+        0.20930468749999998
+      ],
+      "upper_m": [
+        -0.34060813978128135,
+        1.0217499999999997,
+        0.21530468749999998
+      ]
+    },
+    {
+      "lower_m": [
+        -0.34628849664889283,
+        0.9219999999999999,
+        0.16867968749999998
+      ],
+      "upper_m": [
+        -0.3402884966488928,
+        0.9279999999999999,
+        0.17467968749999999
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.9852047388702632,
+        0.17375781249999997
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.9912047388702632,
+        0.17975781249999997
+      ]
+    },
+    {
+      "lower_m": [
+        -0.4355201771687718,
+        1.0313750000000002,
+        0.16233203125
+      ],
+      "upper_m": [
+        -0.4295201771687718,
+        1.037375,
+        0.16833203125
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3490937500000001,
+        0.8580942732542755,
+        0.18518359375
+      ],
+      "upper_m": [
+        -0.3430937500000001,
+        0.8640942732542755,
+        0.19118359375
+      ]
+    },
+    {
+      "lower_m": [
+        -0.3463593750000001,
+        0.8938749999999999,
+        0.15155933047924186
+      ],
+      "upper_m": [
+        -0.3403593750000001,
+        0.8998749999999999,
+        0.15755933047924187
+      ]
+    }
+  ],
+  "maximum_observed_outward_m": 0.0028589116213074478,
+  "outward_is_global_maximum_certificate": false,
+  "ideal_outward_upper_m": 0.004001,
+  "maximum_inward_numerical_upper_m": 0.0,
+  "numerical_volume_cover_checked": true,
+  "formal_interval_certificate": false,
+  "outward_witness": {
+    "point_world_m": [
+      -0.3436195800472053,
+      0.9927337731122974,
+      0.17196874999999998
+    ],
+    "nearest_source_point_world_m": [
+      -0.3464762728214127,
+      0.9927031025012466,
+      0.1720771075832865
+    ]
+  },
+  "outward_percentiles_m": {
+    "0": 0.0013270679497438477,
+    "50": 0.002000997228760618,
+    "95": 0.0020235977333359907,
+    "99": 0.002401692043510149,
+    "100": 0.0028589116213074478
+  },
+  "volume": {
+    "adjacent_control_difference_m": [
+      0.002000000000000002,
+      0.00200000000000003,
+      0.002000000000000016
+    ],
+    "controls_scanned": 370174464,
+    "elapsed_seconds": 5.499909762,
+    "field_arithmetic_guard_m": 1.0000000000000002e-08,
+    "formal_interval_certificate": false,
+    "pieces": [
+      {
+        "covered_boxes": 14164,
+        "maximum_accepted_field_upper_m": -1.0452886336663123e-07,
+        "name": "obs/2042522942113320960/base_link_000",
+        "passed": true,
+        "plane_excluded_boxes": 0,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 28327
+      },
+      {
+        "covered_boxes": 41246,
+        "maximum_accepted_field_upper_m": -2.1830211668297933e-08,
+        "name": "obs/2042522942113320960/base_link_002",
+        "passed": true,
+        "plane_excluded_boxes": 13991,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 110473
+      },
+      {
+        "covered_boxes": 10362,
+        "maximum_accepted_field_upper_m": -7.926344299104097e-07,
+        "name": "obs/2042522942113320960/base_link_003",
+        "passed": true,
+        "plane_excluded_boxes": 0,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 20723
+      },
+      {
+        "covered_boxes": 3946,
+        "maximum_accepted_field_upper_m": -2.3382321209311496e-06,
+        "name": "obs/2042523052905861120/base_link_001",
+        "passed": true,
+        "plane_excluded_boxes": 512,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 8915
+      },
+      {
+        "covered_boxes": 23633,
+        "maximum_accepted_field_upper_m": -2.9166330620018516e-06,
+        "name": "obs/2042523052905861120/base_link_004",
+        "passed": true,
+        "plane_excluded_boxes": 0,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 47265
+      },
+      {
+        "covered_boxes": 2972,
+        "maximum_accepted_field_upper_m": -8.859304788716785e-06,
+        "name": "obs/2042523052905861120/base_link_006",
+        "passed": true,
+        "plane_excluded_boxes": 0,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 5943
+      },
+      {
+        "covered_boxes": 72504,
+        "maximum_accepted_field_upper_m": -5.2101134976361395e-05,
+        "name": "obs/2042523149043503104/base_link_000",
+        "passed": true,
+        "plane_excluded_boxes": 0,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 145007
+      },
+      {
+        "covered_boxes": 49528,
+        "maximum_accepted_field_upper_m": -1.3623553043714057e-08,
+        "name": "obs/2042523338059812864/base_link_002",
+        "passed": true,
+        "plane_excluded_boxes": 16835,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 132725
+      },
+      {
+        "covered_boxes": 32363,
+        "maximum_accepted_field_upper_m": -1.738311726051482e-08,
+        "name": "obs/2042523338059812864/base_link_003",
+        "passed": true,
+        "plane_excluded_boxes": 7247,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 79219
+      },
+      {
+        "covered_boxes": 22848,
+        "maximum_accepted_field_upper_m": -3.9357883053559375e-08,
+        "name": "obs/2042523338059812864/base_link_004",
+        "passed": true,
+        "plane_excluded_boxes": 8895,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 63485
+      },
+      {
+        "covered_boxes": 69506,
+        "maximum_accepted_field_upper_m": -4.001808110581928e-08,
+        "name": "obs/2042523338059812864/base_link_005",
+        "passed": true,
+        "plane_excluded_boxes": 24033,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 187077
+      },
+      {
+        "covered_boxes": 5922,
+        "maximum_accepted_field_upper_m": -2.3891866076449116e-07,
+        "name": "obs/2042523338059812864/base_link_006",
+        "passed": true,
+        "plane_excluded_boxes": 726,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 13295
+      },
+      {
+        "covered_boxes": 15338,
+        "maximum_accepted_field_upper_m": -1.5043971910268586e-07,
+        "name": "obs/2042523338059812864/base_link_007",
+        "passed": true,
+        "plane_excluded_boxes": 5789,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 42253
+      },
+      {
+        "covered_boxes": 70038,
+        "maximum_accepted_field_upper_m": -4.079306339119584e-09,
+        "name": "obs/2042523338059812864/base_link_008",
+        "passed": true,
+        "plane_excluded_boxes": 23442,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 186959
+      },
+      {
+        "covered_boxes": 194212,
+        "maximum_accepted_field_upper_m": -5.7130598424791346e-09,
+        "name": "obs/2042523338059812864/base_link_009",
+        "passed": true,
+        "plane_excluded_boxes": 36105,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 460633
+      },
+      {
+        "covered_boxes": 101321,
+        "maximum_accepted_field_upper_m": -1.0927974435667558e-07,
+        "name": "obs/2042523338059812864/base_link_010",
+        "passed": true,
+        "plane_excluded_boxes": 16400,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 235441
+      },
+      {
+        "covered_boxes": 92370,
+        "maximum_accepted_field_upper_m": -2.073393749225938e-09,
+        "name": "obs/2042523338059812864/base_link_011",
+        "passed": true,
+        "plane_excluded_boxes": 28165,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 241069
+      },
+      {
+        "covered_boxes": 66069,
+        "maximum_accepted_field_upper_m": -1.2554196133617718e-08,
+        "name": "obs/2042523338059812864/base_link_012",
+        "passed": true,
+        "plane_excluded_boxes": 17672,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 167481
+      },
+      {
+        "covered_boxes": 61080,
+        "maximum_accepted_field_upper_m": -3.6467150197998233e-10,
+        "name": "obs/2042523338059812864/base_link_013",
+        "passed": true,
+        "plane_excluded_boxes": 15092,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 152343
+      },
+      {
+        "covered_boxes": 29244,
+        "maximum_accepted_field_upper_m": -2.199613520731218e-08,
+        "name": "obs/2042523338059812864/base_link_014",
+        "passed": true,
+        "plane_excluded_boxes": 5238,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 68963
+      },
+      {
+        "covered_boxes": 39777,
+        "maximum_accepted_field_upper_m": -3.399960440443606e-08,
+        "name": "obs/2042523338059812864/base_link_015",
+        "passed": true,
+        "plane_excluded_boxes": 9922,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 99397
+      },
+      {
+        "covered_boxes": 78415,
+        "maximum_accepted_field_upper_m": -4.832809401430181e-08,
+        "name": "obs/2042523338059812864/base_link_016",
+        "passed": true,
+        "plane_excluded_boxes": 8506,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 173841
+      },
+      {
+        "covered_boxes": 112186,
+        "maximum_accepted_field_upper_m": -1.595971399525123e-08,
+        "name": "obs/2042523338059812864/base_link_017",
+        "passed": true,
+        "plane_excluded_boxes": 47687,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 319745
+      },
+      {
+        "covered_boxes": 58631,
+        "maximum_accepted_field_upper_m": -8.611204162928265e-09,
+        "name": "obs/2042523338059812864/base_link_018",
+        "passed": true,
+        "plane_excluded_boxes": 7555,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 132371
+      },
+      {
+        "covered_boxes": 85935,
+        "maximum_accepted_field_upper_m": -2.5595067324260534e-09,
+        "name": "obs/2042523338059812864/base_link_019",
+        "passed": true,
+        "plane_excluded_boxes": 11573,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 195015
+      },
+      {
+        "covered_boxes": 14993,
+        "maximum_accepted_field_upper_m": -3.15313847471313e-08,
+        "name": "obs/2042523338059812864/base_link_020",
+        "passed": true,
+        "plane_excluded_boxes": 3623,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 37231
+      },
+      {
+        "covered_boxes": 26965,
+        "maximum_accepted_field_upper_m": -6.868000908613614e-08,
+        "name": "obs/2042523338059812864/base_link_021",
+        "passed": true,
+        "plane_excluded_boxes": 8966,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 71861
+      },
+      {
+        "covered_boxes": 135584,
+        "maximum_accepted_field_upper_m": -6.178214424432116e-09,
+        "name": "obs/2042523338059812864/base_link_023",
+        "passed": true,
+        "plane_excluded_boxes": 39424,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 350015
+      },
+      {
+        "covered_boxes": 31425,
+        "maximum_accepted_field_upper_m": -4.804349627721485e-08,
+        "name": "obs/2042523338059812864/base_link_024",
+        "passed": true,
+        "plane_excluded_boxes": 6284,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 75417
+      },
+      {
+        "covered_boxes": 98023,
+        "maximum_accepted_field_upper_m": -4.882254849101347e-09,
+        "name": "obs/2042523338059812864/base_link_025",
+        "passed": true,
+        "plane_excluded_boxes": 26908,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 249861
+      },
+      {
+        "covered_boxes": 24024,
+        "maximum_accepted_field_upper_m": -5.4185256006915317e-08,
+        "name": "obs/2042523338059812864/base_link_026",
+        "passed": true,
+        "plane_excluded_boxes": 4063,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 56173
+      },
+      {
+        "covered_boxes": 24410,
+        "maximum_accepted_field_upper_m": -6.955754109630105e-09,
+        "name": "obs/2042523338059812864/base_link_027",
+        "passed": true,
+        "plane_excluded_boxes": 12505,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 73829
+      },
+      {
+        "covered_boxes": 11853,
+        "maximum_accepted_field_upper_m": -5.056349634564167e-09,
+        "name": "obs/2042523338059812864/base_link_028",
+        "passed": true,
+        "plane_excluded_boxes": 4272,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 32249
+      },
+      {
+        "covered_boxes": 24893,
+        "maximum_accepted_field_upper_m": -1.680935557846902e-09,
+        "name": "obs/2042523338059812864/base_link_029",
+        "passed": true,
+        "plane_excluded_boxes": 13229,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 76243
+      },
+      {
+        "covered_boxes": 162480,
+        "maximum_accepted_field_upper_m": -3.784262348795198e-09,
+        "name": "obs/2042523338059812864/base_link_030",
+        "passed": true,
+        "plane_excluded_boxes": 47969,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 420897
+      },
+      {
+        "covered_boxes": 126679,
+        "maximum_accepted_field_upper_m": -5.359672871100771e-09,
+        "name": "obs/2042523338059812864/base_link_031",
+        "passed": true,
+        "plane_excluded_boxes": 22544,
+        "uncovered_witness": null,
+        "unresolved_boxes": 0,
+        "visited_boxes": 298445
+      }
+    ],
+    "spatial_lipschitz_bound": 1.7320508075688914
+  },
+  "surface": {
+    "adjacent_control_difference_m": [
+      0.002000000000000002,
+      0.00200000000000003,
+      0.002000000000000016
+    ],
+    "controls_scanned": 370174464,
+    "elapsed_seconds": 30.173314694,
+    "field_arithmetic_guard_m": 1.0000000000000002e-08,
+    "formal_interval_certificate": false,
+    "spatial_lipschitz_bound": 1.7320508075688914,
+    "surface": {
+      "complete_surface_certificate": false,
+      "crossing_box_max_extent_m": 0.002,
+      "crossing_boxes": 1089716,
+      "excluded_boxes": 6151872,
+      "maximum_root_bracket_width_m": 7.450582373280668e-10,
+      "maximum_root_field_residual_m": 3.7251909716651266e-10,
+      "root_points": 1093874,
+      "same_sign_min_extent_m": 0.00025,
+      "unresolved_same_sign_boxes": 423461,
+      "visited_boxes": 15330097
+    }
+  },
+  "refined_surface": {
+    "adjacent_control_difference_m": [
+      0.002000000000000002,
+      0.00200000000000003,
+      0.002000000000000016
+    ],
+    "controls_scanned": 370174464,
+    "elapsed_seconds": 4.494881058,
+    "field_arithmetic_guard_m": 1.0000000000000002e-08,
+    "formal_interval_certificate": false,
+    "spatial_lipschitz_bound": 1.7320508075688914,
+    "surface": {
+      "complete_surface_certificate": false,
+      "crossing_box_max_extent_m": 0.00025,
+      "crossing_boxes": 42434,
+      "excluded_boxes": 258486,
+      "maximum_root_bracket_width_m": 7.152558545442389e-10,
+      "maximum_root_field_residual_m": 3.5004054949744345e-10,
+      "root_points": 44512,
+      "same_sign_min_extent_m": 0.000125,
+      "unresolved_same_sign_boxes": 58236,
+      "visited_boxes": 718288
+    }
+  },
+  "coarse_points_sha256": "7536a98d2782a01d415d2424e583d3cc12cf8a37bc12dc1c102e1df4cc2ff47e",
+  "refined_points_sha256": "e9078a5bcc1fb14533a5b6230cb3f590127628d1a7aeac976a44a5872ebea7ee",
+  "runtime_integrated": false,
+  "geometry_preview_sha256": "5631449b34eb9e2692421413bf68bc653be71ae60452465cc15c893472083833"
+}

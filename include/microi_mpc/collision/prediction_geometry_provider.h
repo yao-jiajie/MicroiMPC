@@ -19,6 +19,10 @@ namespace microi_mpc::collision
         /// Constraint identities reported by earlier rejected candidates at
         /// this logical sample. Linearization must retain them within capacity.
         const std::vector<std::string>* required_pairs = nullptr;
+        /// Subtract this from the configured environment air gap, for this
+        /// logical sample only. Returned rows AND the complete minimum must
+        /// use that threshold; self-collision clearance must stay unchanged.
+        double environment_clearance_reduction_m = 0.0;
     };
 
     /// Optional C++ experiment interface for HPIPM linearization geometry.
@@ -59,16 +63,25 @@ namespace microi_mpc::collision
             {
                 if (!request.rows)
                     return Result<std::vector<double>>::failure(ErrorCode::kInvalidArgument, "null geometry rows");
-                auto result = request.clearance_only ? queryClearance(original, request.anchor, *request.rows)
-                    : queryWorkingSet(original, request.anchor, request.maximum_deviation,
-                                      request.required_pairs ? *request.required_pairs : std::vector<std::string>{},
-                                      *request.rows);
+                auto result = queryWithClearance(original, request);
                 if (!result) return Result<std::vector<double>>::failure(result.code, result.message);
                 minima.push_back(result.value);
             }
             return Result<std::vector<double>>::success(std::move(minima));
         }
         virtual bool usesBatchQueries() const noexcept { return false; }
+        virtual bool supportsScheduledClearance() const noexcept { return false; }
+        virtual Result<double> queryWithClearance(CollisionQuery& original, const PredictionGeometryRequest& request)
+        {
+            if (!request.rows || !std::isfinite(request.environment_clearance_reduction_m) ||
+                request.environment_clearance_reduction_m != 0)
+                return Result<double>::failure(ErrorCode::kInvalidArgument,
+                                               "provider does not support scheduled environment clearance");
+            return request.clearance_only ? queryClearance(original, request.anchor, *request.rows)
+                : queryWorkingSet(original, request.anchor, request.maximum_deviation,
+                                  request.required_pairs ? *request.required_pairs : std::vector<std::string>{},
+                                  *request.rows);
+        }
         /// One bounded retry with original geometry, within the same deadline.
         virtual void originalGeometryFallback() noexcept {}
         virtual void originalGeometryCacheHits(int) noexcept {}

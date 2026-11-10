@@ -30,6 +30,8 @@
 #include <osg/Group>
 #include <osg/LineWidth>
 #include <osg/Point>
+#include <osgGA/TrackballManipulator>
+#include <osgText/Text>
 #include <osgViewer/Viewer>
 #endif
 
@@ -113,6 +115,8 @@ namespace
                      "                      [--exclude piece[,piece...]] [--no-tools]\n"
                      "                      [--no-info] [--no-collision] [--no-decimate]\n"
                      "                      [--trace-overlay]\n"
+                     "                      [--play] [--sample-period SECONDS]... [--speed FACTOR]\n"
+                     "                      [--targets GOALS.csv]\n"
                      "                      [--dynamic FILE.csv]\n"
                      "                      [--dynamic-shape box|sphere]\n"
                      "                      [--window W,H] [--seek N]\n"
@@ -143,6 +147,12 @@ namespace
                      "  --no-decimate  keep every --path sample (caller already chose the rate).\n"
                      "  --trace-overlay  draw the selected static --path TCP line through objects\n"
                      "             (display only; does not change collision checks).\n"
+                     "  --play     play the selected complete static path to its end automatically;\n"
+                     "             Space pauses/resumes, R restarts, Left/Right pauses and steps.\n"
+                     "  --sample-period  CSV sample interval [s], default 0.004. One for all paths\n"
+                     "             or one per --path. --speed is a positive playback factor.\n"
+                     "  --targets  draw numbered target positions from joint-angle CSV; these\n"
+                     "             markers do not add selectable playback paths.\n"
                      "  --window   viewer window size in pixels, W,H.\n"
                      "  --seek     open an indexed track at sample N instead of 0\n"
                      "             (offline frame capture; Left/Right still step).\n"
@@ -517,8 +527,106 @@ namespace
         return line;
     }
 
+    struct PlaybackCursor
+    {
+        size_t path = 0, point = 0, revision = 0;
+    };
+
+    osg::ref_ptr<osg::Geode> makeGoalMarkers(const mora::RobotSharedPtr& robot,
+                                           const std::vector<JointPosition>& goals)
+    {
+        osg::ref_ptr<osg::Geode> node = new osg::Geode;
+        for (size_t i = 0; i < goals.size(); ++i)
+        {
+            const mora::SE3 pose = robot->GetUserFrame() * robot->ComputeFK(toMoraJoints(goals[i], robot->GetDOF()));
+            const auto p = pose.translation();
+            osg::ref_ptr<osgText::Text> text = new osgText::Text;
+            text->setText(std::to_string(i + 1));
+            text->setPosition(osg::Vec3(p.x(), p.y(), p.z()));
+            text->setCharacterSize(.025f);
+            text->setAxisAlignment(osgText::TextBase::SCREEN);
+            text->setColor(osg::Vec4(.75f, .05f, .12f, 1));
+            text->setBackdropType(osgText::Text::OUTLINE);
+            text->setBackdropColor(osg::Vec4(1, 1, 1, 1));
+            node->addDrawable(text);
+        }
+        auto* state = node->getOrCreateStateSet();
+        state->setMode(GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
+        state->setAttributeAndModes(new osg::Depth(osg::Depth::ALWAYS, 0, 1, false),
+                                   osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        state->setRenderBinDetails(21, "RenderBin", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
+        return node;
+    }
+
+    class PathPlaybackHandler : public osgGA::GUIEventHandler
+    {
+       public:
+        PathPlaybackHandler(mora::PathTrackingHandler* handler, std::shared_ptr<PlaybackCursor> cursor,
+                            std::vector<double> periods, double speed)
+            : handler_(handler), cursor_(std::move(cursor)), periods_(std::move(periods)), speed_(speed) {}
+
+        bool playing() const { return playing_; }
+        bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& action) override
+        {
+            if (ea.getEventType() == osgGA::GUIEventAdapter::KEYDOWN)
+            {
+                const int key = ea.getKey();
+                if (key == osgGA::GUIEventAdapter::KEY_Space || key == 'r' || key == 'R')
+                {
+                    if (key != osgGA::GUIEventAdapter::KEY_Space ||
+                        (!playing_ && cursor_->point + 1 >= handler_->GetPointCount()))
+                    {
+                        if (!handler_->Seek(0)) return true;
+                        playing_ = true;
+                    }
+                    else playing_ = !playing_;
+                    epoch_ = -1;
+                    action.requestRedraw();
+                    return true;
+                }
+                if (key == osgGA::GUIEventAdapter::KEY_Left || key == osgGA::GUIEventAdapter::KEY_Right)
+                    playing_ = false;
+                if (key == osgGA::GUIEventAdapter::KEY_Up || key == osgGA::GUIEventAdapter::KEY_Down)
+                {
+                    playing_ = true;
+                    epoch_ = -1;
+                }
+                return false;
+            }
+            if (ea.getEventType() != osgGA::GUIEventAdapter::FRAME || !playing_) return false;
+            const auto count = handler_->GetPointCount();
+            if (!count) { playing_ = false; return false; }
+            if (epoch_ < 0 || revision_ != cursor_->revision)
+            {
+                epoch_ = ea.getTime();
+                anchor_ = cursor_->point;
+                revision_ = cursor_->revision;
+            }
+            const double elapsed = std::max(0.0, ea.getTime() - epoch_);
+            const double advance = std::floor(elapsed * speed_ / periods_.at(cursor_->path) + 1e-8);
+            const size_t next = anchor_ + static_cast<size_t>(std::min(advance, double(count - 1 - anchor_)));
+            if (next != cursor_->point)
+            {
+                if (!handler_->Seek(next)) { playing_ = false; return false; }
+                revision_ = cursor_->revision;
+                action.requestRedraw();
+            }
+            if (next + 1 == count) playing_ = false;
+            return false;
+        }
+
+       private:
+        mora::PathTrackingHandler* handler_;
+        std::shared_ptr<PlaybackCursor> cursor_;
+        std::vector<double> periods_;
+        double speed_, epoch_ = -1;
+        size_t anchor_ = 0, revision_ = 0;
+        bool playing_ = true;
+    };
+
     void installPathLines(mora::PathVisualizationBuilder& builder, osg::Group& root,
-                          const std::vector<osg::ref_ptr<osg::Group>>& lines)
+                          const std::vector<osg::ref_ptr<osg::Group>>& lines,
+                          std::shared_ptr<PlaybackCursor> cursor = {})
     {
         // This static --path branch has no indexed-object callback to preserve.
         // Keep the SDK's stepping, robot placement and HUD; replace only its lines.
@@ -536,7 +644,7 @@ namespace
             root.addChild(lines[i]);
         }
         builder.GetHandler()->SetPointChangeCallback(
-            [native_traces, lines](size_t path_index, size_t, const std::vector<std::string>**)
+            [native_traces, lines, cursor](size_t path_index, size_t point_index, const std::vector<std::string>**)
             {
                 if (path_index >= lines.size())
                 {
@@ -552,6 +660,12 @@ namespace
                 for (size_t i = 0; i < lines.size(); ++i)
                 {
                     lines[i]->setNodeMask(i == path_index ? ~0u : 0u);
+                }
+                if (cursor)
+                {
+                    cursor->path = path_index;
+                    cursor->point = point_index;
+                    ++cursor->revision;
                 }
                 return true;
             });
@@ -869,6 +983,10 @@ int main(int argc, char** argv)
     bool highlight_collisions = true;
     bool decimate_paths = true;
     bool trace_overlay = false;
+    bool autoplay = false;
+    std::string targets_file;
+    std::vector<double> sample_periods;
+    double playback_speed = 1.0;
     std::string dynamic_file;
     std::string dynamic_shape;
     std::string dynamic_size_csv;
@@ -957,6 +1075,27 @@ int main(int argc, char** argv)
         {
             trace_overlay = true;
         }
+        else if (arg == "--play")
+        {
+            autoplay = true;
+            decimate_paths = false;
+        }
+        else if (arg == "--targets" && has_value)
+        {
+            targets_file = argv[++i];
+        }
+        else if ((arg == "--sample-period" || arg == "--speed") && has_value)
+        {
+            char* end = nullptr;
+            const double value = std::strtod(argv[++i], &end);
+            if (*end || !std::isfinite(value) || value <= 0)
+            {
+                std::fprintf(stderr, "%s requires a finite positive number\n", arg.c_str());
+                return 2;
+            }
+            if (arg == "--speed") playback_speed = value;
+            else sample_periods.push_back(value);
+        }
         else if (arg == "--dynamic" && has_value)
         {
             dynamic_file = argv[++i];
@@ -1017,6 +1156,19 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "--trace-overlay requires static --path replay\n");
         return 2;
     }
+    if ((autoplay || !targets_file.empty()) && (path_files.empty() || !track_files.empty() || teach ||
+                     !dynamic_file.empty() || !dynamic_shape.empty()))
+    {
+        std::fprintf(stderr, "--play and --targets require static --path replay\n");
+        return 2;
+    }
+    if (sample_periods.size() > 1 && sample_periods.size() != path_files.size())
+    {
+        std::fprintf(stderr, "supply one --sample-period for all paths or one per --path\n");
+        return 2;
+    }
+    if (sample_periods.empty()) sample_periods.push_back(.004);
+    if (sample_periods.size() == 1) sample_periods.resize(path_files.size(), sample_periods.front());
 
     mora::Vector3 dynamic_box_side = kDynamicBoxSide;
     double dynamic_sphere_radius = kDynamicSphereRadius;
@@ -1438,11 +1590,38 @@ int main(int argc, char** argv)
 #if defined(MORA_HAS_OSG)
         mora::PathVisualizationBuilder builder(viz);
         auto root = builder.BuildScene();
-        installPathLines(builder, *root, path_lines);
+        auto cursor = std::make_shared<PlaybackCursor>();
+        installPathLines(builder, *root, path_lines, cursor);
+        if (!targets_file.empty())
+        {
+            const auto goals = readPath(targets_file, false);
+            if (goals.empty()) { std::fprintf(stderr, "no targets in %s\n", targets_file.c_str()); return 1; }
+            root->addChild(makeGoalMarkers(query.scene().robot, goals));
+        }
         applySeek(builder, seek_index);
         std::printf("continuous TCP line: %s; only the selected path is visible\n",
                     trace_overlay ? "overlay (visible through objects)" : "depth tested");
-        builder.RunViewer();
+        if (autoplay)
+        {
+            osgViewer::Viewer viewer;
+            viewer.setThreadingModel(osgViewer::Viewer::SingleThreaded);
+            viewer.setSceneData(root);
+            viewer.addEventHandler(new PathPlaybackHandler(builder.GetHandler(), cursor, sample_periods, playback_speed));
+            viewer.addEventHandler(builder.GetHandler());
+            viewer.addEventHandler(new mora::EscapeHandler());
+            auto* camera = new osgGA::TrackballManipulator;
+            const auto bound = root->getBound();
+            const osg::Vec3d center = bound.center();
+            const double radius = std::max(0.5, double(bound.radius()));
+            camera->setHomePosition(center + osg::Vec3d(1.4, -1.8, 1.1) * radius, center, osg::Vec3d(0, 0, 1));
+            viewer.setCameraManipulator(camera);
+            viewer.getCamera()->setClearColor(osg::Vec4{0.95f, 1.0f, 1.0f, 1.0f});
+            viewer.setUpViewInWindow(100, 100, window_w, window_h);
+            std::printf("autoplay %.3gx: Space pause/resume, R restart, Up/Down select path, Left/Right pause and step\n",
+                        playback_speed);
+            viewer.run();
+        }
+        else builder.RunViewer();
 #else
         mora::ShowPathUnified(viz);
 #endif

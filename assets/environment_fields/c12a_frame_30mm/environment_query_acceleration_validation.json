@@ -1,0 +1,833 @@
+{
+  "schema": "microimpc-environment-query-acceleration-v1",
+  "status": "adopted_in_independent_example",
+  "scope": "additional gains versus every adopted rigid-query option; finite offline observations, not a WCET or cabinet send-path bound",
+  "technique": "FP64 coefficient-audited world affine lower planes, exact FP64 selected evaluation, ordered global reduction, caller participation, optional detailed kernel timing",
+  "effective_options": {
+    "environment_affine_bounds": true,
+    "environment_world_planes": true,
+    "environment_compact_keys": true,
+    "environment_direct_affine": true,
+    "environment_ordered_minimum": true,
+    "query_chunk_size": 1,
+    "field_detail_timing": false,
+    "query_task_completion": true,
+    "query_caller_participates": true
+  },
+  "baseline_overrides": {
+    "environment_affine_bounds": false,
+    "environment_world_planes": false,
+    "environment_compact_keys": false,
+    "environment_direct_affine": false,
+    "environment_ordered_minimum": false,
+    "query_chunk_size": 2,
+    "field_detail_timing": true,
+    "query_task_completion": false,
+    "query_caller_participates": false
+  },
+  "unchanged": {
+    "horizon_steps": 32,
+    "dt_s": 0.016,
+    "horizon_s": 0.512,
+    "moving_spheres": 539,
+    "fixed_base_spheres": 67,
+    "self_pairs": 12,
+    "maximum_environment_rows": 18,
+    "self_rows": 12,
+    "environment_safe_m": 0.03,
+    "self_safe_m": 0.001,
+    "field_shift_m": 0.0001,
+    "full_candidate_validation": true,
+    "original_geometry_audit_s": 0.001
+  },
+  "research_sources": [
+    "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BSpline.html",
+    "https://www.intel.com/content/www/us/en/developer/articles/technical/memory-layout-transformations.html",
+    "https://arxiv.org/abs/1611.02665",
+    "https://www.intel.com/content/www/us/en/docs/vtune-profiler/user-guide/2023-1/minimizing-collection-overhead.html"
+  ],
+  "primary_comparison": {
+    "scope": "identical captured provider batches including FK/Jacobians, complete environment/self distance queries and pool wait; excludes QP/capture I/O/parity comparisons",
+    "identity": {
+      "native_executable_sha256": "e9bca30961c0e0dc755f5c13cdc74104bd5344b3af709e7cadd4087cdc1243d2",
+      "native_build_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "058b737734f7d73e31a872f581a3b992e224b73070e460a348a8277b076e6d9e",
+          "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+          "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+          "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+          "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+          "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+          "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+          "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+          "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+          "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+          "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+          "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+          "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+          "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+          "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+          "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+          "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+          "fused_bspline_query.cpp": "9af7d5707c846343c7f9ca7b2da5467ed64980c9ef32063f1fa1dec5f606f36e",
+          "fused_bspline_query.h": "04bb02a5d4b5f43e916a36f1ffde43fcf1a9e12e40a0a0f08e878f13def5ed7d",
+          "fused_bspline_finish.inc": "e37f77a2d99c0808c50e552f4d110761f900a5e334ad42499483ffeda984ab5b",
+          "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+          "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+          "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+          "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+          "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+          "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+          "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+          "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+          "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+          "prepare_bspline_fused.py": "c3e5f7d672a7276225e50dd086f7f2858c020f9a1aaea5c68a58d963993f6c4e",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "e1b4ea373612552f551e380fd71361d2ba50509b733ff2962d4a6e62baf89c0a"
+        },
+        "public_headers": {
+          "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+          "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+          "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+          "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+          "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+          "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+          "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+          "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+          "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+          "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+          "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+          "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+          "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+          "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+          "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+          "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+          "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+          "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+          "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+          "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+          "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+          "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+          "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+          "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+          "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+          "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+          "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+          "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+          "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+          "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+          "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+          "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+          "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+          "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+          "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+          "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+          "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+          "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+          "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+          "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+          "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+          "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+          "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+          "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+        }
+      },
+      "product_library_sha256": "3c3e70ee6406a324642ffac555187cca65959e2ede72de08f9e7334f7f1a3a85",
+      "capture_sha256": "e81b52c039b0f32d2a6b36223770cd99fa8d17a8b6b9dfe4952b54592735a455",
+      "capture_request_sha256": "e234e916aaa1ada243d1b24abd5d2cb7e34e68f6da32418a7e9b05f480504dbe",
+      "capture_result_sha256": "6da3a6a9af58b80b50a0e7d0f49bc9744a2368196b0bd57fc4c00a10f3194c3e",
+      "manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+      "tiled_controls": {
+        "schema": "microimpc-tiled-controls-v1",
+        "source_metadata": "/home/yjj/MicroiStream/build-deps/environment-bspline/frame_field/field.json",
+        "source_data_sha256": "91e53a5d4fc6be69792c453036699f5b281a01544f744185e693e2a5b9dfbb69",
+        "source_metadata_sha256": "bece14c02fc8403aceacc811a5faf2ca4eac1f6c721bbb8b9070ed6451a8b7ba",
+        "control_lower": [
+          -477,
+          -177,
+          -102
+        ],
+        "control_upper_exclusive": [
+          302,
+          627,
+          602
+        ],
+        "tile_size": 8,
+        "blocks_xyz": [
+          98,
+          101,
+          88
+        ],
+        "data_file": "controls.tiled8.float64.bin",
+        "data_sha256": "66cf73ed448af22fb7294f3a9fff029a18a6d2251c254cc23d8b3b9bab797a26",
+        "data_bytes": 3567714304,
+        "verified_controls": 440926464,
+        "bitwise_round_trip": true,
+        "axis_order": "block_z,block_y,block_x,z,y,x; x contiguous",
+        "scope": "storage permutation only; same coefficients, resolution, field and query domain"
+      },
+      "generated_kernel_sha256": {
+        "bspline_fused_kernel.cpp": "8c7df56f119f4ac5f8ca03792b4d5b26c2bab688c72242c1ebdb0cc9ef9bb8f1",
+        "shua_group_kernel.cpp": "7b7a154183bea325d537af26177423a4679d99bb1c01dd6aff7e9ea38a403769",
+        "shua_refit_kernel.cpp": "0040ae160b2aab68c943b17e354bcf543b3fd4346c2bf7616b79855ba6b736f2",
+        "shua_model_kernel.cpp": "15d430df3d0e7dc5fabe4daee8799f0ed1b72328fe5e29051abd20ad49802849"
+      },
+      "script_sha256": "f805b9d1209cb5cf8fd3d61882c5a7b890d930f0af0ce7dc9cf30936728154da"
+    },
+    "before": {
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+      "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "3299864"
+    },
+    "after": {
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+      "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "3299830"
+    },
+    "summary": {
+      "repeats": 3,
+      "batches": 11205,
+      "poses": 1433859,
+      "baseline_mean_batch_ms": 2.035460920571173,
+      "optimized_mean_batch_ms": 1.61325250379295,
+      "latency_reduction_fraction": 0.20742644209535943,
+      "throughput_ratio": 1.2617125439356585,
+      "per_repeat_reductions": [
+        0.21152928709838204,
+        0.20128703340920517,
+        0.20952100290660547
+      ],
+      "baseline_max_batch_ms": 14.408483,
+      "optimized_max_batch_ms": 10.930272,
+      "selection_seconds_reduction": 0.32732719679030575,
+      "field_bound_seconds_reduction": null,
+      "field_support_seconds_reduction": null,
+      "self_or_fallback_seconds_reduction": 0.026473369491731735,
+      "phase_scope": "summed worker CPU-stage wall times, not provider batch latency"
+    },
+    "request_sha256": "ac9826d64a6cc7b6a76c93b132fb5694dce75ac93bca5126f132457c87aedce8",
+    "result_sha256": "d16fd03db08f330b4e2cd1d72905f391e986eb20e356607b6a33c80392c23b6d"
+  },
+  "primary_result_file": {
+    "path": "build-deps/env-query20/validated/replay.json",
+    "bytes": 24807,
+    "sha256": "d16fd03db08f330b4e2cd1d72905f391e986eb20e356607b6a33c80392c23b6d"
+  },
+  "primary_request_file": {
+    "path": "build-deps/env-query20/validated/replay_request.json",
+    "bytes": 8036,
+    "sha256": "ac9826d64a6cc7b6a76c93b132fb5694dce75ac93bca5126f132457c87aedce8"
+  },
+  "atlas": {
+    "affine_patch_count": 862136,
+    "affine_storage_bytes": 13794176,
+    "affine_checked_coefficients": 725292046
+  },
+  "field_value_evaluations": {
+    "baseline": 46790655,
+    "optimized": 31556457
+  },
+  "field_gradient_evaluations": {
+    "baseline": 12807990,
+    "optimized": 12807990
+  },
+  "disabled_low_level_timing": "field_detail_timing=false; low-level zeros mean unmeasured; outer batch/cycle/environment/self clocks remain active",
+  "profiled_previous_build": {
+    "scope": "pre-timing-option build, not the current compiled source; below the 20 percent complete-query threshold",
+    "summary": {
+      "repeats": 3,
+      "batches": 11205,
+      "poses": 1433859,
+      "baseline_mean_batch_ms": 2.0569023146809484,
+      "optimized_mean_batch_ms": 1.673420763498436,
+      "latency_reduction_fraction": 0.1864364430169818,
+      "throughput_ratio": 1.2291602683241543,
+      "per_repeat_reductions": [
+        0.1919809256116053,
+        0.1775444683134515,
+        0.18966961919488667
+      ],
+      "baseline_max_batch_ms": 14.354116,
+      "optimized_max_batch_ms": 12.942573,
+      "selection_seconds_reduction": 0.28267505054210973,
+      "field_bound_seconds_reduction": 0.5104583659591186,
+      "field_support_seconds_reduction": 0.3324975363261865,
+      "self_or_fallback_seconds_reduction": 0.02472694797135344,
+      "phase_scope": "summed worker CPU-stage wall times, not provider batch latency"
+    },
+    "identity": {
+      "native_executable_sha256": "773795ddaaf92e161f733f3d4bf8b5aaf46440e38ca26b30b50b4de46c4c27c4",
+      "native_build_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "4cb4882860f0edcf7fb63aafbebb64ca32bc655fdfcecfb73462a34f242b8e32",
+          "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+          "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+          "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+          "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+          "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+          "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+          "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+          "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+          "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+          "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+          "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+          "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+          "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+          "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+          "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+          "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+          "fused_bspline_query.cpp": "093745106fbeef1c878cce535cbf68b60c9b77c010b45c4b21dad608a3b6098c",
+          "fused_bspline_query.h": "3564de3bf6ede5b5d5566a492c341ee325acd1d35e8d701def0e9a73da60fc30",
+          "fused_bspline_finish.inc": "e37f77a2d99c0808c50e552f4d110761f900a5e334ad42499483ffeda984ab5b",
+          "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+          "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+          "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+          "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+          "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+          "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+          "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+          "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+          "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+          "prepare_bspline_fused.py": "ba2333498376abae70ebaa9e49eb6cacfd5d06f0c07dde877ac9bc39849b2437",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "e1b4ea373612552f551e380fd71361d2ba50509b733ff2962d4a6e62baf89c0a"
+        },
+        "public_headers": {
+          "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+          "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+          "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+          "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+          "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+          "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+          "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+          "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+          "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+          "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+          "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+          "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+          "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+          "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+          "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+          "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+          "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+          "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+          "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+          "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+          "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+          "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+          "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+          "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+          "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+          "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+          "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+          "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+          "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+          "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+          "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+          "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+          "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+          "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+          "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+          "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+          "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+          "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+          "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+          "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+          "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+          "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+          "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+          "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+        }
+      },
+      "product_library_sha256": "3c3e70ee6406a324642ffac555187cca65959e2ede72de08f9e7334f7f1a3a85",
+      "capture_sha256": "e81b52c039b0f32d2a6b36223770cd99fa8d17a8b6b9dfe4952b54592735a455",
+      "capture_request_sha256": "e234e916aaa1ada243d1b24abd5d2cb7e34e68f6da32418a7e9b05f480504dbe",
+      "capture_result_sha256": "6da3a6a9af58b80b50a0e7d0f49bc9744a2368196b0bd57fc4c00a10f3194c3e",
+      "manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+      "tiled_controls": {
+        "schema": "microimpc-tiled-controls-v1",
+        "source_metadata": "/home/yjj/MicroiStream/build-deps/environment-bspline/frame_field/field.json",
+        "source_data_sha256": "91e53a5d4fc6be69792c453036699f5b281a01544f744185e693e2a5b9dfbb69",
+        "source_metadata_sha256": "bece14c02fc8403aceacc811a5faf2ca4eac1f6c721bbb8b9070ed6451a8b7ba",
+        "control_lower": [
+          -477,
+          -177,
+          -102
+        ],
+        "control_upper_exclusive": [
+          302,
+          627,
+          602
+        ],
+        "tile_size": 8,
+        "blocks_xyz": [
+          98,
+          101,
+          88
+        ],
+        "data_file": "controls.tiled8.float64.bin",
+        "data_sha256": "66cf73ed448af22fb7294f3a9fff029a18a6d2251c254cc23d8b3b9bab797a26",
+        "data_bytes": 3567714304,
+        "verified_controls": 440926464,
+        "bitwise_round_trip": true,
+        "axis_order": "block_z,block_y,block_x,z,y,x; x contiguous",
+        "scope": "storage permutation only; same coefficients, resolution, field and query domain"
+      },
+      "generated_kernel_sha256": {
+        "bspline_fused_kernel.cpp": "a08a83bd5ae6904640d0bd99b59811bd39ca99ce2fcc0ea82189b451a3019ab4",
+        "shua_group_kernel.cpp": "7b7a154183bea325d537af26177423a4679d99bb1c01dd6aff7e9ea38a403769",
+        "shua_refit_kernel.cpp": "0040ae160b2aab68c943b17e354bcf543b3fd4346c2bf7616b79855ba6b736f2",
+        "shua_model_kernel.cpp": "15d430df3d0e7dc5fabe4daee8799f0ed1b72328fe5e29051abd20ad49802849"
+      },
+      "script_sha256": "ff525f9ccbae4cd3fee8733da4352f32824d517f2ca7e40b60cae1db77930bfe"
+    },
+    "evidence_file": {
+      "path": "build-deps/env-query20/profiled-validation/summary.json",
+      "bytes": 13067,
+      "sha256": "55299e126abf42ae0a46385b28f4c4843b1281fe7fe224686beebd84b6ad7a1e"
+    }
+  },
+  "frozen_previous_binary_control": {
+    "executable_sha256": "e4170705840558f0b288b938bdbeeeee1c4fe377b830b1912bae5dedd6dcc13c",
+    "build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "3219195905bad1c65ca2156b47eb6defb3444406c9122571ab7bfbe1af2e0df9",
+        "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+        "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+        "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+        "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+        "fused_bspline_query.h": "d15750a4e05221b7b3cf772049b1de189d01ecce30257771d1f1d8e1f3d3fef9",
+        "fused_bspline_finish.inc": "4402c2e24fd6965a9dc40a69fc1d740acf74f65922e75768baf7b18a22b453c6",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "c5c309f82d5668cfab322d84543bc3b75e4cac4f0eff50566efc60810d1538a6",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+        "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+        "prepare_bspline_fused.py": "e22246075a59a5ce54f54f446b6756bd370c935cbdf6fcfce486369bd1ea69a1",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "60e8dd243d38040be035b986a2ce6736b8bfd25cc0b34c6ad97e6b8b2cd29fb7"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+        "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+        "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+        "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    },
+    "before": {
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+      "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "3300035"
+    },
+    "after": {
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+      "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+      "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "3200200"
+    },
+    "mean_of_two_identical_providers_ms": 2.0362849695671565,
+    "provider_means_ms": [
+      2.0365456543507356,
+      2.036024284783577
+    ],
+    "current_optimized_mean_ms": 1.61325250379295,
+    "unpaired_reduction": 0.20774718278460236,
+    "request_sha256": "7f218cdb04fd615cfb2d20e17c574a22c72f74d511544c3be6c49b1e9c46e09a",
+    "result_sha256": "d00f0bb5ed532ce4bd6bf94c11e67a66902bf525f3aabbfa5a69c78e6c47844c",
+    "scope": "separate processes/time; corroboration only, not the primary paired comparison"
+  },
+  "frozen_control_file": {
+    "path": "build-deps/env-query20/frozen-control/identity.json",
+    "bytes": 9847,
+    "sha256": "b3468cbdd057545790370c63bb327c91018df79152b0232c792b4459240b218f"
+  },
+  "closed_loops": [
+    {
+      "name": "first",
+      "verification": {
+        "metrics": {
+          "all_reached": true,
+          "failure": "",
+          "cycles": 1847,
+          "mean_ms": 8.721133416350835,
+          "p95_ms": 12.969465299999998,
+          "p99_ms": 15.0345868,
+          "max_ms": 31.852654,
+          "above_16ms": 15,
+          "geometry_iterations": 1852,
+          "qp_calls": 1852,
+          "ipm_calls": 1862,
+          "minimum_original_h_m": 0.001863636909326928
+        },
+        "trace_sha256": {
+          "q": "df8aefeb9ad279a9e933a15c49c9a4c48d20f169f9ca3e82829ae52899f3a25e",
+          "v": "c258f5f7da3854e7a4dcd815f8960b10d241c6e2526fa3c769a6aa94f316f01f",
+          "a": "92e0870b49c728e25e448e3e1d02361c1a2b843c5a6a136b3116e70a1d88a8b3",
+          "jerk": "e1b2363945471d03c2d09e7eca99156ad89b754a13ab0e73813b7abb4385a426",
+          "nominal_q": "769978eecf7e1887d9d4c96116df531e0e1517d2cd2b526404272ebe1e04218c"
+        },
+        "exact_capture_trace_match": true,
+        "executed_samples_1ms": 29552,
+        "minimum_original_geometry_h_m": 0.001863636909326928
+      },
+      "verification_file": {
+        "path": "build-deps/env-query20/closed-loop-1/verification.json",
+        "bytes": 902,
+        "sha256": "7bd669b5e067fbe5b7c6b5c5f1220c53cab68314493ad32a43e976c8ba462ae4"
+      },
+      "result_file": {
+        "path": "build-deps/env-query20/closed-loop-1/native_result.json",
+        "bytes": 5148107,
+        "sha256": "43b2074648ae4374a4b94a568801902238a329cec42f9d698ff851a73b225a73"
+      },
+      "report_file": null
+    },
+    {
+      "name": "default",
+      "verification": {
+        "metrics": {
+          "all_reached": true,
+          "failure": "",
+          "cycles": 1847,
+          "mean_ms": 8.827197690308616,
+          "p95_ms": 13.010609399999987,
+          "p99_ms": 16.555503259999995,
+          "max_ms": 28.195505,
+          "above_16ms": 27,
+          "geometry_iterations": 1852,
+          "qp_calls": 1852,
+          "ipm_calls": 1862,
+          "minimum_original_h_m": 0.001863636909326928
+        },
+        "trace_sha256": {
+          "q": "df8aefeb9ad279a9e933a15c49c9a4c48d20f169f9ca3e82829ae52899f3a25e",
+          "v": "c258f5f7da3854e7a4dcd815f8960b10d241c6e2526fa3c769a6aa94f316f01f",
+          "a": "92e0870b49c728e25e448e3e1d02361c1a2b843c5a6a136b3116e70a1d88a8b3",
+          "jerk": "e1b2363945471d03c2d09e7eca99156ad89b754a13ab0e73813b7abb4385a426",
+          "nominal_q": "769978eecf7e1887d9d4c96116df531e0e1517d2cd2b526404272ebe1e04218c"
+        },
+        "exact_capture_trace_match": true,
+        "executed_samples_1ms": 29552,
+        "minimum_original_geometry_h_m": 0.001863636909326928,
+        "report_sha256": "5c1043b4fbdf5eb9166f259cb0b63dd457dccbff68a05aee66ef07427367c340",
+        "request_sha256": "26f5303cd53d8ae804e2a6f3809e09c182d01f9d7edd862ce1d4e2b1aad10698"
+      },
+      "verification_file": {
+        "path": "build-deps/env-query20/default-verification.json",
+        "bytes": 1085,
+        "sha256": "b297eb21ef04a76c112fb9c764a3a6aa51d41bf2df15f7ebea699d41b2529e88"
+      },
+      "result_file": {
+        "path": "example/python/output/optimized_sequence/native_result.json",
+        "bytes": 5148011,
+        "sha256": "e311415fca58080a13faaea3faa12aa666271cbc8fb74656662d6b7eee21e9bc"
+      },
+      "report_file": {
+        "path": "example/python/output/optimized_sequence/report.json",
+        "bytes": 5496912,
+        "sha256": "5c1043b4fbdf5eb9166f259cb0b63dd457dccbff68a05aee66ef07427367c340"
+      }
+    }
+  ],
+  "maximum_observed_complete_cycle_ms": 31.852654,
+  "original_geometry_audits": [
+    {
+      "path": "assets/environment_fields/c12a_frame_30mm/target_obstacle_validation.json",
+      "bytes": 36066,
+      "sha256": "402cd9896ca6903287b0904f8191fc52212fa11b99bcd62c962592293d3f9d02"
+    },
+    {
+      "path": "assets/environment_fields/c12a_frame_30mm/scene_target_sequence_validation.json",
+      "bytes": 24761,
+      "sha256": "c994099c16f497ad9cc09c21fb903ff56d05b2d798e592ef5b874b1283ecf9f4"
+    }
+  ],
+  "previous_adopted_validation": {
+    "path": "assets/environment_fields/c12a_frame_30mm/rigid_query_acceleration_validation.json",
+    "bytes": 104012,
+    "sha256": "5f18a9aa1d204c1f9000fdb9ca0ebb832df09ad0271887d0bffbb101cd6f4fcc"
+  },
+  "tests": {
+    "python_passed": 32,
+    "commands": [
+      "python3 -m unittest discover -s tests/offline -p 'test_*query_summary.py'",
+      "python3 -m unittest discover -s tests/offline -p test_tiled_controls.py",
+      "python3 -m unittest discover -s tests/offline -p test_optimized_sequence.py",
+      "python3 -m unittest discover -s tests/offline -p test_sequence_latency_summary.py"
+    ],
+    "logs": [
+      {
+        "path": "build-deps/env-query20/timing-checks.log",
+        "bytes": 104,
+        "sha256": "e5a9b63e6ef125a24a2511b30846c289123dc7e79f3b311b0abed83c58a943c4"
+      },
+      {
+        "path": "build-deps/env-query20/sdk-checks.log",
+        "bytes": 2319,
+        "sha256": "a4c304e2bbd2058168439da65df0823b9bd0f145ee51c9ddd2b7c004e7452371"
+      },
+      {
+        "path": "build-deps/env-query20/sanitize-field-checks.log",
+        "bytes": 104,
+        "sha256": "e5a9b63e6ef125a24a2511b30846c289123dc7e79f3b311b0abed83c58a943c4"
+      },
+      {
+        "path": "build-deps/env-query20/sanitize-shua-checks.log",
+        "bytes": 160,
+        "sha256": "cfe4a5b439ffdee5982433629ed0d95ed885f322049b7d29af07662d61319e01"
+      },
+      {
+        "path": "build-deps/env-query20/sanitize-sdk-checks.log",
+        "bytes": 2319,
+        "sha256": "500d1258460f2c196788fb3522bfc365e83e7f6870c2f806e7e1e9eeb8bfc7c6"
+      }
+    ],
+    "test_sources": [
+      {
+        "path": "tools/environment_bspline/fused_bspline_checks.cpp",
+        "bytes": 14194,
+        "sha256": "896d2a78c84af9076df65273720b52f1af6a02c99e4dc346f0710e370066d7d1"
+      },
+      {
+        "path": "tools/environment_bspline/shua_self_checks.cpp",
+        "bytes": 7947,
+        "sha256": "158b8679482d6095d80b6796e8f3b04d482c4fabb42f30f4807a5fce82410a13"
+      },
+      {
+        "path": "tools/environment_bspline/shua_minimum_checks.cpp",
+        "bytes": 10663,
+        "sha256": "c389da60e49e8cbb877da4e9658dc9ceef12ea4d28627bb62fb77cf0d45bc539"
+      }
+    ],
+    "sanitizer": "ASan/UBSan; leak scanning disabled; precompiled MORA SDK internals uninstrumented; Eigen allocation ABI set to 1, libasan preloaded before the SDK logging bootstrap",
+    "sanitizer_build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "058b737734f7d73e31a872f581a3b992e224b73070e460a348a8277b076e6d9e",
+        "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+        "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+        "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+        "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+        "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+        "fused_bspline_query.cpp": "9af7d5707c846343c7f9ca7b2da5467ed64980c9ef32063f1fa1dec5f606f36e",
+        "fused_bspline_query.h": "04bb02a5d4b5f43e916a36f1ffde43fcf1a9e12e40a0a0f08e878f13def5ed7d",
+        "fused_bspline_finish.inc": "e37f77a2d99c0808c50e552f4d110761f900a5e334ad42499483ffeda984ab5b",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+        "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+        "prepare_bspline_fused.py": "c3e5f7d672a7276225e50dd086f7f2858c020f9a1aaea5c68a58d963993f6c4e",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "e1b4ea373612552f551e380fd71361d2ba50509b733ff2962d4a6e62baf89c0a"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+        "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+        "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+        "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -DEIGEN_MALLOC_ALREADY_ALIGNED=1",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    }
+  },
+  "current_executables": {
+    "query_replay": {
+      "path": "build-deps/env-query20/native/query_replay",
+      "bytes": 1018152,
+      "sha256": "e9bca30961c0e0dc755f5c13cdc74104bd5344b3af709e7cadd4087cdc1243d2"
+    },
+    "run_target_sequence": {
+      "path": "build-deps/env-query20/native/run_target_sequence",
+      "bytes": 1051488,
+      "sha256": "be95d916c8379afe81cb5d9bce4d109923744a4b2d773421b5c7e20123e2ad81"
+    },
+    "fused_bspline_checks": {
+      "path": "build-deps/env-query20/native/fused_bspline_checks",
+      "bytes": 236152,
+      "sha256": "f1aecfbf3447ceaf6d7c2cc719b1ceb547fed78d38564685b7c5c69616d38791"
+    },
+    "shua_self_checks": {
+      "path": "build-deps/env-query20/native/shua_self_checks",
+      "bytes": 977456,
+      "sha256": "7cc4b0bac60ecb37366a559884e1523ebaf4c45cda11d9d9593cf687fcc7e116"
+    }
+  },
+  "driver": {
+    "path": "tools/run_optimized_sequence.py",
+    "bytes": 21958,
+    "sha256": "bd1137213a7d03c4323b0907c40047e0f43b4cd713981e7542d0c07a00eb4a7d"
+  },
+  "limitations": [
+    "environment stage is summed worker stage wall time, not provider batch latency",
+    "query mean gains include pruning, scheduling and reduced detailed profiling overhead",
+    "exact parity covers this captured workload and the tested properties, not every possible pose",
+    "full control cycle maximum still exceeds 16 ms; no continuous collision or recursive feasibility certificate",
+    "startup table construction and warmup excluded from cycle/query timing"
+  ]
+}

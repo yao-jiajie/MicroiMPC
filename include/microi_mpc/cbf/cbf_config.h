@@ -1,5 +1,6 @@
 /* microi_mpc - CBF row configuration */
 #pragma once
+#include <algorithm>
 #include <cmath>
 
 namespace microi_mpc::cbf
@@ -76,6 +77,23 @@ namespace microi_mpc::cbf
         double step_tolerance_rad = 1e-4;
         /// Physical tolerance for the geometric hard constraints [m].
         double tolerance_m = 1e-5;
+        /// Optional decrease of the environment air gap at the horizon end [m].
+        /// The entire first control interval keeps the configured air gap;
+        /// later times interpolate linearly. Self clearance is unchanged.
+        /// Zero preserves the constant-clearance policy. This is a physical
+        /// threshold change, not slack or an enlarged numerical tolerance.
+        double environment_clearance_reduction_m = 0.0;
+        /// Number of leading control intervals retaining the full air gap.
+        int environment_clearance_full_steps = 1;
+        [[nodiscard]] double environmentClearanceReductionAt(double time_s, double period_s, int horizon) const noexcept
+        {
+            const double full_until = environment_clearance_full_steps * period_s;
+            if (horizon <= environment_clearance_full_steps || time_s <= full_until ||
+                environment_clearance_reduction_m == 0) return 0;
+            const double fraction = std::clamp((time_s - full_until) /
+                                               ((horizon - environment_clearance_full_steps) * period_s), 0.0, 1.0);
+            return environment_clearance_reduction_m * fraction;
+        }
         /// 0 disables the internal deadline (offline use). Includes the
         /// cycle's reference generation, geometry, QPs and validation.
         double wall_budget_s = 0.0;
@@ -92,6 +110,38 @@ namespace microi_mpc::cbf
         /// No slack is introduced; every restored candidate is fully validated.
         bool feasibility_recovery = false;
         double restoration_trust_region_rad = 0.3;
+        /// Opt-in bounded half-step trials of the first QP direction, from
+        /// the fully queried initial seed. Each trial retains all affine rows,
+        /// analytic bounds and complete nonlinear candidate checks.
+        int backtracking_steps = 0;
+        /// Opt-in bounded jerk projection after relinearizing a rejected
+        /// candidate, before another full QP. Requires max_iterations >= 2.
+        /// Every original hard row and full nonlinear acceptance remains.
+        int correction_projection_iterations = 0;
+        /// Opt-in absolute tracking-cost allowance, only for a geometry/box
+        /// feasible candidate with step <= step_tolerance_rad. Zero preserves
+        /// the existing merit rule; does not alter any physical tolerance.
+        double near_stationary_cost_tolerance = 0.0;
+        /// Experimental one-QP policy: if optimization fails or its proposal
+        /// is rejected, reuse this cycle's initial prediction only after full
+        /// nonlinear geometry, inset bounds, analytic segment and affine checks.
+        /// Requires max_iterations=1. This is suboptimal plan reuse, not a
+        /// stopping trajectory, terminal invariant set or feasibility proof.
+        bool reuse_feasible_seed = false;
+        /// Experimental terminal v_N=a_N=0 equalities for static prediction.
+        /// The physical horizon and every interior clearance row stay intact.
+        /// This adds hard terminal conditions; it is not an invariant-set proof.
+        bool terminal_rest = false;
+        /// Permit iteration-limited native QP controls only after repropagation
+        /// passes every original state/trust bound and affine row at the
+        /// ordinary primal threshold, plus all existing physical/output checks.
+        /// Native slack residuals and nonconvergence remain explicit. Default off.
+        bool accept_primal_feasible_qp = false;
+        /// Opt-in one-shot affine repair of the last K seed segments using a
+        /// preallocated short native QP. The prefix remains unchanged and the
+        /// complete composed prediction must pass fresh nonlinear geometry.
+        /// Requires reuse_feasible_seed; zero disables this experiment.
+        int seed_tail_steps = 0;
     };
 
     struct CbfConfig

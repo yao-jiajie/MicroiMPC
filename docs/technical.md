@@ -338,6 +338,95 @@ C++ 侧一切可失败操作走 `Result<T>`：`ErrorCode` + 消息（`include/mi
 `--path` 回放，不改变场景、碰撞检查、轨迹数据或求解器。动态及多臂 `--track` 回放
 继续使用原有 MORA 绘制链路。
 
+### 10.2 独立 N=32 组的多个目标
+
+编辑 `example/python/optimized_targets.json` 的 `start` 和 `targets`，每个目标为六个
+URDF 关节角，单位 rad。目标按 `start → targets[0] → targets[1] → …` 串联，
+每段以前一段到达后的实际 q/v/a 为初态。`start` 只用于序列开头一次。
+默认示例保留 `realtime.py` 的旧 `START` 和首个旧 `GOAL`，再接八组左/右前后上下
+框外/框内目标，共 17 个目标，框内位置各不相同。阻挡按未避障 MIR 运动中的
+整臂/环境干涉判断，不要求 TCP 连线穿过障碍；每段实际运动另作原几何 1 ms 复核。
+当前 JSON 要求 q/v/a 停稳阈值连续满足五周期，跨目标保留实际提交状态。
+运行：
+
+```bash
+bash build-deps/run_microimpc.sh python3 tools/run_optimized_sequence.py
+```
+
+入口按需构建 `build-deps/n32-cg-polish-hessian/native/run_target_sequence`，使用配套
+`n32-cg-polish-hessian/product-install`，公开头文件须全部匹配。默认仍为恒定 30 mm 环境净空，
+`--terminal-clearance-mm 20` 可显式测试远端 20 mm，`--clearance-full-steps` 设置
+近端完整阈值保留步数。该递减机制未被采用为默认；QP 与完整候选验收共用同一曲线，
+自碰撞保持 1 mm。结果见
+[环境场 §33](environment_bspline.md#33-多目标组的近端-30-mm远端-20-mm-净空2026-11-10)。
+默认最多三次半步回溯，
+小步可行跟踪代价余量为 1e-7；两个库选项仍默认关闭。Python 配置、导出并打开查看器，
+控制周期由 C++ 执行。
+查询默认采用逐位核验的 8³ 系数分块、32 点预取与按需初始化支持缓存；八个工作线程共享
+只读系数，不缓存不同姿态的几何答案。自碰撞使用球对完整最小距离专用内核、启动时
+球 AABB 面积代价分树，使用局部刚体球包围体完整遍历以省去世界 AABB refit，复用当前
+姿态雅可比并直接构造约束行。场查询显式启用精确 FP64 SIMD 和同次支持复用。
+`--baseline-rigid-queries` 保留上一轮已采用配置，仅关闭刚体球/SIMD/纯运动学与批内快照项；
+`--baseline-self-queries` 保留分块环境查询，关闭后续自碰撞/成行及刚体查询优化；
+`--baseline-queries` 同时关闭这些选项，恢复原线性系数布局与缓存配置。
+首次生成分块缓存另需约 3.32 GiB 磁盘，后续启动校验缓存 SHA-256；准备工作不计入周期。
+距离查询同输入三轮测量见 [环境场 §29](environment_bspline.md#29-距离查询的存储分块与预取2026-11-09)。
+新增自碰撞对照见 [环境场 §30](environment_bspline.md#30-球对完整最小距离与查询成行加速2026-11-09)，
+前轮额外 26.1% 完整查询收益见 [环境场 §31](environment_bspline.md#31-刚体球层次与精确-simd-查询2026-11-09)。
+当前独立入口采用仿射系数下界、全局最小值筛选排序、七后台线程加调用线程的八路
+动态查询，块大小为 1；`field_detail_timing=false` 只关闭内核逐段计时，周期和环境/
+自碰撞阶段计时保留。三轮完整查询平均再降 20.743%，环境阶段降 32.733%，最终
+距离和梯度仍为原 FP64 求值。使用 `--baseline-environment-queries` 保留全部前轮
+优化并关闭本轮新增项；复现为 `python3 tools/benchmark_environment_queries.py`。
+见 [环境场 §32](environment_bspline.md#32-环境查询的仿射下界与调用线程参与2026-11-09)。
+`--fast-geometry-queries` 显式启用当前位姿的空间 Jacobian 变换、FP64 四球心变换、自碰撞相对
+Jacobian、近子树优先和按需更新世界包围球、单球初始上界及共享球心单次验证/打包。
+它们保留完整下界扫描和球对遍历。三轮同输入几何批查询平均 1.276→1.133 ms，
+额外降低 11.2%；距离和身份一致，Jacobian 差异不超过 1.12e-15。
+完整闭环峰值没有一致改善，因此最新项默认关闭。
+`--baseline-geometry-queries` 保留 §32 及更早的优化，与当前默认一致。
+更早的 baseline 参数也会关闭依赖它们的后续项。复现完整同输入对比：
+
+```bash
+python3 tools/benchmark_geometry_queries.py --output-dir build-deps/query10-reproduce
+```
+
+该脚本要求当前 17 目标的完整捕获文件，默认复用
+`build-deps/query-acceleration/queries.bin`；它不生成新运动。
+机制、原几何复核及完整周期结果见
+[环境场 §35](environment_bspline.md#35-当前位姿导数球心复用与按需层次更新2026-11-10)。
+`--qp-profile feasible8` 是额外的 N=32 有限内点实验：8 次内点、32 次原 jerk
+可行性投影，预测变化不超过 5e-4 rad 且硬约束完全满足时允许 1e-4 的跟踪代价
+增加。全部硬行、解析限幅、非线性几何和停稳条件不变，截断解不标为最优收敛。
+该配置保留 MORA 原始导数运算顺序，不能与 `--fast-geometry-queries` 或更早的
+baseline 查询参数混用。它目前未通过重复 16 ms 验证，正式入口观测最大为
+26.322 ms，默认关闭。`--uclamp-min 1024` 仅给原生子进程
+及其线程设置可选性能提示，启动后核对每个线程的请求/生效值；不改变系统调频器
+或实时优先级，也不代表获得实时调度保证。实验过程见
+[最大延迟研究 §19](max_latency_strategy_research.md#19-有限内点预测小步验收及约束尺度组合2026-11-10验证中)。
+`--qp-profile working_set8` 进一步使用七路查询、原生工作集 QP、二次目标行提示
+及 Hessian 加权的完整硬行修正，保留 MORA 原导数运算顺序、全部原硬约束和验收。
+在当前 17 目标、N=32、512 ms 离线序列中，三轮加首轮/正式入口共 9345 周期
+观测最大 15.243 ms，全部到达并通过原几何 1 ms 与提交三次轨迹极值审核。
+该配置显式选择，原默认 QP/查询配置不变；不是 WCET 或柜控发送路径上界。
+
+```bash
+bash build-deps/run_microimpc.sh python3 tools/run_optimized_sequence.py \
+  --qp-profile working_set8 --no-viz --output-dir build-deps/working-set-example
+```
+
+去掉 `--no-viz` 可连续播放此次完整参考/实际轨迹。实现和测量范围见
+[预测几何 §20.10](prediction_geometry.md#2010-工作集-qp-的完整硬行修正实验)及
+[工作集验证报告](../assets/environment_fields/c12a_frame_30mm/working_set_repair_validation.json)。
+默认计算后自动连续播放完整序列，上下键只切换完整参考轨迹/实际轨迹；空格暂停或继续，
+R 从头播放，左右键暂停并点动，终点自动暂停。每个目标显示一个编号。
+`--replay-only` 直接播放与当前目标文件及时域匹配的已保存结果，`--no-viz` 只计算并导出。
+查看器按需构建在 `build-deps/n32-cg-polish-hessian/viewer/`，来源为 `tools/trajectory_viz/`。
+输出位于 `example/python/output/optimized_sequence/`。各目标达到配置的 q/v/a
+停稳阈值后，才切换下一目标；失败或超出该目标的周期上限就终止序列。
+峰值优化实测见 [环境场 §28](environment_bspline.md#28-多目标峰值剖析与有界回溯2026-11-09)。
+停稳设置、求解代价差异和验证边界见 [环境场 §27](environment_bspline.md#27-多个关节目标依次停稳与连续回放2026-11-09)。
+
 ## 11. 实机
 
 1. `AgilebotRealtimeClient`：默认 TCP :5604 / UDP :5605。实机上 16 × 1 ms、16 ms QP 窗、恒定 jerk 填充。

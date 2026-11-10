@@ -2,6 +2,7 @@
 #include <array>
 
 #include "bspline.h"
+#include "affine_field_bounds.h"
 
 namespace method05::experiment
 {
@@ -13,11 +14,26 @@ namespace method05::experiment
     };
     struct FusedWorkspace
     {
+        struct TiledControls { const double* data=nullptr; std::size_t blocks_x=0,blocks_y=0; const unsigned char* cap_tiles=nullptr; };
+        const TiledControls* tiled = nullptr;
+        const AffineFieldBounds* affine=nullptr;
+        double cap_value=0;
         std::vector<std::size_t> order;
         std::vector<double> values;
         bool reuse_supports = false;
         bool seeded_selection = false;
+        bool witness_seed = false;
+        bool single_minimum_seed = false;
+        std::array<std::size_t, 3> previous_witnesses{};
+        std::size_t previous_witness_count = 0;
         bool vector_supports = false;
+        bool prefetch_bounds = false;
+        bool lazy_supports = false;
+        bool dense_evaluation=false;
+        bool vector_gradient=false;
+        bool vector_weights=false,prefetch_supports=false,aligned_support_rows=false;
+        bool compact_keys=false,ordered_minimum=false;
+        bool detail_timing=true;
         struct TemporalCache
         {
             std::vector<Point> points;
@@ -46,6 +62,7 @@ namespace method05::experiment
             bool gradients = false;
         };
         extern thread_local Request* active_request;
+        extern thread_local bool clock_enabled;
         /// Strengthens fresh coarse bounds using global coefficient-difference
         /// derivative bounds. Only exact fresh evaluations may set the winner.
         class TemporalQuery

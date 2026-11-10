@@ -6,19 +6,25 @@ if (auto* request = experiment::detail::active_request; request && request->coun
     auto& result = *request->result;
     work.order.resize(points.size());
     work.values.assign(points.size(), std::numeric_limits<double>::quiet_NaN());
-    std::iota(work.order.begin(), work.order.end(), 0);
+
     const auto bound_less = [&](auto a, auto b) {
         return cache.lower[a] != cache.lower[b] ? cache.lower[a] < cache.lower[b] :
             (ids[a] != ids[b] ? ids[a] < ids[b] : a < b);
     };
-    const auto seeds = std::min<std::size_t>(4, work.order.size());
-    if (work.seeded_selection)
-        std::partial_sort(work.order.begin(), work.order.begin()+seeds, work.order.end(), bound_less);
-    else std::sort(work.order.begin(), work.order.end(), bound_less);
+    std::iota(work.order.begin(), work.order.end(), 0);
+    bool fresh_witness_seed = work.witness_seed && work.seeded_selection &&
+        work.previous_witness_count >= static_cast<std::size_t>(request->count);
+    for (std::size_t j=0;j<work.previous_witness_count && fresh_witness_seed;++j)
+        fresh_witness_seed = work.previous_witnesses[j] < points.size();
+    const auto seeds=fresh_witness_seed ? 0 : std::min<std::size_t>(
+        work.single_minimum_seed && request->count==1 ? 1 : 4,work.order.size());
+    if(work.seeded_selection && !fresh_witness_seed)std::partial_sort(work.order.begin(),work.order.begin()+seeds,work.order.end(),bound_less);
+    else if (!work.seeded_selection) std::sort(work.order.begin(),work.order.end(),bound_less);
     std::array<Minimum, 3> best{};
     // At most three required plus three nearest supports. Keep only these
     // already loaded stencils; never grow a full per-sphere support cache.
-    std::array<Stencil, 6> saved_supports;
+    std::optional<std::array<Stencil, 6>> saved_supports;
+    if (!work.lazy_supports || (work.reuse_supports && request->gradients)) saved_supports.emplace();
     std::array<std::size_t, 6> saved_indices;
     saved_indices.fill(std::numeric_limits<std::size_t>::max());
     std::size_t size = 0, evaluated = 0;
@@ -42,6 +48,7 @@ if (auto* request = experiment::detail::active_request; request && request->coun
         if (!std::isfinite(raw)) throw std::overflow_error("Nonfinite fused B-spline value");
         temporal.record(i, raw);
         work.values[i] = raw;
+
         Minimum value{raw-radii[i], raw, i, ids[i], {}, all_cap};
         if (size < static_cast<std::size_t>(request->count)) best[size++] = value;
         else if (less(value, best[size-1])) best[size-1] = value;
@@ -50,20 +57,29 @@ if (auto* request = experiment::detail::active_request; request && request->coun
     };
     const auto scalar = [&](std::size_t i) {
         auto t = Clock::now();
-        const auto stencil = field.stencil(cache.keys[i]);
+        const auto stencil = field.stencil(compact?field.first(points[i]):cache.keys[i]);
         cache.statistics.support_seconds += elapsed(t);
         t = Clock::now();
         const auto raw = evaluate(field.policy_, points[i], stencil, false).value;
         cache.statistics.value_seconds += elapsed(t);
         accept(i, raw, stencil.active == 0);
         const auto slot=support_slot(i);
-        if(slot<saved_indices.size()) saved_supports[slot]=stencil;
+        if(slot<saved_indices.size()) (*saved_supports)[slot]=stencil;
         ++evaluated;
     };
     // Required identities participate in the same value cache. They remain
     // installed even when they fall outside the newly nearest three.
     for (const auto i : *request->required)
         if (std::isnan(work.values[i])) scalar(i);
+    // Old identities supply only a starting upper bound: values and supports
+    // are evaluated again at this pose. Every other sphere still participates
+    // in the fresh coarse-bound scan, including equality for stable ties.
+    if (fresh_witness_seed)
+        for (std::size_t j=0;j<work.previous_witness_count;++j)
+        {
+            const auto i=work.previous_witnesses[j];
+            if (std::isnan(work.values[i])) scalar(i);
+        }
     std::size_t cursor = 0;
     bool compacted = !work.seeded_selection;
     while (cursor < work.order.size())
@@ -88,6 +104,11 @@ if (auto* request = experiment::detail::active_request; request && request->coun
         if (size == static_cast<std::size_t>(request->count) && cache.lower[i] > best[size-1].clearance + 1e-12) break;
         ++cursor;
         if (!std::isnan(work.values[i])) continue;
+        // A value-only minimum needs one fresh upper bound, rather than four
+        // initial stencil evaluations. The remaining eligible candidates are
+        // still scanned/sorted and evaluated, retaining all equal-value ties.
+        if(work.single_minimum_seed && request->count==1 && evaluated==0)
+        {scalar(i);continue;}
 #ifdef METHOD05_AVX2
         if (simd && Field::simd_available())
         {
@@ -103,7 +124,7 @@ if (auto* request = experiment::detail::active_request; request && request->coun
             if (lanes == 4)
             {
                 Key keys[4]; Point p[4];
-                for (unsigned lane=0; lane<4; ++lane) { keys[lane]=cache.keys[indices[lane]]; p[lane]=points[indices[lane]]; }
+                for (unsigned lane=0; lane<4; ++lane) { keys[lane]=compact?field.first(points[indices[lane]]):cache.keys[indices[lane]]; p[lane]=points[indices[lane]]; }
                 auto t = Clock::now();
                 PackedStencil packed;
                 pack_supports(field.data_,field.bounds_,field.nx_,field.ny_,field.policy_.cap,keys,packed,true);
@@ -111,18 +132,18 @@ if (auto* request = experiment::detail::active_request; request && request->coun
                 t = Clock::now(); double values[4];
                 packed_values(field.policy_,p,packed,values);
                 cache.statistics.value_seconds += elapsed(t);
-                for (unsigned lane=0;lane<4;++lane)
+                for (unsigned lane=0;lane<lanes;++lane)
                 {
                     accept(indices[lane],values[lane],packed.active[lane]==0);
                     const auto slot=support_slot(indices[lane]);
                     if(slot<saved_indices.size())
                     {
-                        auto& s=saved_supports[slot]; s.first=keys[lane]; s.active=packed.active[lane];
+                        auto& s=(*saved_supports)[slot]; s.first=keys[lane]; s.active=packed.active[lane];
                         for(unsigned c=0;c<64;++c) s.deficits[c]=packed.deficits[c][lane];
                     }
                 }
-                evaluated += 4;
-                cache.statistics.simd_points += 4;
+                evaluated += lanes;
+                cache.statistics.simd_points += lanes;
             }
             else for (unsigned lane=0;lane<lanes;++lane) scalar(indices[lane]);
             continue;
@@ -131,6 +152,7 @@ if (auto* request = experiment::detail::active_request; request && request->coun
         scalar(i);
     }
     if (size == 0) throw std::runtime_error("empty fused B-spline reduction");
+
     result.minimum = best[0];
     result.size = 0;
     for (const auto i : *request->required)
@@ -155,18 +177,26 @@ if (auto* request = experiment::detail::active_request; request && request->coun
             {
                 const auto found=std::find(saved_indices.begin(),saved_indices.end(),value.index);
                 if(found==saved_indices.end()) throw std::runtime_error("selected support missing");
-                const auto& support=saved_supports[found-saved_indices.begin()];
-                value.gradient=evaluate(field.policy_,points[value.index],support,true).gradient;
+                const auto& support=(*saved_supports)[found-saved_indices.begin()];
+                value.gradient=work.vector_gradient ? vector_gradient_sample(field.policy_,points[value.index],support,false).gradient :
+                    evaluate(field.policy_,points[value.index],support,true).gradient;
                 value.active_support_all_cap=support.active==0;
                 ++cache.statistics.reused_stencils;
             }
+            else if(work.vector_gradient)value.gradient=vector_gradient_sample(field.policy_,points[value.index],field.stencil(compact?field.first(points[value.index]):cache.keys[value.index]),false).gradient;
             else value.gradient = field.sample(points[value.index]).gradient;
             cache.statistics.gradient_seconds += elapsed(t);
             ++cache.statistics.gradient_queries;
         }
+
     cache.statistics.evaluated_spheres += evaluated;
     cache.statistics.pruned_spheres += points.size()-evaluated;
     cache.statistics.refreshed_stencils += evaluated;
     cache.statistics.coefficient_reads += 64*evaluated;
+    if (work.witness_seed)
+    {
+        work.previous_witness_count=size;
+        for (std::size_t j=0;j<size;++j) work.previous_witnesses[j]=best[j].index;
+    }
     return result.minimum;
 }

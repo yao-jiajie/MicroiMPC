@@ -20,6 +20,7 @@ def test_native_prepare_preserves_command_and_compute_commits():
     before = stream.command_position()
     candidate = stream.prepare_step()
     assert candidate.solver_success and candidate.solver_converged
+    assert candidate.reused_feasible_seed is False
     assert candidate.command_rad[0] > 0
     assert stream.command_position() == before
     accepted = stream.compute_step()
@@ -146,4 +147,141 @@ def test_initialization_options_preserve_defaults_and_validate():
     mim.MicroiMPC().configure(cfg)
     cfg.mpc.hpipm_mu0 = float("nan")
     with pytest.raises(mim.Error, match="HPIPM initialization"):
+        mim.MicroiMPC().configure(cfg)
+
+
+def test_environment_clearance_schedule_default_and_validation():
+    cfg = mim.MicroiMPCConfig()
+    assert cfg.cbf.prediction.environment_clearance_reduction_m == 0.0
+    assert cfg.cbf.prediction.environment_clearance_full_steps == 1
+    cfg.mpc.qp_backend = mim.QpBackend.HPIPM
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.collision.safe_distance_m = .030
+    for invalid in (-1.0, .031, float("nan")):
+        cfg.cbf.prediction.environment_clearance_reduction_m = invalid
+        with pytest.raises(mim.Error):
+            mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.environment_clearance_reduction_m = .010
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_clearance_schedule_rejects_invalid_full_steps():
+    cfg = native_config()
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    for invalid in (0, -1, cfg.mpc.horizon + 1):
+        cfg.cbf.prediction.environment_clearance_full_steps = invalid
+        with pytest.raises(mim.Error, match="prediction geometry"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_feasible_seed_reuse_is_explicit_and_requires_one_qp_iteration():
+    cfg = native_config()
+    assert cfg.cbf.prediction.reuse_feasible_seed is False
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.cbf.prediction.reuse_feasible_seed = True
+    with pytest.raises(mim.Error, match="prediction geometry"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.max_iterations = 1
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_terminal_rest_is_explicit_and_requires_sufficient_horizon():
+    cfg = native_config()
+    assert cfg.cbf.prediction.terminal_rest is False
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.cbf.prediction.terminal_rest = True
+    cfg.mpc.horizon = 2
+    with pytest.raises(mim.Error, match="prediction geometry"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.mpc.horizon = 6
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_capped_primal_acceptance_is_explicit():
+    cfg = native_config()
+    assert cfg.cbf.prediction.accept_primal_feasible_qp is False
+    cfg.cbf.prediction.accept_primal_feasible_qp = True
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_seed_tail_repair_requires_explicit_one_qp_policy():
+    cfg = native_config()
+    assert cfg.cbf.prediction.seed_tail_steps == 0
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.cbf.prediction.seed_tail_steps = 2
+    with pytest.raises(mim.Error, match="prediction geometry"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.reuse_feasible_seed = True
+    cfg.cbf.prediction.max_iterations = 1
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_speed_preset_is_explicit():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_speed_mode is False
+    cfg.mpc.hpipm_speed_mode = True
+    mim.MicroiMPC().configure(cfg)
+
+
+def test_scp_hot_start_requires_prediction_and_matched_duals():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_scp_hot_start is False
+    cfg.mpc.hpipm_scp_hot_start = True
+    with pytest.raises(mim.Error, match="SCP hot start"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.mpc.hpipm_dual_warm_start = True
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    mim.MicroiMPC().configure(cfg)
+    assert cfg.mpc.hpipm_scp_hot_start_max_violation == 1e-3
+    for invalid in (-1, float('nan'), float('inf')):
+        cfg.mpc.hpipm_scp_hot_start_max_violation = invalid
+        with pytest.raises(mim.Error, match="seed threshold"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_primal_polish_requires_explicit_capped_recovery():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_primal_polish_iterations == 0
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.mpc.hpipm_primal_polish_iterations = 32
+    with pytest.raises(mim.Error, match="primal polish"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.accept_primal_feasible_qp = True
+    mim.MicroiMPC().configure(cfg)
+    for invalid in (-1,257):
+        cfg.mpc.hpipm_primal_polish_iterations = invalid
+        with pytest.raises(mim.Error, match="primal polish"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_inset_tolerance_requires_capped_recovery_and_is_bounded():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_inset_tolerance_fraction == 0
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.mpc.hpipm_inset_tolerance_fraction = .1
+    with pytest.raises(mim.Error, match="inset tolerance"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.accept_primal_feasible_qp = True
+    mim.MicroiMPC().configure(cfg)
+    assert hasattr(mim.ControlStepResult, 'inset_bound_violation')
+    for invalid in (-.1,1.1,float('nan'),float('inf')):
+        cfg.mpc.hpipm_inset_tolerance_fraction = invalid
+        with pytest.raises(mim.Error, match="inset tolerance"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_geometry_correction_projection_is_bounded_and_requires_another_iteration():
+    cfg=native_config()
+    assert cfg.cbf.prediction.correction_projection_iterations == 0
+    cfg.cbf.enabled=cfg.cbf.prediction.enabled=True
+    cfg.cbf.prediction.correction_projection_iterations=32
+    mim.MicroiMPC().configure(cfg)
+    for invalid in (-1,257):
+        cfg.cbf.prediction.correction_projection_iterations=invalid
+        with pytest.raises(mim.Error,match='prediction geometry'):
+            mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.correction_projection_iterations=32
+    cfg.cbf.prediction.max_iterations=1
+    with pytest.raises(mim.Error,match='prediction geometry'):
         mim.MicroiMPC().configure(cfg)

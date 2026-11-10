@@ -3,12 +3,36 @@ project(microi_mpc_offline_bspline LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(microi_mpc CONFIG REQUIRED)
+get_filename_component(_product_prefix "${microi_mpc_DIR}/../../.." ABSOLUTE)
+get_filename_component(_project_include "${CMAKE_CURRENT_SOURCE_DIR}/../../include" ABSOLUTE)
+file(GLOB_RECURSE _public_headers RELATIVE "${_project_include}" "${_project_include}/microi_mpc/*.h")
+set(_public_header_identity "")
+set(_public_header_separator "")
+foreach(_header IN LISTS _public_headers)
+    if(NOT EXISTS "${_product_prefix}/include/${_header}")
+        message(FATAL_ERROR "Product prefix is missing public header ${_header}")
+    endif()
+    file(SHA256 "${_project_include}/${_header}" _source_header_sha)
+    file(SHA256 "${_product_prefix}/include/${_header}" _installed_header_sha)
+    if(NOT _source_header_sha STREQUAL _installed_header_sha)
+        message(FATAL_ERROR "Public header ${_header} differs from product prefix; rebuild a matching product")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${_project_include}/${_header}" "${_product_prefix}/include/${_header}")
+    string(APPEND _public_header_identity "${_public_header_separator}\n    \"${_header}\": \"${_source_header_sha}\"")
+    set(_public_header_separator ",")
+endforeach()
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 set(_native_sources experimental_bspline_provider.cpp experimental_bspline_provider.h compare_bspline.cpp
-    shua_self_collision.cpp shua_self_collision.h shua_group_query.cpp shua_group_query.h
-    fused_bspline_query.cpp fused_bspline_query.h fused_bspline_finish.inc fused_bspline_support.inc
-    query_batch_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h hpipm_initialization_variants.h
+    shua_self_collision.cpp shua_self_collision.h shua_group_query.cpp shua_group_query.h shua_minimum_query.cpp
+    shua_refit_policy.h prepare_shua_refit.py
+    shua_bvh_builder.h prepare_shua_model.py
+    shua_rounding.h affine_field_bounds.h affine_field_bounds.cpp
+    shua_sphere_bounds.h shua_sphere_query.cpp
+    fused_bspline_query.cpp fused_bspline_query.h fused_bspline_finish.inc fused_bspline_support.inc fused_bspline_bounds.inc fused_bspline_tiled.inc fused_bspline_dense.inc fused_bspline_gradient.inc fused_bspline_weights.inc fused_bspline_direct_bounds.inc
+    query_batch_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h hpipm_initialization_variants.h pose_jacobian.h sphere_centers.h
+    run_target_sequence.cpp query_replay.cpp
     prepare_bspline_fused.py prepare_shua_groups.py CMakeLists.txt)
 set(_native_identity "{\n  \"schema\": \"microimpc-native-build-v1\",\n  \"sources\": {")
 set(_native_separator "")
@@ -18,7 +42,7 @@ foreach(_source IN LISTS _native_sources)
     string(APPEND _native_identity "${_native_separator}\n    \"${_source}\": \"${_source_sha}\"")
     set(_native_separator ",")
 endforeach()
-string(APPEND _native_identity "\n  },\n  \"build\": {")
+string(APPEND _native_identity "\n  },\n  \"public_headers\": {${_public_header_identity}\n  },\n  \"build\": {")
 string(TOUPPER "${CMAKE_BUILD_TYPE}" _native_config)
 set(_native_separator "")
 foreach(_setting CMAKE_CXX_COMPILER CMAKE_CXX_COMPILER_ID CMAKE_CXX_COMPILER_VERSION
@@ -38,8 +62,12 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/build_inputs.json" "${_native_identity}"
 add_executable(query_executor_checks query_executor_checks.cpp)
 target_link_libraries(query_executor_checks PRIVATE Threads::Threads)
 add_executable(selection_buffer_checks selection_buffer_checks.cpp)
+add_executable(kinematics_pose_checks kinematics_pose_checks.cpp)
+target_link_libraries(kinematics_pose_checks PRIVATE microi_mpc::microi_mpc_shared)
 add_executable(prefix_jacobian_checks prefix_jacobian_checks.cpp)
 target_link_libraries(prefix_jacobian_checks PRIVATE microi_mpc::microi_mpc_shared)
+add_executable(pose_jacobian_checks pose_jacobian_checks.cpp)
+target_link_libraries(pose_jacobian_checks PRIVATE microi_mpc::microi_mpc_shared bspline_static)
 add_executable(hpipm_replay hpipm_replay.cpp)
 target_link_libraries(hpipm_replay PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
 add_executable(export_static_environment export_static_environment.cpp)
@@ -63,7 +91,7 @@ get_target_property(_bspline_sources bspline_static SOURCES)
 list(FILTER _bspline_sources EXCLUDE REGEX "query.cpp$")
 list(TRANSFORM _bspline_sources PREPEND "${MICROI_MPC_DISTANCE_QUERY_PROJECT}/methods/method_05_bspline/")
 set_property(TARGET bspline_static PROPERTY SOURCES ${_bspline_sources}
-    "${CMAKE_CURRENT_BINARY_DIR}/bspline_fused_kernel.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_bspline_query.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/bspline_fused_kernel.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_bspline_query.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/affine_field_bounds.cpp")
 target_include_directories(bspline_static PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 set(_shua "${MICROI_MPC_DISTANCE_QUERY_PROJECT}/thirdparty/shua")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -76,9 +104,35 @@ if(NOT _group_result EQUAL 0)
 endif()
 get_target_property(_shua_sources bspline_shua SOURCES)
 list(FILTER _shua_sources EXCLUDE REGEX "/query/query.cpp$")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_shua}/src/geometry/geometry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_shua_refit.py")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_shua_refit.py"
+    "${_shua}/src/geometry/geometry.cpp" "${CMAKE_CURRENT_BINARY_DIR}/shua_refit_kernel.cpp"
+    RESULT_VARIABLE _refit_result)
+if(NOT _refit_result EQUAL 0)
+    message(FATAL_ERROR "Pinned SHUA refit extension generation failed")
+endif()
+file(SHA256 "${_shua}/src/model/model.cpp" _shua_model_sha)
+if(NOT _shua_model_sha STREQUAL "027dd994fde3d71d786e454e2f467b24823ac0b5d663d5142726ef82a8494ad7")
+    message(FATAL_ERROR "Pinned SHUA hierarchy model changed; review the minimum kernel")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_shua}/src/model/model.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/prepare_shua_model.py")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_shua_model.py"
+    "${_shua}/src/model/model.cpp" "${CMAKE_CURRENT_BINARY_DIR}/shua_model_kernel.cpp"
+    RESULT_VARIABLE _model_result)
+if(NOT _model_result EQUAL 0)
+    message(FATAL_ERROR "Pinned SHUA model extension generation failed")
+endif()
+list(FILTER _shua_sources EXCLUDE REGEX "/model/model.cpp$")
+list(FILTER _shua_sources EXCLUDE REGEX "/geometry/geometry.cpp$")
 set_property(TARGET bspline_shua PROPERTY SOURCES ${_shua_sources}
-    "${CMAKE_CURRENT_BINARY_DIR}/shua_group_kernel.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shua_group_query.cpp")
-target_include_directories(bspline_shua PRIVATE "${_shua}/src")
+    "${CMAKE_CURRENT_BINARY_DIR}/shua_refit_kernel.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/shua_model_kernel.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/shua_group_kernel.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shua_group_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shua_minimum_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shua_sphere_query.cpp")
+target_include_directories(bspline_shua PRIVATE "${_shua}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(bspline_point_probe bspline_point_probe.cpp)
 target_link_libraries(bspline_point_probe PRIVATE bspline_static nlohmann_json::nlohmann_json Threads::Threads)
 target_compile_options(bspline_point_probe PRIVATE -ffp-contract=off)
@@ -86,11 +140,16 @@ add_executable(bspline_geometry_audit bspline_geometry_audit.cpp)
 target_link_libraries(bspline_geometry_audit PRIVATE bspline_static nlohmann_json::nlohmann_json Threads::Threads)
 target_compile_options(bspline_geometry_audit PRIVATE -ffp-contract=off)
 add_library(experimental_bspline_provider STATIC experimental_bspline_provider.cpp shua_self_collision.cpp)
+target_include_directories(experimental_bspline_provider PRIVATE "${_shua}/src")
 target_include_directories(experimental_bspline_provider BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../include")
 target_link_libraries(experimental_bspline_provider PUBLIC bspline_static bspline_shua microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json Threads::Threads)
 target_compile_options(experimental_bspline_provider PRIVATE -ffp-contract=off)
 add_executable(compare_bspline compare_bspline.cpp)
 target_link_libraries(compare_bspline PRIVATE experimental_bspline_provider)
+add_executable(run_target_sequence run_target_sequence.cpp)
+target_link_libraries(run_target_sequence PRIVATE experimental_bspline_provider)
+add_executable(query_replay query_replay.cpp)
+target_link_libraries(query_replay PRIVATE experimental_bspline_provider)
 add_executable(shua_self_probe shua_self_probe.cpp)
 target_include_directories(shua_self_probe BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../include")
 target_link_libraries(shua_self_probe PRIVATE bspline_shua microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
@@ -98,6 +157,10 @@ target_compile_options(shua_self_probe PRIVATE -ffp-contract=off)
 add_executable(shua_self_checks shua_self_checks.cpp)
 target_link_libraries(shua_self_checks PRIVATE experimental_bspline_provider)
 target_compile_options(shua_self_checks PRIVATE -ffp-contract=off)
+add_executable(shua_minimum_checks shua_minimum_checks.cpp)
+target_include_directories(shua_minimum_checks PRIVATE "${_shua}/src")
+target_link_libraries(shua_minimum_checks PRIVATE bspline_shua)
+target_compile_options(shua_minimum_checks PRIVATE -ffp-contract=off)
 add_executable(fused_bspline_checks fused_bspline_checks.cpp)
 target_link_libraries(fused_bspline_checks PRIVATE bspline_static)
 target_compile_options(fused_bspline_checks PRIVATE -ffp-contract=off)

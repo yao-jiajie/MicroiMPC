@@ -39,6 +39,18 @@ python3 example/python/realtime.py --backend hpipm --strategy psf --mode direct 
 # 旧 Safety/Decay 配置对照
 python3 example/python/realtime.py --backend piqp --strategy psf --mode direct --plot
 
+# 独立 N=32 球/B 样条优化组：恒定 30 mm，保留完整候选几何检查
+# 保留旧目标，再接八组方向，共 17 点；按整臂/环境干涉验证阻挡，实际运动另作净空复核
+# 在 example/python/optimized_targets.json 的 targets 中追加关节目标 [rad]
+bash build-deps/run_microimpc.sh python3 tools/run_optimized_sequence.py
+# 直接连续播放已生成的完整轨迹；上下只切换参考/实际，空格暂停，R 重播
+bash build-deps/run_microimpc.sh python3 tools/run_optimized_sequence.py --replay-only
+
+# 显式工作集配置：当前 17 目标/N=32 离线 9345 周期观测最大 15.243 ms
+# 保留全部硬行和候选验收；有限观测，不是实时发送路径或 WCET 上界
+bash build-deps/run_microimpc.sh python3 tools/run_optimized_sequence.py \
+  --qp-profile working_set8 --output-dir build-deps/working-set-example
+
 # 固定拓扑动态障碍闭环 + MORA Left/Right 同步点动
 python3 example/python/dynamic_obstacle_cbf.py
 ```

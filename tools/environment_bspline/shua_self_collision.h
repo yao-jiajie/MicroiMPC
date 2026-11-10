@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <shua/core.hpp>
 #include <vector>
+#include "shua_sphere_bounds.h"
 
 namespace microi_mpc::experiment
 {
@@ -24,7 +25,9 @@ namespace microi_mpc::experiment
             double distance = 0;
             Eigen::Vector3d center_a, center_b, normal;
         };
-        explicit ShuaSelfCollision(const nlohmann::json& model, bool shared = true);
+        explicit ShuaSelfCollision(const nlohmann::json& model, bool shared = true, bool minimum_kernel = false,
+                                   bool paired_bounds = false, bool scalar_refit = false,
+                                   bool sah_bvh = false, bool sphere_bounds=false);
         void initialize(const collision::Scene&);
         const std::vector<Witness>& query(const std::array<mora::SE3, 7>&,
                                           const std::vector<Eigen::Vector3d>* moving_centers = nullptr);
@@ -37,6 +40,8 @@ namespace microi_mpc::experiment
         std::uint64_t global_queries = 0;
         std::uint64_t tree_refits = 0, group_batches = 0;
         double placement_seconds = 0, packing_seconds = 0, kernel_seconds = 0;
+        SelfSphereBounds sphere_bounds;
+        bool fused_centers = false;
 
        private:
         struct Sphere
@@ -60,9 +65,17 @@ namespace microi_mpc::experiment
         shua::core::CompiledModel global_model_;
         std::shared_ptr<void> global_context_;
         std::vector<float> global_centers_;
+        const std::vector<Eigen::Vector3d>* borrowed_centers_ = nullptr;
+        const Eigen::Vector3d& worldCenter(std::size_t id) const;
         void place(const std::array<mora::SE3, 7>&, const std::vector<Eigen::Vector3d>*);
         void pack();
         bool shared_;
+        bool minimum_kernel_;
+        bool paired_bounds_;
+        bool scalar_refit_;
+        bool sah_bvh_;
+        bool sphere_bounds_;
+        std::array<RigidFrame,7> queryFrames(const std::array<mora::SE3,7>&) const;
         std::size_t fixed_count_ = 0;
         std::vector<shua_result_v1> group_results_;
         std::vector<std::array<int, 3>> group_seeds_;

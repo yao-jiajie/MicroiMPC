@@ -68,6 +68,29 @@ namespace microi_mpc::mpc
         /// -1 keeps the existing mode; 0 couples and 1 separates primal/dual
         /// step lengths. Experimental, with all acceptance checks retained.
         int hpipm_split_step = -1;
+        /// Opt-in SPEED factorization/refinement preset instead of BALANCE
+        /// for collision QPs. Explicit iteration/residual/Riccati settings
+        /// still apply; all physical and nonlinear output gates remain.
+        bool hpipm_speed_mode = false;
+        /// Experimental hot initialization for a second QP in the same
+        /// prediction cycle, including small affine primal violations.
+        /// Requires modern HPIPM and identity-matched dual warm starts.
+        /// Cross-cycle solves keep standard initialization. Default off.
+        bool hpipm_scp_hot_start = false;
+        /// Maximum normalized seed violation eligible for same-cycle level 3
+        /// initialization. Initialization only; hard acceptance is unchanged.
+        double hpipm_scp_hot_start_max_violation = 1e-3;
+        /// Opt-in bounded half-space projections of iteration-limited jerk
+        /// proposals and converged reduced-QP proposals missing original rows.
+        /// Working-set repair uses the objective Hessian metric when available.
+        /// Requires primal-feasible recovery; every original hard row and
+        /// physical/nonlinear gate remains mandatory. Zero disables.
+        int hpipm_primal_polish_iterations = 0;
+        /// Fraction of the existing q/v/a inset available as numerical
+        /// acceptance tolerance (0..1, default 0). Physical limits, jerk,
+        /// trust regions and geometry gates remain unchanged. Requires
+        /// explicit capped-primal recovery; QP target bounds stay tightened.
+        double hpipm_inset_tolerance_fraction = 0;
 
         /// Experimental identity-matched inequality multiplier initialization.
         /// Contact order alone never identifies a multiplier. Default off.

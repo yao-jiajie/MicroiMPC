@@ -13,10 +13,16 @@ namespace microi_mpc::mpc
         std::uint64_t dual_matches = 0;
         std::uint64_t reachable_rows_removed = 0;
         std::uint64_t ipm_calls = 0, constraint_refinements = 0, constraint_full_fallbacks = 0;
+        std::uint64_t ipm_iterations = 0;
         std::uint64_t optimality_rows_removed = 0, optimality_feasible_seeds = 0;
         double constraint_selection_ms = 0, constraint_scan_ms = 0, optimality_ms = 0;
         int row_slots = 0;
         int riccati_algorithm = 0, condensed_horizon = 0, warm_start_level = 0;
+        double warm_start_seed_violation = 0;
+        std::uint64_t primal_polish_projections = 0;
+        double primal_polish_ms = 0;
+        std::uint64_t geometry_projection_calls = 0;
+        double geometry_projection_ms = 0;
     };
     [[nodiscard]] HpipmDiagnostics hpipmDiagnostics() noexcept;
     [[nodiscard]] bool hpipmSupportsHotStart() noexcept;
@@ -54,6 +60,15 @@ namespace microi_mpc::mpc
         [[nodiscard]] Result<MpcOutput> solve(const estimation::StateEstimator&, const reference::ReferenceBuffer&,
                                               size_t start, const std::vector<GeometryKnot>&, double trust_region_rad,
                                               bool feasibility_only = false);
+        [[nodiscard]] Result<MpcOutput> dampPrediction(const MpcOutput&, const MpcOutput&,
+            const reference::ReferenceBuffer&, size_t, const std::vector<GeometryKnot>&, double, double);
+        [[nodiscard]] Result<MpcOutput> restorePredictionTail(const estimation::StateEstimator&,
+            const MpcOutput&, const reference::ReferenceBuffer&, size_t,
+            const std::vector<GeometryKnot>&, double);
+        [[nodiscard]] Result<void> retainPrediction(const MpcOutput&);
+        [[nodiscard]] Result<MpcOutput> projectPrediction(const estimation::StateEstimator&,
+            const MpcOutput&, const reference::ReferenceBuffer&, size_t,
+            const std::vector<GeometryKnot>&, double trust_region_rad);
         /// Replay only: replace the primal seed without changing saved duals.
         [[nodiscard]] Result<void> setReplaySeed(const std::vector<JointPosition>& normalized_jerks);
         /// Offline replay with the recorded state directly, avoiding an extra
@@ -61,6 +76,9 @@ namespace microi_mpc::mpc
         [[nodiscard]] Result<MpcOutput> replay(const HpipmReplayProblem&);
 
        private:
+        [[nodiscard]] Result<MpcOutput> solveImpl(const estimation::StateEstimator&,
+            const reference::ReferenceBuffer&, size_t, const std::vector<GeometryKnot>&,
+            double trust_region_rad, bool feasibility_only, bool projection_only);
         struct Impl;
         std::unique_ptr<Impl> impl_;
     };

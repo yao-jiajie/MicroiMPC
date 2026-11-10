@@ -101,6 +101,7 @@ namespace microi_mpc
         if (config.cbf.prediction.enabled &&
             (!std::isfinite(config.collision.activation_distance_m) || config.collision.activation_distance_m <= 0 ||
              !std::isfinite(config.collision.safe_distance_m) || config.collision.safe_distance_m < 0 ||
+             config.cbf.prediction.environment_clearance_reduction_m > config.collision.safe_distance_m ||
              config.collision.activation_distance_m < config.collision.safe_distance_m ||
              (config.collision.include_self_collision &&
               (!std::isfinite(config.collision.self_activation_distance_m) ||
@@ -295,6 +296,10 @@ namespace microi_mpc
                                           "experimental geometry needs configured HPIPM prediction and a scene");
         if (pending_step_)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "cannot change geometry with a pending step");
+        if (provider && config_.cbf.prediction.environment_clearance_reduction_m > 0 &&
+            !provider->supportsScheduledClearance())
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                          "provider does not support scheduled environment clearance");
         prediction_geometry_provider_ = std::move(provider);
         prediction_geometry_validation_ = prediction_geometry_provider_ ? validation
                                                                        : collision::PredictionGeometryValidation::kOriginal;
@@ -1070,7 +1075,13 @@ namespace microi_mpc
         out.geometry_iterations = mpc_out.value.geometry_iterations;
         out.geometry_queries = mpc_out.value.geometry_queries;
         out.feasibility_restorations = mpc_out.value.feasibility_restorations;
+        out.seed_tail_restorations = mpc_out.value.seed_tail_restorations;
         out.working_set_updates = mpc_out.value.working_set_updates;
+        out.geometry_backtracks = mpc_out.value.geometry_backtracks;
+        out.geometry_step_length = mpc_out.value.geometry_step_length;
+        out.reused_feasible_seed = mpc_out.value.reused_feasible_seed;
+        out.inset_bound_violation = mpc_out.value.inset_bound_violation;
+        out.projected_geometry_correction = mpc_out.value.projected_geometry_correction;
         out.geometry_converged = mpc_out.value.geometry_converged;
         out.min_geometry_h = mpc_out.value.min_geometry_h;
         out.max_slack = mpc_out.value.max_slack;

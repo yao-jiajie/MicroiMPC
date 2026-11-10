@@ -8,6 +8,7 @@
 namespace method05::experiment
 {
     thread_local detail::Request* detail::active_request = nullptr;
+    thread_local bool detail::clock_enabled = true;
     detail::TemporalQuery::TemporalQuery(const Field& field, const std::vector<Point>& points,
                                          const std::vector<double>& radii, PrunedCache& cache, FusedWorkspace* work)
     {
@@ -57,8 +58,11 @@ namespace method05::experiment
         struct Dispatch
         {
             detail::Request* previous;
-            explicit Dispatch(detail::Request& r) : previous(detail::active_request) { detail::active_request = &r; }
-            ~Dispatch() { detail::active_request = previous; }
+            bool previous_clock;
+            explicit Dispatch(detail::Request& r) : previous(detail::active_request),previous_clock(detail::clock_enabled) {
+                detail::active_request=&r;detail::clock_enabled=!r.workspace || r.workspace->detail_timing;
+            }
+            ~Dispatch() { detail::active_request = previous;detail::clock_enabled=previous_clock; }
         };
     }  // namespace
     NearestResult nearest(const Field& f, const std::vector<Point>& p, const std::vector<double>& radii,
@@ -72,7 +76,7 @@ namespace method05::experiment
         NearestResult result;
         detail::Request request{&workspace, &required, &result, count, gradients};
         Dispatch dispatch(request);
-        result.minimum = minimum_pruned_fast(f, p, radii, ids, cache, true, true, false);
+        result.minimum = minimum_pruned_fast(f, p, radii, ids, cache, true, true, workspace.compact_keys);
         return result;
     }
     Minimum valueMinimum(const Field& f, const std::vector<Point>& p, const std::vector<double>& radii,
@@ -80,7 +84,9 @@ namespace method05::experiment
     {
         detail::Request request;
         request.workspace = work;
+        NearestResult result;const std::vector<std::size_t> required;
+        if(work && work->ordered_minimum){request.count=1;request.result=&result;request.required=&required;}
         Dispatch dispatch(request);
-        return minimum_pruned_fast(f, p, radii, ids, cache, true, true, false);
+        return minimum_pruned_fast(f, p, radii, ids, cache, true, true, work && work->compact_keys);
     }
 }  // namespace method05::experiment

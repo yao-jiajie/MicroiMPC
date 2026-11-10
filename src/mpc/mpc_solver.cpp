@@ -1575,6 +1575,37 @@ namespace microi_mpc::mpc
 
     const RejectedQpSnapshot* MPCSolver::firstRejectedQp() const noexcept { return impl_->rejected.get(); }
 
+    Result<MpcOutput> MPCSolver::projectPrediction(const estimation::StateEstimator& estimator,
+        const MpcOutput& seed, const reference::ReferenceBuffer& reference, size_t start,
+        const std::vector<GeometryKnot>& geometry, double trust)
+    {
+        if (!impl_->hpipm) return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "geometry projection requires HPIPM");
+        return impl_->hpipm->projectPrediction(estimator, seed, reference, start, geometry, trust);
+    }
+
+    Result<MpcOutput> MPCSolver::restorePredictionTail(const estimation::StateEstimator& estimator,
+        const MpcOutput& seed, const reference::ReferenceBuffer& reference, size_t start,
+        const std::vector<GeometryKnot>& geometry, double trust)
+    {
+        if (!impl_->hpipm) return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "tail repair requires HPIPM");
+        return impl_->hpipm->restorePredictionTail(estimator, seed, reference, start, geometry, trust);
+    }
+
+    Result<MpcOutput> MPCSolver::dampPrediction(const MpcOutput& base, const MpcOutput& proposal,
+                                                const reference::ReferenceBuffer& reference, size_t start,
+                                                const std::vector<GeometryKnot>& geometry, double trust,
+                                                double fraction)
+    {
+        if (!impl_->hpipm) return Result<MpcOutput>::failure(ErrorCode::kInvalidArgument, "damping requires HPIPM");
+        return impl_->hpipm->dampPrediction(base, proposal, reference, start, geometry, trust, fraction);
+    }
+
+    Result<void> MPCSolver::retainPrediction(const MpcOutput& plan)
+    {
+        if (!impl_->hpipm) return Result<void>::failure(ErrorCode::kInvalidArgument, "prediction requires HPIPM");
+        return impl_->hpipm->retainPrediction(plan);
+    }
+
     ReplayMetrics MPCSolver::replayRejectedQp(QpBackend backend, int max_iterations, double tolerance) const
     {
         ReplayMetrics out;

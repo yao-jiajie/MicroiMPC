@@ -14,7 +14,9 @@ namespace
     {
         if (!ok) throw std::runtime_error(message);
     }
-    void check(bool all_cap, bool reuse_supports, bool seeded_selection, bool vector_supports)
+    void check(bool all_cap, bool reuse_supports, bool seeded_selection, bool vector_supports, bool lazy_supports = false,
+               bool prefetch_bounds = false, bool tiled = false,bool fast=false,bool affine=false,bool ordered=false,bool timing=true,
+               bool witness_seed=false,bool single_minimum_seed=false)
     {
         Policy policy(.01, .2, true);
         Box box{{-12, -12, -12}, {12, 12, 12}};
@@ -22,13 +24,34 @@ namespace
         std::uniform_real_distribution<double> random(-.04, .04), radius(.001, .04);
         std::vector<double> coefficients(cells(box));
         for (auto& value : coefficients) value = all_cap ? policy.cap : random(rng);
-        Field field(policy, box, std::move(coefficients));
+        if(fast && !all_cap)for(std::size_t z=0;z<24;++z)for(std::size_t y=0;y<24;++y)for(std::size_t x=8;x<24;++x)
+            coefficients[x+24*(y+24*z)]=policy.cap;
+        Field field(policy, box, coefficients);
+        std::vector<double> tiled_data(coefficients.size());
+        for(std::size_t z=0;z<24;++z)for(std::size_t y=0;y<24;++y)for(std::size_t x=0;x<24;++x)
+            tiled_data[512*((x>>3)+3*((y>>3)+3*(z>>3)))+(x&7)+8*((y&7)+8*(z&7))]=coefficients[x+24*(y+24*z)];
+        experiment::FusedWorkspace::TiledControls view{tiled_data.data(),3,3};
+        std::vector<unsigned char> cap_tiles(27,1);
+        if(fast){for(std::size_t i=0;i<tiled_data.size();++i)if(tiled_data[i]!=policy.cap)cap_tiles[i/512]=0;view.cap_tiles=cap_tiles.data();}
         field.prepare_query_bounds(1);
+        experiment::AffineFieldBounds affine_bounds;
+        if(affine)affine_bounds=experiment::buildAffineFieldBounds(tiled_data.data(),3,3,cap_tiles.data(),box,policy.cap,field.query_bounds().arithmetic_guard,policy.h);
         PrunedCache cache;
         experiment::FusedWorkspace workspace;
+        workspace.affine=affine?&affine_bounds:nullptr;
+        workspace.compact_keys=affine;workspace.ordered_minimum=ordered;workspace.detail_timing=timing;
         workspace.reuse_supports = reuse_supports;
         workspace.seeded_selection = seeded_selection;
+        workspace.witness_seed = witness_seed;
+        workspace.single_minimum_seed = single_minimum_seed;
         workspace.vector_supports = vector_supports;
+        workspace.lazy_supports = lazy_supports;
+        workspace.prefetch_bounds = prefetch_bounds;
+        workspace.dense_evaluation=fast;workspace.vector_gradient=fast;
+        workspace.cap_value=policy.cap;
+        workspace.vector_weights=fast;workspace.prefetch_supports=fast;workspace.aligned_support_rows=fast;
+        if(tiled)workspace.tiled=&view;
+        std::vector<Point> previous;
         for (int trial = 0; trial < 80; ++trial)
         {
             std::vector<Point> points;
@@ -38,6 +61,8 @@ namespace
             for (int i = 0; i < count; ++i)
             {
                 points.push_back({random(rng), random(rng), random(rng)});
+                if(affine && previous.size()==std::size_t(count) && trial%9)
+                    for(int axis=0;axis<3;++axis)points.back()[axis]=std::clamp(previous[i][axis]+.00001*std::sin(trial+axis),-.104,.104);
                 radii.push_back(radius(rng));
                 ids.push_back(count - i);
             }
@@ -46,6 +71,12 @@ namespace
                 points[1] = points[0];
                 radii[1] = radii[0];
             }
+            // Exercise supports crossing every tile face and original domain
+            // edge. Ordinary field.sample stays the untiled reference path.
+            if(tiled && trial%4==0)
+                for(std::size_t i=0;i<points.size();++i)for(int a=0;a<3;++a)
+                    points[i][a]=(double(box.lower[a])+double((i+7*a)%21)+1.5)*policy.h;
+            previous=points;
             std::vector<Minimum> exact;
             for (int i = 0; i < count; ++i)
             {
@@ -99,13 +130,18 @@ namespace
                     require(pinned.selected[i].index == required[i], "fully occupied required set changed");
             }
             const auto gradients = cache.statistics.gradient_queries;
-            const auto result = experiment::valueMinimum(field, points, radii, ids, cache);
+            const auto result = experiment::valueMinimum(field, points, radii, ids, cache, &workspace);
+            if(affine)for(std::size_t i=0;i<points.size();++i)
+                require(cache.lower[i] <= field.value(points[i])-radii[i]+1e-14,"affine coarse bound exceeds original field value");
+            require(result.sphere_id == exact.front().sphere_id,"value-only witness identity changed");
             require(std::abs(result.clearance - exact.front().clearance) < 1e-12, "value-only minimum changed");
+            require(experiment::detail::clock_enabled,"query clock dispatch leaked");
             require(gradients == cache.statistics.gradient_queries, "value-only query evaluated gradient");
             // Dispatch lifetime must not suppress gradients on an ordinary query.
             minimum_pruned_fast(field, points, radii, ids, cache, true, true, false);
             require(cache.statistics.gradient_queries == gradients + 1, "ordinary query dispatch leaked");
         }
+        if(!timing)require(cache.statistics.bound_seconds>0,"ordinary query failed to restore its clock");
         bool rejected = false;
         try
         {
@@ -116,6 +152,13 @@ namespace
             rejected = true;
         }
         require(rejected, "invalid required sphere accepted");
+        for(const Point bad : {Point{2,0,0},Point{NAN,0,0},Point{0,INFINITY,0}}) {
+            bool outside=false;
+            try {experiment::valueMinimum(field, {{0,0,0},bad}, {.01,.01}, {0,1}, cache, &workspace);}
+            catch(const std::exception&){outside=true;}
+            require(outside,"coarse pruning hid an invalid or outside-domain sphere");
+            experiment::valueMinimum(field, {{0,0,0}}, {.01}, {0}, cache, &workspace);
+        }
     }
     void checkTemporal()
     {
@@ -195,7 +238,17 @@ int main()
         for (bool seeded : {false, true})
             for (bool all_cap : {false, true})
                 for (bool supports : {false, true})
-                    for (bool vector : {false, true}) check(all_cap, supports, seeded, vector);
+                    for (bool vector : {false, true})
+                        for (bool lazy : {false,true})
+                            for (bool prefetch : {false,true})
+                                for(bool tiled : {false,true}) check(all_cap, supports, seeded, vector, lazy, prefetch,tiled);
+        for(bool cap : {false,true})for(bool supports : {false,true})
+            for(bool ordered : {false,true})check(cap,supports,true,true,true,true,true,true,true,ordered);
+        for(bool cap : {false,true})check(cap,true,true,true,true,true,true,true,true,true,false);
+        for(bool cap : {false,true})for(bool ordered : {false,true})
+            check(cap,true,true,true,true,true,true,true,true,ordered,false,true);
+        for(bool cap : {false,true})for(bool ordered : {false,true})
+            check(cap,true,true,true,true,true,true,true,true,ordered,false,false,true);
         checkTemporal();
         std::exception_ptr errors[2];
         std::thread workers[2];
@@ -205,7 +258,7 @@ int main()
                 {
                     try
                     {
-                        check(i != 0, i == 0, i == 0, i == 0);
+                        check(i != 0, i == 0, i == 0, i == 0, true, true, true);
                     }
                     catch (...)
                     {

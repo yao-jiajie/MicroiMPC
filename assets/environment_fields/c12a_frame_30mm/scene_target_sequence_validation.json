@@ -1,0 +1,712 @@
+{
+  "scope": "one offline continuous MIR/MPC sequence; finite sampling, no timing or continuous-collision certificate",
+  "targets_file": "example/python/optimized_targets.json",
+  "targets_sha256": "04fef443c7f4b856c76ce0ff81e61d28f658ed2bcbab15569dd1997add268323",
+  "scene_manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+  "source_report_sha256": "5c1043b4fbdf5eb9166f259cb0b63dd457dccbff68a05aee66ef07427367c340",
+  "native_build_inputs": {
+    "schema": "microimpc-native-build-v1",
+    "sources": {
+      "experimental_bspline_provider.cpp": "058b737734f7d73e31a872f581a3b992e224b73070e460a348a8277b076e6d9e",
+      "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+      "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+      "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+      "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+      "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+      "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+      "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+      "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+      "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+      "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+      "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+      "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+      "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+      "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+      "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+      "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+      "fused_bspline_query.cpp": "9af7d5707c846343c7f9ca7b2da5467ed64980c9ef32063f1fa1dec5f606f36e",
+      "fused_bspline_query.h": "04bb02a5d4b5f43e916a36f1ffde43fcf1a9e12e40a0a0f08e878f13def5ed7d",
+      "fused_bspline_finish.inc": "e37f77a2d99c0808c50e552f4d110761f900a5e334ad42499483ffeda984ab5b",
+      "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+      "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+      "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+      "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+      "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+      "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+      "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+      "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+      "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+      "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+      "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+      "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+      "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+      "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+      "prepare_bspline_fused.py": "c3e5f7d672a7276225e50dd086f7f2858c020f9a1aaea5c68a58d963993f6c4e",
+      "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+      "CMakeLists.txt": "e1b4ea373612552f551e380fd71361d2ba50509b733ff2962d4a6e62baf89c0a"
+    },
+    "public_headers": {
+      "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+      "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+      "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+      "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+      "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+      "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+      "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+      "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+      "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+      "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+      "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+      "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+      "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+      "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+      "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+      "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+      "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+      "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+      "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+      "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+      "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+      "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+      "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+      "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+      "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+      "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+      "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+      "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+      "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+      "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+      "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+      "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+      "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+      "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+      "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+      "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+      "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+      "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+      "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+      "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+      "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+      "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+      "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+      "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+    },
+    "build": {
+      "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+      "CMAKE_CXX_COMPILER_ID": "GNU",
+      "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_FLAGS": "",
+      "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+    }
+  },
+  "native_executable_sha256": "be95d916c8379afe81cb5d9bce4d109923744a4b2d773421b5c7e20123e2ad81",
+  "product_library_sha256": "3c3e70ee6406a324642ffac555187cca65959e2ede72de08f9e7334f7f1a3a85",
+  "horizon": 32,
+  "control_period_s": 0.016,
+  "all_reached": true,
+  "cycle_count": 1847,
+  "motion_duration_s": 29.552,
+  "samples_1ms": 29553,
+  "unique_targets": 17,
+  "world_tcp_min_m": [
+    -0.5999999706707619,
+    0.45000040513822637,
+    0.1699982707013739
+  ],
+  "world_tcp_max_m": [
+    0.4000310192074528,
+    1.1599535582682368,
+    0.950003502354144
+  ],
+  "minimum_original_geometry_1ms_h_m": 0.001863636909326928,
+  "minimum_original_environment_1ms_h_m": 0.001863636909326928,
+  "maximum_compute_step_ms": 28.195505,
+  "maximum_slack_m": 0.0,
+  "exact_committed_handover_states": true,
+  "reference_strategy": "synchronous direct MIR; native HPIPM/SCP",
+  "directional_pairs": [
+    {
+      "sector": "left_upper",
+      "outside": "left_upper_outside",
+      "inside": "left_upper_inside",
+      "outside_world_tcp_m": [
+        -0.4999978709989054,
+        0.7799968795974376,
+        0.950003502354144
+      ],
+      "inside_world_tcp_m": [
+        -0.3200003217624598,
+        0.8199996403300331,
+        0.5399994485975111
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_031",
+        "q": [
+          1.784710379981845,
+          1.252314977492598,
+          -1.245940105396878,
+          1.7864867529552655,
+          -1.0901695615552986,
+          -0.5334765841082701
+        ],
+        "signed_distance_m": -0.0009293928318569976,
+        "time_s": 0.371,
+        "world_tcp_m": [
+          -0.4078255283518341,
+          0.8370777972643373,
+          0.7103716382106036
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_lower",
+      "outside": "left_lower_outside",
+      "inside": "left_lower_inside",
+      "outside_world_tcp_m": [
+        -0.5999999706707619,
+        0.45000040513822637,
+        0.20000063176615962
+      ],
+      "inside_world_tcp_m": [
+        -0.30000616518290074,
+        0.8499667227141497,
+        0.5000169797595116
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link5|obs/2042523338059812864/base_link_023",
+        "q": [
+          2.0156481838411637,
+          1.189045326608978,
+          -1.8062949568325999,
+          2.071899114101936,
+          -1.261738867988447,
+          0.23230646733179577
+        ],
+        "signed_distance_m": -0.00010306056888772369,
+        "time_s": 0.311,
+        "world_tcp_m": [
+          -0.528779490417602,
+          0.6387775324989328,
+          0.31475134303935065
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_back",
+      "outside": "left_back_outside",
+      "inside": "left_back_inside",
+      "outside_world_tcp_m": [
+        -0.49999065659817865,
+        1.0799468490904207,
+        0.4000160425703576
+      ],
+      "inside_world_tcp_m": [
+        -0.20999520736756155,
+        0.8199991893602614,
+        0.1699982707013739
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_017",
+        "q": [
+          1.7478733896733458,
+          0.7129352209723688,
+          -1.0030512197692731,
+          1.5295227554804993,
+          -1.2763874707381364,
+          -0.5785926480650375
+        ],
+        "signed_distance_m": -0.0002021092663490147,
+        "time_s": 0.292,
+        "world_tcp_m": [
+          -0.3897027388034226,
+          1.0377405109226485,
+          0.2884837121496471
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_upper",
+      "outside": "right_upper_outside",
+      "inside": "right_upper_inside",
+      "outside_world_tcp_m": [
+        -0.04000049685716876,
+        1.1199929804285682,
+        0.7500017466939498
+      ],
+      "inside_world_tcp_m": [
+        -0.22000118561088128,
+        0.9999677538656124,
+        0.2300200520494268
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_015",
+        "q": [
+          1.470632635417633,
+          0.8174089086166075,
+          -0.5523445433959283,
+          1.5290803939792659,
+          -1.4249880353991649,
+          -0.49527929316886715
+        ],
+        "signed_distance_m": -7.743610029658024e-05,
+        "time_s": 0.17,
+        "world_tcp_m": [
+          -0.07151653256253306,
+          1.1280399618221615,
+          0.7073730309185214
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "left_front",
+      "outside": "left_front_outside",
+      "inside": "left_front_inside",
+      "outside_world_tcp_m": [
+        -0.49999401967898083,
+        0.5499939641367058,
+        0.5499960223505532
+      ],
+      "inside_world_tcp_m": [
+        -0.3199993842062242,
+        0.8200249766565207,
+        0.43003388911973467
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link6|obs/2042523338059812864/base_link_023",
+        "q": [
+          1.976108739585036,
+          1.3463219153633421,
+          -1.5925902887642234,
+          0.14729652140292415,
+          1.420982480570796,
+          2.467623198448622
+        ],
+        "signed_distance_m": -0.000341907609862805,
+        "time_s": 0.28,
+        "world_tcp_m": [
+          -0.47814301366781,
+          0.6466676804277696,
+          0.5149713278173096
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_front",
+      "outside": "right_front_outside",
+      "inside": "right_front_inside",
+      "outside_world_tcp_m": [
+        0.0799996055008963,
+        0.6299968895514039,
+        0.5500001622161665
+      ],
+      "inside_world_tcp_m": [
+        -0.209992443230433,
+        0.8199933260035029,
+        0.29999939863769287
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_009",
+        "q": [
+          1.4828542553601067,
+          1.313490966156852,
+          -1.7724451346619596,
+          0.37453906913635077,
+          1.7805930522321056,
+          2.3102773082315404
+        ],
+        "signed_distance_m": -0.00036463268747081307,
+        "time_s": 0.399,
+        "world_tcp_m": [
+          -0.0753629915986214,
+          0.7715908892200561,
+          0.3998456690015498
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_lower",
+      "outside": "right_lower_outside",
+      "inside": "right_lower_inside",
+      "outside_world_tcp_m": [
+        0.07999846343443476,
+        0.5499976793506658,
+        0.2000023174956374
+      ],
+      "inside_world_tcp_m": [
+        -0.20999784752412484,
+        0.8199943620595892,
+        0.539996651947504
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_1|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.3991575188118166,
+          1.3271221895230332,
+          -1.8934530490017085,
+          0.35530112274742864,
+          1.7886989146466017,
+          2.3102780908555123
+        ],
+        "signed_distance_m": -0.000143135717285945,
+        "time_s": 0.326,
+        "world_tcp_m": [
+          -0.01932282081913514,
+          0.7194463577136271,
+          0.3376265489123131
+        ]
+      },
+      "passed": true
+    },
+    {
+      "sector": "right_back",
+      "outside": "right_back_outside",
+      "inside": "right_back_inside",
+      "outside_world_tcp_m": [
+        0.4000310192074528,
+        1.1599535582682368,
+        0.5499742169593832
+      ],
+      "inside_world_tcp_m": [
+        -0.31998461578313164,
+        0.9599142943801957,
+        0.5400394824119356
+      ],
+      "unfiltered_robot_environment_witness": {
+        "pair": "/robot0/link3/child_2|obs/2042523338059812864/base_link_010",
+        "q": [
+          1.174100455326342,
+          0.42402803126270494,
+          -0.2798564758977281,
+          1.041925713453408,
+          0.2828262515533928,
+          3.952490403690404
+        ],
+        "signed_distance_m": -0.00013107947402041936,
+        "time_s": 0.361,
+        "world_tcp_m": [
+          0.22541137451881377,
+          1.25952509947166,
+          0.5098670423145305
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "whole_arm_obstructed_legs": 17,
+  "targets": [
+    {
+      "name": "original_goal",
+      "goal": [
+        1.61787,
+        0.588721,
+        -1.46917,
+        2.68441,
+        1.54869,
+        -1.59173
+      ],
+      "world_tcp_m": [
+        -0.215024933060038,
+        0.9596078842588098,
+        0.2468850047737292
+      ],
+      "start_cycle": 0,
+      "end_cycle": 132
+    },
+    {
+      "name": "left_upper_outside",
+      "goal": [
+        1.9210497108573277,
+        1.2223427364173158,
+        -0.8562411871781048,
+        1.768806475362914,
+        -1.2656923947935945,
+        -0.5839189823997093
+      ],
+      "world_tcp_m": [
+        -0.4999978709989054,
+        0.7799968795974376,
+        0.950003502354144
+      ],
+      "start_cycle": 132,
+      "end_cycle": 259
+    },
+    {
+      "name": "left_upper_inside",
+      "goal": [
+        1.6722914920595704,
+        1.2778462816343685,
+        -1.5390082347368135,
+        1.8016695513038483,
+        -0.9440656167585475,
+        -0.4905126926673069
+      ],
+      "world_tcp_m": [
+        -0.3200003217624598,
+        0.8199996403300331,
+        0.5399994485975111
+      ],
+      "start_cycle": 259,
+      "end_cycle": 328
+    },
+    {
+      "name": "left_lower_outside",
+      "goal": [
+        2.2205154083180307,
+        1.151740395588825,
+        -1.9649930773072906,
+        2.034286412755348,
+        -1.2337698424911419,
+        0.23229190044730608
+      ],
+      "world_tcp_m": [
+        -0.5999999706707619,
+        0.45000040513822637,
+        0.20000063176615962
+      ],
+      "start_cycle": 328,
+      "end_cycle": 530
+    },
+    {
+      "name": "left_lower_inside",
+      "goal": [
+        1.6881742312683823,
+        1.2380166226097602,
+        -1.587026445310864,
+        2.120774857344414,
+        -1.2979205443633837,
+        0.23232379351321297
+      ],
+      "world_tcp_m": [
+        -0.30000616518290074,
+        0.8499667227141497,
+        0.5000169797595116
+      ],
+      "start_cycle": 530,
+      "end_cycle": 666
+    },
+    {
+      "name": "left_back_outside",
+      "goal": [
+        1.8353973283385772,
+        0.6826973740143543,
+        -0.8354872240492419,
+        1.826503035467736,
+        -1.2822264839448154,
+        -0.5839189823997093
+      ],
+      "world_tcp_m": [
+        -0.49999065659817865,
+        1.0799468490904207,
+        0.4000160425703576
+      ],
+      "start_cycle": 666,
+      "end_cycle": 738
+    },
+    {
+      "name": "left_back_inside",
+      "goal": [
+        1.580656997073996,
+        0.7663762607417914,
+        -1.3416351913751436,
+        0.7178616365659476,
+        -1.2665634995864163,
+        -0.5696400000000001
+      ],
+      "world_tcp_m": [
+        -0.20999520736756155,
+        0.8199991893602614,
+        0.1699982707013739
+      ],
+      "start_cycle": 738,
+      "end_cycle": 824
+    },
+    {
+      "name": "right_upper_outside",
+      "goal": [
+        1.4441223754380559,
+        0.8215930796000936,
+        -0.49141163075334937,
+        1.5043891107409202,
+        -1.4491343752912513,
+        -0.47330275151485157
+      ],
+      "world_tcp_m": [
+        -0.04000049685716876,
+        1.1199929804285682,
+        0.7500017466939498
+      ],
+      "start_cycle": 824,
+      "end_cycle": 902
+    },
+    {
+      "name": "right_upper_inside",
+      "goal": [
+        1.5955098671117742,
+        0.8019974937756684,
+        -1.2659940278798918,
+        1.6304556505495587,
+        -1.3262033837494849,
+        -0.5839189823997093
+      ],
+      "world_tcp_m": [
+        -0.22000118561088128,
+        0.9999677538656124,
+        0.2300200520494268
+      ],
+      "start_cycle": 902,
+      "end_cycle": 972
+    },
+    {
+      "name": "left_front_outside",
+      "goal": [
+        2.100917014601345,
+        1.4844362757273313,
+        -1.7376568474475391,
+        0.3748965556090873,
+        1.6896493147801097,
+        2.3102776631690336
+      ],
+      "world_tcp_m": [
+        -0.49999401967898083,
+        0.5499939641367058,
+        0.5499960223505532
+      ],
+      "start_cycle": 972,
+      "end_cycle": 1113
+    },
+    {
+      "name": "left_front_inside",
+      "goal": [
+        1.6194586746392687,
+        0.932411833373326,
+        -1.1950819737361258,
+        -0.5308045760532902,
+        0.25044900817465443,
+        2.8854413642799095
+      ],
+      "world_tcp_m": [
+        -0.3199993842062242,
+        0.8200249766565207,
+        0.43003388911973467
+      ],
+      "start_cycle": 1113,
+      "end_cycle": 1283
+    },
+    {
+      "name": "right_front_outside",
+      "goal": [
+        1.2243924839970814,
+        1.648687976676655,
+        -1.8909899134832127,
+        0.31565955987333183,
+        1.8176026434776098,
+        2.3102776631690336
+      ],
+      "world_tcp_m": [
+        0.0799996055008963,
+        0.6299968895514039,
+        0.5500001622161665
+      ],
+      "start_cycle": 1283,
+      "end_cycle": 1369
+    },
+    {
+      "name": "right_front_inside",
+      "goal": [
+        1.64821060749472,
+        1.1216489832259464,
+        -1.6884655004979843,
+        0.41744114520845477,
+        1.753344914220409,
+        2.3102776631690336
+      ],
+      "world_tcp_m": [
+        -0.209992443230433,
+        0.8199933260035029,
+        0.29999939863769287
+      ],
+      "start_cycle": 1369,
+      "end_cycle": 1442
+    },
+    {
+      "name": "right_lower_outside",
+      "goal": [
+        1.1756806551677332,
+        1.3363521070846716,
+        -2.184366451816452,
+        0.28037464888241415,
+        1.8245229273965888,
+        2.3102776631690336
+      ],
+      "world_tcp_m": [
+        0.07999846343443476,
+        0.5499976793506658,
+        0.2000023174956374
+      ],
+      "start_cycle": 1442,
+      "end_cycle": 1515
+    },
+    {
+      "name": "right_lower_inside",
+      "goal": [
+        1.6478500528523439,
+        1.3173477463201655,
+        -1.5714275880148416,
+        0.43522767781762983,
+        1.7506706750066332,
+        2.3102776631690336
+      ],
+      "world_tcp_m": [
+        -0.20999784752412484,
+        0.8199943620595892,
+        0.539996651947504
+      ],
+      "start_cycle": 1515,
+      "end_cycle": 1589
+    },
+    {
+      "name": "right_back_outside",
+      "goal": [
+        1.0135755100778185,
+        0.6260165515629477,
+        -0.6694553290924694,
+        1.4147356129483164,
+        0.4061320817532583,
+        4.090875247007376
+      ],
+      "world_tcp_m": [
+        0.4000310192074528,
+        1.1599535582682368,
+        0.5499742169593832
+      ],
+      "start_cycle": 1589,
+      "end_cycle": 1716
+    },
+    {
+      "name": "right_back_inside",
+      "goal": [
+        1.6087552167503718,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.049237311563792296,
+        -0.024470010903701045,
+        3.604266087807706
+      ],
+      "world_tcp_m": [
+        -0.31998461578313164,
+        0.9599142943801957,
+        0.5400394824119356
+      ],
+      "start_cycle": 1716,
+      "end_cycle": 1847
+    }
+  ]
+}

@@ -20,7 +20,13 @@ namespace microi_mpc::experiment
         Result<double> queryWorkingSet(collision::CollisionQuery&, const JointPosition&, const JointPosition&,
                                        const std::vector<std::string>&, std::vector<cbf::CbfRow>&) override;
         bool usesBatchQueries() const noexcept override;
+        bool supportsScheduledClearance() const noexcept override { return true; }
+        Result<double> queryWithClearance(collision::CollisionQuery&,
+                                         const collision::PredictionGeometryRequest&) override;
         bool supportsClearanceQueries() const noexcept override;
+        /// Independent experiment only: retain fresh candidate Jacobian rows
+        /// when another SCP linearization is likely to need them.
+        void setCandidateLinearization(bool enabled) noexcept;
         Result<double> queryClearance(collision::CollisionQuery&, const JointPosition&,
                                        std::vector<cbf::CbfRow>&) override;
         Result<std::vector<double>> queryBatch(collision::CollisionQuery&,

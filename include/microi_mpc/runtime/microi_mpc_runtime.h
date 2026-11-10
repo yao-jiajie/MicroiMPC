@@ -130,7 +130,14 @@ namespace microi_mpc
         int geometry_iterations = 0;
         int geometry_queries = 0;
         int feasibility_restorations = 0;
+        int seed_tail_restorations = 0;
         int working_set_updates = 0;
+        int geometry_backtracks = 0;
+        double geometry_step_length = 1.0;
+        bool reused_feasible_seed = false;
+        /// q/v/a maximum excess beyond nominal tightened bounds, SI units.
+        std::array<double,3> inset_bound_violation{};
+        bool projected_geometry_correction = false;
         bool geometry_converged = false;
         double min_geometry_h = std::numeric_limits<double>::infinity();
 

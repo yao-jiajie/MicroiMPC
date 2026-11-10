@@ -58,6 +58,7 @@
    - [sgr_nullspace_escape.md](sgr_nullspace_escape.md) — 零空间切向机制为什么不能代替选择绕行方向（研究专题）。
 
 3. **安全约束与求解器**：
+    - [algorithm_flowchart.md](algorithm_flowchart.md) — 当前 `working_set8` 全链路流程图，以及原生 QP 工作集修正、SCP、几何验收、失败回退和多目标接续。
     - [c12a_sphere_model.md](c12a_sphere_model.md) — C12A 本体逐连杆误差预算的 606 球资产、完整覆盖数值检查、交互预览与重建；当前独立球/样条绑定见环境场文档 §16、17。
     - [environment_bspline.md](environment_bspline.md) — 真实 MORA 静态环境的有限区域 B 样条场、误差、每连杆最多三条环境行、SHUA 每碰撞组一条自碰撞行、八线程查询及独立 HPIPM 对照；§23 记录部分排序和系数打包，§24 记录硬行初选，§25 记录调用方参与、固定缓冲、缓存准入、空间雅可比前缀及动力学初选的最大耗时复测。
     - [max_latency_strategy_research.md](max_latency_strategy_research.md) — 面向完整周期最大耗时，从任务调度、缓存/内存、QP、准备/反馈分离、编译、GPU、控制分块及系统隔离比较可实施策略与边界。

@@ -353,6 +353,11 @@ PYBIND11_MODULE(microi_mpc, m)
                        "Native HPIPM partial-condensing horizon; 0 retains the full chain and all constraints.")
         .def_readwrite("hpipm_mu0", &microi_mpc::mpc::MpcConfig::hpipm_mu0,
                        "Initial complementarity product; zero preserves the backend default and all tolerances.")
+        .def_readwrite("hpipm_speed_mode", &microi_mpc::mpc::MpcConfig::hpipm_speed_mode)
+        .def_readwrite("hpipm_scp_hot_start", &microi_mpc::mpc::MpcConfig::hpipm_scp_hot_start)
+        .def_readwrite("hpipm_scp_hot_start_max_violation", &microi_mpc::mpc::MpcConfig::hpipm_scp_hot_start_max_violation)
+        .def_readwrite("hpipm_primal_polish_iterations", &microi_mpc::mpc::MpcConfig::hpipm_primal_polish_iterations)
+        .def_readwrite("hpipm_inset_tolerance_fraction", &microi_mpc::mpc::MpcConfig::hpipm_inset_tolerance_fraction)
         .def_readwrite("hpipm_split_step", &microi_mpc::mpc::MpcConfig::hpipm_split_step,
                        "-1 preserves the mode; 0 couples and 1 separates primal/dual step lengths.")
         .def_readwrite("hpipm_dual_warm_start", &microi_mpc::mpc::MpcConfig::hpipm_dual_warm_start,
@@ -446,10 +451,25 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("minimum_trust_region_rad", &microi_mpc::cbf::PredictionGeometryConfig::minimum_trust_region_rad)
         .def_readwrite("step_tolerance_rad", &microi_mpc::cbf::PredictionGeometryConfig::step_tolerance_rad)
         .def_readwrite("tolerance_m", &microi_mpc::cbf::PredictionGeometryConfig::tolerance_m)
+        .def_readwrite("environment_clearance_reduction_m",
+                       &microi_mpc::cbf::PredictionGeometryConfig::environment_clearance_reduction_m,
+                       "Environment clearance decrease at the horizon end [m]; first interval and self clearance stay fixed.")
+        .def_readwrite("environment_clearance_full_steps",
+                       &microi_mpc::cbf::PredictionGeometryConfig::environment_clearance_full_steps,
+                       "Leading control intervals retaining the full environment clearance; at least one.")
         .def_readwrite("wall_budget_s", &microi_mpc::cbf::PredictionGeometryConfig::wall_budget_s)
         .def_readwrite("segment_samples", &microi_mpc::cbf::PredictionGeometryConfig::segment_samples)
+        .def_readwrite("correction_projection_iterations", &microi_mpc::cbf::PredictionGeometryConfig::correction_projection_iterations)
         .def_readwrite("early_accept", &microi_mpc::cbf::PredictionGeometryConfig::early_accept,
                        "Accept the first merit-approved and geometry-valid candidate; does not imply nonlinear convergence.")
+        .def_readwrite("reuse_feasible_seed", &microi_mpc::cbf::PredictionGeometryConfig::reuse_feasible_seed,
+                       "Opt-in one-QP policy retaining a fully revalidated initial prediction after rejection.")
+        .def_readwrite("terminal_rest", &microi_mpc::cbf::PredictionGeometryConfig::terminal_rest,
+                       "Experimental hard terminal velocity/acceleration zero constraints; horizon >= 3 required.")
+        .def_readwrite("accept_primal_feasible_qp", &microi_mpc::cbf::PredictionGeometryConfig::accept_primal_feasible_qp,
+                       "Accept an iteration-limited QP primal only after unchanged primal/output checks; convergence remains false.")
+        .def_readwrite("seed_tail_steps", &microi_mpc::cbf::PredictionGeometryConfig::seed_tail_steps,
+                       "Opt-in bounded short-QP seed-tail repair; complete composed geometry is revalidated.")
         .def_readwrite("feasibility_recovery", &microi_mpc::cbf::PredictionGeometryConfig::feasibility_recovery)
         .def_readwrite("restoration_trust_region_rad", &microi_mpc::cbf::PredictionGeometryConfig::restoration_trust_region_rad)
         .def_readwrite("compact_qp", &microi_mpc::cbf::PredictionGeometryConfig::compact_qp,
@@ -650,6 +670,7 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("solve_time_ms", &microi_mpc::ControlStepResult::solve_time_ms)
         .def_readonly("geometry_iterations", &microi_mpc::ControlStepResult::geometry_iterations)
         .def_readonly("feasibility_restorations", &microi_mpc::ControlStepResult::feasibility_restorations)
+        .def_readonly("seed_tail_restorations", &microi_mpc::ControlStepResult::seed_tail_restorations)
         .def_readonly("working_set_updates", &microi_mpc::ControlStepResult::working_set_updates)
         .def_readonly("geometry_queries", &microi_mpc::ControlStepResult::geometry_queries)
         .def_readonly("geometry_converged", &microi_mpc::ControlStepResult::geometry_converged)
@@ -662,6 +683,10 @@ PYBIND11_MODULE(microi_mpc, m)
                       "True if any CBF barrier row was active during the solve.")
         .def_readonly("solver_iterations", &microi_mpc::ControlStepResult::solver_iterations)
         .def_readonly("solver_converged", &microi_mpc::ControlStepResult::solver_converged)
+        .def_readonly("inset_bound_violation", &microi_mpc::ControlStepResult::inset_bound_violation)
+        .def_readonly("projected_geometry_correction", &microi_mpc::ControlStepResult::projected_geometry_correction)
+        .def_readonly("reused_feasible_seed", &microi_mpc::ControlStepResult::reused_feasible_seed,
+                      "True when the fully revalidated initial prediction was reused instead of the rejected QP proposal.")
         .def_readonly("solver_status", &microi_mpc::ControlStepResult::solver_status,
                       "OSQP status_val: separates 'out of iterations' from "
                       "'constraint set is empty'.")
@@ -1261,6 +1286,8 @@ PYBIND11_MODULE(microi_mpc, m)
             "rows; feed exactly these to MPCSolver.compute().");
 
     py::class_<microi_mpc::mpc::MpcOutput>(m, "MpcOutput")
+        .def_readonly("inset_bound_violation", &microi_mpc::mpc::MpcOutput::inset_bound_violation)
+        .def_readonly("projected_geometry_correction", &microi_mpc::mpc::MpcOutput::projected_geometry_correction)
         .def_property_readonly(
             "next_command", [](const microi_mpc::mpc::MpcOutput& self) { return fromJointPosition(self.next_command); })
         .def_property_readonly("next_jerk",

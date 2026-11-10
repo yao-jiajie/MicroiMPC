@@ -1,0 +1,1961 @@
+{
+  "schema": "microimpc-rigid-query-acceleration-v1",
+  "status": "validated_and_adopted",
+  "scope": "Additional same-build full provider-batch mean latency gain against the already adopted tiled/minimum-SHUA configuration; independent static bare-C12A experiment only",
+  "unchanged": {
+    "sphere_count": 606,
+    "moving_spheres": 539,
+    "fixed_spheres": 67,
+    "self_pairs": 12,
+    "environment_rows_per_link": 3,
+    "max_environment_rows": 18,
+    "max_self_rows": 12,
+    "horizon": 32,
+    "control_period_s": 0.016,
+    "environment_safe_m": 0.03,
+    "self_safe_m": 0.001,
+    "field_shift_m": 0.0001,
+    "self_witness_allowance_m": 1e-05,
+    "complete_candidate_coverage": true,
+    "hard_constraints_and_tolerances": true,
+    "original_realtime_py_and_product_defaults": true
+  },
+  "implementation": {
+    "options": {
+      "shua_sphere_bounds": true,
+      "shua_tight_spheres": true,
+      "dense_field_evaluation": true,
+      "vector_field_gradient": true,
+      "vector_field_weights": true,
+      "reuse_supports": true,
+      "kinematics_only": true,
+      "batch_snapshot_check": true,
+      "prefetch_supports": true,
+      "aligned_support_rows": true,
+      "uniform_cap_tiles": true
+    },
+    "self_node_pruning_outward_reserve_m": 5e-05,
+    "reserve_scope": "Pruning only, not an additional returned-distance subtraction; bounded floating-point engineering allowance, not interval or CCD proof",
+    "tree_refit_removed": true,
+    "original_leaf_arithmetic_and_ties": true,
+    "fp64_environment_arithmetic_order_preserved": true,
+    "exact_frame_world_bounds_reuse_only": true,
+    "no_cross_pose_distance_answer_cache": true,
+    "main_snapshot_checked_each_batch": true,
+    "worker_snapshot_checked_first_pose_each_batch": true
+  },
+  "formal_paired_queries": {
+    "summary": {
+      "repeats": 3,
+      "batches": 11205,
+      "poses": 1433859,
+      "baseline_mean_batch_ms": 2.7200269470771885,
+      "optimized_mean_batch_ms": 2.0114447123605537,
+      "latency_reduction_fraction": 0.26050559369569604,
+      "throughput_ratio": 1.3522752727740002,
+      "per_repeat_reductions": [
+        0.25917327134953494,
+        0.25472967107310307,
+        0.26763246852421496
+      ],
+      "baseline_max_batch_ms": 16.884733,
+      "optimized_max_batch_ms": 12.216315,
+      "self_or_fallback_seconds_reduction": 0.37699338023328643,
+      "shua_kernel_seconds_reduction": 0.5212748812499333,
+      "baseline_sphere_checks": 12167868622,
+      "optimized_sphere_checks": 5785106710
+    },
+    "timings": [
+      {
+        "baseline": {
+          "max_batch_ms": 11.949957,
+          "mean_batch_ms": 2.722880595716194,
+          "p95_batch_ms": 5.060139,
+          "p99_batch_ms": 6.190564,
+          "total_ms": 10169.959024999986
+        },
+        "optimized": {
+          "max_batch_ms": 12.216315,
+          "mean_batch_ms": 2.0171827242302576,
+          "p95_batch_ms": 3.659379,
+          "p99_batch_ms": 4.712349,
+          "total_ms": 7534.177475000012
+        },
+        "repeat": 0
+      },
+      {
+        "baseline": {
+          "max_batch_ms": 16.884733,
+          "mean_batch_ms": 2.7220834115127026,
+          "p95_batch_ms": 5.042577,
+          "p99_batch_ms": 6.088646,
+          "total_ms": 10166.981541999945
+        },
+        "optimized": {
+          "max_batch_ms": 12.031376,
+          "mean_batch_ms": 2.028687999464522,
+          "p95_batch_ms": 3.740529,
+          "p99_batch_ms": 4.462259,
+          "total_ms": 7577.149677999989
+        },
+        "repeat": 1
+      },
+      {
+        "baseline": {
+          "max_batch_ms": 9.600805,
+          "mean_batch_ms": 2.715116834002667,
+          "p95_batch_ms": 5.016308,
+          "p99_batch_ms": 6.120658,
+          "total_ms": 10140.96137499996
+        },
+        "optimized": {
+          "max_batch_ms": 7.675318,
+          "mean_batch_ms": 1.9884634133868822,
+          "p95_batch_ms": 3.582039,
+          "p99_batch_ms": 4.322501,
+          "total_ms": 7426.910849000004
+        },
+        "repeat": 2
+      }
+    ],
+    "parity": {
+      "identity_mismatches": 0,
+      "max_clearance_error_m": 0.0,
+      "max_gradient_error": 0.0,
+      "rows_compared": 21536795,
+      "clearance_poses": 722304
+    },
+    "phases_and_coverage": {
+      "baseline_provider": {
+        "fk_seconds": 24.244851917000176,
+        "selection_seconds": 96.71020335900064,
+        "self_or_fallback_seconds": 72.20440490800023,
+        "shua_kernel_seconds": 50.735460673999924,
+        "field_bound_seconds": 29.106536244000022,
+        "field_support_seconds": 23.951719063999704,
+        "field_value_seconds": 11.653995160007167,
+        "field_gradient_seconds": 12.67112626999802,
+        "shua_tree_refits": 1433859,
+        "shua_sphere_checks": 12167868622,
+        "shua_sphere_node_tests": 0,
+        "domain_rejections": 0,
+        "worker_full_scene_queries": 0,
+        "self_pair_inventory": [
+          {
+            "link_a": 0,
+            "link_b": 3
+          },
+          {
+            "link_a": 0,
+            "link_b": 4
+          },
+          {
+            "link_a": 0,
+            "link_b": 5
+          },
+          {
+            "link_a": 0,
+            "link_b": 6
+          },
+          {
+            "link_a": 1,
+            "link_b": 4
+          },
+          {
+            "link_a": 1,
+            "link_b": 5
+          },
+          {
+            "link_a": 1,
+            "link_b": 6
+          },
+          {
+            "link_a": 2,
+            "link_b": 4
+          },
+          {
+            "link_a": 2,
+            "link_b": 5
+          },
+          {
+            "link_a": 2,
+            "link_b": 6
+          },
+          {
+            "link_a": 3,
+            "link_b": 5
+          },
+          {
+            "link_a": 3,
+            "link_b": 6
+          }
+        ]
+      },
+      "optimized_provider": {
+        "fk_seconds": 17.16875176700004,
+        "selection_seconds": 76.79830805899988,
+        "self_or_fallback_seconds": 44.98382223400032,
+        "shua_kernel_seconds": 24.288339435999955,
+        "field_bound_seconds": 28.17609357900001,
+        "field_support_seconds": 20.04969900200008,
+        "field_value_seconds": 3.934167137010326,
+        "field_gradient_seconds": 4.529990731001303,
+        "shua_tree_refits": 0,
+        "shua_sphere_checks": 5785106710,
+        "shua_sphere_node_tests": 455029518,
+        "domain_rejections": 0,
+        "worker_full_scene_queries": 0,
+        "self_pair_inventory": [
+          {
+            "link_a": 0,
+            "link_b": 3
+          },
+          {
+            "link_a": 0,
+            "link_b": 4
+          },
+          {
+            "link_a": 0,
+            "link_b": 5
+          },
+          {
+            "link_a": 0,
+            "link_b": 6
+          },
+          {
+            "link_a": 1,
+            "link_b": 4
+          },
+          {
+            "link_a": 1,
+            "link_b": 5
+          },
+          {
+            "link_a": 1,
+            "link_b": 6
+          },
+          {
+            "link_a": 2,
+            "link_b": 4
+          },
+          {
+            "link_a": 2,
+            "link_b": 5
+          },
+          {
+            "link_a": 2,
+            "link_b": 6
+          },
+          {
+            "link_a": 3,
+            "link_b": 5
+          },
+          {
+            "link_a": 3,
+            "link_b": 6
+          }
+        ]
+      }
+    },
+    "measurement": {
+      "scope": "identical captured provider batches including FK/Jacobians, complete environment/self distance queries and pool wait; excludes QP/capture I/O/parity comparisons",
+      "identity": {
+        "native_executable_sha256": "e4170705840558f0b288b938bdbeeeee1c4fe377b830b1912bae5dedd6dcc13c",
+        "native_build_inputs": {
+          "schema": "microimpc-native-build-v1",
+          "sources": {
+            "experimental_bspline_provider.cpp": "3219195905bad1c65ca2156b47eb6defb3444406c9122571ab7bfbe1af2e0df9",
+            "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+            "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+            "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+            "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+            "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+            "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+            "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+            "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+            "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+            "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+            "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+            "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+            "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+            "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+            "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+            "fused_bspline_query.h": "d15750a4e05221b7b3cf772049b1de189d01ecce30257771d1f1d8e1f3d3fef9",
+            "fused_bspline_finish.inc": "4402c2e24fd6965a9dc40a69fc1d740acf74f65922e75768baf7b18a22b453c6",
+            "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+            "fused_bspline_bounds.inc": "c5c309f82d5668cfab322d84543bc3b75e4cac4f0eff50566efc60810d1538a6",
+            "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+            "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+            "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+            "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+            "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+            "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+            "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+            "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+            "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+            "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+            "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+            "prepare_bspline_fused.py": "e22246075a59a5ce54f54f446b6756bd370c935cbdf6fcfce486369bd1ea69a1",
+            "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+            "CMakeLists.txt": "60e8dd243d38040be035b986a2ce6736b8bfd25cc0b34c6ad97e6b8b2cd29fb7"
+          },
+          "public_headers": {
+            "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+            "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+            "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+            "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+            "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+            "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+            "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+            "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+            "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+            "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+            "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+            "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+            "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+            "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+            "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+            "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+            "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+            "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+            "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+            "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+            "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+            "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+            "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+            "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+            "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+            "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+            "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+            "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+            "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+            "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+            "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+            "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+            "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+            "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+            "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+            "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+            "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+            "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+            "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+            "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+            "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+            "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+            "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+            "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+          },
+          "build": {
+            "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+            "CMAKE_CXX_COMPILER_ID": "GNU",
+            "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+            "CMAKE_BUILD_TYPE": "Release",
+            "CMAKE_CXX_FLAGS": "",
+            "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+            "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+          }
+        },
+        "product_library_sha256": "3c3e70ee6406a324642ffac555187cca65959e2ede72de08f9e7334f7f1a3a85",
+        "capture_sha256": "e81b52c039b0f32d2a6b36223770cd99fa8d17a8b6b9dfe4952b54592735a455",
+        "capture_request_sha256": "e234e916aaa1ada243d1b24abd5d2cb7e34e68f6da32418a7e9b05f480504dbe",
+        "capture_result_sha256": "6da3a6a9af58b80b50a0e7d0f49bc9744a2368196b0bd57fc4c00a10f3194c3e",
+        "manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+        "tiled_controls": {
+          "schema": "microimpc-tiled-controls-v1",
+          "source_metadata": "/home/yjj/MicroiStream/build-deps/environment-bspline/frame_field/field.json",
+          "source_data_sha256": "91e53a5d4fc6be69792c453036699f5b281a01544f744185e693e2a5b9dfbb69",
+          "source_metadata_sha256": "bece14c02fc8403aceacc811a5faf2ca4eac1f6c721bbb8b9070ed6451a8b7ba",
+          "control_lower": [
+            -477,
+            -177,
+            -102
+          ],
+          "control_upper_exclusive": [
+            302,
+            627,
+            602
+          ],
+          "tile_size": 8,
+          "blocks_xyz": [
+            98,
+            101,
+            88
+          ],
+          "data_file": "controls.tiled8.float64.bin",
+          "data_sha256": "66cf73ed448af22fb7294f3a9fff029a18a6d2251c254cc23d8b3b9bab797a26",
+          "data_bytes": 3567714304,
+          "verified_controls": 440926464,
+          "bitwise_round_trip": true,
+          "axis_order": "block_z,block_y,block_x,z,y,x; x contiguous",
+          "scope": "storage permutation only; same coefficients, resolution, field and query domain"
+        },
+        "generated_kernel_sha256": {
+          "bspline_fused_kernel.cpp": "09c38d99935ac48361e9689dd3e643d28d3fd662cd93837c1470f87e491fa392",
+          "shua_group_kernel.cpp": "7b7a154183bea325d537af26177423a4679d99bb1c01dd6aff7e9ea38a403769",
+          "shua_refit_kernel.cpp": "0040ae160b2aab68c943b17e354bcf543b3fd4346c2bf7616b79855ba6b736f2",
+          "shua_model_kernel.cpp": "15d430df3d0e7dc5fabe4daee8799f0ed1b72328fe5e29051abd20ad49802849"
+        },
+        "script_sha256": "ab37938ab60e2316116f0de583e40a3a5e9fdb75a9b76aebac2660372aaa17fc"
+      },
+      "before": {
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+        "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "3200009"
+      },
+      "after": {
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+        "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "2800003"
+      },
+      "summary": {
+        "repeats": 3,
+        "batches": 11205,
+        "poses": 1433859,
+        "baseline_mean_batch_ms": 2.7200269470771885,
+        "optimized_mean_batch_ms": 2.0114447123605537,
+        "latency_reduction_fraction": 0.26050559369569604,
+        "throughput_ratio": 1.3522752727740002,
+        "per_repeat_reductions": [
+          0.25917327134953494,
+          0.25472967107310307,
+          0.26763246852421496
+        ],
+        "baseline_max_batch_ms": 16.884733,
+        "optimized_max_batch_ms": 12.216315,
+        "self_or_fallback_seconds_reduction": 0.37699338023328643,
+        "shua_kernel_seconds_reduction": 0.5212748812499333,
+        "baseline_sphere_checks": 12167868622,
+        "optimized_sphere_checks": 5785106710
+      },
+      "request_sha256": "9ed74af3a52b8b0c6e34bccc98f447994b202bee541a058bee9410259e4a0e26",
+      "result_sha256": "37b7e9d77fab2977560f22117efcb7c7349b9e0c636a93d90009cffb7530e9e3"
+    }
+  },
+  "intermediate_full_build": {
+    "scope": "Earlier intermediate source build, same option names, not pooled with the final adopted build",
+    "summary": {
+      "repeats": 3,
+      "batches": 11205,
+      "poses": 1433859,
+      "baseline_mean_batch_ms": 2.7008497393128037,
+      "optimized_mean_batch_ms": 2.075260648371258,
+      "latency_reduction_fraction": 0.2316267661379483,
+      "throughput_ratio": 1.3014508521773065,
+      "per_repeat_reductions": [
+        0.2306078824797595,
+        0.22692742425919332,
+        0.23716429639687375
+      ],
+      "baseline_max_batch_ms": 17.724161,
+      "optimized_max_batch_ms": 12.312732,
+      "self_or_fallback_seconds_reduction": 0.31659176378553877,
+      "shua_kernel_seconds_reduction": 0.43634457557565653,
+      "baseline_sphere_checks": 12167733646,
+      "optimized_sphere_checks": 5785057328
+    },
+    "build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "3219195905bad1c65ca2156b47eb6defb3444406c9122571ab7bfbe1af2e0df9",
+        "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+        "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "shua_sphere_bounds.h": "1dc4f48bb77adb2e4c6078e459731061afd09b66c312b60aeb41b30a38459588",
+        "shua_sphere_query.cpp": "6231ae3df4253ba39a433f748a281df048c77b8626ab223ed990474c129cd828",
+        "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+        "fused_bspline_query.h": "d15750a4e05221b7b3cf772049b1de189d01ecce30257771d1f1d8e1f3d3fef9",
+        "fused_bspline_finish.inc": "4402c2e24fd6965a9dc40a69fc1d740acf74f65922e75768baf7b18a22b453c6",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "c5c309f82d5668cfab322d84543bc3b75e4cac4f0eff50566efc60810d1538a6",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+        "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+        "prepare_bspline_fused.py": "e22246075a59a5ce54f54f446b6756bd370c935cbdf6fcfce486369bd1ea69a1",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "60e8dd243d38040be035b986a2ce6736b8bfd25cc0b34c6ad97e6b8b2cd29fb7"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+        "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+        "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+        "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    }
+  },
+  "frozen_previous_binary_control": {
+    "scope": "Two old providers, three complete repeats in a separate process. This is a corroborating control, not a same-build paired speedup or a frequency-normalized bound",
+    "identity": {
+      "binary_sha256": "07d84fe7d7a93324127e8154b9d52212877d90d30bef521296146f23e6fbe1a8",
+      "build_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "b60f7dcea4369af62601d5933bae68416c25b012ca96d49c32324d38b5160825",
+          "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+          "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+          "shua_self_collision.cpp": "f5f7e4f384b4af713ff50f88b1aaf66a851780d19ac67d40dfd70bee2669656b",
+          "shua_self_collision.h": "ed2ca96126166fab07662b1d28244f46cc818327d1b0665105994fac5973eee3",
+          "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+          "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+          "shua_minimum_query.cpp": "2663671447838855f8e65589c88e2009d61b693b919c37a0e62a118bea088eb4",
+          "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+          "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+          "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+          "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+          "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+          "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+          "fused_bspline_query.h": "2f84e88f79fb22ef780a7ae39d66c382229873630f5a901684b6eedfdbd7dc97",
+          "fused_bspline_finish.inc": "fe589a0076b7eefec9767fa79a1887a0c8eab84fb03d0d96ecc105b0c3b6fe2e",
+          "fused_bspline_support.inc": "2aa664796853750b4b90987bc1017ed3558e9853f9a078f4087256aa8bfa498c",
+          "fused_bspline_bounds.inc": "9ae87e37edff028b6ff24bc0294e39dcc9f5877cf87c8202ac6fefe0c76c03a4",
+          "fused_bspline_tiled.inc": "e1fa0021d7ca6ac1ba9e01abec086b8a49e2acccdc623adce9008976ce9404ef",
+          "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+          "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+          "prepare_bspline_fused.py": "dd5a6b93483d2620f7e31a0b30c38730d190b7f2e07b1171688925c5865aef9a",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "52529abceec2fc1d4da6c41ca1d501a9777777e1f9c6eff79b1c7606fe4fc8b4"
+        },
+        "public_headers": {
+          "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+          "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+          "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+          "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+          "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+          "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+          "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+          "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+          "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+          "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+          "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+          "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+          "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+          "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+          "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+          "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+          "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+          "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+          "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+          "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+          "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+          "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+          "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+          "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+          "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+          "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+          "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+          "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+          "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+          "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+          "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+          "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+          "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+          "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+          "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+          "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+          "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+          "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+          "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+          "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+          "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+          "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+          "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+          "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+        }
+      },
+      "scope": "Frozen previous adopted binary, both providers use the previous adopted configuration; corroborating whole-process control, not the paired new-kernel gain estimate."
+    },
+    "report_sha256": "ee333b8d1cca031180387e2fffacce8083ef84668c8df738c52b93ecf15be87a",
+    "mean_batch_ms_both_old_providers": 2.548137842436411,
+    "timings": [
+      {
+        "baseline": {
+          "max_batch_ms": 10.30087,
+          "mean_batch_ms": 2.5425063603748272,
+          "p95_batch_ms": 4.759809,
+          "p99_batch_ms": 5.979961,
+          "total_ms": 9496.26125599998
+        },
+        "optimized": {
+          "max_batch_ms": 8.376245,
+          "mean_batch_ms": 2.5269318278447126,
+          "p95_batch_ms": 4.747185,
+          "p99_batch_ms": 5.798206,
+          "total_ms": 9438.090377000002
+        },
+        "repeat": 0
+      },
+      {
+        "baseline": {
+          "max_batch_ms": 10.717605,
+          "mean_batch_ms": 2.5364643274431042,
+          "p95_batch_ms": 4.726098,
+          "p99_batch_ms": 5.838723,
+          "total_ms": 9473.694262999994
+        },
+        "optimized": {
+          "max_batch_ms": 12.751887,
+          "mean_batch_ms": 2.562063896385543,
+          "p95_batch_ms": 4.816556,
+          "p99_batch_ms": 5.968285,
+          "total_ms": 9569.308653000002
+        },
+        "repeat": 1
+      },
+      {
+        "baseline": {
+          "max_batch_ms": 15.657018,
+          "mean_batch_ms": 2.563250530923697,
+          "p95_batch_ms": 4.844521,
+          "p99_batch_ms": 5.931909,
+          "total_ms": 9573.740733000008
+        },
+        "optimized": {
+          "max_batch_ms": 11.514609,
+          "mean_batch_ms": 2.5576101116465804,
+          "p95_batch_ms": 4.864523,
+          "p99_batch_ms": 5.870315,
+          "total_ms": 9552.673766999978
+        },
+        "repeat": 2
+      }
+    ],
+    "unpaired_difference_fraction": 0.21062170230268873
+  },
+  "closed_loops": [
+    {
+      "report_file": "build-deps/query20/closed-loop/report.json",
+      "report_sha256": "b713e59f7f8161ffb6dc1a0dc5a4c562d2bf51abea7584f3a49970005ce0d701",
+      "metrics": {
+        "all_reached": true,
+        "failure": "",
+        "cycles": 1847,
+        "mean_ms": 9.695778875473728,
+        "p95_ms": 14.0440788,
+        "p99_ms": 17.099338659999983,
+        "max_ms": 34.794937,
+        "above_16ms": 29,
+        "geometry_iterations": 1852,
+        "qp_calls": 1852,
+        "ipm_calls": 1862,
+        "minimum_original_h_m": 0.001863636909326928
+      },
+      "distribution": {
+        "mean_ms": 9.695778875473728,
+        "minimum_ms": 4.993166,
+        "maximum_ms": 34.794937,
+        "p50_ms": 9.300772,
+        "p90_ms": 13.153067400000001,
+        "p95_ms": 14.0440788,
+        "p99_ms": 17.099338659999983,
+        "p99.5_ms": 19.08903454999999,
+        "p99.9_ms": 27.640934914000148,
+        "above_16ms": 29,
+        "above_16ms_percent": 1.5701136978884678,
+        "histogram": [
+          {
+            "lower_inclusive_ms": 0,
+            "upper_exclusive_ms": 10,
+            "count": 1087,
+            "percent": 58.85219274499188
+          },
+          {
+            "lower_inclusive_ms": 10,
+            "upper_exclusive_ms": 12,
+            "count": 412,
+            "percent": 22.30644288034651
+          },
+          {
+            "lower_inclusive_ms": 12,
+            "upper_exclusive_ms": 14,
+            "count": 250,
+            "percent": 13.535462912831619
+          },
+          {
+            "lower_inclusive_ms": 14,
+            "upper_exclusive_ms": 16,
+            "count": 69,
+            "percent": 3.7357877639415267
+          },
+          {
+            "lower_inclusive_ms": 16,
+            "upper_exclusive_ms": 20,
+            "count": 20,
+            "percent": 1.0828370330265296
+          },
+          {
+            "lower_inclusive_ms": 20,
+            "upper_exclusive_ms": 25,
+            "count": 4,
+            "percent": 0.2165674066053059
+          },
+          {
+            "lower_inclusive_ms": 25,
+            "upper_exclusive_ms": 30,
+            "count": 4,
+            "percent": 0.2165674066053059
+          },
+          {
+            "lower_inclusive_ms": 30,
+            "upper_exclusive_ms": 40,
+            "count": 1,
+            "percent": 0.05414185165132648
+          },
+          {
+            "lower_inclusive_ms": 40,
+            "upper_exclusive_ms": null,
+            "count": 0,
+            "percent": 0.0
+          }
+        ],
+        "slowest_10_cycles": [
+          {
+            "cycle_1_based": 565,
+            "target": "left_lower_inside",
+            "target_cycle_1_based": 35,
+            "elapsed_ms": 34.794937,
+            "geometry_iterations": 3,
+            "geometry_queries": 769,
+            "qp_calls": 3,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 12.731873999999532,
+              "qp_ipm_ms": 13.641990999999507,
+              "qp_assembly_ms": 4.300267000000076,
+              "qp_constraint_scan_ms": 0.2898929999999922,
+              "other_ms": 3.8309120000008896
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 36.59116842200212,
+              "qp_ipm_ms": 39.20682770599501,
+              "qp_assembly_ms": 12.358887156485084,
+              "qp_constraint_scan_ms": 0.8331470753920095,
+              "other_ms": 11.009969640125775
+            },
+            "selection_included_in_assembly_ms": 0.5949020000000047,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 1.5419020000000394,
+              "geometry_critical_environment_ms": 4.521273000000048,
+              "geometry_critical_self_ms": 2.693440000000491,
+              "geometry_critical_cpu_ms": 8.046372999999774
+            }
+          },
+          {
+            "cycle_1_based": 540,
+            "target": "left_lower_inside",
+            "target_cycle_1_based": 10,
+            "elapsed_ms": 28.193323,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 8.91156099999968,
+              "qp_ipm_ms": 12.593106000000034,
+              "qp_assembly_ms": 3.1034909999999627,
+              "qp_constraint_scan_ms": 0.22053400000000067,
+              "other_ms": 3.3646310000003226
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 31.608764245348727,
+              "qp_ipm_ms": 44.66698019243788,
+              "qp_assembly_ms": 11.007893606581824,
+              "qp_constraint_scan_ms": 0.7822206697663865,
+              "other_ms": 11.934141285865175
+            },
+            "selection_included_in_assembly_ms": 0.4213539999999938,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.674415000000067,
+              "geometry_critical_environment_ms": 4.768266000000021,
+              "geometry_critical_self_ms": 3.021398999999869,
+              "geometry_critical_cpu_ms": 7.006591999999978
+            }
+          },
+          {
+            "cycle_1_based": 670,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 4,
+            "elapsed_ms": 27.540382,
+            "geometry_iterations": 1,
+            "geometry_queries": 257,
+            "qp_calls": 1,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 3.9193669999999514,
+              "qp_ipm_ms": 18.823459000000184,
+              "qp_assembly_ms": 2.7363159999998743,
+              "qp_constraint_scan_ms": 0.23433299999999946,
+              "other_ms": 1.8269069999999914
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 14.231345810671584,
+              "qp_ipm_ms": 68.34857628336522,
+              "qp_assembly_ms": 9.935650130052206,
+              "qp_constraint_scan_ms": 0.8508705507425404,
+              "other_ms": 6.63355722516845
+            },
+            "selection_included_in_assembly_ms": 0.3130179999999996,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.2897419999999262,
+              "geometry_critical_environment_ms": 2.9524919999996957,
+              "geometry_critical_self_ms": 0.46959799999968244,
+              "geometry_critical_cpu_ms": 1.2525830000003069
+            }
+          },
+          {
+            "cycle_1_based": 671,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 5,
+            "elapsed_ms": 26.970376,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.423706999999833,
+              "qp_ipm_ms": 17.159270000000106,
+              "qp_assembly_ms": 2.0108249999999543,
+              "qp_constraint_scan_ms": 0.39326900000000364,
+              "other_ms": 1.9833050000001045
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 20.109867952897034,
+              "qp_ipm_ms": 63.62265768931106,
+              "qp_assembly_ms": 7.455680261928697,
+              "qp_constraint_scan_ms": 1.4581517143105591,
+              "other_ms": 7.35364238155265
+            },
+            "selection_included_in_assembly_ms": 0.21704900000000293,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.3237430000002095,
+              "geometry_critical_environment_ms": 2.990182000000008,
+              "geometry_critical_self_ms": 0.8056300000001126,
+              "geometry_critical_cpu_ms": 1.9645589999999213
+            }
+          },
+          {
+            "cycle_1_based": 1131,
+            "target": "left_front_inside",
+            "target_cycle_1_based": 18,
+            "elapsed_ms": 26.722896,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 7.594768000000585,
+              "qp_ipm_ms": 13.12598300000036,
+              "qp_assembly_ms": 2.7814730000000054,
+              "qp_constraint_scan_ms": 0.21005399999999952,
+              "other_ms": 3.0106179999990488
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 28.42045263357903,
+              "qp_ipm_ms": 49.118864212921984,
+              "qp_assembly_ms": 10.40857622616952,
+              "qp_constraint_scan_ms": 0.7860450454172314,
+              "other_ms": 11.266061881912234
+            },
+            "selection_included_in_assembly_ms": 0.3901250000000118,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.5264340000000756,
+              "geometry_critical_environment_ms": 4.454827000000661,
+              "geometry_critical_self_ms": 2.2950390000009424,
+              "geometry_critical_cpu_ms": 5.1242639999999895
+            }
+          },
+          {
+            "cycle_1_based": 746,
+            "target": "left_back_inside",
+            "target_cycle_1_based": 8,
+            "elapsed_ms": 23.341175,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 7.016710000000259,
+              "qp_ipm_ms": 9.524188000000322,
+              "qp_assembly_ms": 2.9196640000000116,
+              "qp_constraint_scan_ms": 0.29381100000000515,
+              "other_ms": 3.586801999999402
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 30.061511470610455,
+              "qp_ipm_ms": 40.80423543373597,
+              "qp_assembly_ms": 12.508641917127187,
+              "qp_constraint_scan_ms": 1.2587669643880617,
+              "other_ms": 15.366844214138329
+            },
+            "selection_included_in_assembly_ms": 0.3775190000000066,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.5024360000000505,
+              "geometry_critical_environment_ms": 3.9384840000002974,
+              "geometry_critical_self_ms": 2.1475729999996807,
+              "geometry_critical_cpu_ms": 4.452328000000172
+            }
+          },
+          {
+            "cycle_1_based": 133,
+            "target": "left_upper_outside",
+            "target_cycle_1_based": 1,
+            "elapsed_ms": 23.227781,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.027915000000105,
+              "qp_ipm_ms": 14.271366,
+              "qp_assembly_ms": 1.8692749999999876,
+              "qp_constraint_scan_ms": 0.16606099999999913,
+              "other_ms": 1.8931639999999064
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 21.646127109602528,
+              "qp_ipm_ms": 61.44093574844709,
+              "qp_assembly_ms": 8.047583193590414,
+              "qp_constraint_scan_ms": 0.7149240816417165,
+              "other_ms": 8.150429866718246
+            },
+            "selection_included_in_assembly_ms": 0.18737600000000043,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.5354549999999971,
+              "geometry_critical_environment_ms": 1.3034749999999984,
+              "geometry_critical_self_ms": 1.6568069999999824,
+              "geometry_critical_cpu_ms": 2.6530209999999776
+            }
+          },
+          {
+            "cycle_1_based": 833,
+            "target": "right_upper_outside",
+            "target_cycle_1_based": 9,
+            "elapsed_ms": 22.407914,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.25467699999993,
+              "qp_ipm_ms": 13.778100999999879,
+              "qp_assembly_ms": 1.4807149999999183,
+              "qp_constraint_scan_ms": 0.28801999999999595,
+              "other_ms": 1.6064010000002789
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 23.45009446216158,
+              "qp_ipm_ms": 61.48765565594315,
+              "qp_assembly_ms": 6.608000191360598,
+              "qp_constraint_scan_ms": 1.2853494528763183,
+              "other_ms": 7.16890023765835
+            },
+            "selection_included_in_assembly_ms": 0.16724300000001335,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.464891999999939,
+              "geometry_critical_environment_ms": 1.9769040000003901,
+              "geometry_critical_self_ms": 1.0468619999999262,
+              "geometry_critical_cpu_ms": 3.5381190000003393
+            }
+          },
+          {
+            "cycle_1_based": 669,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 3,
+            "elapsed_ms": 20.483038,
+            "geometry_iterations": 1,
+            "geometry_queries": 257,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 4.046387999999901,
+              "qp_ipm_ms": 13.726486000000023,
+              "qp_assembly_ms": 1.4219679999999926,
+              "qp_constraint_scan_ms": 0.1482159999999979,
+              "other_ms": 1.1399800000000866
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 19.754823478821358,
+              "qp_ipm_ms": 67.01391658795937,
+              "qp_assembly_ms": 6.942173324093782,
+              "qp_constraint_scan_ms": 0.7236035982552876,
+              "other_ms": 5.565483010870197
+            },
+            "selection_included_in_assembly_ms": 0.17965599999999426,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.24920299999997564,
+              "geometry_critical_environment_ms": 1.5846950000002469,
+              "geometry_critical_self_ms": 1.9690929999998108,
+              "geometry_critical_cpu_ms": 2.0760220000000107
+            }
+          },
+          {
+            "cycle_1_based": 906,
+            "target": "right_upper_inside",
+            "target_cycle_1_based": 4,
+            "elapsed_ms": 19.215791,
+            "geometry_iterations": 1,
+            "geometry_queries": 257,
+            "qp_calls": 1,
+            "qp_ipm_calls": 1,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.0069900000000445,
+              "qp_ipm_ms": 8.701113999999961,
+              "qp_assembly_ms": 3.884452999999894,
+              "qp_constraint_scan_ms": 0.10442500000000621,
+              "other_ms": 1.5188090000000933
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 26.05664268517515,
+              "qp_ipm_ms": 45.28106076923902,
+              "qp_assembly_ms": 20.21490033899668,
+              "qp_constraint_scan_ms": 0.5434332627785461,
+              "other_ms": 7.903962943810605
+            },
+            "selection_included_in_assembly_ms": 0.6084740000000011,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 1.1193659999997885,
+              "geometry_critical_environment_ms": 2.332002000000166,
+              "geometry_critical_self_ms": 1.2683699999999076,
+              "geometry_critical_cpu_ms": 4.075133000000619
+            }
+          }
+        ],
+        "per_target_maximum_ms": [
+          {
+            "name": "original_goal",
+            "cycles": 132,
+            "maximum_ms": 14.884186
+          },
+          {
+            "name": "left_upper_outside",
+            "cycles": 127,
+            "maximum_ms": 23.227781
+          },
+          {
+            "name": "left_upper_inside",
+            "cycles": 69,
+            "maximum_ms": 13.14666
+          },
+          {
+            "name": "left_lower_outside",
+            "cycles": 202,
+            "maximum_ms": 16.867798
+          },
+          {
+            "name": "left_lower_inside",
+            "cycles": 136,
+            "maximum_ms": 34.794937
+          },
+          {
+            "name": "left_back_outside",
+            "cycles": 72,
+            "maximum_ms": 27.540382
+          },
+          {
+            "name": "left_back_inside",
+            "cycles": 86,
+            "maximum_ms": 23.341175
+          },
+          {
+            "name": "right_upper_outside",
+            "cycles": 78,
+            "maximum_ms": 22.407914
+          },
+          {
+            "name": "right_upper_inside",
+            "cycles": 70,
+            "maximum_ms": 19.215791
+          },
+          {
+            "name": "left_front_outside",
+            "cycles": 141,
+            "maximum_ms": 15.836306
+          },
+          {
+            "name": "left_front_inside",
+            "cycles": 170,
+            "maximum_ms": 26.722896
+          },
+          {
+            "name": "right_front_outside",
+            "cycles": 86,
+            "maximum_ms": 17.857019
+          },
+          {
+            "name": "right_front_inside",
+            "cycles": 73,
+            "maximum_ms": 14.765129
+          },
+          {
+            "name": "right_lower_outside",
+            "cycles": 73,
+            "maximum_ms": 13.30787
+          },
+          {
+            "name": "right_lower_inside",
+            "cycles": 74,
+            "maximum_ms": 13.584827
+          },
+          {
+            "name": "right_back_outside",
+            "cycles": 127,
+            "maximum_ms": 17.296577
+          },
+          {
+            "name": "right_back_inside",
+            "cycles": 131,
+            "maximum_ms": 16.40348
+          }
+        ],
+        "breakdown_scope": "QP selection is already in assembly; critical worker diagnostics are nested in parallel geometry and must not be added again; other includes initial single-pose geometry, reference, analytic gates and runtime overhead"
+      },
+      "original_1ms_executed_samples": 29552,
+      "analytic_export_including_anchor": 29553,
+      "trace_binary_sha256": "c03f97e7d1f984b0f86b345bd4c187660b4712503e1ef1730ebed9f56babd6e7",
+      "q_v_a_jerk_nominal_q_bitwise_equal_to_capture": true
+    },
+    {
+      "report_file": "example/python/output/optimized_sequence/report.json",
+      "report_sha256": "20d32b9e1decfcb2e268d1b71ddc6b28c9c34648ccf6024d67a7fdbced7ffc2f",
+      "metrics": {
+        "all_reached": true,
+        "failure": "",
+        "cycles": 1847,
+        "mean_ms": 9.694689978343261,
+        "p95_ms": 14.122997799999998,
+        "p99_ms": 16.352283299999993,
+        "max_ms": 33.126227,
+        "above_16ms": 24,
+        "geometry_iterations": 1852,
+        "qp_calls": 1852,
+        "ipm_calls": 1862,
+        "minimum_original_h_m": 0.001863636909326928
+      },
+      "distribution": {
+        "mean_ms": 9.694689978343261,
+        "minimum_ms": 4.840338,
+        "maximum_ms": 33.126227,
+        "p50_ms": 9.393925,
+        "p90_ms": 13.1447348,
+        "p95_ms": 14.122997799999998,
+        "p99_ms": 16.352283299999993,
+        "p99.5_ms": 18.379773750000002,
+        "p99.9_ms": 27.939750008000647,
+        "above_16ms": 24,
+        "above_16ms_percent": 1.2994044396318354,
+        "histogram": [
+          {
+            "lower_inclusive_ms": 0,
+            "upper_exclusive_ms": 10,
+            "count": 1068,
+            "percent": 57.82349756361668
+          },
+          {
+            "lower_inclusive_ms": 10,
+            "upper_exclusive_ms": 12,
+            "count": 424,
+            "percent": 22.956145100162427
+          },
+          {
+            "lower_inclusive_ms": 12,
+            "upper_exclusive_ms": 14,
+            "count": 253,
+            "percent": 13.697888467785598
+          },
+          {
+            "lower_inclusive_ms": 14,
+            "upper_exclusive_ms": 16,
+            "count": 78,
+            "percent": 4.223064428803465
+          },
+          {
+            "lower_inclusive_ms": 16,
+            "upper_exclusive_ms": 20,
+            "count": 15,
+            "percent": 0.8121277747698972
+          },
+          {
+            "lower_inclusive_ms": 20,
+            "upper_exclusive_ms": 25,
+            "count": 3,
+            "percent": 0.16242555495397942
+          },
+          {
+            "lower_inclusive_ms": 25,
+            "upper_exclusive_ms": 30,
+            "count": 4,
+            "percent": 0.2165674066053059
+          },
+          {
+            "lower_inclusive_ms": 30,
+            "upper_exclusive_ms": 40,
+            "count": 2,
+            "percent": 0.10828370330265295
+          },
+          {
+            "lower_inclusive_ms": 40,
+            "upper_exclusive_ms": null,
+            "count": 0,
+            "percent": 0.0
+          }
+        ],
+        "slowest_10_cycles": [
+          {
+            "cycle_1_based": 565,
+            "target": "left_lower_inside",
+            "target_cycle_1_based": 35,
+            "elapsed_ms": 33.126227,
+            "geometry_iterations": 3,
+            "geometry_queries": 769,
+            "qp_calls": 3,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 10.245326000000166,
+              "qp_ipm_ms": 13.94555199999968,
+              "qp_assembly_ms": 4.521156000000019,
+              "qp_constraint_scan_ms": 0.23317300000000074,
+              "other_ms": 4.181020000000135
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 30.928140412731477,
+              "qp_ipm_ms": 42.09822024101833,
+              "qp_assembly_ms": 13.64826727776761,
+              "qp_constraint_scan_ms": 0.703892417328423,
+              "other_ms": 12.621479651154159
+            },
+            "selection_included_in_assembly_ms": 0.6437130000000053,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 1.070106000000015,
+              "geometry_critical_environment_ms": 5.713251000000086,
+              "geometry_critical_self_ms": 2.796099999999302,
+              "geometry_critical_cpu_ms": 8.7611639999996
+            }
+          },
+          {
+            "cycle_1_based": 1131,
+            "target": "left_front_inside",
+            "target_cycle_1_based": 18,
+            "elapsed_ms": 30.383888,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 9.248730999999566,
+              "qp_ipm_ms": 14.233110000000124,
+              "qp_assembly_ms": 3.6656040000000303,
+              "qp_constraint_scan_ms": 0.16915099999999939,
+              "other_ms": 3.067292000000279
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 30.439590219657095,
+              "qp_ipm_ms": 46.84426825164747,
+              "qp_assembly_ms": 12.064301974783577,
+              "qp_constraint_scan_ms": 0.5567128209529978,
+              "other_ms": 10.09512673295886
+            },
+            "selection_included_in_assembly_ms": 0.41148099999998067,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.47738500000005235,
+              "geometry_critical_environment_ms": 2.9223959999995497,
+              "geometry_critical_self_ms": 2.873835000000824,
+              "geometry_critical_cpu_ms": 3.397543999999808
+            }
+          },
+          {
+            "cycle_1_based": 746,
+            "target": "left_back_inside",
+            "target_cycle_1_based": 8,
+            "elapsed_ms": 27.494836,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 10.02921400000023,
+              "qp_ipm_ms": 11.054536999999982,
+              "qp_assembly_ms": 3.253274000000033,
+              "qp_constraint_scan_ms": 0.2324520000000021,
+              "other_ms": 2.9253589999997516
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 36.47671875547914,
+              "qp_ipm_ms": 40.20586629431062,
+              "qp_assembly_ms": 11.832309165255735,
+              "qp_constraint_scan_ms": 0.8454387580271514,
+              "other_ms": 10.639667026927354
+            },
+            "selection_included_in_assembly_ms": 0.4425370000000157,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.565102000000095,
+              "geometry_critical_environment_ms": 2.9601560000003246,
+              "geometry_critical_self_ms": 5.669155000000314,
+              "geometry_critical_cpu_ms": 4.386330000000216
+            }
+          },
+          {
+            "cycle_1_based": 540,
+            "target": "left_lower_inside",
+            "target_cycle_1_based": 10,
+            "elapsed_ms": 27.476284,
+            "geometry_iterations": 2,
+            "geometry_queries": 513,
+            "qp_calls": 2,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 8.41996399999978,
+              "qp_ipm_ms": 12.574760999999853,
+              "qp_assembly_ms": 2.6819289999999683,
+              "qp_constraint_scan_ms": 0.15317600000000198,
+              "other_ms": 3.6464540000003964
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 30.64447870752748,
+              "qp_ipm_ms": 45.76587212448326,
+              "qp_assembly_ms": 9.760886879754075,
+              "qp_constraint_scan_ms": 0.5574844109196206,
+              "other_ms": 13.271277877315567
+            },
+            "selection_included_in_assembly_ms": 0.3800730000000101,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 1.2312400000000223,
+              "geometry_critical_environment_ms": 2.428372000000012,
+              "geometry_critical_self_ms": 4.318593000000037,
+              "geometry_critical_cpu_ms": 4.479832999999767
+            }
+          },
+          {
+            "cycle_1_based": 671,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 5,
+            "elapsed_ms": 26.719588,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.61541500000029,
+              "qp_ipm_ms": 16.522570000000087,
+              "qp_assembly_ms": 1.6965040000000045,
+              "qp_constraint_scan_ms": 0.261261999999995,
+              "other_ms": 2.623836999999625
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 21.016098751224344,
+              "qp_ipm_ms": 61.836919042314896,
+              "qp_assembly_ms": 6.349289517488085,
+              "qp_constraint_scan_ms": 0.9777920228410519,
+              "other_ms": 9.819900666131621
+            },
+            "selection_included_in_assembly_ms": 0.16958299999998871,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.6525180000001018,
+              "geometry_critical_environment_ms": 1.4720089999997743,
+              "geometry_critical_self_ms": 3.217099000000112,
+              "geometry_critical_cpu_ms": 3.154370000000295
+            }
+          },
+          {
+            "cycle_1_based": 670,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 4,
+            "elapsed_ms": 25.143333,
+            "geometry_iterations": 1,
+            "geometry_queries": 257,
+            "qp_calls": 1,
+            "qp_ipm_calls": 3,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 3.897193000000243,
+              "qp_ipm_ms": 18.094128000000183,
+              "qp_assembly_ms": 1.6665010000000393,
+              "qp_constraint_scan_ms": 0.275309,
+              "other_ms": 1.2102019999995335
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 15.499906078483084,
+              "qp_ipm_ms": 71.9639198192228,
+              "qp_assembly_ms": 6.628003534774166,
+              "qp_constraint_scan_ms": 1.0949582539435008,
+              "other_ms": 4.81321231357646
+            },
+            "selection_included_in_assembly_ms": 0.1666490000000067,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.40479299999990337,
+              "geometry_critical_environment_ms": 2.2376400000003738,
+              "geometry_critical_self_ms": 1.0402610000003198,
+              "geometry_critical_cpu_ms": 3.3813980000001465
+            }
+          },
+          {
+            "cycle_1_based": 833,
+            "target": "right_upper_outside",
+            "target_cycle_1_based": 9,
+            "elapsed_ms": 24.0706,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 5.601169999999822,
+              "qp_ipm_ms": 14.641259999999875,
+              "qp_assembly_ms": 1.638443000000052,
+              "qp_constraint_scan_ms": 0.22849099999999822,
+              "other_ms": 1.9612360000002518
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 23.26975646639395,
+              "qp_ipm_ms": 60.826319244222724,
+              "qp_assembly_ms": 6.80682243068329,
+              "qp_constraint_scan_ms": 0.9492534461126778,
+              "other_ms": 8.147848412587356
+            },
+            "selection_included_in_assembly_ms": 0.17831300000000283,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.32206600000000973,
+              "geometry_critical_environment_ms": 1.4816130000001593,
+              "geometry_critical_self_ms": 2.802862000000017,
+              "geometry_critical_cpu_ms": 2.652276999999703
+            }
+          },
+          {
+            "cycle_1_based": 133,
+            "target": "left_upper_outside",
+            "target_cycle_1_based": 1,
+            "elapsed_ms": 21.46042,
+            "geometry_iterations": 1,
+            "geometry_queries": 385,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 4.982151999999962,
+              "qp_ipm_ms": 12.953012000000001,
+              "qp_assembly_ms": 1.425725,
+              "qp_constraint_scan_ms": 0.2294419999999988,
+              "other_ms": 1.8700890000000356
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 23.215538186111743,
+              "qp_ipm_ms": 60.3576817229113,
+              "qp_assembly_ms": 6.643509306900797,
+              "qp_constraint_scan_ms": 1.0691403057349242,
+              "other_ms": 8.714130478341223
+            },
+            "selection_included_in_assembly_ms": 0.16713199999999873,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.2133050000000039,
+              "geometry_critical_environment_ms": 0.8190880000000511,
+              "geometry_critical_self_ms": 2.098353999999969,
+              "geometry_critical_cpu_ms": 1.5556340000000835
+            }
+          },
+          {
+            "cycle_1_based": 669,
+            "target": "left_back_outside",
+            "target_cycle_1_based": 3,
+            "elapsed_ms": 20.572978,
+            "geometry_iterations": 1,
+            "geometry_queries": 257,
+            "qp_calls": 1,
+            "qp_ipm_calls": 2,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 3.337440000000136,
+              "qp_ipm_ms": 13.988272999999936,
+              "qp_assembly_ms": 2.0021619999999984,
+              "qp_constraint_scan_ms": 0.21836700000000064,
+              "other_ms": 1.0267359999999286
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 16.222444801137375,
+              "qp_ipm_ms": 67.99342807832652,
+              "qp_assembly_ms": 9.731998935691268,
+              "qp_constraint_scan_ms": 1.06142630396047,
+              "other_ms": 4.990701880884375
+            },
+            "selection_included_in_assembly_ms": 0.19105899999999565,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.08450699999995592,
+              "geometry_critical_environment_ms": 1.9520689999998897,
+              "geometry_critical_self_ms": 0.27504799999999996,
+              "geometry_critical_cpu_ms": 0.8706089999999111
+            }
+          },
+          {
+            "cycle_1_based": 828,
+            "target": "right_upper_outside",
+            "target_cycle_1_based": 4,
+            "elapsed_ms": 18.384184,
+            "geometry_iterations": 1,
+            "geometry_queries": 641,
+            "qp_calls": 1,
+            "qp_ipm_calls": 1,
+            "wall_breakdown_ms": {
+              "geometry_batch_ms": 6.650029999999418,
+              "qp_ipm_ms": 8.461856999999782,
+              "qp_assembly_ms": 1.2382920000000013,
+              "qp_constraint_scan_ms": 0.06144199999999955,
+              "other_ms": 1.9725630000008003
+            },
+            "wall_breakdown_percent": {
+              "geometry_batch_ms": 36.17256006575771,
+              "qp_ipm_ms": 46.02791725757195,
+              "qp_assembly_ms": 6.735637545838321,
+              "qp_constraint_scan_ms": 0.33421118935711014,
+              "other_ms": 10.729673941474912
+            },
+            "selection_included_in_assembly_ms": 0.17998900000000617,
+            "critical_worker_nested_diagnostics_ms": {
+              "geometry_critical_fk_ms": 0.5908890000000944,
+              "geometry_critical_environment_ms": 2.6953019999993444,
+              "geometry_critical_self_ms": 1.24464400000035,
+              "geometry_critical_cpu_ms": 3.84250100000072
+            }
+          }
+        ],
+        "per_target_maximum_ms": [
+          {
+            "name": "original_goal",
+            "cycles": 132,
+            "maximum_ms": 15.556017
+          },
+          {
+            "name": "left_upper_outside",
+            "cycles": 127,
+            "maximum_ms": 21.46042
+          },
+          {
+            "name": "left_upper_inside",
+            "cycles": 69,
+            "maximum_ms": 12.578809
+          },
+          {
+            "name": "left_lower_outside",
+            "cycles": 202,
+            "maximum_ms": 17.066112
+          },
+          {
+            "name": "left_lower_inside",
+            "cycles": 136,
+            "maximum_ms": 33.126227
+          },
+          {
+            "name": "left_back_outside",
+            "cycles": 72,
+            "maximum_ms": 26.719588
+          },
+          {
+            "name": "left_back_inside",
+            "cycles": 86,
+            "maximum_ms": 27.494836
+          },
+          {
+            "name": "right_upper_outside",
+            "cycles": 78,
+            "maximum_ms": 24.0706
+          },
+          {
+            "name": "right_upper_inside",
+            "cycles": 70,
+            "maximum_ms": 17.998901
+          },
+          {
+            "name": "left_front_outside",
+            "cycles": 141,
+            "maximum_ms": 16.204207
+          },
+          {
+            "name": "left_front_inside",
+            "cycles": 170,
+            "maximum_ms": 30.383888
+          },
+          {
+            "name": "right_front_outside",
+            "cycles": 86,
+            "maximum_ms": 18.365009
+          },
+          {
+            "name": "right_front_inside",
+            "cycles": 73,
+            "maximum_ms": 14.730136
+          },
+          {
+            "name": "right_lower_outside",
+            "cycles": 73,
+            "maximum_ms": 14.950855
+          },
+          {
+            "name": "right_lower_inside",
+            "cycles": 74,
+            "maximum_ms": 13.604104
+          },
+          {
+            "name": "right_back_outside",
+            "cycles": 127,
+            "maximum_ms": 16.40939
+          },
+          {
+            "name": "right_back_inside",
+            "cycles": 131,
+            "maximum_ms": 15.090947
+          }
+        ],
+        "breakdown_scope": "QP selection is already in assembly; critical worker diagnostics are nested in parallel geometry and must not be added again; other includes initial single-pose geometry, reference, analytic gates and runtime overhead"
+      },
+      "original_1ms_executed_samples": 29552,
+      "analytic_export_including_anchor": 29553,
+      "trace_binary_sha256": "c03f97e7d1f984b0f86b345bd4c187660b4712503e1ef1730ebed9f56babd6e7",
+      "q_v_a_jerk_nominal_q_bitwise_equal_to_capture": true
+    }
+  ],
+  "all_adopted_closed_loops_observed_maximum_ms": 34.794937,
+  "latest_latency_distribution_sha256": "58941755fbba429d478d85a6736ab7d830ad67454028b972b6063aef4dda1e26",
+  "direction_audit": {
+    "file": "assets/environment_fields/c12a_frame_30mm/scene_target_sequence_validation.json",
+    "sha256": "3bce8f38b99be7337e751ff16a85070882101283417bc7d4b720d557b2838d08",
+    "whole_arm_obstructed_legs": 17,
+    "distinct_ingress_pairs": 8
+  },
+  "identity": {
+    "native_build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "3219195905bad1c65ca2156b47eb6defb3444406c9122571ab7bfbe1af2e0df9",
+        "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+        "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+        "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+        "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+        "fused_bspline_query.h": "d15750a4e05221b7b3cf772049b1de189d01ecce30257771d1f1d8e1f3d3fef9",
+        "fused_bspline_finish.inc": "4402c2e24fd6965a9dc40a69fc1d740acf74f65922e75768baf7b18a22b453c6",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "c5c309f82d5668cfab322d84543bc3b75e4cac4f0eff50566efc60810d1538a6",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+        "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+        "prepare_bspline_fused.py": "e22246075a59a5ce54f54f446b6756bd370c935cbdf6fcfce486369bd1ea69a1",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "60e8dd243d38040be035b986a2ce6736b8bfd25cc0b34c6ad97e6b8b2cd29fb7"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+        "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+        "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+        "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    },
+    "query_executable_sha256": "e4170705840558f0b288b938bdbeeeee1c4fe377b830b1912bae5dedd6dcc13c",
+    "sequence_executable_sha256": "0464e17f9639f69cf564c381a804950548952dec75083dc069b41b9670c40e2f",
+    "product_library_sha256": "3c3e70ee6406a324642ffac555187cca65959e2ede72de08f9e7334f7f1a3a85",
+    "scripts_sha256": {
+      "tools/run_optimized_sequence.py": "7c0a5eda17a812487b70d06f818e69b3a34eeb6f8187b633ea8de64d8eae7bac",
+      "tools/benchmark_rigid_queries.py": "ab37938ab60e2316116f0de583e40a3a5e9fdb75a9b76aebac2660372aaa17fc"
+    },
+    "external_reference_sources_sha256": {
+      "methods/method_05_bspline/native/bspline.h": "17783ffb2bbb9e59a276211fc01272e5d8d84feff3f5caa3cedd96b63de40968",
+      "methods/method_05_bspline/native/build.cpp": "97473302a6a34bef4a6b6632b903e89f6030109f56964696411b80e340c5271e",
+      "methods/method_05_bspline/native/coarse_rounding.h": "988cdbef7186aefef0f7f37e18573cb57f57f39e82c5aa580a0fb8505d1f87c1",
+      "methods/method_05_bspline/native/main.cpp": "4a776a85d7b4def2c8e64ddba6ecf0f00c07bf7fa354322776fb2fb63a35c602",
+      "methods/method_05_bspline/native/profile.cpp": "902fd631100197066adf98e5fe92dae19bd949d25f542d5fd2f2bb11f2210413",
+      "methods/method_05_bspline/native/query.cpp": "a695c81f9aa4316c5f6d62916e16037ea43d6e1e5afed63d5b4d19bd1c654f7b",
+      "methods/method_05_bspline/native/states.cpp": "2915be7a32e0ad870afed9d806077501a5c97f42514ba3d499ba21450bf0093a",
+      "methods/method_05_bspline/native/tests.cpp": "953378226bfb1f690e61d353619cfc202292d97630fe800622af70f1896cfb49",
+      "thirdparty/shua/src/api/api.cpp": "1650dcbcf398fdb6acbb50c9e982608b70f22823313cf402590d327fa800e7b7",
+      "thirdparty/shua/src/detail/common.hpp": "5e4cf19ec8ece10d636f7fa3914727852278284de575a19d9420400ccda497f6",
+      "thirdparty/shua/src/detail/profile.hpp": "934507578edad76c2bcd783fbba4a881fd1931cded7c68388632a452c8fd5871",
+      "thirdparty/shua/src/esdf/map.cpp": "6cd4ac43498e20ee7c77b4606547df1a21ed139c0b52ad9758dff90dda842245",
+      "thirdparty/shua/src/esdf/map.hpp": "ff6ef32a85466a930effe765d2276837cc313d4e91f6602091549373caa30f99",
+      "thirdparty/shua/src/esdf/sample.hpp": "bb3633b89525a0592200812e79d55ea1a038da4beff4299358e7242783ade38a",
+      "thirdparty/shua/src/execution/context.hpp": "1c0ccbeb62d80426843871a760dce3a7ecde6b15f7fe6c19ec031042d69ea3af",
+      "thirdparty/shua/src/execution/execution.cpp": "228673e6f8d02c56fced4bb68425cf86527f26e7bb0dbd272c4b970a70b5000e",
+      "thirdparty/shua/src/geometry/geometry.cpp": "d87118f7ee93fd4185cb9943cee7aa7ed9d4058c4a1115f71d228ffe9756f96b",
+      "thirdparty/shua/src/geometry/geometry.hpp": "37c51fbbb7b681f8174b5926b64ae46e1bbbc108237bc5b15efe0c1570aed2d6",
+      "thirdparty/shua/src/geometry/scratch.hpp": "a3dd386a86226f896aac83dd668587d23a2b59146cf58686afc76227040a73c1",
+      "thirdparty/shua/src/kinematics/kinematics.cpp": "a4bbe51df6a97605d97feb444dedaad97d76a7ccca8dec0d8b8295247950aa67",
+      "thirdparty/shua/src/kinematics/kinematics.hpp": "5b3daaa176a7953d00ef5ef81e182796c2442411b783ec30ceece998ab835bdb",
+      "thirdparty/shua/src/kinematics/transform.hpp": "bbbd20049b59ab98b0e534a679ca1b517e5b333db3252f3e9e3ecaab3f5a27d8",
+      "thirdparty/shua/src/model/model.cpp": "027dd994fde3d71d786e454e2f467b24823ac0b5d663d5142726ef82a8494ad7",
+      "thirdparty/shua/src/model/model.hpp": "11842f154c2b8df66d2f55d21a026ac1ce524a0297d08112c7c0478d4ae4ab4d",
+      "thirdparty/shua/src/query/query.cpp": "6be06e2b1077bba7d6e0300639127dfe7849cec68b0304385849e5562bb0bb12"
+    },
+    "manifest_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+    "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c"
+  },
+  "verification": {
+    "python_tests_passed": 26,
+    "raw_sphere_checks": "511 spheres, 15 groups, 240 poses, complete per-group FP32 enumeration; signed overlap, ties, partial leaves, invalid-input recovery, rigid transforms and tight bounds",
+    "sdk_checks": "500 direct/placed MORA pose equivalence cases; eight self configurations; batch invalid tasks/identities/snapshot transform/collidability rejection and exact recovery",
+    "test_sources_sha256": {
+      "shua_minimum_checks.cpp": "c389da60e49e8cbb877da4e9658dc9ceef12ea4d28627bb62fb77cf0d45bc539",
+      "fused_bspline_checks.cpp": "35f88de756393aeee3ea895937e40989d970dbcede854e0abb1443e1547ac0df",
+      "kinematics_pose_checks.cpp": "a4980934633853b1c5826bb1125281da8fbc83062d43c55f86b24f278a2898d3",
+      "shua_self_checks.cpp": "158b8679482d6095d80b6796e8f3b04d482c4fabb42f30f4807a5fce82410a13"
+    },
+    "python_test_sources_sha256": {
+      "test_distance_query_summary.py": "091907b5b89ce1190924a69159577114b1ba84418bf0d0ffba4b4494820f975a",
+      "test_self_query_summary.py": "10ad91c8267d9050b4e1a26f9d233c733bca02b03b242690f864044280745851",
+      "test_rigid_query_summary.py": "3c5d76ef63370fce992226b4a320e7fb2184dc705faaf62a7a5093f928a4e3ba",
+      "test_optimized_sequence.py": "7d5c0d5fd9848fc3181bc1592b53ddcbdafbd38667caca9e5253daf63bade4a3",
+      "test_sequence_latency_summary.py": "51a81010e12dc796089e09fdbdf2e771bbbb6dda1a1a05c75da173903337fd85",
+      "test_tiled_controls.py": "1f15ffade2821eadac395e82b3548a02bb8835de358ac8d648923b82e9776a59"
+    },
+    "sanitizer": "ASan/UBSan raw sphere, field and real SDK provider checks passed after matching Eigen allocation ABI and preload order; leak scanning disabled, not reported as passed",
+    "sanitizer_build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "3219195905bad1c65ca2156b47eb6defb3444406c9122571ab7bfbe1af2e0df9",
+        "experimental_bspline_provider.h": "e9dfe7f27511a57f0ebd924f2750fb05f007f63296e95339eb8cf888a7bff9a9",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "7f0e152bf3a8cd1f7977258dce74333acc78be80b073dbacf76ebf8b97220003",
+        "shua_self_collision.h": "f90418166d7cfe88a368f8e0009abd9eb1cf4a874ac5c47ae969c1fb81909ae5",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "shua_sphere_bounds.h": "370b434a00fc20423b55c056181f2cd7ef73c390b0e22940a92925a5274d971e",
+        "shua_sphere_query.cpp": "be784e82829ca2ed17620a96df87250c738d5e31cd1cc76927e032eb93716413",
+        "fused_bspline_query.cpp": "2a90440bcc7ba3390df0714640ff93d3b964755c539674680d21f7bdb2cc1061",
+        "fused_bspline_query.h": "d15750a4e05221b7b3cf772049b1de189d01ecce30257771d1f1d8e1f3d3fef9",
+        "fused_bspline_finish.inc": "4402c2e24fd6965a9dc40a69fc1d740acf74f65922e75768baf7b18a22b453c6",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "c5c309f82d5668cfab322d84543bc3b75e4cac4f0eff50566efc60810d1538a6",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "run_target_sequence.cpp": "3b80bd9a7c4040a8d8890342e101c7d9a7b68d738f5cc4e43ad444f014f371dd",
+        "query_replay.cpp": "177120ac0d0e41d2c742de687b11915fb7b5e82f2c0f1c3ac3d82b1d791360cd",
+        "prepare_bspline_fused.py": "e22246075a59a5ce54f54f446b6756bd370c935cbdf6fcfce486369bd1ea69a1",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "60e8dd243d38040be035b986a2ce6736b8bfd25cc0b34c6ad97e6b8b2cd29fb7"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "20e0348a262a95f4a2eb956a2e70b2150a9ea03826a3f468f6613ffd8635dc48",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "424e542bc2aa12813b6b3bd5c79f113c7fe20a1bd6981218a8274042acee7bd5",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "9441a447bcae0a7bdb6ad1ed7deafcbe7a7b445247ab6070f896a0fdf9258e47",
+        "microi_mpc/mpc/mpc_config.h": "8adce7ffc83e7a30daa68fe646d9f35d242b82bdd722face9f2557fa79170550",
+        "microi_mpc/mpc/mpc_solver.h": "29428fc64cb5dbe29e578695bc8cc346d2387380b1d25f47a0e0f277bdec79a2",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "b3afe188d916890c7a9c9d26684a554e0b100f048119691f58897c5006326d58",
+        "microi_mpc/runtime/realtime_loop.h": "a3faddcac666a07363466352f179d0a74e01210dc0486ed6003a7cd266569512",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -DEIGEN_MALLOC_ALREADY_ALIGNED=1",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    },
+    "sanitizer_setup_failures": "Initial wrapper preload ordering check aborted before test body; next SDK integration attempt found Eigen aligned-free ABI mismatch (ASan changes Eigen malloc autodetection). Explicit EIGEN_MALLOC_ALREADY_ALIGNED=1 matches the non-ASan SDK; retry retained instrumentation without suppressions.",
+    "logs_sha256": {
+      "provider-checks.log": "fda7b5d9e2e3cab4ae6ee2e78b77723215e0f726b7305ba1be9508f93772a0a6",
+      "python-query-checks.log": "d5881d30abecfa474fd24ac82e3bda74a39d5cd092595e44c11cbeab08a7f1ff",
+      "sanitizer-checks.log": "867da1bc25b8b9e377caed00c1dc779f6859ee6cf34c0aad2ae855ade68606be",
+      "sanitizer-provider-checks.log": "c9e534b63da3ca9956d5ca4fc5b451ba3b41b6497f1ffb6c99bb4a787924a9ee",
+      "sanitizer-matched-checks.log": "859fc6acadff2ea22d130f09bb258dcbd22a7294edacc4d8c35f2a5b816d6477",
+      "target-audit.log": "311a24c5910c3af5438bb2b5d5632139a161eaf767ece0d50865374364b838cd"
+    },
+    "sanitizer_test_executables_sha256": {
+      "shua_minimum_checks": "ab1ce3cc8b5ac08ac3cd7db48b1d1f37a4f367466e1408e7d14f42ee0182e18b",
+      "fused_bspline_checks": "d6c17991b9ada17ae73d2738ad9d55f069aeb2e09d136cd42dc1aac9635ed24e",
+      "shua_self_checks": "1a2818ba97370e602e04f3ea33d23cb746e2be82f63844abe0a2992bfdf2f4a4"
+    }
+  },
+  "limitations": [
+    "Finite offline measurements only; no WCET, 16 ms or cabinet transport bound.",
+    "Self/kernel phases are accumulated worker time, not batch wall or one-cycle time.",
+    "No same-build paired whole-closed-loop speedup claim; historical cycle timings are from different measurement times.",
+    "Approximate sphere/field model is unchanged; original geometry audits are sampled offline, not a runtime fallback or continuous proof."
+  ]
+}

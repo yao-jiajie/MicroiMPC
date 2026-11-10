@@ -56,7 +56,8 @@ namespace microi_mpc
         const auto queryAt = [&](const JointPosition& q, std::vector<cbf::CbfRow>& rows,
                                  const JointPosition& maximum_deviation, bool original,
                                  FullStamp* stamp_out = nullptr, bool clearance_only = false,
-                                 const std::vector<std::string>* required = nullptr) -> Result<double>
+                                 const std::vector<std::string>* required = nullptr,
+                                 double clearance_reduction = 0.0) -> Result<double>
         {
             if (stamp_out) stamp_out->valid = false;
             if (expired()) return Result<double>::failure(ErrorCode::kSolverFailed, "prediction geometry deadline");
@@ -68,9 +69,8 @@ namespace microi_mpc
             Result<int> found;
             if (prediction_geometry_provider_ && !original)
             {
-                auto supplied = clearance_only ? prediction_geometry_provider_->queryClearance(*query_, q, rows)
-                    : prediction_geometry_provider_->queryWorkingSet(*query_, q, maximum_deviation,
-                        required ? *required : std::vector<std::string>{}, rows);
+                auto supplied = prediction_geometry_provider_->queryWithClearance(
+                    *query_, {q, maximum_deviation, &rows, clearance_only, required, clearance_reduction});
                 if (!supplied) return supplied;
                 if (std::isnan(supplied.value) || supplied.value == -std::numeric_limits<double>::infinity())
                     return Result<double>::failure(ErrorCode::kModelError, "invalid provider clearance lower bound");
@@ -92,11 +92,18 @@ namespace microi_mpc
                 for (const auto& key : *required)
                     if (std::none_of(rows.begin(),rows.end(),[&](const auto& row){return row.pair_key==key;}))
                         return Result<double>::failure(ErrorCode::kModelError,"provider omitted required working-set row: "+key);
+            // Original rows use the constant configured air gap. Provider rows
+            // already incorporate the request's sample-specific threshold.
+            if (original || !prediction_geometry_provider_)
+                for (auto& row : rows)
+                    if (!row.is_self_collision) row.h += clearance_reduction;
             double minimum = provider_minimum;
             for (const auto& row : rows)
             {
                 if (!std::isfinite(row.h))
                     return Result<double>::failure(ErrorCode::kModelError, "nonfinite predicted clearance");
+                if (row.external_h_dot_m_s != 0)
+                    return Result<double>::failure(ErrorCode::kModelError, "prediction geometry requires static rows");
                 minimum = std::min(minimum, row.h);
                 if (!row.active && row.h < -options.tolerance_m)
                     return Result<double>::failure(
@@ -106,7 +113,7 @@ namespace microi_mpc
                         return Result<double>::failure(ErrorCode::kModelError, "nonfinite predicted gradient");
             }
             const auto& stamp = query_->fullGeometryStamp();
-            if (stamp_out && stamp.sequence > sequence_before && stamp.valid && stamp.complete && stamp.finite &&
+            if (stamp_out && clearance_reduction == 0 && stamp.sequence > sequence_before && stamp.valid && stamp.complete && stamp.finite &&
                 stamp.revision == query_->geometryRevision() && stamp.pose == q)
                 *stamp_out = stamp;
             return Result<double>::success(minimum);
@@ -133,17 +140,30 @@ namespace microi_mpc
         const int N = config_.mpc.horizon;
         std::vector<std::vector<std::string>> working_set(prediction_anchors_.size());
         int working_set_updates = 0, restorations = 0;
-        const auto evaluate = [&](const mpc::MpcOutput& plan, std::vector<mpc::GeometryKnot>& geometry, bool original,
-                                  bool save_stamps = false, bool clearance_only = false) -> Result<double>
+        struct SampleValues
         {
+            std::vector<double> minimum;
+            std::vector<JointPosition> radius;
+        } initial_values;
+        const auto evaluate = [&](const mpc::MpcOutput& plan, std::vector<mpc::GeometryKnot>& geometry, bool original,
+                                  bool save_stamps = false, bool clearance_only = false,
+                                  SampleValues* values = nullptr, int unchanged_prefix = 0) -> Result<double>
+        {
+            if (values)
+            {
+                values->minimum.resize(geometry.size());
+                values->radius.resize(geometry.size());
+            }
             const bool batched = !original && prediction_geometry_provider_ &&
                                  prediction_geometry_provider_->usesBatchQueries();
             std::vector<collision::PredictionGeometryRequest> requests;
-            std::map<JointPosition, size_t> unique;
-            std::vector<size_t> sources(geometry.size());
+            std::map<std::pair<JointPosition, double>, size_t> unique;
+            constexpr auto cached_source = std::numeric_limits<size_t>::max();
+            std::vector<size_t> sources(geometry.size(), cached_source);
             double minimum = std::numeric_limits<double>::infinity();
             double previous_minimum = minimum;
             JointPosition previous_radius{};
+            double previous_reduction = 0;
             for (size_t k = 0; k < geometry.size(); ++k)
             {
                 if (save_stamps) prediction_original_candidate_[k].valid = false;
@@ -163,7 +183,17 @@ namespace microi_mpc
                         knot.anchor[j] +=
                             v[j] * tau + a[j] * tau * tau / 2 + plan.predicted_jerks[segment][j] * tau * tau * tau / 6;
                 }
-                if (original && verify_original)
+                const double sample_time = k < static_cast<size_t>(N)
+                    ? (k + 1) * config_.control_period
+                    : config_.control_period * ((k - N) / (options.segment_samples - 1) +
+                        static_cast<double>((k - N) % (options.segment_samples - 1) + 1) / options.segment_samples);
+                const double clearance_reduction =
+                    options.environmentClearanceReductionAt(sample_time, config_.control_period, N);
+                const double preceding_reduction = previous_reduction;
+                previous_reduction = clearance_reduction;
+                // Stamps contain a mixed environment/self minimum at the full
+                // air gap and cannot validate a differently scheduled sample.
+                if (original && verify_original && clearance_reduction == 0)
                 {
                     const auto& verified = prediction_original_accepted_[k];
                     if (verified.valid && verified.complete && verified.finite && verified.pose == knot.anchor &&
@@ -175,6 +205,7 @@ namespace microi_mpc
                         previous_minimum = verified.minimum_h;
                         previous_radius = {};
                         minimum = std::min(minimum, verified.minimum_h);
+                        if (values) { values->minimum[k] = verified.minimum_h; values->radius[k] = {}; }
                         knot.rows.clear();
                         ++cached_original_checks;
                         continue;
@@ -184,7 +215,9 @@ namespace microi_mpc
                 if (prediction_geometry_provider_ && !original && !clearance_only)
                     for (size_t j = 0; j < model_.jointLimit().dof; ++j)
                     {
-                        radius[j] = options.feasibility_recovery ? options.restoration_trust_region_rad : options.trust_region_rad;
+                        radius[j] = options.feasibility_recovery || options.seed_tail_steps > 0
+                            ? std::max(options.restoration_trust_region_rad, options.trust_region_rad)
+                            : options.trust_region_rad;
                         if (k >= static_cast<size_t>(N))
                         {
                             const auto segment = (k - N) / (options.segment_samples - 1);
@@ -202,6 +235,26 @@ namespace microi_mpc
                         }
                         radius[j] += 1e-9;
                     }
+                if (values) values->radius[k] = radius;
+                const size_t segment = k < static_cast<size_t>(N) ? k :
+                    (k-N)/(options.segment_samples-1);
+                bool same_box = unchanged_prefix > 0 && segment < static_cast<size_t>(unchanged_prefix) &&
+                    !original && !clearance_only && !save_stamps && working_set[k].empty() &&
+                    initial_values.minimum.size() == geometry.size() &&
+                    knot.anchor == prediction_anchors_[k].anchor;
+                for (size_t j = 0; same_box && j < model_.jointLimit().dof; ++j)
+                    same_box &= radius[j] <= initial_values.radius[k][j];
+                if (same_box)
+                {
+                    if (expired() || query_->geometryRevision() != cycle_geometry_revision)
+                        return Result<double>::failure(ErrorCode::kSolverFailed, "prediction prefix cache invalidated");
+                    knot.rows = prediction_anchors_[k].rows;
+                    previous_minimum = initial_values.minimum[k];
+                    previous_radius = radius;
+                    minimum = std::min(minimum, previous_minimum);
+                    if (values) values->minimum[k] = previous_minimum;
+                    continue;
+                }
                 if (batched)
                 {
                     for (size_t j = 0; j < model_.jointLimit().dof; ++j)
@@ -214,15 +267,15 @@ namespace microi_mpc
                     if (required && !required->empty())
                     {
                         sources[k] = requests.size();
-                        requests.push_back({knot.anchor, radius, &knot.rows, false, required});
+                        requests.push_back({knot.anchor, radius, &knot.rows, false, required, clearance_reduction});
                         continue;
                     }
-                    const auto inserted = unique.emplace(knot.anchor, requests.size());
+                    const auto inserted = unique.emplace(std::make_pair(knot.anchor, clearance_reduction), requests.size());
                     sources[k] = inserted.first->second;
                     if (inserted.second)
                     {
                         if (clearance_only) knot.rows.clear();
-                        requests.push_back({knot.anchor, radius, &knot.rows, clearance_only, required});
+                        requests.push_back({knot.anchor, radius, &knot.rows, clearance_only, required, clearance_reduction});
                     }
                     else
                         for (size_t j = 0; j < model_.jointLimit().dof; ++j)
@@ -234,7 +287,7 @@ namespace microi_mpc
                 // their previously covered position box contains the new one.
                 bool contained = true;
                 for (size_t j = 0; j < model_.jointLimit().dof; ++j) contained &= radius[j] <= previous_radius[j];
-                if (working_set[k].empty() && knot.anchor == q0 && (!prediction_geometry_provider_ ||
+                if (clearance_reduction == 0 && working_set[k].empty() && knot.anchor == q0 && (!prediction_geometry_provider_ ||
                                           (original && original_initial_stamp.revision == query_->geometryRevision())))
                 {
                     knot.rows = original && prediction_geometry_provider_ ? original_initial_rows : cbf_rows_;
@@ -242,26 +295,29 @@ namespace microi_mpc
                                                                                  : initial_clearance.value;
                     previous_radius = radius;
                     minimum = std::min(minimum, previous_minimum);
+                    if (values) values->minimum[k] = previous_minimum;
                     continue;
                 }
-                if (k > 0 && working_set[k].empty() && working_set[k-1].empty() && knot.anchor == geometry[k - 1].anchor &&
+                if (k > 0 && clearance_reduction == preceding_reduction && working_set[k].empty() && working_set[k-1].empty() && knot.anchor == geometry[k - 1].anchor &&
                     (!prediction_geometry_provider_ || original || contained))
                 {
                     knot.rows = geometry[k - 1].rows;
                     if (save_stamps) prediction_original_candidate_[k] = prediction_original_candidate_[k - 1];
                     minimum = std::min(minimum, previous_minimum);
+                    if (values) values->minimum[k] = previous_minimum;
                     continue;
                 }
                 auto value = queryAt(knot.anchor, knot.rows, radius, original,
                                      save_stamps ? &prediction_original_candidate_[k] : nullptr, clearance_only,
-                                     original || clearance_only ? nullptr : &working_set[k]);
+                                     original || clearance_only ? nullptr : &working_set[k], clearance_reduction);
                 if (!value) return value;
-                if (save_stamps && knot.anchor == q0 && original_initial_stamp.valid &&
+                if (save_stamps && clearance_reduction == 0 && knot.anchor == q0 && original_initial_stamp.valid &&
                     original_initial_stamp.revision == query_->geometryRevision())
                     prediction_original_candidate_[k] = original_initial_stamp;
                 previous_minimum = value.value;
                 previous_radius = radius;
                 minimum = std::min(minimum, value.value);
+                if (values) values->minimum[k] = value.value;
             }
             if (batched)
             {
@@ -289,6 +345,8 @@ namespace microi_mpc
                     {
                         if (!std::isfinite(row.h))
                             return Result<double>::failure(ErrorCode::kModelError, "nonfinite batch clearance row");
+                        if (row.external_h_dot_m_s != 0)
+                            return Result<double>::failure(ErrorCode::kModelError, "prediction batch requires static rows");
                         if (!row.active && row.h < -options.tolerance_m)
                             return Result<double>::failure(ErrorCode::kInfeasible,
                                                            "violated batch contact has no usable gradient");
@@ -296,16 +354,63 @@ namespace microi_mpc
                             if (!std::isfinite(row.grad[j]))
                                 return Result<double>::failure(ErrorCode::kModelError, "nonfinite batch gradient");
                         minimum = std::min(minimum, row.h);
+                        result.value[i] = std::min(result.value[i], row.h);
                     }
                 }
                 for (size_t k = 0; k < geometry.size(); ++k)
+                {
+                    if (sources[k] == cached_source) continue;
                     if (&geometry[k].rows != requests[sources[k]].rows)
                         geometry[k].rows = *requests[sources[k]].rows;
+                    if (values) values->minimum[k] = result.value[sources[k]];
+                }
             }
             return Result<double>::success(minimum);
         };
-        auto anchored = evaluate(initial.value, prediction_anchors_, false);
+        auto anchored = evaluate(initial.value, prediction_anchors_, false, false, false,
+                                 options.seed_tail_steps > 0 ? &initial_values : nullptr);
         if (!anchored) return Out::failure(anchored.code, anchored.message);
+        int tail_restorations = 0;
+        std::string tail_error;
+        double tail_trust = options.restoration_trust_region_rad;
+        for (int repair = 0; options.seed_tail_steps > 0 && repair < 2 &&
+             (anchored.value < -options.tolerance_m || initial.value.max_box_violation > 1e-12); ++repair)
+        {
+            if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline before tail repair");
+            ++tail_restorations;
+            auto repaired = mpc_->restorePredictionTail(estimator_, initial.value, reference_, reference_index,
+                                                       prediction_anchors_, tail_trust);
+            if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline after tail repair");
+            if (repaired)
+            {
+                SampleValues checked_values;
+                auto checked = evaluate(repaired.value, prediction_candidate_, false, false, false,
+                                        &checked_values, N-options.seed_tail_steps);
+                if (!checked) return Out::failure(checked.code, checked.message);
+                const double previous_violation = std::max(0.0, -anchored.value-options.tolerance_m) +
+                                                  initial.value.max_box_violation;
+                const double next_violation = std::max(0.0, -checked.value-options.tolerance_m) +
+                                              repaired.value.max_box_violation;
+                if (next_violation <= 1e-12 || next_violation + 1e-12 < previous_violation)
+                {
+                    auto retained = mpc_->retainPrediction(repaired.value);
+                    if (!retained) return Out::failure(retained.code, retained.message);
+                    // An improved but still geometrically infeasible proposal
+                    // is only a linearization seed. The existing feasibility
+                    // tests continue to forbid its use as an accepted plan.
+                    initial = std::move(repaired);
+                    anchored = checked;
+                    prediction_anchors_.swap(prediction_candidate_);
+                    initial_values = std::move(checked_values);
+                }
+                else
+                {
+                    tail_error = "tail proposal failed complete nonlinear geometry";
+                    tail_trust = std::max(options.minimum_trust_region_rad, tail_trust*.5);
+                }
+            }
+            else { tail_error = repaired.message; break; }
+        }
         double trust = options.trust_region_rad;
         // Feasibility and merit use the same geometric numerical tolerance.
         // Otherwise accepted micron-scale residuals can dominate the objective.
@@ -316,16 +421,37 @@ namespace microi_mpc
         constexpr double merit_penalty = 1e6;  // accepts iterates; never relaxes the executable hard rows
         std::optional<mpc::MpcOutput> accepted;
         std::string last_error = "no geometry-validated candidate";
-        int iterations = 0;
+        int iterations = 0, backtracks = 0;
         bool correction_pending = false;
+        std::optional<mpc::MpcOutput> correction_seed;
         bool feasibility_only = false;
         double rejected_step = 0;
         for (int iteration = 0; iteration < options.max_iterations; ++iteration)
         {
             if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline before QP");
+            // The explicit feasible-seed policy may reserve the remaining
+            // budget for validation/return instead of starting optimization.
+            // This is an admission rule, not a bound on OS or QP execution.
+            if (options.reuse_feasible_seed && budget > 0 && elapsed() >= .25*budget &&
+                anchor_violation == 0 && initial.value.max_box_violation <= 1e-12)
+            {
+                last_error = "QP admission reserved remaining budget for a validated seed";
+                break;
+            }
             ++iterations;
-            auto candidate =
-                mpc_->computePrediction(estimator_, reference_, reference_index, prediction_anchors_, trust, feasibility_only);
+            Out candidate;
+            bool require_qp = true;
+            if (correction_pending && correction_seed && !feasibility_only &&
+                options.correction_projection_iterations > 0)
+            {
+                candidate = mpc_->projectPrediction(estimator_, *correction_seed, reference_, reference_index,
+                                                     prediction_anchors_, trust);
+                require_qp = !candidate &&
+                    (candidate.value.prediction_failure == mpc::PredictionQpFailure::kIterationLimit ||
+                     candidate.value.prediction_failure == mpc::PredictionQpFailure::kOutputValidation);
+            }
+            if (require_qp)
+                candidate = mpc_->computePrediction(estimator_, reference_, reference_index, prediction_anchors_, trust, feasibility_only);
             if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline after QP");
             if (!candidate)
             {
@@ -340,6 +466,9 @@ namespace microi_mpc
                     failure == mpc::PredictionQpFailure::kAffineInfeasible ||
                     failure == mpc::PredictionQpFailure::kIterationLimit ||
                     failure == mpc::PredictionQpFailure::kMinimumStep;
+                if (options.reuse_feasible_seed &&
+                    (recoverable || failure == mpc::PredictionQpFailure::kNumerical))
+                    break;
                 if (!recoverable) return Out::failure(candidate.code, last_error);
                 if (!options.feasibility_recovery || restorations != 0 || iteration+1>=options.max_iterations)
                     break;
@@ -358,6 +487,12 @@ namespace microi_mpc
                 ++restorations;
                 continue;
             }
+            if (options.reuse_feasible_seed && budget > 0 && elapsed() >= .5*budget &&
+                anchor_violation == 0 && initial.value.max_box_violation <= 1e-12)
+            {
+                last_error = "candidate validation admission reserved budget for a validated seed";
+                break;
+            }
             double step = 0;
             const auto& base = correction_pending ? prediction_correction_base_ : prediction_anchors_;
             for (int k = 0; k < N; ++k)
@@ -367,6 +502,42 @@ namespace microi_mpc
                 (options.early_accept || step <= options.step_tolerance_rad || iteration + 1 == options.max_iterations);
             auto actual = evaluate(candidate.value, prediction_candidate_, false, verify_original, clearance_only);
             if (!actual) return Out::failure(actual.code, actual.message);
+            // Try a bounded line search before another QP. The original first
+            // iterate has already been queried in full. Each shortened jerk
+            // direction is repropagated and checked against every affine row,
+            // analytic segment bound, and the complete nonlinear geometry.
+            // Trials use the otherwise idle correction buffer so rejected
+            // witnesses of the undamped proposal remain available for SCP.
+            if (iteration == 0 && !feasibility_only && !correction_pending &&
+                options.backtracking_steps > 0 && anchor_violation == 0 &&
+                initial.value.max_box_violation <= 1e-12 && actual.value < -options.tolerance_m)
+            {
+                const double baseline = anchor_cost + merit_penalty * (anchor_violation + anchor_box_violation);
+                for (int trial_index = 1; trial_index <= options.backtracking_steps; ++trial_index)
+                {
+                    if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction backtracking deadline");
+                    if (options.reuse_feasible_seed && budget > 0 && elapsed() >= .75*budget) break;
+                    ++backtracks;
+                    auto trial = mpc_->dampPrediction(initial.value, candidate.value, reference_, reference_index,
+                        prediction_anchors_, trust, std::ldexp(1.0, -trial_index));
+                    if (!trial) continue;
+                    auto clearance = evaluate(trial.value, prediction_correction_base_, false, false, clearance_only);
+                    if (!clearance) return Out::failure(clearance.code, clearance.message);
+                    if (clearance.value < -options.tolerance_m) continue;
+                    const double model_gain = baseline - trial.value.objective_value - merit_penalty *
+                        (geometryViolation(trial.value.min_predicted_h) + trial.value.max_box_violation);
+                    const double actual_gain = baseline - trial.value.objective_value - merit_penalty *
+                        (geometryViolation(clearance.value) + trial.value.max_box_violation);
+                    if (model_gain > 1e-10 ? actual_gain < .1 * model_gain : actual_gain < -1e-8) continue;
+                    candidate = std::move(trial);
+                    actual = clearance;
+                    prediction_candidate_.swap(prediction_correction_base_);
+                    step = 0;
+                    for (int k = 0; k < N; ++k)
+                        step = std::max(step, jointMaxAbsDiff(candidate.value.predicted_knots[k], prediction_anchors_[k].anchor));
+                    break;
+                }
+            }
             const double violation = std::max(0.0, -actual.value);
             const double predicted_violation = geometryViolation(candidate.value.min_predicted_h);
             const double before = anchor_cost + merit_penalty * (anchor_violation + anchor_box_violation);
@@ -376,8 +547,21 @@ namespace microi_mpc
                                  merit_penalty * (geometryViolation(actual.value) + candidate.value.max_box_violation);
             const double predicted_gain = before - model, actual_gain = before - after;
 
+            const bool near_stationary_feasible = options.near_stationary_cost_tolerance > 0 &&
+                step <= options.step_tolerance_rad && violation <= options.tolerance_m &&
+                candidate.value.max_box_violation <= 1e-12 &&
+                after <= before + options.near_stationary_cost_tolerance;
             const bool improved = feasibility_only ? violation <= options.tolerance_m :
-                (predicted_gain > 1e-10 ? actual_gain >= 0.1 * predicted_gain : after <= before + 1e-8);
+                (near_stationary_feasible ||
+                 (predicted_gain > 1e-10 ? actual_gain >= 0.1 * predicted_gain : after <= before + 1e-8));
+            // The one-QP policy must retain the initial geometric anchors for
+            // its independently checked seed; rejected proposal rows are never
+            // substituted for that certificate.
+            if (options.reuse_feasible_seed && (!improved || violation > options.tolerance_m))
+            {
+                last_error = "one-QP proposal failed geometry or merit acceptance";
+                break;
+            }
             if (prediction_geometry_provider_ && !verify_original && violation > options.tolerance_m)
             {
                 bool added = false;
@@ -397,6 +581,7 @@ namespace microi_mpc
                     if (!correction_pending) prediction_correction_base_ = prediction_anchors_;
                     prediction_anchors_.swap(prediction_candidate_);
                     correction_pending = true;
+                    correction_seed = std::move(candidate.value);
                     rejected_step = step;
                     continue;
                 }
@@ -422,6 +607,7 @@ namespace microi_mpc
                     prediction_correction_base_ = prediction_anchors_;
                     prediction_anchors_.swap(prediction_candidate_);
                     correction_pending = true;
+                    correction_seed = std::move(candidate.value);
                     rejected_step = step;
                     continue;
                 }
@@ -442,6 +628,11 @@ namespace microi_mpc
             if (violation <= options.tolerance_m)
             {
                 accepted = candidate.value;
+                if (candidate.value.geometry_step_length < 1 || candidate.value.projected_geometry_correction)
+                {
+                    auto retained = mpc_->retainPrediction(candidate.value);
+                    if (!retained) return Out::failure(retained.code, retained.message);
+                }
                 if (verify_original) prediction_original_accepted_ = prediction_original_candidate_;
                 if (options.early_accept) break;
             }
@@ -475,15 +666,54 @@ namespace microi_mpc
             {
                 fallback.value.geometry_queries += queries;
                 fallback.value.geometry_iterations += iterations;
+                fallback.value.seed_tail_restorations += tail_restorations;
             }
             return fallback;
         };
+        if (!accepted && options.reuse_feasible_seed && anchor_violation == 0 &&
+            initial.value.max_box_violation <= 1e-12)
+        {
+            // Repropagate the unchanged jerk sequence and check every analytic
+            // segment, inset state/input bound, trust box and full affine row.
+            // The complete nonlinear initial geometry was queried this cycle.
+            auto seed = mpc_->dampPrediction(initial.value, initial.value, reference_, reference_index,
+                                             prediction_anchors_, options.trust_region_rad, .5);
+            if (seed)
+            {
+                seed.value.geometry_step_length = 1;
+                seed.value.reused_feasible_seed = true;
+                seed.value.solver_success = true;
+                seed.value.solver_converged = false;
+                seed.value.solver_status = -1;  // no accepted QP optimum
+                seed.value.geometry_converged = false;
+                seed.value.min_geometry_h = anchored.value;
+                seed.value.active_cbf_rows = 0;
+                for (const auto& knot : prediction_anchors_)
+                    for (const auto& row : knot.rows)
+                        seed.value.active_cbf_rows += row.active ? 1 : 0;
+                auto retained = mpc_->retainPrediction(seed.value);
+                if (!retained) return Out::failure(retained.code, retained.message);
+                accepted = std::move(seed.value);
+                if (verify_original) prediction_original_accepted_.assign(prediction_original_accepted_.size(), FullStamp{});
+            }
+            else
+                last_error += "; seed validation: " + seed.message;
+        }
         if (!accepted)
         {
             // Switching approximate and original rows can prevent a local
             // iterate from passing even when the original problem is feasible.
             // One original-only attempt keeps the same hard acceptance gates.
             if (verify_original) return retryOriginal();
+            if (options.reuse_feasible_seed)
+            {
+                std::ostringstream reason;
+                reason.precision(12);
+                reason << last_error << " seed_h=" << anchored.value
+                       << " seed_box_violation=" << initial.value.max_box_violation;
+                last_error = reason.str();
+            }
+            if (!tail_error.empty()) last_error += " tail_repair=" + tail_error;
             return Out::failure(ErrorCode::kSolverFailed, "prediction geometry rejected: " + last_error);
         }
         if (verify_original)
@@ -505,8 +735,17 @@ namespace microi_mpc
                 return Out::failure(ErrorCode::kSolverFailed,
                                     "prediction deadline during original geometry validation");
         }
+        if (expired())
+            return Out::failure(ErrorCode::kSolverFailed, "prediction deadline during final acceptance");
         accepted->feasibility_restorations = restorations;
+        accepted->seed_tail_restorations = tail_restorations;
         accepted->working_set_updates = working_set_updates;
+        if (accepted->geometry_step_length < 1 || accepted->projected_geometry_correction)
+        {
+            auto retained = mpc_->retainPrediction(*accepted);
+            if (!retained) return Out::failure(retained.code, retained.message);
+        }
+        accepted->geometry_backtracks = backtracks;
         accepted->geometry_iterations = iterations;
         accepted->geometry_queries = queries;
         accepted->solve_time_ms = elapsed() * 1000;

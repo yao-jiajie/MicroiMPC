@@ -100,6 +100,10 @@ namespace microi_mpc::mpc
         /// Native rollout's maximum normalized violation of inset knot/input boxes.
         /// The shifted initial guess need not satisfy those boxes.
         double max_box_violation = 0.0;
+        /// Maximum amount beyond the nominal inset over all joints/knots,
+        /// in rad, rad/s, rad/s^2. Not a physical-limit violation or slack.
+        std::array<double,3> inset_bound_violation{};
+        bool projected_geometry_correction = false;
         int geometry_iterations = 0;
         int geometry_queries = 0;
         bool geometry_converged = false;
@@ -107,7 +111,11 @@ namespace microi_mpc::mpc
         bool solver_success = false;
         PredictionQpFailure prediction_failure = PredictionQpFailure::kNone;
         int feasibility_restorations = 0;
+        int seed_tail_restorations = 0;
         int working_set_updates = 0;
+        int geometry_backtracks = 0;
+        double geometry_step_length = 1.0;
+        bool reused_feasible_seed = false;
         double solve_time_ms = 0.0;
 
         /// Model dof the output was computed for (JointLimit::dof).
@@ -196,6 +204,17 @@ namespace microi_mpc::mpc
                                                          const reference::ReferenceBuffer& reference, size_t start,
                                                          const std::vector<GeometryKnot>& geometry,
                                                          double trust_region_rad, bool feasibility_only = false);
+        [[nodiscard]] Result<MpcOutput> restorePredictionTail(const estimation::StateEstimator&,
+            const MpcOutput&, const reference::ReferenceBuffer&, size_t start,
+            const std::vector<GeometryKnot>&, double trust_region_rad);
+        [[nodiscard]] Result<MpcOutput> projectPrediction(const estimation::StateEstimator&,
+            const MpcOutput&, const reference::ReferenceBuffer&, size_t start,
+            const std::vector<GeometryKnot>&, double trust_region_rad);
+        [[nodiscard]] Result<MpcOutput> dampPrediction(const MpcOutput& base, const MpcOutput& proposal,
+            const reference::ReferenceBuffer&, size_t start, const std::vector<GeometryKnot>&,
+            double trust_region_rad, double fraction);
+        /// Preserve the accepted SCP step as the next primal seed; no command commit.
+        [[nodiscard]] Result<void> retainPrediction(const MpcOutput&);
 
         /// Diagnostic/offline use only. Not thread-safe with compute().
         /// Enabling clears an earlier capture; no file I/O occurs in compute().
