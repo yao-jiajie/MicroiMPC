@@ -1,0 +1,254 @@
+{
+  "schema": "microimpc.c12b-device-model.v1",
+  "robot_model": "GBT-C12B",
+  "robot_hardware": "V3",
+  "controller_version": "0.0.0.20261103.Cobot-1eg-develop.a2f2e27d",
+  "source_web_origin": "http://10.27.1.254:5613",
+  "hardware_profile_sha256": "898f0a5c9ab29be00bff06154b66ae68f5fb9beb0645b510a35a3c3d37f01803",
+  "urdf_sha256": "6261d147da4b3391e4ea97456738f93ec530587b58dd9855a5ea19a3a60ed5eb",
+  "dh": [
+    [
+      196.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      0.0,
+      612.5,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      560.5,
+      0.0,
+      0.0
+    ],
+    [
+      -166.8,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      130.8,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      116.3,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "limits": {
+    "dof": 6,
+    "position_min": [
+      -6.283185307179,
+      -1.483529864195,
+      -2.87979326579,
+      -1.483529864195,
+      -6.283185307179,
+      -6.283185307179
+    ],
+    "position_max": [
+      6.283185307179,
+      4.625122517784,
+      2.87979326579,
+      4.625122517784,
+      6.283185307179,
+      6.283185307179
+    ],
+    "velocity_max": [
+      2.0943951023932,
+      2.0943951023932,
+      2.6179938779915,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+    ],
+    "acceleration_max": [
+      6.0,
+      6.0,
+      8.0,
+      10.0,
+      10.0,
+      10.0
+    ],
+    "jerk_max": [
+      60.0,
+      60.0,
+      80.0,
+      100.0,
+      100.0,
+      100.0
+    ]
+  },
+  "mesh_inventory": {
+    "base_link": {
+      "source": "ARM1.obj",
+      "source_sha256": "2b1bc19b457f5e3a5a84b6c3e32efffb71bbfe40b223d3dfb96250399c204598",
+      "mesh_sha256": "415f5cafd962ec9dd27dbf06910919897ca5c8a5fc01bc1eb3d7ee04e6a79387",
+      "vertices": 7786,
+      "triangles": 15312,
+      "bounds_m": [
+        [
+          -0.095,
+          -0.0985,
+          -0.0005
+        ],
+        [
+          0.095,
+          0.09483833300000001,
+          0.1
+        ]
+      ]
+    },
+    "link1": {
+      "source": "ARM2.obj",
+      "source_sha256": "70b8ee357b015f48d06af98d324edefbf200d4f9e938b20f0ae3f2ab1db36141",
+      "mesh_sha256": "27f30c722ba73cb5a2c892ae1c85964a3d2809f278a29049cef862108057755d",
+      "vertices": 6190,
+      "triangles": 12198,
+      "bounds_m": [
+        [
+          -0.07675,
+          -0.07675,
+          -0.10200000000000001
+        ],
+        [
+          0.07675,
+          0.08800000799999999,
+          0.104321144
+        ]
+      ]
+    },
+    "link2": {
+      "source": "ARM3.obj",
+      "source_sha256": "9fe837dc270e83acc43d50fdc4c1ce37f6741f4068ed564e1fae8b5cfabed3fb",
+      "mesh_sha256": "04dc0e80705c77a6de2fd15976bb4499b639da5199f79358073e9433b5ba446a",
+      "vertices": 15075,
+      "triangles": 29948,
+      "bounds_m": [
+        [
+          -0.07675,
+          -0.07675,
+          -0.104321136
+        ],
+        [
+          0.67325,
+          0.07675,
+          0.10200000000000001
+        ]
+      ]
+    },
+    "link3": {
+      "source": "ARM4.obj",
+      "source_sha256": "a071508c1338efaf514175a9bd01f806481310165c0741cebfba2e3617df97a5",
+      "mesh_sha256": "d745e15edf8d8a0984e144ef77e885207902c5ef135bc769e25fe7c30bf1913b",
+      "vertices": 9805,
+      "triangles": 19501,
+      "bounds_m": [
+        [
+          -0.059000000000000004,
+          -0.059000126,
+          -0.072800003
+        ],
+        [
+          0.607,
+          0.059000122,
+          0.075092743
+        ]
+      ]
+    },
+    "link4": {
+      "source": "ARM5.obj",
+      "source_sha256": "467babc24634ded4ca020cbd0984b7f5f4d29432d17174f4748415aac8bc9b5e",
+      "mesh_sha256": "38e1222cea305541b04fecd3e02af51f1a2ade2705e9020c6d7ab270a541449f",
+      "vertices": 6132,
+      "triangles": 12134,
+      "bounds_m": [
+        [
+          -0.046499996,
+          -0.073799995,
+          -0.0465
+        ],
+        [
+          0.046500004,
+          0.074092735,
+          0.063
+        ]
+      ]
+    },
+    "link5": {
+      "source": "ARM6.obj",
+      "source_sha256": "211e2aa49c3c566132078fc1a680a19ebcc6aa931cea8a2509e793e26fa44ec8",
+      "mesh_sha256": "7a4e709569f0dcb1fb19f45a47034216f08286b24ca68db898b4ca34972a21d5",
+      "vertices": 8005,
+      "triangles": 15756,
+      "bounds_m": [
+        [
+          -0.046499996,
+          -0.073799995,
+          -0.063
+        ],
+        [
+          0.046500004,
+          0.076392731,
+          0.0465
+        ]
+      ]
+    },
+    "link6": {
+      "source": "ARM7.obj",
+      "source_sha256": "651b5183bd39570d4be2ad54833a7ff5fe361ad0cc48105b5a78ee6586dce55e",
+      "mesh_sha256": "37358c764ac4cec2ab63f3dbd497d03bd8a53d72af2e98e62804d9552ad97353",
+      "vertices": 1674,
+      "triangles": 3228,
+      "bounds_m": [
+        [
+          -0.044837887,
+          -0.048599998,
+          -0.0485
+        ],
+        [
+          0.045,
+          0.044959454,
+          0.0
+        ]
+      ]
+    }
+  },
+  "controller_fk_passed": true,
+  "bare_flange_operator_confirmed": true,
+  "collision_ready": true,
+  "sphere_binding_ready": true,
+  "scope": "kinematics and virtual convex collision proxy; factory geometry equivalence and sphere binding unverified",
+  "dynamics_available": false,
+  "inertial_policy": "zero MORA parsing placeholders; no dynamics use",
+  "collision_validation_sha256": "af552b61d02efec00ef704fdc6324d55dceba77e5619600f1a3e59358fbdf10d",
+  "physical_collision_geometry_validated": false,
+  "collision_reference": "union of convex outer hulls of every connected device visual component",
+  "declared_convex_parts": 33,
+  "sphere_binding": {
+    "model": "assets/sphere_models/c12b_proxy_10mm/model.json",
+    "manifest": "assets/environment_fields/c12b_proxy_30mm/manifest.json",
+    "validation": "assets/environment_fields/c12b_proxy_30mm/binding_validation.json",
+    "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+    "manifest_sha256": "799685507bba319d27eeff029e9806045263239b4c44055d60acde746ebabaef",
+    "validation_sha256": "ae7a39f4865da98238f8e918b2122fcc662038faa510ef427c6f61a56a2babe5",
+    "sphere_count": 335,
+    "fixed_base_spheres": 70,
+    "moving_spheres": 265,
+    "scope": "virtual declared convex proxy; factory geometry unverified"
+  }
+}

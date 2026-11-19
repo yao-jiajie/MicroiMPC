@@ -1,0 +1,191 @@
+{
+  "schema": "microimpc.c12b-last-transition-environment-acceptance.v1",
+  "date": "2026-11-19",
+  "passed": false,
+  "reached": false,
+  "scope": "Isolated offline transition with 30 mm affine QP and initial-command geometry; only clearance-only candidate environment acceptance changes to strictly >29 mm",
+  "robot_transport_opened": false,
+  "hardware_execution_performed": false,
+  "defaults_modified": false,
+  "all_target_hardware_ready": false,
+  "start_target": "right_back_outside",
+  "goal_target": "right_back_inside",
+  "motion_limit_scales": {
+    "velocity": 0.5,
+    "acceleration": 1.0,
+    "jerk": 1.0
+  },
+  "horizon": 32,
+  "prediction_horizon_s": 0.512,
+  "control_period_s": 0.016,
+  "maximum_qp_iterations": 12,
+  "maximum_scp_iterations": 3,
+  "reference": "MIR direct each cycle from committed command q/v/a",
+  "acceptance_policy": {
+    "candidate_environment_strict_lower_m": 0.029,
+    "candidate_queries": 1920,
+    "global_geometry_tolerance_m": 1e-05,
+    "initial_command_check_environment_m": 0.03,
+    "linearization_queries": 2061,
+    "qp_environment_clearance_m": 0.03,
+    "strict_reserve_m": 1e-09
+  },
+  "self_clearance_m": 0.001,
+  "field_shift_m": 0.0001,
+  "environment_candidate_query_threshold_m": 0.029010001,
+  "effective_strict_environment_acceptance_floor_m": 0.029000001,
+  "normalization": "Candidate min_geometry_h is min(environment clearance minus 29.010001 mm, self clearance minus 1 mm); compare with unchanged -0.01 mm numeric tolerance.",
+  "initial_command": {
+    "q": [
+      1.253575951261553,
+      0.9460167758313945,
+      -0.34945599607346295,
+      1.4148293789736106,
+      0.4061336193937077,
+      4.090874199957791
+    ],
+    "v": [
+      -7.334164872641047e-06,
+      -3.575899756858014e-06,
+      1.1147778429532185e-05,
+      -2.7755575615628914e-14,
+      -2.615173689754502e-05,
+      1.7633963622643023e-05
+    ],
+    "a": [
+      3.376753824474443e-05,
+      1.2920315858866438e-05,
+      -5.270772815597902e-05,
+      6.938893903907228e-12,
+      0.00013375894575978764,
+      -8.640817922289656e-05
+    ]
+  },
+  "input": {
+    "path": "build-deps/c12b-all-goals/velocity05_accept29/input.json",
+    "sha256": "7d543598ea41830812970a40982cc6913acfb2c10c1f0026b02f4611ab56da13"
+  },
+  "request": {
+    "path": "build-deps/c12b-all-goals/normal_mock/request.json",
+    "sha256": "69916e5b9a72e60efd036fab4eb3c864ca826ceacdf0f9be383d04e5bd00f471"
+  },
+  "result": {
+    "path": "build-deps/c12b-all-goals/velocity05_accept29/result.json",
+    "sha256": "b25b043e88e5706ccf6499df8bbf20cbaaef4be78e3b3bb3db15fc2834e52c04"
+  },
+  "build_identity": {
+    "binary": {
+      "path": "build-deps/c12b-all-goals/velocity05_accept29/build/diagnose",
+      "sha256": "b578e011da24a00d64b76a146c58bf155c19e25dcfc66527a7ea711317f6578c"
+    },
+    "sources": {
+      "candidate_margin.h": {
+        "path": "build-deps/c12b-all-goals/velocity05_accept29/candidate_margin.h",
+        "sha256": "0144c86ae0e1a640bcc29eac6cfbab694abc4d199611fa5c8e626f05327f4833"
+      },
+      "diagnose.cpp": {
+        "path": "build-deps/c12b-all-goals/velocity05_accept29/diagnose.cpp",
+        "sha256": "e4b5ebbde0ac6063b3b8bc3e04171f033e9182402a7fa0f7c473059a34e17fe8"
+      },
+      "CMakeLists.txt": {
+        "path": "build-deps/c12b-all-goals/velocity05_accept29/CMakeLists.txt",
+        "sha256": "65bbab6e9ab4f327b69531b774a5aa2af2b210c58decb7ed3127e54c257dea50"
+      }
+    },
+    "product_prefix": "build-deps/c12b-opportunistic/product"
+  },
+  "committed_cycles": 12,
+  "committed_duration_s": 0.192,
+  "failed_attempt": 13,
+  "failure": "prediction geometry rejected: no geometry-validated candidate",
+  "failure_candidate_committed": false,
+  "last_committed": {
+    "a": 5.7685984407947055,
+    "cycle": 11,
+    "error": 1.5206482376703847,
+    "geometry_iterations": 1,
+    "min_geometry_h": 0.0008281354174079161,
+    "q": [
+      1.2854984767069282,
+      0.8849721205231615,
+      -0.26598265851640207,
+      1.3181273394889033,
+      0.364034052087075,
+      4.0443359365918745
+    ],
+    "v": 1.120191175916843
+  },
+  "last_candidate_validations": [
+    {
+      "environment_clearance_from_witness_m": 0.028599610180290787,
+      "environment_row_h_at_30mm": -0.0014003898197092104,
+      "environment_witness": "sphere/228",
+      "normalized_minimum_h": -0.00041039081970920514,
+      "pose": [
+        1.4842786509918526,
+        0.5666611137669026,
+        0.3771670514530891,
+        0.7482672812289747,
+        0.20880507434767145,
+        3.867979944980088
+      ],
+      "self_row_h_m": 0.020074017652103832
+    },
+    {
+      "environment_clearance_from_witness_m": 0.026596282153695493,
+      "environment_row_h_at_30mm": -0.0034037178463045045,
+      "environment_witness": "sphere/228",
+      "normalized_minimum_h": -0.002413718846304499,
+      "pose": [
+        1.471079882785505,
+        0.5648315669259218,
+        0.398054974261908,
+        0.7298770167723948,
+        0.20379768968224923,
+        3.862291044976249
+      ],
+      "self_row_h_m": 0.01988789573348822
+    },
+    {
+      "environment_clearance_from_witness_m": 0.026537684545768207,
+      "environment_row_h_at_30mm": -0.00346231545423179,
+      "environment_witness": "sphere/228",
+      "normalized_minimum_h": -0.0024723164542317846,
+      "pose": [
+        1.480504370697822,
+        0.5631660391644644,
+        0.3823859336701887,
+        0.7436707963998107,
+        0.2075533850031269,
+        3.8665579003164905
+      ],
+      "self_row_h_m": 0.020026653902767647
+    }
+  ],
+  "minimum_accepted_normalized_margin_m": 0.000556364641990473,
+  "original_geometry_audit_performed": false,
+  "checks": {
+    "qp_rows_unchanged": true,
+    "self_threshold_and_tolerance_unchanged": true,
+    "strict_29mm_equality_rejected": true,
+    "batch_forwarding_checked": true,
+    "checks_log": {
+      "path": "build-deps/c12b-all-goals/velocity05_accept29/checks.log",
+      "sha256": "0dfa38789b9ee77fd51cc1b66bf099cc560f73ac359e0c307cf50b37ed373c7c"
+    },
+    "checks_source": {
+      "path": "build-deps/c12b-all-goals/velocity05_accept29/margin_checks.cpp",
+      "sha256": "4f7e55f7a96bad61b53f1422742ea7c4f1e81aec94fe91d4676c63bcda332c6c"
+    },
+    "instrumented_trace_matches_first_run": true,
+    "first_result": {
+      "path": "build-deps/c12b-all-goals/velocity05_accept29/first_result.json",
+      "sha256": "56edda548a5e12b6bbdd819e3b2b461c22d62fa067619bc590971cd2cef14d32"
+    }
+  },
+  "limitations": [
+    "Initial-command check still uses 30 mm; it did not trigger this rejection.",
+    "No cabinet, communication timing or 16/32 ms deadline test.",
+    "Environment values use the declared sphere/B-spline model, not manufacturer-certified physical geometry."
+  ]
+}

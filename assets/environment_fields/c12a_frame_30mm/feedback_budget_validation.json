@@ -1,0 +1,221 @@
+{
+  "schema": "microimpc.feedback-budget-audit.v1",
+  "build": {
+    "path": "build-deps/feedback-fast/build_identity.json",
+    "sha256": "6649d2daf6f7141bf7138d13fd36b44aaf72e2daf614aa311076961a556ae857"
+  },
+  "auditor": {
+    "path": "tools/audit_feedback_budget.py",
+    "sha256": "76995cee78f47b9290049614c22f99c836b8f4388496f3f7ffd4342a4cba4572"
+  },
+  "model_file": {
+    "path": "config/servo_model_mock_optimized.json",
+    "sha256": "5ca9f1a90494d5f9043cd847dbca49af6c65f1e3094854deb3f6f063ad883072"
+  },
+  "scope": "localhost synthetic servo and static virtual geometry; finite observations, no WCET/hardware claim",
+  "nominal_period_ms": 16,
+  "model": {
+    "schema": "microimpc.servo-model.v1",
+    "model_id": "mock-first-order-8ms-v3",
+    "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+    "time_constant_s": 0.008,
+    "input_delay_s": 0.0,
+    "maximum_age_s": 0.05,
+    "maximum_bias_rad": 0.025,
+    "maximum_innovation_rad": 0.05,
+    "position_noise_rad": 5e-05,
+    "velocity_noise_rad_s": 0.0001,
+    "bias_walk_rad_sqrt_s": 1e-06,
+    "position_uncertainty_rad": 0.0005,
+    "geometry_margin_m": 0.0,
+    "maximum_qp_iterations": 40,
+    "maximum_scp_iterations": 6,
+    "maximum_backtracking_steps": 4,
+    "qp_lqr_seed": true,
+    "qp_warm_start": true,
+    "qp_primal_check_after": 2,
+    "deduplicate_geometry": true,
+    "qp_reuse_rows": false,
+    "qp_mask_redundant_sides": true,
+    "qp_geometry_row_scale": 100.0,
+    "qp_factored_geometry": true,
+    "extend_terminal_jerk": true,
+    "refresh_stationary_seed": true,
+    "reuse_geometry_storage": true,
+    "qp_feasibility_proposals": true,
+    "qp_joint_row_repair": true,
+    "qp_slack_initialization": 3,
+    "execution_segment_samples": 16,
+    "qp_tail_clearance_guard_m": 0.0001,
+    "qp_seed_repair_budget": 8,
+    "qp_riccati_metric": true,
+    "qp_parallel_rows": true,
+    "merit_tail_clearance_reserve": true
+  },
+  "runs": [
+    {
+      "result": {
+        "path": "build-deps/feedback-fast/r70-restoration-quality/full17_closed_loop_0/result.json",
+        "sha256": "3092fd35325330b86690538e8804cd4ee49b22ba04dfbe87be4627f6f0940b02"
+      },
+      "summary": {
+        "path": "build-deps/feedback-fast/r70-restoration-quality/summary.json",
+        "sha256": "91b326cc0383f1d91514b84a347a7a428eb8dc9baaa1ac697699dd2bb272c58b"
+      },
+      "complete": true,
+      "queue_continuous": true,
+      "queue_continuity": {
+        "gap_count": 0,
+        "maximum_gap_ms": 0.0,
+        "total_gap_ms": 0.0,
+        "events": [],
+        "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+      },
+      "work": {
+        "cycles": 2002,
+        "mean_ms": 6.735345646853133,
+        "p95_ms": 9.031116799999996,
+        "p99_ms": 10.22873053,
+        "maximum_ms": 15.782483000000001,
+        "over_16ms": 0
+      },
+      "actual_geometry": {
+        "samples": 39637,
+        "minimum_h_m": 0.002087586063560215,
+        "passed": true,
+        "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+      },
+      "actual_samples_through_transmitted_tail": 32064,
+      "command_limits": {
+        "samples": 32064,
+        "maximum_propagation_residual": 3.2390479187682786e-12,
+        "physical": {
+          "passed": true,
+          "cycles": 2002,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 7.735678764220211e-11
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        }
+      },
+      "actual_limits": {
+        "samples": 39637,
+        "maximum_command_tracking_error_rad": [
+          0.01159336272616418,
+          0.01443872696501547,
+          0.020766657330815952,
+          0.019207925664886716,
+          0.025099340874237597,
+          0.025096517064925605
+        ],
+        "rms_command_tracking_error_rad": [
+          0.0031546879960186068,
+          0.0034048490124605505,
+          0.004492320430428427,
+          0.004472850361606841,
+          0.006842014090038893,
+          0.004841046845289599
+        ],
+        "maximum_position_bound_violation_rad": 0.0,
+        "maximum_velocity_bound_violation_rad_s": 0.0,
+        "sampled_q_v_limits_passed": true,
+        "scope": "same-time actual versus sent command, including fixed prefix; not actual goal error or a/j certification"
+      },
+      "minimum_pre_send_guarded_headroom_ms": 9.26367699999975,
+      "failure": ""
+    },
+    {
+      "result": {
+        "path": "build-deps/feedback-fast/r70-restoration-quality/full17_closed_loop_1/result.json",
+        "sha256": "bcd2b693785bb2fe4b77a26ac1d1595fdc8fd60db97983e1dcc31238ddd5aa20"
+      },
+      "summary": {
+        "path": "build-deps/feedback-fast/r70-restoration-quality/summary.json",
+        "sha256": "91b326cc0383f1d91514b84a347a7a428eb8dc9baaa1ac697699dd2bb272c58b"
+      },
+      "complete": true,
+      "queue_continuous": true,
+      "queue_continuity": {
+        "gap_count": 0,
+        "maximum_gap_ms": 0.0,
+        "total_gap_ms": 0.0,
+        "events": [],
+        "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+      },
+      "work": {
+        "cycles": 1960,
+        "mean_ms": 6.7862756382653115,
+        "p95_ms": 9.019279650000001,
+        "p99_ms": 10.431382820000005,
+        "maximum_ms": 12.817806999999998,
+        "over_16ms": 0
+      },
+      "actual_geometry": {
+        "samples": 38817,
+        "minimum_h_m": 0.0020705839293411257,
+        "passed": true,
+        "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+      },
+      "actual_samples_through_transmitted_tail": 31392,
+      "command_limits": {
+        "samples": 31392,
+        "maximum_propagation_residual": 3.11928260998684e-12,
+        "physical": {
+          "passed": true,
+          "cycles": 1960,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 1.078319655789528e-10
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        }
+      },
+      "actual_limits": {
+        "samples": 38817,
+        "maximum_command_tracking_error_rad": [
+          0.0120248385264341,
+          0.0144531439432877,
+          0.020767721385794302,
+          0.019207977573449497,
+          0.025099214788564833,
+          0.02509640421738235
+        ],
+        "rms_command_tracking_error_rad": [
+          0.0031864871559834137,
+          0.0034641899016000384,
+          0.004539376691032466,
+          0.004519436798586113,
+          0.0069035436441980385,
+          0.004903537267136785
+        ],
+        "maximum_position_bound_violation_rad": 0.0,
+        "maximum_velocity_bound_violation_rad_s": 0.0,
+        "sampled_q_v_limits_passed": true,
+        "scope": "same-time actual versus sent command, including fixed prefix; not actual goal error or a/j certification"
+      },
+      "minimum_pre_send_guarded_headroom_ms": 12.848852000000191,
+      "failure": ""
+    }
+  ],
+  "pooled_work": {
+    "cycles": 3962,
+    "mean_ms": 6.76054069560828,
+    "p95_ms": 9.026661299999999,
+    "p99_ms": 10.366115589999996,
+    "maximum_ms": 15.782483000000001,
+    "over_16ms": 0
+  },
+  "over_16ms_fraction": 0.0,
+  "engineering_rare_overrun_threshold": 0.01,
+  "schedule_comparison_numerical_allowance_ms": 0.001,
+  "accepted": true
+}

@@ -1,0 +1,240 @@
+{
+  "dof": 6,
+  "fk_capture_sha256": "29f387b909ce88fcba4839c04dd1052e29ca19b40ac12ccbcb7a36c918ee12fd",
+  "hardware_profile_sha256": "898f0a5c9ab29be00bff06154b66ae68f5fb9beb0645b510a35a3c3d37f01803",
+  "joint_limits_match": true,
+  "maximum_mapping_error_rad": 0.0,
+  "maximum_position_error_m": 4.526797389797801e-16,
+  "maximum_rotation_matrix_error": 1.4853771724010092e-15,
+  "passed": true,
+  "poses": [
+    {
+      "position_error_m": 6.938893903907228e-17,
+      "rotation_matrix_error": 6.280369834735101e-16
+    },
+    {
+      "position_error_m": 4.654751537338637e-17,
+      "rotation_matrix_error": 1.1395469467031112e-15
+    },
+    {
+      "position_error_m": 1.1857187100668868e-16,
+      "rotation_matrix_error": 1.1395469467031112e-15
+    },
+    {
+      "position_error_m": 2.220446049250313e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 2.5438405243138006e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 2.2247786310271853e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 1.0007415106216802e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 2.3551386880256624e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 2.3551386880256624e-16,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 7.850462293418876e-17,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 7.850462293418876e-17,
+      "rotation_matrix_error": 1.137169153459928e-15
+    },
+    {
+      "position_error_m": 6.938893903907228e-17,
+      "rotation_matrix_error": 1.1395469467031112e-15
+    },
+    {
+      "position_error_m": 6.938893903907228e-17,
+      "rotation_matrix_error": 1.1395469467031112e-15
+    },
+    {
+      "position_error_m": 2.2887833992611187e-16,
+      "rotation_matrix_error": 1.4853771724010092e-15
+    },
+    {
+      "position_error_m": 2.9504581591051765e-16,
+      "rotation_matrix_error": 5.715222817774257e-16
+    },
+    {
+      "position_error_m": 1.6711069443220838e-16,
+      "rotation_matrix_error": 7.32242375526988e-16
+    },
+    {
+      "position_error_m": 3.554447978966673e-16,
+      "rotation_matrix_error": 7.938288718631387e-16
+    },
+    {
+      "position_error_m": 2.3714374201337736e-16,
+      "rotation_matrix_error": 9.264917572290597e-16
+    },
+    {
+      "position_error_m": 1.5700924586837752e-16,
+      "rotation_matrix_error": 6.522560269672795e-16
+    },
+    {
+      "position_error_m": 2.9893669801409083e-16,
+      "rotation_matrix_error": 1.2830951113268335e-15
+    },
+    {
+      "position_error_m": 2.482534153247273e-16,
+      "rotation_matrix_error": 6.94028154393788e-16
+    },
+    {
+      "position_error_m": 2.618455766672135e-16,
+      "rotation_matrix_error": 9.04082224356802e-16
+    },
+    {
+      "position_error_m": 1.8463195827281384e-16,
+      "rotation_matrix_error": 1.3649000092335604e-15
+    },
+    {
+      "position_error_m": 4.526797389797801e-16,
+      "rotation_matrix_error": 7.816041058999314e-16
+    },
+    {
+      "position_error_m": 1.6653345369377348e-16,
+      "rotation_matrix_error": 4.80740671595891e-16
+    },
+    {
+      "position_error_m": 2.3551386880256624e-16,
+      "rotation_matrix_error": 8.446090524029636e-16
+    },
+    {
+      "position_error_m": 1.2412670766236366e-16,
+      "rotation_matrix_error": 5.633766544994711e-16
+    },
+    {
+      "position_error_m": 2.9893669801409083e-16,
+      "rotation_matrix_error": 3.0150272531948617e-16
+    },
+    {
+      "position_error_m": 1.7772239894833365e-16,
+      "rotation_matrix_error": 8.075845800031209e-16
+    },
+    {
+      "position_error_m": 1.7554167342883506e-16,
+      "rotation_matrix_error": 1.0619908546843355e-15
+    },
+    {
+      "position_error_m": 3.1311638607946204e-16,
+      "rotation_matrix_error": 6.223596992143017e-16
+    },
+    {
+      "position_error_m": 3.510833468576701e-16,
+      "rotation_matrix_error": 7.494005416219807e-16
+    }
+  ],
+  "read_only": true,
+  "recording_check": {
+    "collision_avoidance_checked": false,
+    "final_command_rad": [
+      0.010000474702936154,
+      -0.01000127478084903,
+      0.009992498732831848,
+      -0.010001396682357024,
+      0.01000160414348621,
+      -0.01000139656011037
+    ],
+    "goal_rad": [
+      0.01,
+      -0.01,
+      0.01,
+      -0.01,
+      0.01,
+      -0.01
+    ],
+    "horizon": 32,
+    "horizon_s": 0.512,
+    "max_scaled_derivative_ratio": 0.9999999716227752,
+    "passed": true,
+    "points_per_packet": 16,
+    "recorded_samples": 560,
+    "sample_s": 0.001,
+    "settled": true,
+    "speed_scale": 0.1,
+    "start_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "steps": 34,
+    "stops": 0,
+    "transport": "in_process_recording"
+  },
+  "robot_motion_commanded": false,
+  "scope": "offline MORA FK/limits against cabinet captures and synthetic recording-only MIR/MPC/send-chain check",
+  "trajectory_tcp_opened": false,
+  "urdf_sha256": "6261d147da4b3391e4ea97456738f93ec530587b58dd9855a5ea19a3a60ed5eb",
+  "virtual_scene": {
+    "robot_name": "Agilebot_GBT_C12B",
+    "scope": "MORA response inventory; not physical geometry validation",
+    "self_link_pairs": [
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    "self_pair_count": 12,
+    "static_pieces": 56
+  }
+}

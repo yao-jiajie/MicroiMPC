@@ -67,13 +67,17 @@ def farthest(points, count, existing=None):
 def original_grid(piece, args, native):
     """Reuse source sampling, never the stopped run's selected sphere centers."""
     grid_cache = getattr(args, "grid_cache", None) or args.cache / "grids"
+    grid_spacing = getattr(args, "grid_spacing", .00075)
     saved = grid_cache / (piece["sha256"][:20] + ".npz")
     stamp = saved.with_suffix(".json")
     if saved.exists() and stamp.exists():
         metadata = read_json(stamp)
         if metadata["source_sha256"] != piece["sha256"] or digest(saved) != metadata["grid_sha256"]:
             raise ValueError("cached candidate-grid identity mismatch")
-        return dict(np.load(saved)), metadata
+        grid = dict(np.load(saved))
+        if abs(float(grid["spacing"]) - grid_spacing) > 1e-12:
+            raise ValueError("cached candidate-grid spacing mismatch")
+        return grid, metadata
     # The previous ASD job has an expensive SDF of the identical input mesh.
     # Verify its serialized identity and independently check every retained
     # candidate against the convex reference before using it below.
@@ -88,6 +92,8 @@ def original_grid(piece, args, native):
             continue
         result_path = directory / "asd/result.json"
         raw = read_json(result_path)
+        if abs(raw["spacing_m"] - grid_spacing) > 1e-12:
+            continue
         if (digest(result_path) != record["result_sha256"] or
                 raw["mesh"]["input_sha256"] != piece["sha256"]):
             raise ValueError("source sampling cache identity mismatch")
@@ -100,7 +106,7 @@ def original_grid(piece, args, native):
                     "source_job_result_sha256": digest(result_path)}
         break
     else:
-        grid, mesh = native.grid_from_mesh(str(REPO / piece["path"]), .00075, 0., 0.,
+        grid, mesh = native.grid_from_mesh(str(REPO / piece["path"]), grid_spacing, 0., 0.,
                                           log=lambda line: print(line, flush=True))
         grid = {k: np.asarray(v) for k, v in grid.items()}
         metadata = {"source_sha256": piece["sha256"], "sampling_origin": "external ASD grid_from_mesh",
@@ -119,8 +125,8 @@ def candidates(piece, ref, args, native, stride=3):
     index, _, _ = native.grid_candidates(np.ascontiguousarray(grid["sdf"][::stride, ::stride, ::stride]),
                                          origin.tolist(), h, 0., 0.)
     centers = transform(index * h + origin, np.asarray(piece["T_body_mesh"]))
-    depth = np.concatenate([source_clearance(centers[i:i + 8192], ref)
-                            for i in range(0, len(centers), 8192)])
+    depth = (np.concatenate([source_clearance(centers[i:i + 8192], ref)
+                            for i in range(0, len(centers), 8192)]) if len(centers) else np.empty(0))
     inside = depth >= 0
     centers, index, depth = centers[inside], index[inside], depth[inside]
     balls = np.column_stack((centers, depth + args.maximum - 1e-6))
@@ -151,6 +157,8 @@ def ensure_witness_cover(points, balls, provenance, pieces, refs, args, native):
     chosen = [None] * len(missing)
     for pindex, piece in enumerate(pieces):
         fine, indices, _ = candidates(piece, refs[piece["path"]], args, native, stride=1)
+        if not len(fine):
+            continue
         for i, point in enumerate(missing):
             margins = fine[:, 3] - np.linalg.norm(fine[:, :3] - point, axis=1)
             j = int(np.argmax(margins))
@@ -249,6 +257,8 @@ def fit_body(original, args, native):
         samples.append(independent_probes(refs[piece["path"]]))
         grids.append(metadata)
     balls, points = np.vstack(all_balls), np.vstack(samples)
+    if not len(balls):
+        raise ValueError("ASD candidate set is empty; use a smaller candidate stride or grid spacing")
     rounds, reports, selected, pool = [], [], [], []
     checkpoint = args.cache / (original["id"] + "-initial.npz")
     if checkpoint.exists():

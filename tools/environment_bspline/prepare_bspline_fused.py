@@ -75,12 +75,25 @@ def generate(source: Path, destination: Path) -> None:
     anchor = 'Stencil Field::stencil(const Key& key) const {'
     if code.count(anchor)!=1: raise ValueError("unexpected stencil source")
     code = code.replace(anchor, anchor+'''
+  auto* cell_cache=prepare_cell_support_cache(identity_);
+  if(cell_cache)if(const auto* hit=cell_cache->find(key))return *hit;
+  const auto loaded = [&]() -> Stencil {
 #ifdef METHOD05_AVX2
   if(const auto* t=tiled_controls()) {
     return tiled_stencil(*t,bounds_,key,policy_.cap);
   }
 #endif
 ''')
+    anchor='''  return result;
+}
+const ControlBounds& Field::query_bounds() const {'''
+    if code.count(anchor)!=1: raise ValueError("unexpected stencil result boundary")
+    code=code.replace(anchor,'''  return result;
+  }();
+  if(cell_cache)cell_cache->store(loaded);
+  return loaded;
+}
+const ControlBounds& Field::query_bounds() const {''')
     # The two scalar coarse paths retain their validated nearest key/index.
     code=code.replace('field.data_[index]', 'coarse_control(field.data_,nearest,field.bounds_,index)')
     anchor = 'void vector_candidates(const std::vector<double>& lower,double upper,std::size_t seed,'
@@ -134,7 +147,12 @@ def generate(source: Path, destination: Path) -> None:
     anchor = "void pack_supports(const double* data,const Box& bounds,std::size_t nx,std::size_t ny,\n    double cap,const Key* keys,PackedStencil& s,bool simd) {"
     if code.count(anchor) != 1:
         raise ValueError("unexpected packed support source")
-    code = code.replace(anchor, '#include "fused_bspline_support.inc"\n' + anchor + '''
+    code = code.replace(anchor, '#include "fused_bspline_support.inc"\n#include "fused_bspline_cell_cache.inc"\n' + anchor + '''
+  if(auto* request=experiment::detail::active_request;
+      request && request->workspace && request->workspace->cell_supports) {
+    cached_cell_supports(data,bounds,nx,ny,cap,keys,s,*request->workspace->cell_supports);
+    return;
+  }
 #ifdef METHOD05_AVX2
   if (auto* request=experiment::detail::active_request;
       simd && request && request->workspace && request->workspace->vector_supports) {
@@ -148,9 +166,19 @@ def generate(source: Path, destination: Path) -> None:
         raise ValueError("unexpected B-spline finish-minimum source")
     code = code.replace(anchor, '''  const auto& field=*this;
   auto* temporal_request=experiment::detail::active_request;
+  prepare_cell_support_cache(field.identity_);
 
   experiment::detail::TemporalQuery temporal(field,points,radii,cache,
       temporal_request ? temporal_request->workspace : nullptr);
+  if(temporal_request && std::isfinite(temporal_request->validation_threshold)) {
+    const double lower=*std::min_element(cache.lower.begin(),cache.lower.end());
+    if(std::isfinite(lower) && lower>=temporal_request->validation_threshold) {
+      ++temporal_request->workspace->validation_bound_certificates;
+      // Sentinel witness: validation uses only this conservative lower bound.
+      // No selected constraint row or exact-distance claim is constructed.
+      return {lower,0,std::numeric_limits<std::size_t>::max(),-1,{},false};
+    }
+  }
 #include "fused_bspline_finish.inc"
   auto key_for=''')
     anchor = "  cache.statistics.value_seconds+=elapsed(t);std::size_t evaluated=1;"

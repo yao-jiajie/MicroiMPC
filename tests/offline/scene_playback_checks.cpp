@@ -81,7 +81,11 @@ int main()
         require(player->playing(), "switching path starts continuous playback even after the previous end");
         require(lines[0]->getNodeMask() != 0 && lines[1]->getNodeMask() == 0, "only reference trace visible");
         for (const auto& trace : builder.GetHandler()->GetTrace())
-            if (trace) require(trace->getNodeMask() == 0, "native duplicate traces stay hidden");
+            if (trace)
+            {
+                require(trace->getNodeMask() == 0, "native duplicate traces stay hidden");
+                require(trace->getNumParents() == 0, "native duplicate traces stay detached after switching");
+            }
         std::cout << "Timed replay passed: reference/actual periods, selection, pause/resume, end, restart and stepping.\n";
         return 0;
     }

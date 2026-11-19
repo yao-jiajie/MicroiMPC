@@ -3,6 +3,9 @@
 #include "microi_mpc/constants.h"
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 
+#include <cmath>
+#include <stdexcept>
+
 namespace microi_mpc::robot_model
 {
 
@@ -17,19 +20,62 @@ namespace microi_mpc::robot_model
             return std::make_shared<mora::SpecialRobot>(urdf_file, mora::CollisionModelType::kMixGroup, 0u, false,
                                                         false);
         }
+
+        JointLimit loadedLimits(const std::vector<std::shared_ptr<mora::SpecialRobot>> &robots)
+        {
+            JointLimit limit{};
+            limit.dof = 0;
+            for (const auto &robot : robots)
+            {
+                const auto count = robot->GetDOF();
+                if (count == 0 || limit.dof + count > constants::kMaxAxes)
+                    throw std::invalid_argument("loaded robot exceeds joint storage capacity");
+                const auto &position = robot->GetJointLimits();
+                const auto velocity = robot->GetJointMaxVelocity();
+                const auto acceleration = robot->GetJointMaxAcceleration();
+                const auto jerk = robot->GetJointMaxJerk();
+                if (position.first.size() < static_cast<Eigen::Index>(count) ||
+                    position.second.size() < static_cast<Eigen::Index>(count) ||
+                    velocity.size() < static_cast<Eigen::Index>(count) ||
+                    acceleration.size() < static_cast<Eigen::Index>(count) ||
+                    jerk.size() < static_cast<Eigen::Index>(count))
+                    throw std::invalid_argument("loaded URDF has incomplete joint limits");
+                for (std::size_t axis = 0; axis < count; ++axis)
+                {
+                    const auto index = static_cast<Eigen::Index>(axis);
+                    const double lower = position.first[index], upper = position.second[index];
+                    const double v = velocity[index], a = acceleration[index], j = jerk[index];
+                    if (!std::isfinite(lower) || !std::isfinite(upper) || lower >= upper ||
+                        !std::isfinite(v) || v <= 0 || !std::isfinite(a) || a <= 0 ||
+                        !std::isfinite(j) || j <= 0)
+                        throw std::invalid_argument("loaded URDF requires finite ordered q bounds and positive v/a/j");
+                    const auto output = limit.dof + axis;
+                    limit.position_min[output] = lower;
+                    limit.position_max[output] = upper;
+                    limit.velocity_max[output] = v;
+                    limit.acceleration_max[output] = a;
+                    limit.jerk_max[output] = j;
+                }
+                limit.dof += count;
+            }
+            return limit;
+        }
     }  // namespace
 
     Result<void> RobotModelAdapter::loadFromUrdf(const std::string &urdf_file)
     {
         try
         {
-            mora_robots_.clear();
-            mora_robots_.push_back(makeSpecialRobot(urdf_file));
-            model_dof_ = mora_robots_.front()->GetDOF();
-            if (joint_limit_.dof != model_dof_)
-            {
-                joint_limit_ = getJbtC12aDefaultLimits();
-            }
+            std::vector<std::shared_ptr<mora::SpecialRobot>> robots{makeSpecialRobot(urdf_file)};
+            const auto model_dof = robots.front()->GetDOF();
+            if (model_dof == 0 || model_dof > constants::kMaxAxes)
+                throw std::invalid_argument("loaded robot exceeds joint storage capacity");
+            const bool keep_limits = joint_limits_explicit_ && joint_limit_.dof == model_dof;
+            const auto limits = keep_limits ? joint_limit_ : loadedLimits(robots);
+            mora_robots_ = std::move(robots);
+            model_dof_ = model_dof;
+            joint_limit_ = limits;
+            joint_limits_explicit_ = keep_limits;
             return Result<void>::success();
         }
         catch (const std::exception &e)
@@ -52,18 +98,14 @@ namespace microi_mpc::robot_model
                                              "dual-arm model needs " + std::to_string(dof_a + dof_b) +
                                                  " axes, kMaxAxes is " + std::to_string(constants::kMaxAxes));
             }
-            mora_robots_.clear();
-            mora_robots_.push_back(robot_a);
-            mora_robots_.push_back(robot_b);
-            model_dof_ = dof_a + dof_b;
-            // Keep a caller-provided limit (mixed pair) when it already
-            // matches the loaded dof; otherwise install the matching default
-            // box, so a stale single-arm limit cannot survive a dual load.
-            if (joint_limit_.dof != model_dof_)
-            {
-                joint_limit_ = getJbtC12aDualDefaultLimits();
-                joint_limit_.dof = model_dof_;
-            }
+            std::vector<std::shared_ptr<mora::SpecialRobot>> robots{robot_a, robot_b};
+            const auto model_dof = dof_a + dof_b;
+            const bool keep_limits = joint_limits_explicit_ && joint_limit_.dof == model_dof;
+            const auto limits = keep_limits ? joint_limit_ : loadedLimits(robots);
+            mora_robots_ = std::move(robots);
+            model_dof_ = model_dof;
+            joint_limit_ = limits;
+            joint_limits_explicit_ = keep_limits;
             return Result<void>::success();
         }
         catch (const std::exception &e)

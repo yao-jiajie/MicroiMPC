@@ -118,6 +118,16 @@ namespace microi_mpc::cbf
         /// candidate, before another full QP. Requires max_iterations >= 2.
         /// Every original hard row and full nonlinear acceptance remains.
         int correction_projection_iterations = 0;
+        /// Opt-in nonlinear restoration after ordinary SCP has exhausted its
+        /// attempts without a geometry-valid candidate. Uses the projection
+        /// budget above; subsequent cycles for this target may project a
+        /// rejected proposal before another QP. Zero retains the legacy path.
+        int nonlinear_restoration_steps = 0;
+        /// Optional bounded merit increase for a fully checked projected
+        /// candidate that halves the initial raw geometric violation. This
+        /// changes performance acceptance only, never physical hard limits or
+        /// clearance tolerance. Range [0, 0.1]; zero keeps strict descent.
+        double restoration_cost_increase_fraction = 0.0;
         /// Opt-in absolute tracking-cost allowance, only for a geometry/box
         /// feasible candidate with step <= step_tolerance_rad. Zero preserves
         /// the existing merit rule; does not alter any physical tolerance.

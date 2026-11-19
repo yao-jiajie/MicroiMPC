@@ -683,11 +683,11 @@ def loop_cfg(
     loop.sample_period_s = SAMPLE_DT
     loop.period_s = PLAN_DT
     loop.startup_hold_segments = STARTUP_HOLD_PACKETS
-    loop.verify_micro_trajectory = False
+    loop.verify_micro_trajectory = True
     # Collision is the QP CBF at the knots. Probing every 1 ms fill sample
     # is diagnostic only and blew the cabinet play window (gate 14–35 ms).
     loop.cbf_check_stride = 0
-    loop.segment_wall_budget_s = 1.0
+    loop.segment_wall_budget_s = 0.0  # One 16 ms playback window.
 
     loop.on_segment = on_segment
     return loop

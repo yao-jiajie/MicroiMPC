@@ -18,10 +18,56 @@ import numpy as np
 from build_c12a_sphere_model import REPO, read_json, transform, write_json
 from build_environment_bspline import ASSET, CACHE, EXTERNAL, NATIVE, endpoint_literals, example_safe_distance, external_module, sha
 from preview_c12a_sphere_model import link_poses
+from geometry_example_identity import verify_example_inputs
 
 BOUND_ASSET = REPO / "assets/environment_fields" / f"c12a_per_link_{example_safe_distance()*1000:g}mm"
 MODEL = REPO / "assets/sphere_models/c12a_10mm/model.json"
 CURRENT_FIELD_ASSET = REPO / "assets/environment_fields/c12a_expanded"
+
+
+def verify_robot_scene(model: dict, original: dict) -> dict:
+    """Allow a robot replacement only with the identical static snapshot."""
+    scene = model["scene"]
+    path = REPO / scene["scene"]
+    if sha(path) != scene["scene_sha256"]:
+        raise ValueError("robot scene changed")
+    if scene["scene"] == original["scene"]:
+        if scene["scene_sha256"] != original["scene_sha256"]:
+            raise ValueError("field source scene changed")
+        return scene
+    source = read_json(REPO / original["scene"])
+    replacement = read_json(path)
+    proof = read_json(path.parent / "binding_source.json")
+    if (proof.get("static_geometry_unchanged") is not True or
+            proof["source_scene_sha256"] != original["scene_sha256"] or
+            proof["scene_sha256"] != scene["scene_sha256"] or
+            proof["robot_urdf_sha256"] != model["arm_urdf_sha256"]):
+        raise ValueError("robot replacement requires a checked static scene binding")
+    expected = {Path(item["urdf"]).parent.name.removeprefix("device_") for item in original["objects"]}
+    def snapshot(config, folder):
+        arms = {arm["id"] for arm in config["devices"]["robot_arm"]}
+        rows = {}
+        for category, entries in config["devices"].items():
+            if category in ("robot_arm", "modbus"):
+                continue
+            for dev in entries:
+                if dev.get("is_enabled", 0) == 1 or dev.get("mount", {}).get("parent_assembly_device_id") in arms:
+                    continue
+                file = dev.get("file_property", {}).get("path", "")
+                if not file:
+                    continue
+                if dev["id"] in rows:
+                    raise ValueError("duplicate static device identity")
+                urdf = folder / ("device_" + dev["id"]) / file.lstrip("/")
+                rows[dev["id"]] = {"urdf": str(urdf.resolve()), "sha256": sha(urdf),
+                    "pose": dev.get("parameters", {}).get("coord_design_transformation", [0] * 6),
+                    "name": dev.get("name", "")}
+        return rows
+    before = snapshot(source, (REPO / original["scene"]).parent)
+    after = snapshot(replacement, path.parent)
+    if set(before) != expected or before != after or set(proof["static_device_ids"]) != expected:
+        raise ValueError("robot replacement changed static geometry or poses; rebuild the field")
+    return scene
 
 
 def check_domain(points: np.ndarray, manifest: dict) -> float:
@@ -76,9 +122,11 @@ def verify_binding(asset: Path = BOUND_ASSET) -> dict:
         raise ValueError("original field geometry audit changed")
     model_path = REPO/manifest["sphere_model"]
     model = read_json(model_path)
+    scene = verify_robot_scene(model, original)
+    if manifest["scene"] != scene["scene"] or manifest["scene_sha256"] != scene["scene_sha256"]:
+        raise ValueError("robot binding scene differs from its sphere model")
     query_dir = REPO/manifest["query_cache_directory"]
     checks = [(model_path, manifest["sphere_model_sha256"]),
-              (REPO/"example/python/realtime.py", manifest["source_example_sha256"]),
               (REPO/model["arm_urdf"], model["arm_urdf_sha256"]),
               (model_path.parent/"validation.json", manifest["sphere_validation_sha256"]),
               (query_dir/"query_points.float64.bin", manifest["query_data_sha256"]),
@@ -86,6 +134,10 @@ def verify_binding(asset: Path = BOUND_ASSET) -> dict:
     for path, digest in checks:
         if sha(path) != digest:
             raise ValueError(f"binding input changed: {path}")
+    # source_example_sha256 identifies the historical complete example. The
+    # field binding depends on these geometry inputs, not sender gate/budget
+    # settings. Keep all robot, scene, coefficient and audit hashes strict.
+    verify_example_inputs(REPO/"example/python/realtime.py", manifest)
     validation = read_json(asset/"binding_validation.json")
     if not validation["passed"] or validation["source_manifest_sha256"] != sha(asset/"manifest.json"):
         raise ValueError("rerun numerical binding validation before comparing")
@@ -100,6 +152,7 @@ def bind(model_path: Path, field_asset: Path, asset: Path) -> dict:
         raise ValueError("the robot binding must use a different directory from the original field asset")
     original = verify_field(field_asset)
     model = read_json(model_path)
+    scene = verify_robot_scene(model, original)
     validation = read_json(model_path.parent/"validation.json")
     if not validation["passed"] or validation["model_sha256"] != sha(model_path) or \
             sha(REPO/model["arm_urdf"]) != model["arm_urdf_sha256"]:
@@ -108,7 +161,7 @@ def bind(model_path: Path, field_asset: Path, asset: Path) -> dict:
         raise ValueError("sphere binding requires SI units")
     bodies = {body["id"]: body for body in model["bodies"]}
     if len(bodies) != 7 or set(bodies) != {"base_link", *(f"link{i}" for i in range(1, 7))}:
-        raise ValueError("this offline experiment requires the bare six-axis C12A plus fixed base")
+        raise ValueError("this offline experiment requires a bare six-axis C12 arm plus fixed base")
     count = sum(len(body["spheres"]) for body in model["bodies"])
     if count != model["sphere_count"]:
         raise ValueError("sphere inventory mismatch")
@@ -139,6 +192,7 @@ def bind(model_path: Path, field_asset: Path, asset: Path) -> dict:
     write_json(query_dir/"q_states.json", {"q_rad": q_states.tolist(),
         "scope": "synthetic domain/FK queries, not an executable MIR or MPC trajectory"})
     manifest = copy.deepcopy(original)
+    manifest.update(scene)
     manifest.update({"format": "microi_mpc.offline_sphere_field_binding.v1",
         "scope": "independent offline sphere/field experiment; product defaults unchanged",
         "field_asset_manifest": (field_asset/"manifest.json").relative_to(REPO).as_posix(),

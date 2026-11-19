@@ -1,3 +1,4 @@
+#include "nonlinear_restoration.h"
 #include <chrono>
 #include <cmath>
 #include <optional>
@@ -421,6 +422,10 @@ namespace microi_mpc
         constexpr double merit_penalty = 1e6;  // accepts iterates; never relaxes the executable hard rows
         std::optional<mpc::MpcOutput> accepted;
         std::string last_error = "no geometry-validated candidate";
+        struct RestorationCandidate { mpc::MpcOutput plan; double before, model, h; };
+        std::optional<RestorationCandidate> restoration_candidate;
+        bool recovery_active = prediction_nonlinear_recovery_;
+        int nonlinear_restorations = 0;
         int iterations = 0, backtracks = 0;
         bool correction_pending = false;
         std::optional<mpc::MpcOutput> correction_seed;
@@ -441,7 +446,7 @@ namespace microi_mpc
             ++iterations;
             Out candidate;
             bool require_qp = true;
-            if (correction_pending && correction_seed && !feasibility_only &&
+            if (options.nonlinear_restoration_steps == 0 && correction_pending && correction_seed && !feasibility_only &&
                 options.correction_projection_iterations > 0)
             {
                 candidate = mpc_->projectPrediction(estimator_, *correction_seed, reference_, reference_index,
@@ -502,6 +507,39 @@ namespace microi_mpc
                 (options.early_accept || step <= options.step_tolerance_rad || iteration + 1 == options.max_iterations);
             auto actual = evaluate(candidate.value, prediction_candidate_, false, verify_original, clearance_only);
             if (!actual) return Out::failure(actual.code, actual.message);
+            // Once nonlinear restoration has been needed for this target,
+            // correct a rejected proposal around its own geometry before
+            // another full tracking QP. Each projection retains all hard rows.
+            // The original Hessian defines the projection metric. Only a
+            // fully rechecked candidate can be prepared or committed.
+            if (options.nonlinear_restoration_steps > 0 && recovery_active && !feasibility_only && !options.reuse_feasible_seed &&
+                options.correction_projection_iterations > 0 && actual.value < -options.tolerance_m)
+            {
+                for (int correction = 0; correction < options.nonlinear_restoration_steps; ++correction)
+                {
+                    if (expired()) return Out::failure(ErrorCode::kSolverFailed, "nonlinear correction deadline");
+                    auto linearized = evaluate(candidate.value, prediction_candidate_, false);
+                    if (!linearized) return Out::failure(linearized.code, linearized.message);
+                    ++nonlinear_restorations;
+                    auto corrected = mpc_->projectPrediction(estimator_, candidate.value, reference_, reference_index,
+                                                              prediction_candidate_, trust);
+                    if (!corrected) break;
+                    auto checked = evaluate(corrected.value, prediction_candidate_, false, verify_original, true);
+                    if (!checked) return Out::failure(checked.code, checked.message);
+                    if (checked.value <= actual.value + 1e-10)
+                    {
+                        auto restored = evaluate(candidate.value, prediction_candidate_, false);
+                        if (!restored) return Out::failure(restored.code, restored.message);
+                        break;
+                    }
+                    candidate = std::move(corrected);
+                    actual = checked;
+                    step = 0;
+                    for (int k = 0; k < N; ++k)
+                        step = std::max(step, jointMaxAbsDiff(candidate.value.predicted_knots[k], base[k].anchor));
+                    if (actual.value >= -options.tolerance_m) break;
+                }
+            }
             // Try a bounded line search before another QP. The original first
             // iterate has already been queried in full. Each shortened jerk
             // direction is repropagated and checked against every affine row,
@@ -546,13 +584,21 @@ namespace microi_mpc
             const double after = candidate.value.objective_value +
                                  merit_penalty * (geometryViolation(actual.value) + candidate.value.max_box_violation);
             const double predicted_gain = before - model, actual_gain = before - after;
+            if (iteration+1 == options.max_iterations && !feasibility_only &&
+                !options.reuse_feasible_seed && actual.value < -options.tolerance_m &&
+                options.nonlinear_restoration_steps > 0)
+                restoration_candidate = RestorationCandidate{candidate.value,before,model,actual.value};
 
             const bool near_stationary_feasible = options.near_stationary_cost_tolerance > 0 &&
                 step <= options.step_tolerance_rad && violation <= options.tolerance_m &&
                 candidate.value.max_box_violation <= 1e-12 &&
                 after <= before + options.near_stationary_cost_tolerance;
+            const bool bounded_restoration = options.nonlinear_restoration_steps > 0 &&
+                candidate.value.projected_geometry_correction &&
+                runtime_detail::restorationMeritAcceptable(before, after, anchored.value, actual.value,
+                    candidate.value.max_box_violation, options.tolerance_m, options.restoration_cost_increase_fraction);
             const bool improved = feasibility_only ? violation <= options.tolerance_m :
-                (near_stationary_feasible ||
+                (near_stationary_feasible || bounded_restoration ||
                  (predicted_gain > 1e-10 ? actual_gain >= 0.1 * predicted_gain : after <= before + 1e-8));
             // The one-QP policy must retain the initial geometric anchors for
             // its independently checked seed; rejected proposal rows are never
@@ -576,8 +622,23 @@ namespace microi_mpc
                 if (added)
                 {
                     ++working_set_updates;
-                    auto refreshed = evaluate(candidate.value, prediction_candidate_, false);
-                    if (!refreshed) return Out::failure(refreshed.code, refreshed.message);
+                    // A full query has already evaluated these exact anchors
+                    // and their covered boxes. Adding identities does not
+                    // change their geometry. Reuse only if every retained
+                    // identity is represented; value-only witnesses still
+                    // need a fresh full query before another QP.
+                    bool complete_rows = !clearance_only;
+                    for (size_t k=0; complete_rows && k<working_set.size(); ++k)
+                        for (const auto& key : working_set[k])
+                            if (std::none_of(prediction_candidate_[k].rows.begin(),
+                                             prediction_candidate_[k].rows.end(),
+                                             [&](const auto& row){return row.pair_key==key;}))
+                            { complete_rows=false; break; }
+                    if (!complete_rows)
+                    {
+                        auto refreshed = evaluate(candidate.value, prediction_candidate_, false);
+                        if (!refreshed) return Out::failure(refreshed.code, refreshed.message);
+                    }
                     if (!correction_pending) prediction_correction_base_ = prediction_anchors_;
                     prediction_anchors_.swap(prediction_candidate_);
                     correction_pending = true;
@@ -627,6 +688,8 @@ namespace microi_mpc
             candidate.value.geometry_converged = step <= options.step_tolerance_rad && violation <= options.tolerance_m;
             if (violation <= options.tolerance_m)
             {
+                candidate.value.recovery_accepted_without_descent = bounded_restoration &&
+                    !(predicted_gain > 1e-10 ? actual_gain >= .1 * predicted_gain : after <= before + 1e-8);
                 accepted = candidate.value;
                 if (candidate.value.geometry_step_length < 1 || candidate.value.projected_geometry_correction)
                 {
@@ -648,6 +711,42 @@ namespace microi_mpc
             anchor_box_violation = candidate.value.max_box_violation;
             if (candidate.value.geometry_converged) break;
             trust = std::min(options.trust_region_rad, trust * 1.5);
+        }
+        if (!accepted && restoration_candidate)
+        {
+            auto plan = std::move(restoration_candidate->plan);
+            double current_h = restoration_candidate->h;
+            for (int repair = 0; repair < options.nonlinear_restoration_steps; ++repair)
+            {
+                if (expired()) return Out::failure(ErrorCode::kSolverFailed,"nonlinear restoration deadline");
+                auto linearized = evaluate(plan, prediction_candidate_, false);
+                if (!linearized) return Out::failure(linearized.code, linearized.message);
+                ++nonlinear_restorations;
+                auto projected = mpc_->projectPrediction(estimator_,plan,reference_,reference_index,prediction_candidate_,options.trust_region_rad);
+                if (!projected) break;
+                auto checked = evaluate(projected.value,prediction_candidate_,false,verify_original,true);
+                if (!checked) return Out::failure(checked.code,checked.message);
+                if (checked.value <= current_h+1e-10) break;
+                plan = std::move(projected.value);current_h=checked.value;
+                if (current_h < -options.tolerance_m) continue;
+                const double after = plan.objective_value + merit_penalty *
+                    (geometryViolation(current_h)+plan.max_box_violation);
+                const double gain = restoration_candidate->before-after;
+                const double model_gain = restoration_candidate->before-restoration_candidate->model;
+                const bool descent = model_gain>1e-10 ? gain>=.1*model_gain : gain>=-1e-8;
+                const bool restoration = runtime_detail::restorationMeritAcceptable(
+                    restoration_candidate->before, after, anchored.value, current_h,
+                    plan.max_box_violation, options.tolerance_m, options.restoration_cost_increase_fraction);
+                if (!descent && !restoration) break;
+                auto retained = mpc_->retainPrediction(plan);
+                if (!retained) return Out::failure(retained.code,retained.message);
+                plan.recovery_accepted_without_descent = !descent && restoration;
+                plan.min_geometry_h=current_h;
+                plan.geometry_converged=false;
+                recovery_active = true;
+                accepted=std::move(plan);
+                break;
+            }
         }
         if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline before acceptance");
         const auto retryOriginal = [&]() -> Out
@@ -745,6 +844,9 @@ namespace microi_mpc
             auto retained = mpc_->retainPrediction(*accepted);
             if (!retained) return Out::failure(retained.code, retained.message);
         }
+        prediction_nonlinear_recovery_ = recovery_active;
+        accepted->nonlinear_restorations = nonlinear_restorations;
+        accepted->nonlinear_recovery_active = recovery_active;
         accepted->geometry_backtracks = backtracks;
         accepted->geometry_iterations = iterations;
         accepted->geometry_queries = queries;

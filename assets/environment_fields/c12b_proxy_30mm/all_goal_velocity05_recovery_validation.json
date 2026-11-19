@@ -1,0 +1,259 @@
+{
+  "schema": "microimpc.c12b-nonlinear-restoration-validation.v1",
+  "passed": true,
+  "date": "2026-11-19",
+  "group": "open_loop",
+  "hardware_executed": false,
+  "scope": "one complete localhost mock; static virtual CNC and C12B convex proxy; finite observations, not WCET, continuous collision or recursive feasibility proof",
+  "config": {
+    "safe_distance_m": 0.03,
+    "terminal_environment_clearance_m": 0.03,
+    "field_shift_m": 0.0001,
+    "backtracking_steps": 3,
+    "segment_samples": 4,
+    "max_solver_iterations": 12,
+    "correction_projection_iterations": 64,
+    "nonlinear_restoration_steps": 4,
+    "restoration_cost_increase_fraction": 0.05,
+    "query_workers": 7,
+    "rows_per_link": 3,
+    "self_row_capacity": 12,
+    "motion_limit_scales": {
+      "velocity": 0.5,
+      "acceleration": 1.0,
+      "jerk": 1.0
+    },
+    "horizon": 32,
+    "horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "self_clearance_m": 0.001,
+    "tolerance_m": 1e-05,
+    "maximum_scp_iterations": 3,
+    "startup_hold_packets": 2,
+    "nominal_work_ms": 16,
+    "ack_headroom_work_cap_ms": 32,
+    "consecutive_overruns_allowed": false,
+    "ack_timeout_ms": 20,
+    "reference": "MIR direct to unchanged target, regenerated each cycle from committed q/v/a"
+  },
+  "results": {
+    "targets": 17,
+    "cycles": 2021,
+    "packets": 2023,
+    "samples": 32368,
+    "mean_work_ms": 5.842659480950025,
+    "max_ack_ms": 14.822564,
+    "max_cycle_ms": 23.736454000000002,
+    "max_limit_ratio": 1.0,
+    "max_work_ms": 23.490481000000003,
+    "overruns": 3,
+    "overrun_details": [
+      {
+        "seq": 1907,
+        "target_index": 16,
+        "work_ms": 16.667649,
+        "effective_work_budget_ms": 32.0
+      },
+      {
+        "seq": 1909,
+        "target_index": 16,
+        "work_ms": 22.529536,
+        "effective_work_budget_ms": 32.0
+      },
+      {
+        "seq": 1912,
+        "target_index": 16,
+        "work_ms": 23.490481000000003,
+        "effective_work_budget_ms": 32.0
+      }
+    ],
+    "nonlinear_projection_cycles": 15,
+    "nonlinear_projection_attempts": 20,
+    "maximum_observed_projections_per_cycle": 3,
+    "configured_worst_case_projections_per_cycle": 16,
+    "performance_exception_sequences": [
+      1912
+    ],
+    "original_geometry_audit": {
+      "environment_activation_distance_m": 0.06,
+      "minimum_environment_h_m": 0.0016306121715978991,
+      "minimum_self_h_m": null,
+      "passed": true,
+      "performed": true,
+      "samples": 32368,
+      "scope": "1 ms original convex-proxy queries; null minimum means no pair within the activation distance",
+      "self_activation_distance_m": 0.02
+    },
+    "first16_wire_qva_exact_match": true,
+    "first16_reached_states_exact_match": true,
+    "mock_fifo": 5,
+    "maximum_mock_queue": 5,
+    "playback_gaps": 0,
+    "normal_stops": 0,
+    "playback_before_disconnect": true,
+    "fault_checks": [
+      {
+        "seq": 1900,
+        "failed_packet_committed": false,
+        "protocol_stops": 1,
+        "received_packets": 1901,
+        "acknowledged_packets": 1900,
+        "result": {
+          "path": "build-deps/c12b-scp-recovery/final_last_goal_ack_fault/result.json",
+          "sha256": "d76ac2376942e1cf57736a132af8cbc39b46184b6bed1d05bba68166ad03144f"
+        },
+        "observation": {
+          "path": "build-deps/c12b-scp-recovery/final_last_goal_ack_fault/fault_observation.json",
+          "sha256": "d1f761923dcb3ec21e331edd3614982f1f0124e02559ca1df0ebea681ca17fe1"
+        }
+      },
+      {
+        "seq": 1912,
+        "failed_packet_committed": false,
+        "protocol_stops": 1,
+        "received_packets": 1913,
+        "acknowledged_packets": 1912,
+        "result": {
+          "path": "build-deps/c12b-scp-recovery/final_recovery_ack_fault/result.json",
+          "sha256": "da9aab9e64555f8ff2190a2dbbb0ee6657edd066ccc86965d87d5e471a043642"
+        },
+        "observation": {
+          "path": "build-deps/c12b-scp-recovery/final_recovery_ack_fault/fault_observation.json",
+          "sha256": "e49d200042a313c6e083ce6eea056d6e799b2fbe94ee44cc7bc4c1bd4de84e30"
+        }
+      }
+    ]
+  },
+  "build": {
+    "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "matching_helper": {
+      "path": "build-deps/c12b-nonlinear-restoration/goal-native/identity.json",
+      "sha256": "4b1bdf1c8075dec63aca979c8db6714d18882f6e188f0790ad84f603287ffec0"
+    },
+    "frozen_previous_product_sha256": "b5c659645a4b270116634d7f71070702c146dbb77f8570334c22cc4964208876",
+    "previous_prefix_modified": false,
+    "hardware_gate": {
+      "changed_only": "ALL_GOALS_HARDWARE_READY False -> True",
+      "entry_before_sha256": "aa9bd0b1302ed1d92a994879504455d9155fb6f507da9ed27fc6c48f1355c5f5",
+      "entry_after_sha256": "af9a38bd735200456d0b8a1b932d6ce6e9b34518a021e2d1ff9c04bbec475d4e",
+      "ast_otherwise_equal": true,
+      "normal_mock_entry_sha256": "aa9bd0b1302ed1d92a994879504455d9155fb6f507da9ed27fc6c48f1355c5f5",
+      "scope": "operator send entry enabled after offline/mock tests; no physical 17-target run"
+    }
+  },
+  "tests": {
+    "cpp_401": {
+      "path": "build-deps/c12b-nonlinear-restoration/product/product-build/Testing/Temporary/LastTest.log",
+      "sha256": "d422dcd517bc9f270845869c3af7f2e8088d6fcc592f3fa09b153b2f5b95e73c"
+    },
+    "python_api_149_and_one_skip": {
+      "path": "build-deps/c12b-scp-recovery/python_tests.log",
+      "sha256": "868269da567abe0b6b886b348c4ff53201322fa68bb6ad118891b45171c6e7eb"
+    },
+    "offline_sequence_and_fault_43": {
+      "path": "build-deps/c12b-scp-recovery/final_regression.log",
+      "sha256": "2312a4b05a198f47e26acf3f3549af30c59ad3f2c841f200973bbcd0bb263c87"
+    },
+    "entry_after_gate_31": {
+      "path": "build-deps/c12b-scp-recovery/final_entry_tests_after_open.log",
+      "sha256": "5340cd584ce4f1e704c9c4bc61a871b52ce08621db9237fb7117553b4ff8d48e"
+    },
+    "native_queue_playout_2": {
+      "path": "build-deps/c12b-scp-recovery/final_native_tests.log",
+      "sha256": "cab7413e48961bfd97130489f445f736bce3da3eb952d6c3f5921b1dc5a6b664"
+    },
+    "communication_pacer_1": {
+      "path": "build-deps/c12b-scp-recovery/final_comm_build_tests.log",
+      "sha256": "1cf151aee78da9494c655c8d7a35448a9e94e1823e9f1b4b77bf5746eb9194e5"
+    }
+  },
+  "python_test_environment": "Explicit matching .so preload bypasses the preexisting editable finder; mixing old editable bindings and the new lib caused an invalid initial run, retained separately. Optional Agilebot SDK codec comparison skipped.",
+  "sources": [
+    "https://cepac.cheme.cmu.edu/pasilectures/biegler/ipopt.pdf",
+    "https://docs.acados.org/python_interface/index.html#acados_template.acados_ocp_options.AcadosOcpOptions.globalization_use_SOC",
+    "https://sites.engineering.ucsb.edu/~jbraw/mpc/MPC-book-2nd-edition-7th-printing.pdf"
+  ],
+  "prototype_scope": "Private old-ABI prototypes excluded from final statistics; their launchers now reject replay against changed public headers.",
+  "inputs": [
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/result.json",
+      "sha256": "2cd1ba75007edb353f7f7fddc91ecc9c9befadb7ef827fb6394e001f5c223909"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/request.json",
+      "sha256": "16cec770d2ae136cec1fff1409a5d589f4ce6b89e75492313392c71c88a2724d"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/session.json",
+      "sha256": "df9a17608d29e48418cb00902d3a645656f77c6a0df16d8baf89673790063618"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/mock.json",
+      "sha256": "a05119999b95e43620386610ba78e15a24fa47e31fe12daddcf9aec9effa68e4"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/build_identity.json",
+      "sha256": "5b2f14c19c9a08161c4664cbc9593009aa607e0a9c681df3a095558bec464278"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/packet_timing.json",
+      "sha256": "b18ea9fa081056245953abf33981cc735a1da8ce2bf863c6fd6a5febe71b8341"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/lifecycle.json",
+      "sha256": "f735f17a2960457add3d3ba1794553eec2ad60e15a7d9c1ce468f27b7f6cf129"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/final_normal_mock/preflight_result.json",
+      "sha256": "d9aa11ae4581ce3b53e68f081fb4f355c4797151b3802bebe2bacbafafe10ca7"
+    },
+    {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/result.json",
+      "sha256": "6dfe7194079e438d9d33ea4b8eaa0274093efb16db78dd1ddb94bb61581231cc"
+    },
+    {
+      "path": "build-deps/c12b-nonlinear-restoration/product/build_identity.json",
+      "sha256": "e4993686d759ecc1343d4a3588ebe1da13c6ef11859fb883ce34cf87de758dbd"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/hardware_gate_change.json",
+      "sha256": "18f46b265a53274efe10647fbe009894e4e35a5eaa6b5b0b0ed521147f328d0b"
+    },
+    {
+      "path": "example/python/c12b_first_goal.py",
+      "sha256": "af9a38bd735200456d0b8a1b932d6ce6e9b34518a021e2d1ff9c04bbec475d4e"
+    },
+    {
+      "path": "example/python/c12b_comm_test.py",
+      "sha256": "cd4865bc41ab88e06d3ba0c919f7c03ffa8add93f9973780d437ace54735cf76"
+    },
+    {
+      "path": "tools/c12b_first_goal/main.cpp",
+      "sha256": "bc94211617a924eba4d15ab0aaf843db4112c3b0d5d061bbb3b081ee2e2fce57"
+    },
+    {
+      "path": "src/runtime/nonlinear_restoration.h",
+      "sha256": "e3f8f7973847724b77c623df9068c1a8b59fd5c0c4592a5f9c8ef49dc576cb65"
+    },
+    {
+      "path": "src/runtime/prediction_geometry.cpp",
+      "sha256": "1eacbdbc50b88253daaf5082c6e05eecd6e8a52383d99df627b7cba98e713352"
+    },
+    {
+      "path": "tests/test_hpipm_prediction.cpp",
+      "sha256": "224c9ff004282f73f7f356223469a53d3ad200ca61f842c8b87f852868b3f97b"
+    },
+    {
+      "path": "tests/python/test_hpipm_prediction.py",
+      "sha256": "5fffc5affe16bae4e9f27d58be066ecfa50e2eac5279a05541e0f51b792249dc"
+    },
+    {
+      "path": "tests/offline/test_c12b_all_goals.py",
+      "sha256": "9ddd618a819d084474f297851d261cda0505408abdee1e1d386a47b3429c32b8"
+    },
+    {
+      "path": "build-deps/c12b-scp-recovery/audit_final.py",
+      "sha256": "2323eda5fe43e57e34c6c7eb09065aee964d4583852b236bec2fa6cac5fac1da"
+    }
+  ]
+}

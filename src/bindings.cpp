@@ -357,6 +357,14 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("hpipm_scp_hot_start", &microi_mpc::mpc::MpcConfig::hpipm_scp_hot_start)
         .def_readwrite("hpipm_scp_hot_start_max_violation", &microi_mpc::mpc::MpcConfig::hpipm_scp_hot_start_max_violation)
         .def_readwrite("hpipm_primal_polish_iterations", &microi_mpc::mpc::MpcConfig::hpipm_primal_polish_iterations)
+        .def_readwrite("hpipm_column_repair_scan", &microi_mpc::mpc::MpcConfig::hpipm_column_repair_scan)
+        .def_readwrite("hpipm_capped_hessian_repair", &microi_mpc::mpc::MpcConfig::hpipm_capped_hessian_repair)
+        .def_readwrite("hpipm_riccati_metric", &microi_mpc::mpc::MpcConfig::hpipm_riccati_metric)
+        .def_readwrite("hpipm_seed_repair_iterations", &microi_mpc::mpc::MpcConfig::hpipm_seed_repair_iterations)
+        .def_readwrite("hpipm_primal_check_after", &microi_mpc::mpc::MpcConfig::hpipm_primal_check_after)
+        .def_readwrite("hpipm_primal_check_interval", &microi_mpc::mpc::MpcConfig::hpipm_primal_check_interval)
+        .def_readwrite("hpipm_geometry_backoff_m", &microi_mpc::mpc::MpcConfig::hpipm_geometry_backoff_m)
+        .def_readwrite("hpipm_acceleration_cost_shift", &microi_mpc::mpc::MpcConfig::hpipm_acceleration_cost_shift)
         .def_readwrite("hpipm_inset_tolerance_fraction", &microi_mpc::mpc::MpcConfig::hpipm_inset_tolerance_fraction)
         .def_readwrite("hpipm_split_step", &microi_mpc::mpc::MpcConfig::hpipm_split_step,
                        "-1 preserves the mode; 0 couples and 1 separates primal/dual step lengths.")
@@ -460,6 +468,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("wall_budget_s", &microi_mpc::cbf::PredictionGeometryConfig::wall_budget_s)
         .def_readwrite("segment_samples", &microi_mpc::cbf::PredictionGeometryConfig::segment_samples)
         .def_readwrite("correction_projection_iterations", &microi_mpc::cbf::PredictionGeometryConfig::correction_projection_iterations)
+        .def_readwrite("nonlinear_restoration_steps", &microi_mpc::cbf::PredictionGeometryConfig::nonlinear_restoration_steps)
+        .def_readwrite("restoration_cost_increase_fraction", &microi_mpc::cbf::PredictionGeometryConfig::restoration_cost_increase_fraction)
         .def_readwrite("early_accept", &microi_mpc::cbf::PredictionGeometryConfig::early_accept,
                        "Accept the first merit-approved and geometry-valid candidate; does not imply nonlinear convergence.")
         .def_readwrite("reuse_feasible_seed", &microi_mpc::cbf::PredictionGeometryConfig::reuse_feasible_seed,
@@ -669,6 +679,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("solver_success", &microi_mpc::ControlStepResult::solver_success)
         .def_readonly("solve_time_ms", &microi_mpc::ControlStepResult::solve_time_ms)
         .def_readonly("geometry_iterations", &microi_mpc::ControlStepResult::geometry_iterations)
+        .def_readonly("nonlinear_restorations", &microi_mpc::ControlStepResult::nonlinear_restorations)
+        .def_readonly("nonlinear_recovery_active", &microi_mpc::ControlStepResult::nonlinear_recovery_active)
+        .def_readonly("recovery_accepted_without_descent", &microi_mpc::ControlStepResult::recovery_accepted_without_descent)
         .def_readonly("feasibility_restorations", &microi_mpc::ControlStepResult::feasibility_restorations)
         .def_readonly("seed_tail_restorations", &microi_mpc::ControlStepResult::seed_tail_restorations)
         .def_readonly("working_set_updates", &microi_mpc::ControlStepResult::working_set_updates)
@@ -1288,6 +1301,9 @@ PYBIND11_MODULE(microi_mpc, m)
     py::class_<microi_mpc::mpc::MpcOutput>(m, "MpcOutput")
         .def_readonly("inset_bound_violation", &microi_mpc::mpc::MpcOutput::inset_bound_violation)
         .def_readonly("projected_geometry_correction", &microi_mpc::mpc::MpcOutput::projected_geometry_correction)
+        .def_readonly("nonlinear_restorations", &microi_mpc::mpc::MpcOutput::nonlinear_restorations)
+        .def_readonly("nonlinear_recovery_active", &microi_mpc::mpc::MpcOutput::nonlinear_recovery_active)
+        .def_readonly("recovery_accepted_without_descent", &microi_mpc::mpc::MpcOutput::recovery_accepted_without_descent)
         .def_property_readonly(
             "next_command", [](const microi_mpc::mpc::MpcOutput& self) { return fromJointPosition(self.next_command); })
         .def_property_readonly("next_jerk",
@@ -1717,9 +1733,11 @@ PYBIND11_MODULE(microi_mpc, m)
 
     m.def(
         "encode_feedback",
-        [](const py::object& position, const py::object& velocity)
+        [](const py::object& position, const py::object& velocity, double time_s)
         {
             microi_mpc::transport::JointFeedback fb;
+            if(!std::isfinite(time_s)||time_s<0)throw py::value_error("feedback time must be finite and nonnegative");
+            fb.time_stamp=microi_mpc::transport::secondsToTrajTime(time_s);
             fb.position = toJointPosition(position);
             if (!velocity.is_none())
             {
@@ -1728,7 +1746,7 @@ PYBIND11_MODULE(microi_mpc, m)
             }
             return py::bytes(microi_mpc::transport::encodeFeedback(fb, microi_mpc::transport::JointWireUnit::Radians));
         },
-        py::arg("position"), py::arg("velocity") = py::none(),
+        py::arg("position"), py::arg("velocity") = py::none(), py::arg("time_s") = 0.0,
         "Encode one UDP :5605 FeedbackJointState payload (radians).");
 
     m.def("rpc_method_from_path", &microi_mpc::transport::rpcMethodFromPath, py::arg("path"),
@@ -1896,6 +1914,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def("local_ip", &microi_mpc::transport::AgilebotRealtimeClient::localIp);
 
     py::class_<microi_mpc::SegmentDiagnostics>(m, "SegmentDiagnostics")
+        .def_readonly("nonlinear_restorations", &microi_mpc::SegmentDiagnostics::nonlinear_restorations)
+        .def_readonly("nonlinear_recovery_active", &microi_mpc::SegmentDiagnostics::nonlinear_recovery_active)
+        .def_readonly("recovery_accepted_without_descent", &microi_mpc::SegmentDiagnostics::recovery_accepted_without_descent)
         .def_readonly("seq", &microi_mpc::SegmentDiagnostics::seq)
         .def_readonly("points", &microi_mpc::SegmentDiagnostics::points)
         .def_readonly("last_fragment", &microi_mpc::SegmentDiagnostics::last_fragment)
@@ -1904,8 +1925,16 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("plan_ms", &microi_mpc::SegmentDiagnostics::plan_ms)
         .def_readonly("solve_ms", &microi_mpc::SegmentDiagnostics::solve_ms)
         .def_readonly("gate_ms", &microi_mpc::SegmentDiagnostics::gate_ms)
+        .def_readonly("send_ms", &microi_mpc::SegmentDiagnostics::send_ms)
+        .def_readonly("callback_ms", &microi_mpc::SegmentDiagnostics::callback_ms)
+        .def_readonly("cycle_ms", &microi_mpc::SegmentDiagnostics::cycle_ms)
+        .def_readonly("goal_settled", &microi_mpc::SegmentDiagnostics::goal_settled)
         .def_readonly("ack_ms", &microi_mpc::SegmentDiagnostics::ack_ms)
         .def_readonly("work_ms", &microi_mpc::SegmentDiagnostics::work_ms)
+        .def_readonly("nominal_work_budget_ms", &microi_mpc::SegmentDiagnostics::nominal_work_budget_ms)
+        .def_readonly("effective_work_budget_ms", &microi_mpc::SegmentDiagnostics::effective_work_budget_ms)
+        .def_readonly("confirmed_queue_headroom_ms", &microi_mpc::SegmentDiagnostics::confirmed_queue_headroom_ms)
+        .def_readonly("queue_headroom_before_send_ms", &microi_mpc::SegmentDiagnostics::queue_headroom_before_send_ms)
         .def_readonly("max_limit_ratio", &microi_mpc::SegmentDiagnostics::max_limit_ratio)
         .def_readonly("min_barrier_h", &microi_mpc::SegmentDiagnostics::min_barrier_h)
         .def_readonly("min_clearance_m", &microi_mpc::SegmentDiagnostics::min_clearance_m)
@@ -1927,6 +1956,9 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readwrite("points_per_segment", &microi_mpc::RealtimeLoopConfig::points_per_segment)
         .def_readwrite("sample_period_s", &microi_mpc::RealtimeLoopConfig::sample_period_s)
         .def_readwrite("settle_rad", &microi_mpc::RealtimeLoopConfig::settle_rad)
+        .def_readwrite("settle_velocity_rad_s", &microi_mpc::RealtimeLoopConfig::settle_velocity_rad_s)
+        .def_readwrite("settle_acceleration_rad_s2", &microi_mpc::RealtimeLoopConfig::settle_acceleration_rad_s2)
+        .def_readwrite("settle_cycles", &microi_mpc::RealtimeLoopConfig::settle_cycles)
         .def_readwrite("check_settle", &microi_mpc::RealtimeLoopConfig::check_settle)
         .def_readwrite("max_duration_s", &microi_mpc::RealtimeLoopConfig::max_duration_s)
         .def_readwrite("max_consecutive_overruns", &microi_mpc::RealtimeLoopConfig::max_consecutive_overruns)
@@ -1941,7 +1973,16 @@ PYBIND11_MODULE(microi_mpc, m)
                        "0 = count only; positive N fault-stops after N+1 consecutive "
                        "non-converged QP windows.")
         .def_readwrite("segment_wall_budget_s", &microi_mpc::RealtimeLoopConfig::segment_wall_budget_s)
+        .def_readwrite("queued_work_cap_s", &microi_mpc::RealtimeLoopConfig::queued_work_cap_s)
         .def_readwrite("drain_after_last", &microi_mpc::RealtimeLoopConfig::drain_after_last)
+        .def_property("is_final_goal",
+            [](const microi_mpc::RealtimeLoopConfig& self) { return static_cast<bool>(self.is_final_goal); },
+            [](microi_mpc::RealtimeLoopConfig& self, const py::object& callback)
+            {
+                if (callback.is_none()) { self.is_final_goal = nullptr; return; }
+                auto fn = py::cast<py::function>(callback);
+                self.is_final_goal = [fn]() { py::gil_scoped_acquire gil; return fn().cast<bool>(); };
+            })
         .def_property(
             "before_send",
             [](const microi_mpc::RealtimeLoopConfig& self) { return static_cast<bool>(self.before_send); },
@@ -1989,6 +2030,8 @@ PYBIND11_MODULE(microi_mpc, m)
         .def_readonly("message", &microi_mpc::RealtimeLoopResult::message)
         .def_readonly("max_limit_ratio", &microi_mpc::RealtimeLoopResult::max_limit_ratio)
         .def_readonly("max_work_ms", &microi_mpc::RealtimeLoopResult::max_work_ms)
+        .def_readonly("max_cycle_ms", &microi_mpc::RealtimeLoopResult::max_cycle_ms)
+        .def_readonly("max_callback_ms", &microi_mpc::RealtimeLoopResult::max_callback_ms)
         .def_readonly("max_ack_ms", &microi_mpc::RealtimeLoopResult::max_ack_ms)
         .def_readonly("min_barrier_h", &microi_mpc::RealtimeLoopResult::min_barrier_h)
         .def_readonly("max_slack", &microi_mpc::RealtimeLoopResult::max_slack)
@@ -2008,6 +2051,9 @@ PYBIND11_MODULE(microi_mpc, m)
 
     py::class_<microi_mpc::RealtimeLoop>(m, "RealtimeLoop")
         .def(py::init<>())
+        .def_property_readonly("diagnostics", [](const microi_mpc::RealtimeLoop& self) { return self.diagnostics(); })
+        .def_property_readonly("failed_attempt", [](const microi_mpc::RealtimeLoop& self) { return self.failedAttempt(); },
+                               "Unpublished failed attempt, including stop handling; None after a completed run.")
         .def("request_stop", &microi_mpc::RealtimeLoop::requestStop)
         .def("clear_stop", &microi_mpc::RealtimeLoop::clearStop)
         .def(

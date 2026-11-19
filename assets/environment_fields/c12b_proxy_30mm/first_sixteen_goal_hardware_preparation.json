@@ -1,0 +1,255 @@
+{
+  "schema": "microimpc.c12b-first-sixteen-goal-preparation.v1",
+  "date": "2026-11-19",
+  "scope": "First 16 original joint targets, open-loop local MPC and virtual obstacles; hardware launched only by operator",
+  "hardware_ready": true,
+  "operator_mode_send_enabled": true,
+  "hardware_execution_performed": false,
+  "robot_transport_opened": false,
+  "physical_arrival_verified": false,
+  "task": {
+    "path": "example/python/c12b_targets.json",
+    "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+  },
+  "target_order": [
+    "original_goal",
+    "left_upper_outside",
+    "left_upper_inside",
+    "left_lower_outside",
+    "left_lower_inside",
+    "left_back_outside",
+    "left_back_inside",
+    "right_upper_outside",
+    "right_upper_inside",
+    "left_front_outside",
+    "left_front_inside",
+    "right_front_outside",
+    "right_front_inside",
+    "right_lower_outside",
+    "right_lower_inside",
+    "right_back_outside"
+  ],
+  "current_configuration": {
+    "motion_limit_scales": {
+      "velocity": 0.5,
+      "acceleration": 1.0,
+      "jerk": 1.0
+    },
+    "mir_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.5
+    },
+    "mpc_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.5
+    },
+    "joint_limits": {
+      "a_max": [
+        6.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        10.0
+      ],
+      "jerk_max": [
+        60.0,
+        60.0,
+        80.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "v_max": [
+        1.0471975511966,
+        1.0471975511966,
+        1.30899693899575,
+        1.5707963267948966,
+        1.5707963267948966,
+        1.5707963267948966
+      ]
+    },
+    "target_count": 16,
+    "last_target": "right_back_outside",
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "maximum_qp_iterations": 12,
+    "maximum_scp_iterations": 3,
+    "maximum_backtracking_steps": 3,
+    "prediction_seed_reset_before_target_indices": [],
+    "environment_clearance_m": 0.03,
+    "self_clearance_m": 0.001,
+    "geometry_tolerance_m": 1e-05,
+    "field_shift_m": 0.0001,
+    "exhaustion_clearance_relaxation": false,
+    "geometry_parallelism": 7,
+    "query_realtime_priority": 1,
+    "startup_hold_segments": 2,
+    "nominal_work_ms": 16,
+    "maximum_opportunistic_work_ms": 32,
+    "ack_timeout_ms": 20,
+    "fifo_size_rpc_requested": false,
+    "reference": "MIR direct, regenerated every cycle from committed command q/v/a",
+    "feedback_control": "disabled",
+    "max_duration_s": 60
+  },
+  "normal_loopback": {
+    "files": {
+      "result.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/result.json",
+        "sha256": "520e64d1b88494b2f149bd15df027c961f17a89906f78895ef50b9faf25368bf"
+      },
+      "native_result.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/native_result.json",
+        "sha256": "55674a03828e450019d983fb1363229e1c62bb8f016fffc952ca9eaecf6af570"
+      },
+      "request.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/request.json",
+        "sha256": "d1e37fd150f61a1fa697e174dce713c274e7a51093e78f0c61187c224e72b29e"
+      },
+      "session.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/session.json",
+        "sha256": "cf3c0ec968d85086ee8fed0b5ef136cd420c13f33d6d2caa0c7a4cf968986239"
+      },
+      "preflight_result.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/preflight_result.json",
+        "sha256": "7911fd4be3e149ca3ec3b45b6b49898eb48f7b1e753ed94b1709b9cea90ba043"
+      },
+      "build_identity.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/build_identity.json",
+        "sha256": "dfbadfd7cc51297b22c870eed3bece26d26764e8f443471c7beae87b280730f3"
+      },
+      "mock.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/mock.json",
+        "sha256": "0316b8908ede997103c3e5c4f3236067474d2813fc29f88797f2dcb05c6610bf"
+      },
+      "packet_timing.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/packet_timing.json",
+        "sha256": "769a7bed7f13fe9f68399bc73d1be2909c977a60489a449b3b1a6d78628a35c6"
+      },
+      "lifecycle.json": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/lifecycle.json",
+        "sha256": "36d788487d4365c309db6d4ded3aaf6c95eea03e1553032c563a426caed8a680"
+      },
+      "command_1ms.csv": {
+        "path": "build-deps/c12b-sixteen-goals/normal_mock/command_1ms.csv",
+        "sha256": "73396c0fbef1405813f53fe465d71708e9e6e76fe5ec1ec394033b15a27e8e85"
+      }
+    },
+    "passed": true,
+    "cycles": 1898,
+    "packets": 1900,
+    "samples": 30400,
+    "command_duration_s": 30.400000000000002,
+    "mean_work_ms": 5.584031454689152,
+    "realtime_result": {
+      "max_ack_ms": 14.721404,
+      "max_cycle_ms": 18.624168,
+      "max_limit_ratio": 1.0,
+      "max_work_ms": 15.500495000000003,
+      "overruns": 0
+    },
+    "original_geometry_audit": {
+      "environment_activation_distance_m": 0.06,
+      "minimum_environment_h_m": 0.0016306121715978991,
+      "minimum_self_h_m": null,
+      "passed": true,
+      "performed": true,
+      "samples": 30400,
+      "scope": "1 ms original convex-proxy queries; null minimum means no pair within the activation distance",
+      "self_activation_distance_m": 0.02
+    },
+    "playout": {
+      "passed": true,
+      "performed": true,
+      "policy": "last successful final send + whole sent duration + 250 ms",
+      "required": true,
+      "scope": "conservative host-time estimate; no cabinet playback telemetry",
+      "wait_after_last_send_s": 30.650000000000002,
+      "waited_s": 30.62091658
+    },
+    "queue_gap_count": 0,
+    "mock_fifo_size": 5,
+    "matches_previous_velocity05_first16_prefix": true,
+    "maximum_prefix_difference": 0.0,
+    "previous_baseline": {
+      "path": "build-deps/c12b-all-goals/normal_mock/result.json",
+      "sha256": "898c69db8e11eeafc85de216279a2b3da5385aede121367399588d2ef3197f5b"
+    }
+  },
+  "last_target_ack_fault": {
+    "result": {
+      "path": "build-deps/c12b-sixteen-goals/last_goal_ack_fault/result.json",
+      "sha256": "4c613b79cdc8f7641dd53797757a0f3bc0a4fc311059c71a5d627be56269f446"
+    },
+    "observation": {
+      "path": "build-deps/c12b-sixteen-goals/last_goal_ack_fault/fault_observation.json",
+      "sha256": "f1f5fdc70c1042cc1488cff205b793a180347d0ef86e589c1c10f6522ffac339"
+    },
+    "seq": 1790,
+    "received_packets": 1791,
+    "acknowledged_packets": 1790,
+    "protocol_stops": 1,
+    "failed_packet_committed": false,
+    "held_fifteenth_reached_state": true
+  },
+  "build": {
+    "product_prefix": "build-deps/c12b-goal-handoff/product",
+    "product_sha256": "b5c659645a4b270116634d7f71070702c146dbb77f8570334c22cc4964208876",
+    "private_helper_identity": {
+      "path": "build-deps/c12b-sixteen-goals/native/identity.json",
+      "sha256": "2c70412c2ebc6b2228b130f93ee8eed709bcf36ea2231af38028961694f2cae6"
+    },
+    "private_helper_binary_sha256": "f364dc1c30936bdcdac7650cd3d0f28b52cba5d00df28015012bad6939a4fa3f",
+    "entry": {
+      "path": "example/python/c12b_first_goal.py",
+      "sha256": "590dce442b03eddd1e5fc5e18df79b2b78819c02b1eb53099906985b2dd642ce"
+    },
+    "tested_entry_before_open": {
+      "path": "build-deps/c12b-sixteen-goals/entry_before_hardware_ready.py",
+      "sha256": "1a48590773da0b3bcfc848f6f9af138cf7c67569491061c08d9ae71049cb7ee1"
+    },
+    "readiness_only_change": {
+      "path": "build-deps/c12b-sixteen-goals/hardware_gate_change.json",
+      "sha256": "7f23aa82b86b98d93eb8ef85bd25970f8d739a1982199763d9439c27086f3d8f"
+    },
+    "old_helper_build_preserved": "build-deps/c12b-first-goal/native"
+  },
+  "checks": {
+    "python": {
+      "log": {
+        "path": "build-deps/c12b-sixteen-goals/regression.log",
+        "sha256": "450c6881ab6dda1c6a0395d96b2452668a15195a17d2f8ad2eab86372fc741d6"
+      },
+      "passed": true
+    },
+    "native": {
+      "log": {
+        "path": "build-deps/c12b-sixteen-goals/native_tests.log",
+        "sha256": "024a7143e8f990cbfac81a34770905de15caa2e1b7e24e95fd14a711761f9c17"
+      },
+      "passed": true
+    },
+    "entry_after_open": {
+      "log": {
+        "path": "build-deps/c12b-sixteen-goals/entry_tests_after_open.log",
+        "sha256": "0b236187d4151782b8eaaa849ee08f005d68da5f12877fb0983ef2584b76bfc8"
+      },
+      "passed": true
+    }
+  },
+  "operator_commands": [
+    "python3 example/python/c12b_reset.py --mode send",
+    "python3 example/python/c12b_first_goal.py --target-count 16 --horizon 32 --mode send"
+  ],
+  "limitations": [
+    "No sixteen-target hardware execution or physical arrival verification in this round.",
+    "Finite loopback observations are not cabinet latency, WCET or an underrun guarantee.",
+    "Host queue headroom is estimated from successful ACKs, not cabinet FIFO telemetry.",
+    "Virtual obstacle and convex-proxy sampling do not certify real collision freedom.",
+    "Velocity-0.7 hardware failed with cabinet TCP safety alarms; joint velocity scaling does not certify TCP safety compliance. Existing startup alarm/status/reset checks remain mandatory."
+  ]
+}

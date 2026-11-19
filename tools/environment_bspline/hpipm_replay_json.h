@@ -15,7 +15,15 @@ namespace microi_mpc::experiment
                 F(terminal_weight_factor) F(weight_track_velocity) F(weight_track_acceleration) F(weight_track_jerk) \
                     F(max_solver_iterations) F(solver_eps_abs) F(solver_eps_rel) F(solver_warm_start)
 #define MICROI_REPLAY_SUBSET(F)    \
+    F(hpipm_acceleration_cost_shift) \
+    F(hpipm_column_repair_scan) \
+    F(hpipm_capped_hessian_repair) \
+    F(hpipm_riccati_metric) F(hpipm_seed_repair_iterations) \
+    F(hpipm_primal_polish_iterations) F(hpipm_inset_tolerance_fraction) \
+    F(hpipm_speed_mode) F(hpipm_scp_hot_start) F(hpipm_scp_hot_start_max_violation) \
+    F(hpipm_geometry_backoff_m) \
     F(hpipm_mu0) F(hpipm_split_step) \
+    F(hpipm_primal_check_after) F(hpipm_primal_check_interval) \
     F(hpipm_constraint_generation) F(hpipm_reference_row_hint) F(hpipm_lqr_row_hint) \
     F(hpipm_constraint_margin_m) F(hpipm_constraint_max_refinements) F(hpipm_optimality_screening)
     inline ReplayJson replayJson(const mpc::HpipmReplayProblem& p)
@@ -56,6 +64,9 @@ namespace microi_mpc::experiment
                   {"prediction", p.cbf.prediction.enabled},
                   {"samples", p.cbf.prediction.segment_samples},
                   {"compact", p.cbf.prediction.compact_qp},
+                  {"accept_primal_feasible_qp", p.cbf.prediction.accept_primal_feasible_qp},
+                  {"terminal_rest", p.cbf.prediction.terminal_rest},
+                  {"correction_projection_iterations", p.cbf.prediction.correction_projection_iterations},
                   {"tolerance", p.cbf.prediction.tolerance_m}}},
                 {"q", p.position},
                 {"v", p.velocity},
@@ -94,6 +105,9 @@ namespace microi_mpc::experiment
         b.at("prediction").get_to(p.cbf.prediction.enabled);
         b.at("samples").get_to(p.cbf.prediction.segment_samples);
         b.at("compact").get_to(p.cbf.prediction.compact_qp);
+        p.cbf.prediction.accept_primal_feasible_qp = b.value("accept_primal_feasible_qp", false);
+        p.cbf.prediction.terminal_rest = b.value("terminal_rest", false);
+        p.cbf.prediction.correction_projection_iterations = b.value("correction_projection_iterations", 0);
         b.at("tolerance").get_to(p.cbf.prediction.tolerance_m);
         j.at("q").get_to(p.position);
         j.at("v").get_to(p.velocity);

@@ -22,7 +22,7 @@ namespace microi_mpc::experiment
         if(minimum_kernel && !shared) throw std::invalid_argument("minimum SHUA kernel requires shared geometry");
         if(paired_bounds && !minimum_kernel)throw std::invalid_argument("paired SHUA bounds require minimum kernel");
         if(sphere_bounds && !minimum_kernel)throw std::invalid_argument("sphere bounds require minimum kernel");
-        if (model.at("bodies").size() != 7) throw std::runtime_error("SHUA requires bare C12A plus base");
+        if (model.at("bodies").size() != 7) throw std::runtime_error("SHUA requires a bare C12 arm plus base");
         for (int link = 0; link < 7; ++link)
         {
             const auto& body = model.at("bodies")[link];
@@ -223,7 +223,7 @@ namespace microi_mpc::experiment
     }
 
     double ShuaSelfCollision::minimum(const std::array<mora::SE3, 7>& poses,
-                                      const std::vector<Eigen::Vector3d>* moving_centers)
+                                      const std::vector<Eigen::Vector3d>* moving_centers, bool validation_bound)
     {
         shua::detail::ScalarRefitScope scope(scalar_refit_);
         place(poses, moving_centers);
@@ -235,7 +235,12 @@ namespace microi_mpc::experiment
         config.self_distance_threshold = .001;
         shua_result_v1 result{};
         const auto started = std::chrono::steady_clock::now();
-        if(sphere_bounds_){sphere_bounds.query(global_context_.get(),global_centers_,queryFrames(poses),group_results_,false);result=group_results_[0];}
+        // The extra reserve exceeds the audited FP32 witness allowance. Only
+        // validation may cap a positive clearance; Jacobian rows stay exact.
+        const float cap = float(.001 + 2*kDistanceGuardM);
+        if(validation_bound && !sphere_bounds_)throw std::invalid_argument("self validation bound requires sphere hierarchy");
+        if(sphere_bounds_){sphere_bounds.query(global_context_.get(),global_centers_,queryFrames(poses),group_results_,false,
+                                              validation_bound ? cap : INFINITY);result=group_results_[0];}
         else if(minimum_kernel_) shuaQueryMinimum(global_context_.get(),global_centers_,result,paired_bounds_);
         else shua::core::Check(shua_v1_query_centers(global_context_.get(), global_centers_.data(), spheres_.size(),
                                                &config, &result, nullptr, 0));
@@ -243,6 +248,16 @@ namespace microi_mpc::experiment
         ++global_queries;
         if(!sphere_bounds_) ++tree_refits;
         checks += result.checks;
+        if(validation_bound)
+        {
+            ++validation_bound_queries;
+            if(result.coverage_complete && !result.distance_complete &&
+               !result.distance_computed && result.minimum_distance==double(cap))
+            {
+                ++validation_bound_certificates;
+                return double(cap)-kDistanceGuardM;
+            }
+        }
         if (!result.coverage_complete || !result.distance_complete || result.status == 2 ||
             !std::isfinite(result.minimum_distance)) throw std::runtime_error("incomplete SHUA global distance");
         const auto a = result.distance_witness.sphere_a, b = result.distance_witness.sphere_b;

@@ -31,6 +31,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -59,10 +60,21 @@ namespace microi_mpc
         double plan_ms = 0.0;   ///< Analytic fill of the accepted QP cubic.
         double solve_ms = 0.0;  ///< computeStep().
         double gate_ms = 0.0;   ///< Analytic state + CBF checks.
+        double send_ms = 0.0;   ///< Encode and write the TCP segment.
         double ack_ms = 0.0;    ///< blocked on the segment ACK.
+        double callback_ms = 0.0; ///< Caller diagnostics/target advancement.
+        double cycle_ms = 0.0;  ///< Full cycle including send, ACK and callback.
+        bool goal_settled = false;
+        std::uint64_t feedback_version = 0;
+        double feedback_age_ms = 0, feedback_prefix_ms = 0;
+        JointPosition feedback_bias{}, feedback_position{};
         /// Everything but the ACK wait. This is what has to fit in one play
         /// window or the cabinet queue starves.
         double work_ms = 0.0;
+        double nominal_work_budget_ms = 0.0;
+        double effective_work_budget_ms = 0.0;
+        double confirmed_queue_headroom_ms = 0.0;
+        double queue_headroom_before_send_ms = 0.0;
 
         /// Worst |value| / limit over analytic wire velocity, acceleration
         /// and jerk.
@@ -90,6 +102,9 @@ namespace microi_mpc
         /// Reference strategy after this window.
         ReferencePolicy reference_policy = ReferencePolicy::kRegulate;
         bool active_cbf = false;
+        int nonlinear_restorations = 0;
+        bool nonlinear_recovery_active = false;
+        bool recovery_accepted_without_descent = false;
 
         JointPosition first_rad{};
         JointPosition last_rad{};
@@ -109,6 +124,10 @@ namespace microi_mpc
         /// points_per_segment == 1 (period_s is the sample).
         double sample_period_s = constants::kAgilebotSamplePeriodSeconds;
         double settle_rad = constants::kGoalSettleRad;
+        /// 0 retains the legacy 2*settle_rad/segment_period velocity bound.
+        double settle_velocity_rad_s = 0.0;
+        double settle_acceleration_rad_s2 = std::numeric_limits<double>::infinity();
+        int settle_cycles = 1;
         /// 0 disables the settle check (hold / open-loop smoke).
         bool check_settle = true;
         double max_duration_s = 20.0;
@@ -121,6 +140,16 @@ namespace microi_mpc
         /// the first live computeStep without changing the command state.
         int startup_hold_segments = 1;
         bool use_feedback = true;
+        /// Experimental receiver defaults to normal scheduling. -1 inherits affinity;
+        /// an explicit CPU keeps reception separate from a pinned RT caller.
+        int feedback_receiver_cpu = -1;
+        /// Independent feedback experiment: 0 keeps SCHED_OTHER; 1 requests
+        /// SCHED_RR/1; 7 is the explicit mock shared-CPU experiment. Each
+        /// receiver verifies the requested kernel policy at startup.
+        int feedback_receiver_realtime_priority = 0;
+        /// Optional startup-only authorization, called on the receiver thread
+        /// before policy verification and before the trajectory clock starts.
+        std::function<Result<void>()> feedback_receiver_setup;
         /// Tests turn this off so the loop is not wall-clock bound.
         /// Multi-point segments are ACK-driven and ignore this for pacing;
         /// it still gates the drain after the last fragment.
@@ -152,6 +181,23 @@ namespace microi_mpc
         /// play window (points_per_segment * sample_period_s), which is the
         /// rate the cabinet drains the queue at.
         double segment_wall_budget_s = 0.0;
+        /// Optional bounded overruns backed by ACKed playback headroom. Zero
+        /// keeps the fixed budget. Requires closed-loop timestamped feedback,
+        /// at least two startup holds and a verified host/trajectory clock
+        /// relationship (caller responsibility). Cap is at most two windows.
+        /// Each admission deducts 5 ms clock skew and 3 ms send reserve; low
+        /// headroom can reduce the budget below the nominal window. The
+        /// nominal budget still counts consecutive overruns. This is not a
+        /// hard network/scheduling or recursive-feasibility guarantee.
+        double queued_work_cap_s = 0.0;
+        /// Optional caller-owned queue admission for command-only experiments.
+        /// Called after startup ACKs, once per batch cycle. Returns remaining
+        /// non-ACK work seconds at callback return, including MIR/QP/fill.
+        /// Caller must account for acknowledged playback and check headroom
+        /// again before writing. The loop clips each absolute cycle deadline
+        /// to two playback windows and retains the nominal overrun counter.
+        /// Empty keeps existing timing. Cannot combine with queued_work_cap_s.
+        std::function<Result<double>()> admit_work_budget;
         /// After the last fragment (which carries no ACK), wait until the
         /// cabinet has played the sent axis out before returning, so the
         /// caller does not drop TCP while the last samples still play. ACK
@@ -174,6 +220,10 @@ namespace microi_mpc
         /// first TCP write. The cabinet example opens trajectory control here
         /// so scene loading and cold solver work happen before the session.
         std::function<void()> before_send;
+        /// Pure caller-side query when a goal has settled. False keeps the
+        /// stream open; on_segment may then publish the next joint target,
+        /// after the accepted segment has been committed. Empty means final.
+        std::function<bool()> is_final_goal;
         /// Called after each segment is accepted. Never on the wire sample's
         /// path; on the batch path it runs once per play window.
         std::function<void(const SegmentDiagnostics&)> on_segment;
@@ -194,6 +244,8 @@ namespace microi_mpc
         double max_work_ms = 0.0;
         /// Worst ACK wait [ms].
         double max_ack_ms = 0.0;
+        double max_cycle_ms = 0.0;
+        double max_callback_ms = 0.0;
         /// Smallest raw barrier seen on a sent sample [m]; infinity when the
         /// CBF is off or the gate is disabled.
         double min_barrier_h = std::numeric_limits<double>::infinity();
@@ -234,10 +286,19 @@ namespace microi_mpc
         /// startup holds. Kept after a failed ACK so a dump can still see what
         /// already left the host. Cleared at the start of the next run().
         [[nodiscard]] const std::vector<transport::RealtimeCommand>& sent() const noexcept { return sent_; }
+        /// Completed cycles, including callback time. on_segment observes the
+        /// measurements before its own execution; read this after run().
+        [[nodiscard]] const std::vector<SegmentDiagnostics>& diagnostics() const noexcept { return diagnostics_; }
+        /// An attempt that exited before completed diagnostics were published.
+        /// Wall/work times include failure/stop handling; phase times retain
+        /// their normal scope. No failure is inserted into completed cycles.
+        [[nodiscard]] const std::optional<SegmentDiagnostics>& failedAttempt() const noexcept { return failed_attempt_; }
 
        private:
         std::atomic<bool> stop_{false};
         std::vector<transport::RealtimeCommand> sent_;
+        std::vector<SegmentDiagnostics> diagnostics_;
+        std::optional<SegmentDiagnostics> failed_attempt_;
     };
 
 }  // namespace microi_mpc

@@ -32,13 +32,14 @@ namespace microi_mpc::robot_model
         RobotModelAdapter(const RobotModelAdapter &) = delete;
         RobotModelAdapter &operator=(const RobotModelAdapter &) = delete;
 
-        /// Initialize from URDF file (one arm, 6 axes).
+        /// Initialize from URDF. Import its q/v/a/j limits unless a caller
+        /// explicitly supplied limits with the same number of axes.
         [[nodiscard]] Result<void> loadFromUrdf(const std::string &urdf_file);
 
         /// Initialize a unified two-arm system: both URDFs are loaded and the
         /// command/model vectors concatenate arm A then arm B (12 axes). A
-        /// caller-provided joint limit is kept (e.g. a mixed pair); the default
-        /// 6-axis C12A box is upgraded to the 12-axis concatenation.
+        /// caller-provided joint limit is kept when its dimension matches;
+        /// otherwise each loaded arm contributes its own URDF limits.
         [[nodiscard]] Result<void> loadDualFromUrdf(const std::string &urdf_file_a, const std::string &urdf_file_b);
 
         /// Model command axes: 6 for one arm, 12 for the unified pair.
@@ -59,8 +60,12 @@ namespace microi_mpc::robot_model
         /// Get configured joint limits (command space, rad).
         [[nodiscard]] const JointLimit &jointLimit() const noexcept { return joint_limit_; }
 
-        /// Override joint limits.
-        void setJointLimit(const JointLimit &limit) noexcept { joint_limit_ = limit; }
+        /// Explicit override, retained across loads with matching dimensions.
+        void setJointLimit(const JointLimit &limit) noexcept
+        {
+            joint_limit_ = limit;
+            joint_limits_explicit_ = true;
+        }
 
         /// Access underlying MORA robot if loaded (the first arm in dual mode).
         [[nodiscard]] std::shared_ptr<mora::SpecialRobot> moraRobot() const noexcept
@@ -79,6 +84,7 @@ namespace microi_mpc::robot_model
 
        private:
         JointLimit joint_limit_{};
+        bool joint_limits_explicit_ = false;
         /// All loaded arms in command-block order; dual mode has two 6-axis
         /// entries and model_dof_ 12.
         std::vector<std::shared_ptr<mora::SpecialRobot>> mora_robots_;

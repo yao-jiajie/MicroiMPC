@@ -1,0 +1,84 @@
+{
+  "schema": "microimpc.c12b-openloop.v1",
+  "scope": "C12B declared convex proxy in virtual CNC; no hardware transport, no real obstacle test",
+  "passed": true,
+  "targets_reached": 17,
+  "cycles": 1760,
+  "simulation_duration_s": 28.16,
+  "configuration": {
+    "horizon": 32,
+    "segment_samples": 4,
+    "safe_distance_m": 0.03,
+    "terminal_environment_clearance_m": 0.03,
+    "field_shift_m": 0.0001,
+    "self_backend": "shua",
+    "rows_per_link": 3,
+    "self_row_capacity": 12,
+    "query_workers": 7,
+    "max_solver_iterations": 8,
+    "offline_execution_profile": "paced"
+  },
+  "self_clearance_m": 0.001,
+  "timing": {
+    "scope": "offline computeStep only; original-geometry audit and transport excluded",
+    "mean_ms": 6.4897194863636365,
+    "p95_ms": 11.112433,
+    "p99_ms": 15.045046,
+    "max_ms": 19.250608,
+    "over_16ms": 12,
+    "completion_deadline_misses": 13,
+    "percentile_method": "nearest rank"
+  },
+  "original_geometry_audit": {
+    "complete": true,
+    "mode": "deferred",
+    "passed": true,
+    "sample_period_s": 0.001,
+    "samples": 28160,
+    "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+  },
+  "minimum_original_environment_distance_m": 0.03242655375345815,
+  "analytic_limit_audit": {
+    "passed": true,
+    "method": "all cubic position/velocity stationary points and interval endpoints, constant jerk",
+    "minimum_position_margin_rad": 0.6613516728417843,
+    "max_derivative_ratio": {
+      "v": 0.9990313532570362,
+      "a": 0.9999983999710375,
+      "jerk": 0.999999999989142
+    }
+  },
+  "handover_continuity_passed": true,
+  "robot_transport_opened": false,
+  "field_coefficients_rebuilt": false,
+  "recorded_report": "example/python/output/c12b_openloop/report.json",
+  "report_sha256": "412e7c5b6ef7b855e768531d249bbb5e4df0593630ccc23620d6d51ea50c5f78",
+  "targets_sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e",
+  "native_sha256": "5cacf2b85f2502e361b93088f7501ba763e8bdf36787f069b33b0a0ce65ff0bc",
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "manifest_sha256": "799685507bba319d27eeff029e9806045263239b4c44055d60acde746ebabaef",
+  "visual_replay": {
+    "actual_first": true,
+    "actual_sample_period_s": 0.004,
+    "reference_sample_period_s": 0.016,
+    "markers": 17,
+    "source_sha256": "d5cacbad8147db448c3dcaf0105c40a2126cf5a3d6f3a1422a7b3570c905a8d7",
+    "entry_sha256": "4c48686b146eb57d744974d719953ff204ef015b1c5bfd9324bddc06d1e75baa",
+    "binary_sha256": "fd37648322953f36fca6a69786ee7ea1eb40ecd74e4cd664ddf33036c3f15e05",
+    "scene_graph_before_recursive_visits": 158004399,
+    "scene_graph_after_recursive_visits": 399,
+    "preview": "example/python/output/c12b_openloop/scene_preview.png",
+    "summary_plot": "example/python/output/c12b_openloop/simulation_summary.png"
+  },
+  "validation_checks": {
+    "native_shua_and_stationary_pool_regression": "passed",
+    "python_entry_and_sequence_tests": {
+      "passed": 32,
+      "log_sha256": "405d6b17b1270ae5bfcecf5adc645e91bbfda0e4499fec172e947e8ff59eb6e2"
+    },
+    "native_scene_playback_checks": {
+      "passed": true,
+      "log_sha256": "50cce0ddd4fd70fa947fcc762f083f88fec7fed4fbdec3fb1b46159f6f4e90c5"
+    }
+  }
+}

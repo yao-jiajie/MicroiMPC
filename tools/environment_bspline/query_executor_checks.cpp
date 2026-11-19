@@ -31,7 +31,7 @@ namespace
                 throw std::runtime_error("worker did not start");
         }
     };
-    void delayed(bool completion)
+    void delayed(bool completion,int spin=0,int worker_spin=0)
     {
         Latch delayed;
         std::array<std::atomic<int>,64> visits{};
@@ -46,7 +46,7 @@ namespace
             require(visits[i].fetch_add(1) == 0,"task executed twice");
             (*output)[i] = int(i)+91;
         };
-        QueryBatchExecutor executor(4,2,true,completion,std::move(c));
+        QueryBatchExecutor executor(4,2,true,completion,std::move(c),false,spin,worker_spin);
         struct Release { Latch& latch; ~Release() { latch.release(); } } release{delayed};
         delayed.ready();
         std::vector<int> first(2,-1);
@@ -83,7 +83,7 @@ namespace
             if (epoch == 500) delayed.release();
         }
     }
-    void failures(bool dynamic,bool completion,bool caller = false)
+    void failures(bool dynamic,bool completion,bool caller = false,int spin=0,int worker_spin=0)
     {
         std::array<std::atomic<int>,73> visits{};
         bool fail = true;
@@ -93,7 +93,7 @@ namespace
             ++visits[i];
             if (fail && i == 17) throw std::runtime_error("injected task error");
         };
-        QueryBatchExecutor executor(4,3,dynamic,completion,std::move(c),caller);
+        QueryBatchExecutor executor(4,3,dynamic,completion,std::move(c),caller,spin,worker_spin);
         bool rejected = false;
         try { executor.run(visits.size()); } catch (const std::runtime_error&) { rejected = true; }
         require(rejected,"task failure was not propagated");
@@ -163,6 +163,12 @@ int main()
         failures(true,true);
         failures(true,true,true);
         callerCoverage();
+        delayed(true,100);
+        failures(true,true,false,100);
+        failures(true,true,true,100);
+        delayed(true,100,3000);
+        failures(true,true,false,100,3000);
+        failures(true,true,true,100,3000);
         bool invalid = false;
         QueryBatchExecutor::Callbacks valid;
         valid.task = [](int,std::size_t) {};
@@ -171,6 +177,12 @@ int main()
         invalid = false;
         try { QueryBatchExecutor e(2,1,true,false,valid,true); } catch (const std::invalid_argument&) { invalid = true; }
         require(invalid,"caller mode without completion accepted");
+        invalid=false;
+        try { QueryBatchExecutor e(2,1,true,true,valid,true,2001); } catch(const std::invalid_argument&){invalid=true;}
+        require(invalid,"unbounded spin budget accepted");
+        invalid=false;
+        try { QueryBatchExecutor e(2,1,true,true,valid,true,0,5001); } catch(const std::invalid_argument&){invalid=true;}
+        require(invalid,"unbounded worker retention accepted");
         valid.configure = [](int lane,std::thread::native_handle_type)
         { if (lane == 2) throw std::runtime_error("injected thread setup failure"); };
         bool setup_failed = false;

@@ -7,6 +7,8 @@
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
 #include "microi_mpc/safety/analytic_limits.h"
 #include "test_support.h"
+#include "../src/runtime/feedback_seed.h"
+#include "../src/runtime/nonlinear_restoration.h"
 
 using namespace microi_mpc;
 namespace
@@ -38,6 +40,40 @@ namespace
         return b;
     }
 }  // namespace
+
+TEST(HpipmPrediction, ClearingWarmSeedPreservesCommandStateAndRestoresZeroJerkPrediction)
+{
+    mpc::MpcConfig config;
+    config.qp_backend = mpc::QpBackend::kHpipm;
+    config.horizon = 3;
+    config.dt = .1;
+    estimation::StateEstimator estimator(config.dt);
+    JointPosition q{}, v{}, a{}, goal{};
+    q[0] = .1;v[0] = .2;a[0] = -.1;goal[0] = .5;
+    estimator.setCommandState(q, v, a);
+    const auto before_q = estimator.commandPosition();
+    const auto before_v = estimator.commandVelocity();
+    const auto before_a = estimator.commandAcceleration();
+    reference::ReferenceBuffer reference;
+    reference.setSetpoint(goal, config.horizon);
+    mpc::MPCSolver solver(config, oneAxis(), geometryConfig());
+    const auto zero = solver.initialPrediction(estimator, reference, 0);
+    ASSERT_TRUE(zero);
+    auto seed = zero.value;
+    for (auto& jerk : seed.predicted_jerks) jerk[0] = 1.;
+    ASSERT_TRUE(solver.retainPrediction(seed));
+    const auto warm = solver.initialPrediction(estimator, reference, 0);
+    ASSERT_TRUE(warm);
+    EXPECT_DOUBLE_EQ(warm.value.predicted_jerks[0][0], 1.);
+    solver.resetPredictionWarmStart();
+    const auto cleared = solver.initialPrediction(estimator, reference, 0);
+    ASSERT_TRUE(cleared);
+    EXPECT_EQ(cleared.value.predicted_jerks, zero.value.predicted_jerks);
+    EXPECT_EQ(cleared.value.predicted_knots, zero.value.predicted_knots);
+    EXPECT_EQ(estimator.commandPosition(), before_q);
+    EXPECT_EQ(estimator.commandVelocity(), before_v);
+    EXPECT_EQ(estimator.commandAcceleration(), before_a);
+}
 
 TEST(HpipmPrediction, DampedDirectionPreservesAnalyticStateAndAcceptedWarmSeed)
 {
@@ -345,6 +381,76 @@ TEST(HpipmPrediction, InteriorCubicProbeIsAnActualQpConstraint)
     EXPECT_LT(sampled.value.next_jerk[0], -4.79);
 }
 
+TEST(HpipmPrediction, GeometryBackoffTightensKnotAndInteriorRowsWithoutChangingReportedClearance)
+{
+    const auto limits=oneAxis();
+    for(bool interior:{false,true})
+    {
+        auto cbf=geometryConfig();cbf.prediction.compact_qp=true;
+        mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+        config.horizon=3;config.dt=.1;config.weight_tracking=1000;config.weight_jerk=1e-4;
+        config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+        config.solver_eps_abs=config.solver_eps_rel=1e-9;config.max_solver_iterations=80;
+        config.hpipm_reachable_screening=config.hpipm_constraint_generation=true;
+        config.hpipm_lqr_row_hint=config.hpipm_reference_row_hint=true;
+        constexpr double backoff=.0002;
+        estimation::StateEstimator estimator(config.dt);estimator.reset({});
+        reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.1;
+        reference.setSetpoint(goal,config.horizon);
+        std::vector<mpc::GeometryKnot> geometry(6);
+        for(int i=0;i<3;++i) geometry[(interior?3:0)+i].rows={wall(.002,0)};
+        auto shifted=geometry;
+        for(auto& sample:shifted) for(auto& row:sample.rows) row.h-=backoff;
+        mpc::MPCSolver shifted_solver(config,limits,cbf);
+        const auto expected=shifted_solver.computePrediction(estimator,reference,0,shifted,1);
+        ASSERT_TRUE(expected)<<expected.message;
+        config.hpipm_geometry_backoff_m=backoff;
+        mpc::MPCSolver solver(config,limits,cbf);
+        const auto actual=solver.computePrediction(estimator,reference,0,geometry,1);
+        ASSERT_TRUE(actual)<<actual.message;
+        for(int i=0;i<3;++i)
+        {
+            EXPECT_NEAR(actual.value.predicted_jerks[i][0],expected.value.predicted_jerks[i][0],1e-10);
+            EXPECT_NEAR(actual.value.predicted_knots[i][0],expected.value.predicted_knots[i][0],1e-12);
+        }
+        EXPECT_NEAR(actual.value.min_predicted_h,expected.value.min_predicted_h+backoff,1e-12);
+        EXPECT_GE(actual.value.min_predicted_h,backoff-cbf.prediction.tolerance_m);
+        EXPECT_DOUBLE_EQ(geometry[interior?3:0].rows[0].h,.002);
+        EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+    }
+}
+
+TEST(HpipmPrediction, GeometryBackoffRejectsInvalidSettingsAndUnreachableInteriorInset)
+{
+    auto cbf=geometryConfig();
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    EXPECT_DOUBLE_EQ(config.hpipm_geometry_backoff_m,0);
+    for(double backoff:{-1e-5,.00101,std::numeric_limits<double>::infinity(),
+                        std::numeric_limits<double>::quiet_NaN()})
+    {
+        config.hpipm_geometry_backoff_m=backoff;
+        EXPECT_FALSE(mpc::HpipmSolver::validate(config,cbf,{}));
+    }
+    config.hpipm_geometry_backoff_m=.0001;
+    auto disabled=cbf;disabled.enabled=false;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(config,disabled,{}));
+    config.horizon=1;config.dt=.1;
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.1;
+    reference.setSetpoint(goal,1);
+    std::vector<mpc::GeometryKnot> geometry(2);
+    geometry[1].rows={wall(.00003,0)};
+    mpc::MPCSolver tightened(config,oneAxis(),cbf);
+    const auto impossible=tightened.computePrediction(estimator,reference,0,geometry,1);
+    EXPECT_FALSE(impossible);
+    EXPECT_EQ(impossible.value.prediction_failure,mpc::PredictionQpFailure::kAffineInfeasible);
+    config.hpipm_geometry_backoff_m=0;
+    mpc::MPCSolver original(config,oneAxis(),cbf);
+    const auto possible=original.computePrediction(estimator,reference,0,geometry,1);
+    ASSERT_TRUE(possible)<<possible.message;
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
 TEST(HpipmPrediction, FutureSegmentInteriorConstrainsItsStateAndInput)
 {
     auto l = oneAxis();
@@ -456,6 +562,7 @@ TEST(HpipmPrediction, RealScenePredictionIsValidatedBeforeCommit)
     ASSERT_TRUE(stream.setGoal(goal));
     const auto out = stream.prepareStep();
     ASSERT_TRUE(out.ok()) << out.message;
+    EXPECT_FALSE(stream.resetPredictionWarmStart());
     EXPECT_EQ(stream.estimator().commandPosition(), q);
     EXPECT_GT(out.value.geometry_queries, 3);
     EXPECT_GE(out.value.geometry_iterations, 1);
@@ -463,6 +570,12 @@ TEST(HpipmPrediction, RealScenePredictionIsValidatedBeforeCommit)
     EXPECT_DOUBLE_EQ(out.value.max_slack, 0);
     ASSERT_TRUE(stream.commitStep(out.value));
     EXPECT_EQ(stream.estimator().commandPosition(), out.value.command_rad);
+    const auto committed_v = stream.estimator().commandVelocity();
+    const auto committed_a = stream.estimator().commandAcceleration();
+    ASSERT_TRUE(stream.resetPredictionWarmStart());
+    EXPECT_EQ(stream.estimator().commandPosition(), out.value.command_rad);
+    EXPECT_EQ(stream.estimator().commandVelocity(), committed_v);
+    EXPECT_EQ(stream.estimator().commandAcceleration(), committed_a);
 }
 
 TEST(HpipmPrediction, TruncatedContactCoverageRejectsWithoutCommitting)
@@ -761,6 +874,746 @@ namespace
             return PredictionGeometryProvider::queryBatch(original, requests);
         }
     };
+}
+
+TEST(HpipmPrediction, FeedbackDeduplicationRetainsTimeDependentClearanceAndActualMargin)
+{
+    for (bool deduplicate : {false, true})
+    {
+        MicroiMPCConfig c;
+        c.mpc.qp_backend = mpc::QpBackend::kHpipm;
+        c.mpc.horizon = 4;
+        c.reference_strategy = reference::ReferenceStrategy::kMir;
+        c.cbf = geometryConfig();
+        c.cbf.prediction.segment_samples = 4;
+        c.cbf.prediction.environment_clearance_reduction_m = .010;
+        c.cbf.max_rows = 200;
+        c.collision.safe_distance_m = .030;
+        c.collision.max_rows = c.collision.max_rows_per_group = 4096;
+        c.feedback.mode = estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id = "deduplication-test";
+        c.feedback.geometry_margin_m = .0001;
+        c.feedback.deduplicate_geometry = deduplicate;
+        MicroiMPC stream;
+        ASSERT_TRUE(stream.configure(c));
+        auto options = test::cellOptions();
+        options.load_flange_tools = false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(), options));
+        JointPosition q{};
+        std::copy_n(robot_model::kDefaultC12aPark, 6, q.begin());
+        stream.reset(q);
+        ASSERT_TRUE(stream.setGoal(q));
+        estimation::ServoPredictionState state;
+        state.valid = true;
+        state.version = 1;
+        state.internal_position = state.position = q;
+        state.fixed_prefix = {q, q, q};
+        state.fixed_prefix_velocity.resize(3);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider = std::make_shared<ScheduledGeometryProvider>();
+        provider->origin = q[0];
+        provider->batch = true;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider, collision::PredictionGeometryValidation::kProvider));
+        auto result = stream.prepareStep();
+        ASSERT_TRUE(result) << result.message;
+        ASSERT_GE(provider->reductions.size(), 2u);
+        EXPECT_EQ(provider->reductions[0].size(), deduplicate ? 1u : 4u);
+        if (deduplicate) EXPECT_LE(provider->reductions[1].size(), 26u);
+        else EXPECT_EQ(provider->reductions[1].size(), 32u);
+        EXPECT_NEAR(result.value.min_geometry_h, .0004, 1e-10);
+    }
+}
+
+TEST(HpipmPrediction, FeedbackWarmSeedAdvancesOnlyAfterACommit)
+{
+    class SeedProbe : public ProbeGeometryProvider
+    {
+       public:
+        std::vector<std::vector<JointPosition>> anchors;
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& query,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            if (!requests.empty() && !requests.front().clearance_only)
+            {
+                anchors.emplace_back();
+                for (std::size_t i = 0; i < requests.size(); i += 2) anchors.back().push_back(requests[i].anchor);
+            }
+            return ProbeGeometryProvider::queryBatch(query, requests);
+        }
+    };
+    for (bool extend_tail : {false, true})
+    {
+    MicroiMPCConfig c;
+    c.mpc.qp_backend = mpc::QpBackend::kHpipm;
+    c.mpc.horizon = 16;
+    c.reference_strategy = reference::ReferenceStrategy::kMir;
+    c.cbf = geometryConfig();
+    c.cbf.max_rows = 200;
+    c.cbf.prediction.early_accept = c.cbf.prediction.accept_primal_feasible_qp = true;
+    c.collision.max_rows = c.collision.max_rows_per_group = 4096;
+    c.feedback.mode = estimation::FeedbackControlMode::kClosedLoop;
+    c.feedback.model_id = "warm-seed-clock-test";
+    c.feedback.geometry_margin_m = 0;
+    c.feedback.qp_lqr_seed = true;
+    c.feedback.extend_terminal_jerk = extend_tail;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(c));
+    auto options = test::cellOptions(); options.load_flange_tools = false;
+    ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(), options));
+    JointPosition q{};
+    std::copy_n(robot_model::kDefaultC12aPark, 6, q.begin());
+    stream.reset(q);
+    auto goal = q; goal[0] += .02;
+    ASSERT_TRUE(stream.setGoal(goal));
+    estimation::ServoPredictionState state;
+    state.valid = true; state.version = 1;
+    state.internal_position = state.position = q;
+    state.fixed_prefix = {q}; state.fixed_prefix_velocity.resize(1);
+    ASSERT_TRUE(stream.setServoPrediction(state));
+    auto provider = std::make_shared<SeedProbe>(); provider->batch = true;
+    ASSERT_TRUE(stream.setPredictionGeometryProvider(provider, collision::PredictionGeometryValidation::kProvider));
+    stream.capturePredictionForAudit(true);
+    auto first = stream.prepareStep();
+    ASSERT_TRUE(first) << first.message;
+    ASSERT_NE(stream.lastPredictionForAudit(), nullptr);
+    auto previous = *stream.lastPredictionForAudit();
+    double changes = 0;
+    for (int k = 1; k < c.mpc.horizon; ++k)
+        changes = std::max(changes, jointMaxAbsDiff(previous.predicted_jerks[k - 1], previous.predicted_jerks[k]));
+    ASSERT_GT(changes, 1e-3);
+    const auto checkAnchors = [&](const estimation::CommandState& initial, const mpc::MpcOutput& plan, int offset)
+    {
+        ASSERT_FALSE(provider->anchors.empty());
+        const auto& anchors = provider->anchors.back();
+        ASSERT_EQ(anchors.size(), std::size_t(c.mpc.horizon * c.cbf.prediction.segment_samples));
+        auto command = initial;
+        std::size_t index = 0;
+        for (int k = 0; k < c.mpc.horizon; ++k)
+        {
+            auto jerk = k + offset < c.mpc.horizon ? plan.predicted_jerks[k + offset] :
+                extend_tail ? plan.predicted_jerks.back() : JointPosition{};
+            if (extend_tail && k+offset == c.mpc.horizon)
+                if (auto bounded = detail::boundedTerminalJerkSeed(command,jerk,stream.model().jointLimit(),c.mpc.dt))
+                    jerk = *bounded;
+            estimation::AnalyticCommandSegment segment{0, c.mpc.dt, command.q, command.v, command.a, jerk};
+            for (int m = 1; m <= c.cbf.prediction.segment_samples; ++m)
+                EXPECT_LT(jointMaxAbsDiff(anchors[index++], estimation::commandAt(segment,
+                    c.mpc.dt * m / c.cbf.prediction.segment_samples).q), 1e-10);
+            command = estimation::commandAt(segment, c.mpc.dt);
+        }
+    };
+    auto second = stream.prepareStep();
+    ASSERT_TRUE(second) << second.message;
+    checkAnchors({q, {}, {}}, previous, 0);
+    previous = *stream.lastPredictionForAudit();
+    ASSERT_TRUE(stream.commitStep(second.value));
+    const estimation::CommandState initial{stream.estimator().commandPosition(), stream.estimator().commandVelocity(),
+                                            stream.estimator().commandAcceleration()};
+    state.version = 2;
+    state.internal_position = state.position = initial.q;
+    state.fixed_prefix = {initial.q};
+    ASSERT_TRUE(stream.setServoPrediction(state));
+    auto third = stream.prepareStep();
+    ASSERT_TRUE(third) << third.message;
+    checkAnchors(initial, previous, 1);
+    }
+}
+
+TEST(HpipmPrediction, StationarySeedRefreshPreservesCommandAndObservation)
+{
+    class HeldFirstSample : public ProbeGeometryProvider
+    {
+       public:
+        double cap=0;
+        std::vector<std::vector<JointPosition>> anchors;
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& query,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            auto result=ProbeGeometryProvider::queryBatch(query,requests);
+            if (!result || requests.empty()) return result;
+            if (!requests.front().clearance_only)
+            {
+                anchors.emplace_back();
+                for(std::size_t i=0;i<requests.size();i+=2) anchors.back().push_back(requests[i].anchor);
+            }
+            cbf::CbfRow row;row.active=true;row.h=cap-requests[0].anchor[0];row.grad[0]=-1;
+            row.pair_key="held_first_sample";
+            requests[0].rows->push_back(row);
+            result.value[0]=row.h;
+            return result;
+        }
+    };
+    for(bool enabled:{false,true})
+    {
+        MicroiMPCConfig c;c.mpc.qp_backend=mpc::QpBackend::kHpipm;c.mpc.horizon=16;
+        c.reference_strategy=reference::ReferenceStrategy::kMir;c.cbf=geometryConfig();c.cbf.max_rows=200;
+        c.cbf.prediction.early_accept=c.cbf.prediction.accept_primal_feasible_qp=true;
+        c.collision.max_rows=c.collision.max_rows_per_group=4096;
+        c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;c.feedback.model_id="stationary-seed-test";
+        c.feedback.geometry_margin_m=0;c.feedback.qp_lqr_seed=c.feedback.qp_warm_start=true;
+        c.feedback.qp_geometry_row_scale=100000;c.feedback.refresh_stationary_seed=enabled;
+        MicroiMPC stream;ASSERT_TRUE(stream.configure(c));
+        auto options=test::cellOptions();options.load_flange_tools=false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{};std::copy_n(robot_model::kDefaultC12aPark,6,q.begin());stream.reset(q);
+        auto goal=q;goal[0]+=.02;ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state;state.valid=true;state.version=1;
+        state.internal_position=state.position=q;state.fixed_prefix={q};state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider=std::make_shared<HeldFirstSample>();provider->batch=true;provider->cap=q[0]+1e-10;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        auto first=stream.prepareStep();ASSERT_TRUE(first)<<first.message;
+        ASSERT_LT(jointMaxAbsValue(first.value.velocity),.001);
+        ASSERT_LT(jointMaxAbsValue(first.value.acceleration),.002);
+        ASSERT_TRUE(stream.commitStep(first.value));
+        estimation::CommandState command{stream.estimator().commandPosition(),stream.estimator().commandVelocity(),
+                                         stream.estimator().commandAcceleration()};
+        for(int j=0;j<6;++j)
+        {
+            state.internal_position[j]=estimation::servoCubic(q[j],q[j],0,0,first.value.jerk[j],c.mpc.dt,
+                                                             c.feedback.time_constant_s);
+            state.velocity[j]=(command.q[j]-state.internal_position[j])/c.feedback.time_constant_s;
+        }
+        state.position=state.internal_position;state.fixed_prefix={state.position};
+        state.fixed_prefix_velocity={state.velocity};state.version=2;
+        ASSERT_TRUE(stream.setServoPrediction(state));provider->anchors.clear();
+        auto second=stream.prepareStep();ASSERT_TRUE(second)<<second.message;
+        EXPECT_EQ(stream.estimator().commandPosition(),command.q);
+        EXPECT_EQ(stream.estimator().commandVelocity(),command.v);
+        EXPECT_EQ(stream.estimator().commandAcceleration(),command.a);
+        EXPECT_EQ(stream.servoPrediction().internal_position,state.internal_position);
+        EXPECT_EQ(stream.servoPrediction().velocity,state.velocity);
+        EXPECT_EQ(stream.feedbackQpDiagnostics().stationary_seed_refreshes,enabled?1:0);
+        ASSERT_FALSE(provider->anchors.empty());const auto& anchors=provider->anchors.front();
+        ASSERT_EQ(anchors.size(),std::size_t(c.mpc.horizon*c.cbf.prediction.segment_samples));
+        if(enabled)
+            for(std::size_t i=0;i<anchors.size();++i)
+            {
+                const double t=c.mpc.dt*(i+1)/c.cbf.prediction.segment_samples;
+                const auto expected=estimation::commandAt({0,t,command.q,command.v,command.a,{}},t);
+                EXPECT_LT(jointMaxAbsDiff(anchors[i],expected.q),1e-10);
+            }
+    }
+}
+
+TEST(HpipmPrediction, FeedbackGeometryStorageRefreshesChangedAndRemovedRows)
+{
+    class ChangingRows : public ProbeGeometryProvider
+    {
+       public:
+        int phase = 0;
+        bool found_old_rows = false;
+        JointPosition origin{};
+        Result<double> query(collision::CollisionQuery&, const JointPosition& q, const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            found_old_rows |= !rows.empty();
+            rows.clear();
+            if (phase == 3) return Result<double>::success(-1);
+            double minimum = 1;
+            const int count = phase == 1 ? 0 : phase == 0 ? 2 : 1;
+            for (int i = 0; i < count; ++i)
+            {
+                cbf::CbfRow row;
+                row.active = true;
+                row.grad[i] = phase == 2 ? 1 : -1;
+                row.h = .1 + row.grad[i] * (q[i] - origin[i]);
+                row.pair_key = "fresh_" + std::to_string(phase) + "_" + std::to_string(i);
+                rows.push_back(row);
+                minimum = std::min(minimum, row.h);
+            }
+            return Result<double>::success(minimum);
+        }
+        Result<double> queryClearance(collision::CollisionQuery& query, const JointPosition& q,
+                                      std::vector<cbf::CbfRow>& rows) override
+        {
+            return this->query(query, q, {}, rows);
+        }
+    };
+    std::vector<ControlStepResult> baseline;
+    for (bool reuse : {false, true})
+    {
+        MicroiMPCConfig c;
+        c.mpc.qp_backend = mpc::QpBackend::kHpipm;
+        c.mpc.horizon = 16;
+        c.reference_strategy = reference::ReferenceStrategy::kMir;
+        c.cbf = geometryConfig(); c.cbf.max_rows = 200;
+        c.cbf.prediction.accept_primal_feasible_qp = true;
+        c.collision.max_rows = c.collision.max_rows_per_group = 4096;
+        c.feedback.mode = estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id = "storage-test";
+        c.feedback.geometry_margin_m = 0;
+        c.feedback.qp_lqr_seed = true;
+        c.feedback.deduplicate_geometry = true;
+        c.feedback.reuse_geometry_storage = reuse;
+        MicroiMPC stream; ASSERT_TRUE(stream.configure(c));
+        auto options = test::cellOptions(); options.load_flange_tools = false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(), options));
+        JointPosition q{}; std::copy_n(robot_model::kDefaultC12aPark, 6, q.begin()); stream.reset(q);
+        auto goal = q; goal[0] += .002; ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state; state.valid = true; state.version = 1;
+        state.internal_position = state.position = q;
+        state.fixed_prefix = {q}; state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider = std::make_shared<ChangingRows>(); provider->batch = true; provider->origin = q;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider, collision::PredictionGeometryValidation::kProvider));
+        for (int phase : {0, 1, 2, 0})
+        {
+            provider->phase = phase;
+            const auto prepared = stream.prepareStep(); ASSERT_TRUE(prepared) << prepared.message;
+            if (!reuse) baseline.push_back(prepared.value);
+            else
+            {
+                const auto& expected = baseline.front();
+                EXPECT_LT(jointMaxAbsDiff(prepared.value.jerk, expected.jerk), 1e-11);
+                EXPECT_LT(jointMaxAbsDiff(prepared.value.command_rad, expected.command_rad), 1e-12);
+                baseline.erase(baseline.begin());
+            }
+            EXPECT_EQ(stream.estimator().commandPosition(), q);
+        }
+        provider->phase = 3;
+        EXPECT_FALSE(stream.prepareStep());
+        EXPECT_EQ(stream.estimator().commandPosition(), q);
+        EXPECT_FALSE(provider->found_old_rows);
+    }
+}
+
+TEST(HpipmPrediction, FeedbackExecutionSamplesCatchClearanceDipsBetweenOriginalSamples)
+{
+    class NarrowClearance : public ProbeGeometryProvider
+    {
+       public:
+        double origin=0;
+        int dip_queries=0;
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            rows.clear();
+            const bool dip=std::abs(q[0]-origin-.0002)<.00001;
+            if(dip) ++dip_queries;
+            cbf::CbfRow row; row.active=true; row.h=dip ? -.001 : 1;
+            row.pair_key="first_segment_narrow_clearance"; rows.push_back(row);
+            return Result<double>::success(row.h);
+        }
+    };
+    for(int execution_samples : {0,16})
+    {
+        MicroiMPC stream;
+        auto limits=stream.model().jointLimit(); limits.jerk_max[0]=1;
+        stream.model().setJointLimit(limits);
+        MicroiMPCConfig c; c.mpc.qp_backend=mpc::QpBackend::kHpipm; c.mpc.horizon=4;
+        c.reference_strategy=reference::ReferenceStrategy::kMir;
+        c.cbf=geometryConfig(); c.cbf.prediction.segment_samples=4;
+        c.cbf.prediction.max_iterations=1;
+        c.cbf.prediction.accept_primal_feasible_qp=true;
+        c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id="first-execution-grid-test";
+        c.feedback.geometry_margin_m=0; c.feedback.qp_lqr_seed=true;
+        c.feedback.execution_segment_samples=execution_samples;
+        ASSERT_TRUE(stream.configure(c));
+        auto options=test::cellOptions(); options.load_flange_tools=false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{},v{}; std::copy_n(robot_model::kDefaultC12aPark,6,q.begin()); v[0]=.1;
+        stream.reset(q); stream.estimator().setCommandState(q,v,{});
+        const auto before_velocity=stream.estimator().commandVelocity();
+        auto goal=q; goal[0]+=.004; ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state; state.valid=true; state.version=1;
+        state.internal_position=state.position=q;
+        state.internal_position[0]-=c.feedback.time_constant_s*v[0]; state.position=state.internal_position;
+        state.velocity=v; state.fixed_prefix={state.position}; state.fixed_prefix_velocity={v};
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider=std::make_shared<NarrowClearance>(); provider->batch=true; provider->origin=q[0];
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        const auto prepared=stream.prepareStep();
+        if(execution_samples)
+        { EXPECT_FALSE(prepared); EXPECT_GT(provider->dip_queries,0); }
+        else
+        { ASSERT_TRUE(prepared)<<prepared.message; EXPECT_EQ(provider->dip_queries,0); }
+        EXPECT_EQ(stream.estimator().commandPosition(),q);
+        EXPECT_EQ(stream.estimator().commandVelocity(),before_velocity);
+    }
+}
+
+TEST(HpipmPrediction, FeedbackClearanceGuardAppliesToFutureCandidatesAndPreservesPrefixThreshold)
+{
+    class ConstantClearance : public ProbeGeometryProvider
+    {
+        Result<double> query(collision::CollisionQuery&,const JointPosition&,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            rows.clear(); cbf::CbfRow row; row.active=true; row.h=.00005;
+            row.pair_key="constant_positive_clearance"; rows.push_back(row);
+            return Result<double>::success(row.h);
+        }
+    };
+    for(double backoff : {0.,.0001})
+    {
+        MicroiMPCConfig c; c.mpc.qp_backend=mpc::QpBackend::kHpipm; c.mpc.horizon=2;
+        c.mpc.hpipm_geometry_backoff_m=backoff;
+        c.reference_strategy=reference::ReferenceStrategy::kMir; c.cbf=geometryConfig();
+        c.cbf.prediction.accept_primal_feasible_qp=true;
+        c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id="inner-clearance-guard-test"; c.feedback.geometry_margin_m=0;
+        c.feedback.qp_lqr_seed=true;
+        MicroiMPC stream; ASSERT_TRUE(stream.configure(c));
+        auto options=test::cellOptions(); options.load_flange_tools=false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{}; std::copy_n(robot_model::kDefaultC12aPark,6,q.begin()); stream.reset(q);
+        ASSERT_TRUE(stream.setGoal(q));
+        estimation::ServoPredictionState state; state.valid=true; state.version=1;
+        state.internal_position=state.position=q; state.fixed_prefix={q}; state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider=std::make_shared<ConstantClearance>(); provider->batch=true;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        const auto prepared=stream.prepareStep();
+        if(backoff)
+        {
+            EXPECT_FALSE(prepared);
+            EXPECT_EQ(prepared.message.find("immutable"),std::string::npos);
+            EXPECT_NE(prepared.message.find("reachable row infeasible"),std::string::npos);
+            EXPECT_EQ(stream.feedbackQpDiagnostics().ipm_calls,0);
+        }
+        else ASSERT_TRUE(prepared)<<prepared.message;
+        EXPECT_EQ(stream.estimator().commandPosition(),q);
+    }
+}
+
+TEST(HpipmPrediction, FeedbackRestorationProposalStillRequiresNonlinearGeometryAcceptance)
+{
+    class CandidateVeto : public ProbeGeometryProvider
+    {
+       public:
+        int candidate_checks = 0;
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& query,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            auto result = ProbeGeometryProvider::queryBatch(query,requests);
+            if(!result || requests.size() <= 2) return result;
+            if(requests.front().clearance_only)
+            {
+                ++candidate_checks;
+                std::fill(result.value.begin(),result.value.end(),-1);
+            }
+            else
+            {
+                // Only the frozen terminal affine row is infeasible at the
+                // rest seed. Full candidate geometry deliberately vetoes it.
+                const auto i = requests.size()-2;
+                cbf::CbfRow row; row.active = true; row.grad[0] = 1;
+                row.h = -.0001; row.pair_key = "terminal_restoration";
+                requests[i].rows->push_back(row);
+                result.value[i] = row.h;
+            }
+            return result;
+        }
+    };
+    MicroiMPCConfig c;
+    c.mpc.qp_backend = mpc::QpBackend::kHpipm; c.mpc.horizon = 16;
+    c.reference_strategy = reference::ReferenceStrategy::kMir;
+    c.cbf = geometryConfig(); c.cbf.max_rows = 1;
+    c.cbf.prediction.max_iterations = 2; c.cbf.prediction.backtracking_steps = 0;
+    c.cbf.prediction.accept_primal_feasible_qp = true;
+    c.feedback.mode = estimation::FeedbackControlMode::kClosedLoop;
+    c.feedback.model_id = "restoration-veto-test";
+    c.feedback.geometry_margin_m = 0;
+    c.feedback.qp_primal_check_after = 2;
+    c.feedback.qp_warm_start = c.feedback.qp_feasibility_proposals = true;
+    c.feedback.qp_geometry_row_scale = 1000;
+    MicroiMPC stream; ASSERT_TRUE(stream.configure(c));
+    auto options = test::cellOptions(); options.load_flange_tools = false;
+    ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+    JointPosition q{}; std::copy_n(robot_model::kDefaultC12aPark,6,q.begin()); stream.reset(q);
+    ASSERT_TRUE(stream.setGoal(q));
+    estimation::ServoPredictionState state; state.valid = true; state.version = 1;
+    state.internal_position = state.position = q;
+    state.fixed_prefix = {q}; state.fixed_prefix_velocity.resize(1);
+    ASSERT_TRUE(stream.setServoPrediction(state));
+    auto provider = std::make_shared<CandidateVeto>(); provider->batch = true;
+    ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+    const auto result = stream.prepareStep();
+    EXPECT_FALSE(result);
+    EXPECT_GT(stream.feedbackQpDiagnostics().infeasible_anchor_proposals,0);
+    EXPECT_GT(provider->candidate_checks,0);
+    EXPECT_EQ(stream.estimator().commandPosition(),q);
+    EXPECT_EQ(stream.estimator().commandVelocity(),JointPosition{});
+    EXPECT_EQ(stream.estimator().commandAcceleration(),JointPosition{});
+}
+
+TEST(HpipmPrediction, FullCandidateRowsAvoidDuplicateRelinearizationAtTheSamePose)
+{
+    class CurvedWall : public ProbeGeometryProvider
+    {
+       public:
+        double origin = 0;
+        int future_batches = 0;
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            rows.clear();
+            const double exponential = std::exp(q[0]-origin-.003);
+            cbf::CbfRow row; row.active = true; row.h = .01*(1-exponential);
+            row.grad[0] = -.01*exponential; row.pair_key = "curved_wall";
+            rows.push_back(row);
+            return Result<double>::success(row.h);
+        }
+        Result<double> queryClearance(collision::CollisionQuery& query,const JointPosition& q,
+                                      std::vector<cbf::CbfRow>& rows) override
+        { return this->query(query,q,{},rows); }
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& query,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            if(requests.size()>2) ++future_batches;
+            return PredictionGeometryProvider::queryBatch(query,requests);
+        }
+    };
+    JointPosition baseline{};
+    for(bool full_rows : {false,true})
+    {
+        MicroiMPCConfig c;
+        c.mpc.qp_backend = mpc::QpBackend::kHpipm; c.mpc.horizon = 16;
+        c.reference_strategy = reference::ReferenceStrategy::kMir;
+        c.cbf = geometryConfig(); c.cbf.max_rows = 1;
+        c.cbf.prediction.max_iterations = 6; c.cbf.prediction.backtracking_steps = 0;
+        c.cbf.prediction.tolerance_m = 1e-9;
+        c.cbf.prediction.accept_primal_feasible_qp = true;
+        c.feedback.mode = estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id = "candidate-row-reuse-test";
+        c.feedback.geometry_margin_m = 0;
+        c.feedback.qp_geometry_row_scale = 1000;
+        c.feedback.qp_feasibility_proposals = true;
+        c.feedback.candidate_geometry_rows = full_rows;
+        c.feedback.reuse_geometry_storage = true;
+        MicroiMPC stream; ASSERT_TRUE(stream.configure(c));
+        auto options = test::cellOptions(); options.load_flange_tools = false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{}; std::copy_n(robot_model::kDefaultC12aPark,6,q.begin()); stream.reset(q);
+        auto goal = q; goal[0] += .02; ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state; state.valid = true; state.version = 1;
+        state.internal_position = state.position = q;
+        state.fixed_prefix = {q}; state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider = std::make_shared<CurvedWall>(); provider->batch = true; provider->origin = q[0];
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        const auto result = stream.prepareStep(); ASSERT_TRUE(result) << result.message;
+        EXPECT_GE(result.value.geometry_iterations,2);
+        EXPECT_GE(result.value.min_geometry_h,-c.cbf.prediction.tolerance_m);
+        EXPECT_EQ(provider->future_batches,full_rows ? 1+result.value.geometry_iterations :
+                                                     2*result.value.geometry_iterations);
+        if(full_rows) EXPECT_LT(jointMaxAbsDiff(result.value.jerk,baseline),1e-8);
+        else baseline = result.value.jerk;
+        EXPECT_EQ(stream.estimator().commandPosition(),q);
+    }
+}
+
+TEST(HpipmPrediction, TailReserveMeritAllowsSafeRestorationWithoutRelaxingPhysicalClearance)
+{
+    class LinearWall : public ProbeGeometryProvider
+    {
+       public:
+        double origin=0;
+        bool veto=false;
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            rows.clear();
+            cbf::CbfRow row;row.active=true;row.h=.00008+q[0]-origin;
+            row.grad[0]=1;row.pair_key="internal_tail_reserve";rows.push_back(row);
+            return Result<double>::success(row.h);
+        }
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& query,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            auto result=PredictionGeometryProvider::queryBatch(query,requests);
+            if(result && veto && requests.size()>2 && requests.front().clearance_only)
+                std::fill(result.value.begin(),result.value.end(),-.001);
+            return result;
+        }
+    };
+    for(int mode : {0,1,2})
+    {
+        MicroiMPCConfig c;c.mpc.qp_backend=mpc::QpBackend::kHpipm;c.mpc.horizon=16;
+        c.reference_strategy=reference::ReferenceStrategy::kMir;
+        c.cbf=geometryConfig();c.cbf.max_rows=1;
+        c.cbf.prediction.max_iterations=2;c.cbf.prediction.backtracking_steps=0;
+        c.cbf.prediction.accept_primal_feasible_qp=true;
+        c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id="tail-reserve-merit-test";c.feedback.geometry_margin_m=0;
+        c.feedback.execution_segment_samples=16;c.feedback.qp_tail_clearance_guard_m=.0001;
+        c.feedback.qp_feasibility_proposals=true;c.feedback.merit_tail_clearance_reserve=mode!=0;
+        c.feedback.qp_geometry_row_scale=1000;
+        MicroiMPC stream;ASSERT_TRUE(stream.configure(c));
+        auto options=test::cellOptions();options.load_flange_tools=false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{};std::copy_n(robot_model::kDefaultC12aPark,6,q.begin());stream.reset(q);
+        auto goal=q;goal[0]-=.0001;ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state;state.valid=true;state.version=1;
+        state.internal_position=state.position=q;state.fixed_prefix={q};state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider=std::make_shared<LinearWall>();provider->origin=q[0];provider->veto=mode==2;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        const auto result=stream.prepareStep();
+        if(mode==1)
+        {
+            ASSERT_TRUE(result)<<result.message;
+            EXPECT_EQ(result.value.geometry_iterations,1);
+            EXPECT_GE(result.value.min_geometry_h,-c.cbf.prediction.tolerance_m);
+        }
+        else
+        {
+            EXPECT_FALSE(result);
+            EXPECT_NE(result.message.find("feedback candidate rejected"),std::string::npos)<<result.message;
+        }
+        EXPECT_EQ(stream.estimator().commandPosition(),q);
+        EXPECT_EQ(stream.estimator().commandVelocity(),JointPosition{});
+        EXPECT_EQ(stream.estimator().commandAcceleration(),JointPosition{});
+    }
+}
+
+TEST(HpipmPrediction, FeedbackDeadlineRetainsCompletedQueryContextWithoutCommit)
+{
+    class DelayedPrefix : public ProbeGeometryProvider
+    {
+       public:
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& original,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            return PredictionGeometryProvider::queryBatch(original,requests);
+        }
+    };
+    MicroiMPCConfig c;c.mpc.qp_backend=mpc::QpBackend::kHpipm;c.mpc.horizon=16;
+    c.reference_strategy=reference::ReferenceStrategy::kMir;
+    c.cbf=geometryConfig();c.cbf.prediction.wall_budget_s=.1;
+    c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;c.feedback.model_id="deadline-context-test";
+    MicroiMPC stream;ASSERT_TRUE(stream.configure(c));
+    auto options=test::cellOptions();options.load_flange_tools=false;
+    ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+    JointPosition q{};std::copy_n(robot_model::kDefaultC12aPark,6,q.begin());stream.reset(q);
+    auto goal=q;goal[0]+=.01;ASSERT_TRUE(stream.setGoal(goal));
+    estimation::ServoPredictionState state;state.valid=true;state.version=1;
+    state.internal_position=state.position=q;state.fixed_prefix={q};state.fixed_prefix_velocity.resize(1);
+    ASSERT_TRUE(stream.setServoPrediction(state));
+    auto provider=std::make_shared<DelayedPrefix>();provider->batch=true;
+    ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+    const auto prepared=stream.prepareStep();EXPECT_FALSE(prepared);
+    EXPECT_NE(prepared.message.find("feedback geometry deadline after query"),std::string::npos);
+    EXPECT_NE(prepared.message.find("qtrace=[{i=-1,t=-1,rows=0,h="),std::string::npos);
+    EXPECT_NE(prepared.message.find("affine_trial_rejections=0"),std::string::npos);
+    EXPECT_EQ(stream.estimator().commandPosition(),q);
+    EXPECT_EQ(stream.estimator().commandVelocity(),JointPosition{});
+    EXPECT_EQ(stream.estimator().commandAcceleration(),JointPosition{});
+}
+
+TEST(HpipmPrediction, ImprovingInvalidFeedbackTrialRelinearizesWithoutCommittingIt)
+{
+    class CurvedWall : public ProbeGeometryProvider
+    {
+       public:
+        double origin=0;
+        int future_batches=0;
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            const double e=std::exp(q[0]-origin-.003);
+            cbf::CbfRow row; row.active=true; row.h=.01*(1-e);
+            row.grad[0]=-.01*e; row.pair_key="curved_wall";
+            rows={row}; return Result<double>::success(row.h);
+        }
+        Result<double> queryClearance(collision::CollisionQuery& original,const JointPosition& q,
+                                      std::vector<cbf::CbfRow>& rows) override
+        { return query(original,q,{},rows); }
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& original,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        {
+            if(requests.size()>2) ++future_batches;
+            return PredictionGeometryProvider::queryBatch(original,requests);
+        }
+    };
+    int baseline_batches=0, baseline_backtracks=0;
+    for(const bool early:{false,true})
+    {
+        MicroiMPCConfig c;
+        c.mpc.qp_backend=mpc::QpBackend::kHpipm; c.mpc.horizon=16;
+        c.reference_strategy=reference::ReferenceStrategy::kMir;
+        c.cbf=geometryConfig(); c.cbf.max_rows=1;
+        c.cbf.prediction.max_iterations=6; c.cbf.prediction.backtracking_steps=4;
+        c.cbf.prediction.tolerance_m=1e-10;
+        c.cbf.prediction.accept_primal_feasible_qp=true;
+        c.feedback.mode=estimation::FeedbackControlMode::kClosedLoop;
+        c.feedback.model_id="first-improvement-test"; c.feedback.geometry_margin_m=0;
+        c.feedback.qp_geometry_row_scale=1000;
+        c.feedback.qp_feasibility_proposals=true;
+        c.feedback.relinearize_first_improvement=early;
+        MicroiMPC stream; ASSERT_TRUE(stream.configure(c));
+        auto options=test::cellOptions(); options.load_flange_tools=false;
+        ASSERT_TRUE(stream.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        JointPosition q{},v{}; std::copy_n(robot_model::kDefaultC12aPark,6,q.begin());
+        stream.reset(q); v[0]=.02; stream.estimator().setCommandState(q,v,{});
+        auto goal=q; goal[0]+=.02; ASSERT_TRUE(stream.setGoal(goal));
+        estimation::ServoPredictionState state; state.valid=true; state.version=1;
+        state.position=q; state.internal_position=q;
+        state.fixed_prefix={q}; state.fixed_prefix_velocity.resize(1);
+        ASSERT_TRUE(stream.setServoPrediction(state));
+        auto provider=std::make_shared<CurvedWall>(); provider->batch=true; provider->origin=q[0];
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        const auto result=stream.prepareStep(); ASSERT_TRUE(result)<<result.message;
+        EXPECT_GE(result.value.geometry_iterations,2);
+        EXPECT_GE(result.value.min_geometry_h,-c.cbf.prediction.tolerance_m);
+        EXPECT_EQ(stream.estimator().commandPosition(),q);
+        EXPECT_NEAR(stream.estimator().commandVelocity()[0],v[0],1e-14);
+        if(early)
+        {
+            EXPECT_LE(provider->future_batches,baseline_batches);
+            EXPECT_LT(result.value.geometry_backtracks,baseline_backtracks);
+        }
+        else
+        {
+            baseline_batches=provider->future_batches;
+            baseline_backtracks=result.value.geometry_backtracks;
+        }
+    }
+}
+
+TEST(HpipmPrediction, AppendedFeedbackJerkSeedPreservesCommandBoxes)
+{
+    auto limits = oneAxis();
+    limits.acceleration_max[0] = 1;
+    limits.velocity_max[0] = 2;
+    limits.position_min[0] = -1; limits.position_max[0] = 1;
+    const double T = .1;
+    for (double sign : {-1.,1.})
+    {
+        estimation::CommandState state;
+        state.a[0] = sign*.99;
+        JointPosition old{};old[0] = sign*2;
+        EXPECT_FALSE(safety::checkCubicSegment(limits,state.q,state.v,state.a,old,T).valid);
+        const auto bounded = detail::boundedTerminalJerkSeed(state,old,limits,T);
+        ASSERT_TRUE(bounded);
+        EXPECT_NEAR((*bounded)[0],sign*.0999998,1e-10);
+        EXPECT_TRUE(safety::checkCubicSegment(limits,state.q,state.v,state.a,*bounded,T).valid);
+        const auto end = estimation::commandAt({0,T,state.q,state.v,state.a,*bounded},T);
+        EXPECT_LE(std::abs(end.a[0]),1-1e-7*limits.jerk_max[0]*T+1e-12);
+    }
+    estimation::CommandState velocity;
+    velocity.v[0] = 1.99;velocity.a[0] = .1;
+    JointPosition old{};old[0] = 2;
+    auto bounded = detail::boundedTerminalJerkSeed(velocity,old,limits,T);
+    ASSERT_TRUE(bounded);
+    auto end = estimation::commandAt({0,T,velocity.q,velocity.v,velocity.a,*bounded},T);
+    EXPECT_LE(end.v[0],2-limits.jerk_max[0]*T*T/8+1e-12);
+    estimation::CommandState position;
+    position.q[0] = .994;position.v[0] = .045;
+    bounded = detail::boundedTerminalJerkSeed(position,old,limits,T);
+    ASSERT_TRUE(bounded);
+    end = estimation::commandAt({0,T,position.q,position.v,position.a,*bounded},T);
+    EXPECT_LE(end.q[0],1-limits.acceleration_max[0]*T*T/8+1e-12);
+    // A nonempty endpoint intersection is required. An impossible extension
+    // remains an optimization problem; do not rewrite the initial state.
+    velocity.v[0] = 2;velocity.a[0] = 1;
+    EXPECT_FALSE(detail::boundedTerminalJerkSeed(velocity,old,limits,T));
+    estimation::CommandState rest;
+    EXPECT_EQ(*detail::boundedTerminalJerkSeed(rest,old,limits,T),old);
+    EXPECT_FALSE(detail::boundedTerminalJerkSeed(rest,old,limits,0));
 }
 
 TEST(HpipmPrediction, ScheduledClearanceDistinguishesSamePoseAtDifferentTimes)
@@ -1199,6 +2052,8 @@ TEST(HpipmPrediction, BoundedPrimalPolishPreservesAllAffineAndAnalyticBounds)
 {
     mpc::MpcConfig c;
     EXPECT_EQ(c.hpipm_primal_polish_iterations, 0);
+    EXPECT_FALSE(c.hpipm_column_repair_scan);
+    EXPECT_FALSE(c.hpipm_capped_hessian_repair);
     c.qp_backend = mpc::QpBackend::kHpipm;
     c.dt = .1; c.max_solver_iterations = 1;
     auto b = geometryConfig();
@@ -1211,12 +2066,16 @@ TEST(HpipmPrediction, BoundedPrimalPolishPreservesAllAffineAndAnalyticBounds)
         auto bad = c; bad.hpipm_primal_polish_iterations = invalid;
         EXPECT_FALSE(mpc::HpipmSolver::validate(bad,b));
     }
-    bool corrected_and_accepted = false;
+    bool corrected_and_accepted[2][2]{};
     for (int horizon : {1,3})
         for (bool state_limit : {false,true})
+        for (bool column_scan : {false,true})
+        for (bool metric : {false,true})
         {
-            SCOPED_TRACE(::testing::Message() << horizon << "/" << state_limit);
+            SCOPED_TRACE(::testing::Message() << horizon << "/" << state_limit << "/" << column_scan << "/" << metric);
             c.horizon = horizon;
+            c.hpipm_column_repair_scan = column_scan;
+            c.hpipm_capped_hessian_repair = metric;
             auto limits = oneAxis();
             if (state_limit) limits.acceleration_max[0] = .001;
             estimation::StateEstimator estimator(c.dt);
@@ -1233,8 +2092,11 @@ TEST(HpipmPrediction, BoundedPrimalPolishPreservesAllAffineAndAnalyticBounds)
             const auto result = solver.solve(estimator,reference,0,geometry,1);
             const auto after = mpc::hpipmDiagnostics();
             EXPECT_LE(after.primal_polish_projections-before.primal_polish_projections, 32u);
+            if (!metric) EXPECT_EQ(after.primal_polish_metric_projections,before.primal_polish_metric_projections);
             if (!result) continue;
-            corrected_and_accepted |= after.primal_polish_projections > before.primal_polish_projections;
+            corrected_and_accepted[column_scan][metric] |= metric
+                ? after.primal_polish_metric_projections > before.primal_polish_metric_projections
+                : after.primal_polish_projections > before.primal_polish_projections;
             EXPECT_FALSE(result.value.solver_converged);
             EXPECT_GE(result.value.min_predicted_h, -1e-9*b.barrier_length_scale_m-1e-14);
             JointPosition v{},a{};
@@ -1250,7 +2112,8 @@ TEST(HpipmPrediction, BoundedPrimalPolishPreservesAllAffineAndAnalyticBounds)
             }
             EXPECT_EQ(estimator.commandPosition(), JointPosition{});
         }
-    EXPECT_TRUE(corrected_and_accepted);
+    for (const auto& scans : corrected_and_accepted)
+        for (bool accepted : scans) EXPECT_TRUE(accepted);
     // Each plane is reachable on its own, but their intersection is empty.
     // Finishing a bounded projection search must not authorize its last point.
     c.horizon = 1;
@@ -1272,6 +2135,423 @@ TEST(HpipmPrediction, BoundedPrimalPolishPreservesAllAffineAndAnalyticBounds)
     EXPECT_GT(after.primal_polish_projections-before.primal_polish_projections,0u);
     EXPECT_LE(after.primal_polish_projections-before.primal_polish_projections,32u);
     EXPECT_EQ(rejected_estimator.commandPosition(),zero);
+}
+
+TEST(HpipmPrediction, ColumnRepairPreservesMixedInteriorRowsAcrossContactRemoval)
+{
+    auto limits=oneAxis();limits.dof=2;
+    limits.position_min[1]=-10;limits.position_max[1]=10;
+    limits.velocity_max[1]=limits.acceleration_max[1]=10;limits.jerk_max[1]=2;
+    auto cbf=geometryConfig();cbf.max_rows=7;cbf.prediction.segment_samples=4;
+    cbf.prediction.compact_qp=cbf.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    config.horizon=3;config.dt=.1;config.weight_tracking=1000;config.weight_jerk=1e-4;
+    config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+    config.solver_eps_abs=config.solver_eps_rel=1e-9;config.max_solver_iterations=80;
+    config.hpipm_constraint_generation=true;config.hpipm_constraint_margin_m=0;
+    config.hpipm_primal_polish_iterations=32;
+    estimation::StateEstimator estimator(config.dt);JointPosition q{},v{},a{},goal{};
+    q[0]=.03;q[1]=-.02;v[0]=.005;v[1]=-.003;
+    estimator.setCommandState(q,v,a);goal=q;goal[0]+=.1;goal[1]-=.1;
+    reference::ReferenceBuffer reference;reference.setSetpoint(goal,config.horizon);
+    mpc::HpipmSolver scalar(config,limits,cbf);
+    config.hpipm_column_repair_scan=true;
+    mpc::HpipmSolver columns(config,limits,cbf);
+    const double normals[6][2]={{1,0},{0,-1},{.5,-.25},{-1,0},{0,1},{-.5,.25}};
+    for(int phase=0;phase<3;++phase)
+    {
+        SCOPED_TRACE(phase);
+        std::vector<mpc::GeometryKnot> geometry(config.horizon*cbf.prediction.segment_samples);
+        for(size_t sample=0;sample<geometry.size();++sample)
+        {
+            auto& knot=geometry[sample];knot.anchor=q;
+            // Each probe occupies seven capacity slots but only 4..6 rows;
+            // the second solve removes contacts, exposing stale-buffer bugs.
+            const int count=phase==1 ? static_cast<int>(sample%2) : 4+sample%3;
+            for(int i=0;i<count;++i)
+            {
+                cbf::CbfRow row;row.h=.002;row.active=true;
+                row.grad[0]=-normals[i][0];row.grad[1]=-normals[i][1];
+                row.pair_key="span_"+std::to_string(sample)+"_"+std::to_string(i);
+                knot.rows.push_back(row);
+            }
+        }
+        const auto expected=scalar.solve(estimator,reference,0,geometry,.1);
+        const auto actual=columns.solve(estimator,reference,0,geometry,.1);
+        ASSERT_TRUE(expected)<<expected.message;
+        ASSERT_TRUE(actual)<<actual.message;
+        EXPECT_EQ(actual.value.solver_status,expected.value.solver_status);
+        EXPECT_EQ(actual.value.solver_iterations,expected.value.solver_iterations);
+        auto state_q=q,state_v=v,state_a=a;
+        for(int k=0;k<config.horizon;++k)
+        {
+            EXPECT_LE(jointMaxAbsDiff(actual.value.predicted_jerks[k],expected.value.predicted_jerks[k]),1e-11);
+            EXPECT_TRUE(safety::checkCubicSegment(limits,state_q,state_v,state_a,
+                                                 actual.value.predicted_jerks[k],config.dt).valid);
+            for(int probe=1;probe<=cbf.prediction.segment_samples;++probe)
+            {
+                const int sample=probe==cbf.prediction.segment_samples ? k :
+                    config.horizon+k*(cbf.prediction.segment_samples-1)+probe-1;
+                const double t=config.dt*probe/cbf.prediction.segment_samples;
+                auto sample_q=state_q;
+                for(int j=0;j<2;++j)
+                    sample_q[j]+=state_v[j]*t+state_a[j]*t*t/2+actual.value.predicted_jerks[k][j]*t*t*t/6;
+                for(const auto& row:geometry[sample].rows)
+                {
+                    double h=row.h;
+                    for(int j=0;j<2;++j)h+=row.grad[j]*(sample_q[j]-geometry[sample].anchor[j]);
+                    EXPECT_GE(h,-cbf.prediction.tolerance_m);
+                }
+            }
+            state_q=actual.value.predicted_knots[k];state_v=actual.value.predicted_velocities[k];
+            state_a=actual.value.predicted_accelerations[k];
+        }
+        EXPECT_EQ(estimator.commandPosition(),q);
+    }
+}
+
+TEST(HpipmPrediction, PrimalCheckpointStopsOnlyAfterFullFeasibilityAndBypassesColdSolve)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();auto cbf=geometryConfig();
+    cbf.prediction.accept_primal_feasible_qp=cbf.prediction.compact_qp=true;
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    config.horizon=12;config.dt=.1;config.weight_tracking=1000;config.weight_jerk=1e-4;
+    config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+    config.hpipm_mu0=.1;config.hpipm_split_step=1;config.hpipm_speed_mode=true;
+    config.max_solver_iterations=80;config.solver_eps_abs=1e-6;
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.0001;
+    reference.setSetpoint(goal,config.horizon);
+    std::vector<mpc::GeometryKnot> geometry(config.horizon*cbf.prediction.segment_samples);
+    for(auto& sample:geometry)sample.rows={wall(.002,0)};
+    mpc::HpipmSolver strict(config,limits,cbf);
+    const auto optimum=strict.solve(estimator,reference,0,geometry,1);
+    ASSERT_TRUE(optimum)<<optimum.message;
+    ASSERT_TRUE(optimum.value.solver_converged);
+    config.hpipm_primal_check_after=1;
+    mpc::HpipmSolver early(config,limits,cbf);
+    const auto before=mpc::hpipmDiagnostics();
+    const auto proposal=early.solve(estimator,reference,0,geometry,1);
+    ASSERT_TRUE(proposal)<<proposal.message;
+    EXPECT_GT(mpc::hpipmDiagnostics().primal_early_stops,before.primal_early_stops);
+    EXPECT_EQ(proposal.value.solver_status,1);
+    EXPECT_FALSE(proposal.value.solver_converged);
+    EXPECT_LT(proposal.value.solver_iterations,optimum.value.solver_iterations);
+    EXPECT_GE(proposal.value.min_predicted_h,-1e-9*cbf.barrier_length_scale_m-1e-14);
+    JointPosition q{},v{},a{};
+    for(int k=0;k<config.horizon;++k)
+    {
+        EXPECT_TRUE(safety::checkCubicSegment(limits,q,v,a,proposal.value.predicted_jerks[k],config.dt).valid);
+        q=proposal.value.predicted_knots[k];v=proposal.value.predicted_velocities[k];
+        a=proposal.value.predicted_accelerations[k];
+    }
+    const auto cold_before=mpc::hpipmDiagnostics();
+    const auto cold=early.solve(estimator,reference,0,geometry,1,true);
+    ASSERT_TRUE(cold)<<cold.message;
+    EXPECT_TRUE(cold.value.solver_converged);
+    EXPECT_EQ(mpc::hpipmDiagnostics().primal_checks,cold_before.primal_checks);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
+TEST(HpipmPrediction, PrimalCheckpointRequiresRecoveryAndRejectsContradictoryRows)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    auto cbf=geometryConfig();
+    EXPECT_EQ(config.hpipm_primal_check_after,0);
+    config.hpipm_primal_check_after=1;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(config,cbf));
+    cbf.prediction.accept_primal_feasible_qp=true;
+    ASSERT_TRUE(mpc::HpipmSolver::validate(config,cbf));
+    for(int bad:{-1,config.max_solver_iterations,config.max_solver_iterations+1})
+    {
+        auto invalid=config;invalid.hpipm_primal_check_after=bad;
+        EXPECT_FALSE(mpc::HpipmSolver::validate(invalid,cbf));
+    }
+    auto condensed=config;condensed.horizon=8;condensed.hpipm_condensed_horizon=4;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(condensed,cbf));
+    config.horizon=1;config.dt=.1;config.max_solver_iterations=2;
+    config.hpipm_primal_polish_iterations=32;config.hpipm_column_repair_scan=true;
+    cbf.max_rows=5;cbf.prediction.segment_samples=4;
+    auto opposite=wall(-.0000001,0);opposite.grad[0]=1;opposite.pair_key="opposite";
+    std::vector<mpc::GeometryKnot> geometry(cbf.prediction.segment_samples);
+    for(auto& sample:geometry) sample.rows={wall(-.0000001,0),opposite};
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.1;
+    reference.setSetpoint(goal,1);mpc::HpipmSolver solver(config,oneAxis(),cbf);
+    const auto before=mpc::hpipmDiagnostics();
+    EXPECT_FALSE(solver.solve(estimator,reference,0,geometry,1));
+    const auto after=mpc::hpipmDiagnostics();
+    EXPECT_GT(after.primal_continuations,before.primal_continuations);
+    EXPECT_EQ(after.primal_early_stops,before.primal_early_stops);
+    EXPECT_LE(after.ipm_iterations-before.ipm_iterations,2u);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
+TEST(HpipmPrediction, PrimalCheckpointContinuesTheSameQpWithoutIncreasingItsIterationCap)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();limits.acceleration_max[0]=.001;
+    auto cbf=geometryConfig();cbf.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    config.horizon=3;config.dt=.1;config.max_solver_iterations=40;
+    config.weight_tracking=1000;config.weight_jerk=1e-4;
+    config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.1;
+    reference.setSetpoint(goal,config.horizon);
+    std::vector<mpc::GeometryKnot> geometry(config.horizon*cbf.prediction.segment_samples);
+    for(auto& sample:geometry)sample.rows={wall(.002,0)};
+    std::vector<JointPosition> seed(config.horizon);for(auto& input:seed)input[0]=1.1;
+    mpc::HpipmSolver strict(config,limits,cbf);ASSERT_TRUE(strict.setReplaySeed(seed));
+    const auto expected=strict.solve(estimator,reference,0,geometry,1);
+    ASSERT_TRUE(expected)<<expected.message;
+    config.hpipm_primal_check_after=1;mpc::HpipmSolver checkpoint(config,limits,cbf);
+    ASSERT_TRUE(checkpoint.setReplaySeed(seed));
+    const auto before=mpc::hpipmDiagnostics();
+    const auto actual=checkpoint.solve(estimator,reference,0,geometry,1);
+    const auto after=mpc::hpipmDiagnostics();
+    ASSERT_TRUE(actual)<<actual.message;
+    EXPECT_EQ(after.primal_continuations-before.primal_continuations,1u);
+    EXPECT_LE(after.ipm_iterations-before.ipm_iterations,40u);
+    EXPECT_EQ(actual.value.solver_iterations,static_cast<int>(after.ipm_iterations-before.ipm_iterations));
+    JointPosition q{},v{},a{};
+    for(int k=0;k<config.horizon;++k)
+    {
+        EXPECT_LE(jointMaxAbsDiff(actual.value.predicted_jerks[k],expected.value.predicted_jerks[k]),1e-7);
+        EXPECT_TRUE(safety::checkCubicSegment(limits,q,v,a,actual.value.predicted_jerks[k],config.dt).valid);
+        q=actual.value.predicted_knots[k];v=actual.value.predicted_velocities[k];a=actual.value.predicted_accelerations[k];
+    }
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
+TEST(HpipmPrediction, PrimalCheckpointContinuesWhenFeasibleBarrierStepWorsensTracking)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();auto cbf=geometryConfig();
+    cbf.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    config.horizon=3;config.dt=.1;config.max_solver_iterations=40;
+    config.weight_tracking=1000;config.weight_jerk=1e-4;
+    config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+    config.hpipm_primal_check_after=1;config.hpipm_mu0=.1;config.hpipm_split_step=1;
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;reference.setSetpoint({},config.horizon);
+    std::vector<mpc::GeometryKnot> geometry(config.horizon*cbf.prediction.segment_samples);
+    for(auto& sample:geometry)sample.rows={wall(.002,0)};
+    mpc::HpipmSolver solver(config,limits,cbf);
+    const auto before=mpc::hpipmDiagnostics();
+    const auto result=solver.solve(estimator,reference,0,geometry,1);
+    const auto after=mpc::hpipmDiagnostics();
+    ASSERT_TRUE(result)<<result.message;
+    EXPECT_EQ(after.primal_descent_rejections-before.primal_descent_rejections,1u);
+    EXPECT_EQ(after.primal_continuations-before.primal_continuations,1u);
+    EXPECT_EQ(after.primal_early_stops,before.primal_early_stops);
+    EXPECT_TRUE(result.value.solver_converged);
+    EXPECT_LT(std::abs(result.value.predicted_knots[0][0]),1e-7);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
+TEST(HpipmPrediction, PrimalContinuationPreservesPositiveInteriorBelowStartupFloors)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();auto cbf=geometryConfig();cbf.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig config;config.qp_backend=mpc::QpBackend::kHpipm;
+    config.horizon=3;config.dt=.1;config.max_solver_iterations=80;
+    config.weight_tracking=1000;config.weight_jerk=1e-4;
+    config.weight_terminal_velocity=config.weight_terminal_acceleration=0;
+    config.solver_eps_abs=config.solver_eps_rel=1e-13;
+    config.hpipm_mu0=.1;config.hpipm_split_step=1;config.hpipm_speed_mode=true;
+    estimation::StateEstimator estimator(config.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;reference.setSetpoint({},config.horizon);
+    std::vector<mpc::GeometryKnot> geometry(config.horizon*cbf.prediction.segment_samples);
+    for(auto& sample:geometry)sample.rows={wall(.002,0)};
+    mpc::HpipmSolver full(config,limits,cbf);
+    const auto expected=full.solve(estimator,reference,0,geometry,1);
+    ASSERT_TRUE(expected)<<expected.message;
+    config.hpipm_primal_check_after=1;mpc::HpipmSolver continued(config,limits,cbf);
+    const auto before=mpc::hpipmDiagnostics();
+    const auto actual=continued.solve(estimator,reference,0,geometry,1);
+    const auto after=mpc::hpipmDiagnostics();
+    ASSERT_TRUE(actual)<<actual.message;
+    EXPECT_GT(after.primal_preserved_small_interior,before.primal_preserved_small_interior);
+    EXPECT_EQ(after.primal_continuations-before.primal_continuations,1u);
+    EXPECT_EQ(actual.value.solver_iterations,expected.value.solver_iterations);
+    EXPECT_EQ(actual.value.solver_converged,expected.value.solver_converged);
+    for(int k=0;k<config.horizon;++k)
+        EXPECT_LE(jointMaxAbsDiff(actual.value.predicted_jerks[k],expected.value.predicted_jerks[k]),1e-12);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+}
+
+TEST(HpipmPrediction, RepeatedCheckpointsShareOneNativeBudgetAndPreservePhysicalGates)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();auto b=geometryConfig();b.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig c;c.qp_backend=mpc::QpBackend::kHpipm;c.horizon=1;c.dt=.2;
+    c.max_solver_iterations=40;c.hpipm_primal_check_after=1;c.hpipm_primal_check_interval=1;
+    c.hpipm_mu0=.1;c.hpipm_split_step=1;c.weight_tracking=1000;c.weight_jerk=1e-4;
+    c.solver_eps_abs=c.solver_eps_rel=1e-13;
+    c.weight_terminal_velocity=c.weight_terminal_acceleration=0;
+    estimation::StateEstimator estimator(c.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.001;reference.setSetpoint(goal,c.horizon);
+    std::vector<mpc::GeometryKnot> geometry(c.horizon*b.prediction.segment_samples);
+    for(auto& sample:geometry)sample.rows={wall(.0002,0)};
+    mpc::HpipmSolver solver(c,limits,b);
+    std::vector<JointPosition> seed(1);seed[0][0]=6*.0002/(limits.jerk_max[0]*std::pow(c.dt,3));
+    ASSERT_TRUE(solver.setReplaySeed(seed));
+    const auto before=mpc::hpipmDiagnostics();
+    const auto result=solver.solve(estimator,reference,0,geometry,1);
+    const auto after=mpc::hpipmDiagnostics();ASSERT_TRUE(result)<<result.message;
+    SCOPED_TRACE("iterations="+std::to_string(result.value.solver_iterations)+
+        " calls="+std::to_string(after.ipm_calls-before.ipm_calls));
+    EXPECT_GT(after.primal_checks-before.primal_checks,1u);
+    EXPECT_GT(after.primal_continuations-before.primal_continuations,1u);
+    EXPECT_LE(after.ipm_iterations-before.ipm_iterations,static_cast<std::uint64_t>(c.max_solver_iterations));
+    EXPECT_EQ(after.calls-before.calls,1u);EXPECT_TRUE(result.value.solver_converged);
+    EXPECT_NEAR(result.value.predicted_knots[0][0],.0002,1e-8);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+    const auto cold_before=mpc::hpipmDiagnostics();
+    ASSERT_TRUE(solver.solve(estimator,reference,0,geometry,1,true));
+    EXPECT_EQ(mpc::hpipmDiagnostics().primal_checks,cold_before.primal_checks);
+}
+
+TEST(HpipmPrediction, RiccatiHintsAndMetricRetainFullHardWorkingSetAcceptance)
+{
+    for(bool track:{false,true})for(bool hint:{false,true})
+    {
+        JointPosition dense{};
+        for(bool structured:{false,true})
+        {
+            auto limits=oneAxis();limits.dof=2;limits.position_min[1]=-10;limits.position_max[1]=10;
+            limits.velocity_max[1]=limits.acceleration_max[1]=10;limits.jerk_max[1]=20;
+            mpc::MpcConfig c;c.qp_backend=mpc::QpBackend::kHpipm;c.horizon=1;c.dt=.1;c.max_solver_iterations=80;
+            c.weight_tracking=1000;c.weight_velocity=c.weight_acceleration=c.weight_jerk=0;
+            c.weight_terminal_velocity=c.weight_terminal_acceleration=0;
+            c.weight_track_velocity=c.weight_track_acceleration=c.weight_track_jerk=0;
+            c.hpipm_constraint_generation=true;c.hpipm_constraint_margin_m=0;c.hpipm_lqr_row_hint=hint;
+            c.hpipm_riccati_metric=structured;c.hpipm_primal_polish_iterations=1;
+            c.reference_mode=track ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
+            c.solver_eps_abs=c.solver_eps_rel=1e-8;
+            auto b=geometryConfig();b.prediction.segment_samples=1;b.prediction.compact_qp=true;
+            b.prediction.accept_primal_feasible_qp=true;
+            estimation::StateEstimator estimator(c.dt);estimator.reset({});
+            reference::ReferenceBuffer reference;JointPosition goal{};goal[0]=.0001;goal[1]=.0002;
+            if(track){reference::NominalState state;state.position=goal;reference.setStateReference({state});}
+            else reference.setSetpoint(goal,1);
+            auto row=wall(.00015,0);row.grad[1]=-1;
+            std::vector<mpc::GeometryKnot> geometry(1);geometry[0].rows={row};
+            mpc::HpipmSolver solver(c,limits,b);const auto before=mpc::hpipmDiagnostics();
+            const auto result=solver.solve(estimator,reference,0,geometry,.1);
+            const auto after=mpc::hpipmDiagnostics();ASSERT_TRUE(result)<<result.message;
+            EXPECT_GE(result.value.min_predicted_h,-1e-9*b.barrier_length_scale_m-1e-14);
+            EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+            if(!structured)dense=result.value.predicted_knots.front();
+            else
+            {
+                EXPECT_LE(jointMaxAbsDiff(dense,result.value.predicted_knots.front()),1e-8);
+                if(hint)EXPECT_GT(after.riccati_hint_solves,before.riccati_hint_solves);
+                else EXPECT_GT(after.riccati_metric_directions,before.riccati_metric_directions);
+            }
+        }
+    }
+}
+
+TEST(HpipmPrediction, SeedRepairChecksTheFullProblemRollsBackAndBypassesColdRestoration)
+{
+    if(!mpc::hpipmSupportsHotStart())GTEST_SKIP()<<"modern HPIPM required";
+    auto limits=oneAxis();auto b=geometryConfig();b.max_rows=2;b.prediction.segment_samples=1;
+    b.prediction.accept_primal_feasible_qp=b.prediction.compact_qp=true;
+    mpc::MpcConfig c;c.qp_backend=mpc::QpBackend::kHpipm;c.horizon=1;c.dt=.2;
+    c.max_solver_iterations=80;c.hpipm_primal_check_after=1;c.hpipm_primal_check_interval=2;
+    c.hpipm_seed_repair_iterations=8;c.hpipm_primal_polish_iterations=32;c.hpipm_riccati_metric=true;
+    c.weight_tracking=1000;c.weight_terminal_velocity=c.weight_terminal_acceleration=0;
+    estimation::StateEstimator estimator(c.dt);estimator.reset({});
+    reference::ReferenceBuffer reference;reference.setSetpoint({},1);
+    std::vector<mpc::GeometryKnot> geometry(1);auto lower=wall(-.0001,0);lower.grad[0]=1;
+    lower.pair_key="seed_lower";geometry[0].rows={lower};
+    mpc::HpipmSolver solver(c,limits,b);const auto before=mpc::hpipmDiagnostics();
+    const auto result=solver.solve(estimator,reference,0,geometry,1);
+    const auto after=mpc::hpipmDiagnostics();ASSERT_TRUE(result)<<result.message;
+    EXPECT_EQ(after.seed_repair_attempts-before.seed_repair_attempts,1u);
+    EXPECT_EQ(after.seed_repair_successes-before.seed_repair_successes,1u);
+    EXPECT_GT(after.riccati_metric_directions,before.riccati_metric_directions);
+    EXPECT_LE(after.seed_repair_projections-before.seed_repair_projections,8u);
+    EXPECT_GE(result.value.predicted_knots[0][0],.0001-1e-9);
+    EXPECT_TRUE(safety::checkCubicSegment(limits,{},{},{},result.value.next_jerk,c.dt).valid);
+    const auto cold_before=mpc::hpipmDiagnostics();
+    ASSERT_TRUE(solver.solve(estimator,reference,0,geometry,1,true));
+    EXPECT_EQ(mpc::hpipmDiagnostics().seed_repair_attempts,cold_before.seed_repair_attempts);
+    ASSERT_TRUE(solver.setReplaySeed(std::vector<JointPosition>(1)));
+    geometry[0].rows.push_back(wall(0,0));
+    const auto rollback_before=mpc::hpipmDiagnostics();
+    EXPECT_FALSE(solver.solve(estimator,reference,0,geometry,1));
+    EXPECT_EQ(mpc::hpipmDiagnostics().seed_repair_rollbacks-rollback_before.seed_repair_rollbacks,1u);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
+    EXPECT_EQ(estimator.commandVelocity(),JointPosition{});
+    EXPECT_EQ(estimator.commandAcceleration(),JointPosition{});
+}
+
+TEST(HpipmPrediction, NewCheckpointAndSeedSettingsRequireTheirBoundedDependencies)
+{
+    auto b=geometryConfig();b.prediction.accept_primal_feasible_qp=true;
+    mpc::MpcConfig c;c.qp_backend=mpc::QpBackend::kHpipm;c.max_solver_iterations=8;
+    for(int interval:{-1,2,8})
+    {c.hpipm_primal_check_interval=interval;EXPECT_FALSE(mpc::HpipmSolver::validate(c,b));}
+    c.hpipm_primal_check_interval=0;c.hpipm_primal_check_after=2;c.hpipm_primal_polish_iterations=32;
+    for(int count:{-1,9})
+    {c.hpipm_seed_repair_iterations=count;EXPECT_FALSE(mpc::HpipmSolver::validate(c,b));}
+    c.hpipm_seed_repair_iterations=8;c.hpipm_primal_check_interval=2;
+    if(mpc::hpipmSupportsHotStart())EXPECT_TRUE(mpc::HpipmSolver::validate(c,b));
+    c.hpipm_primal_polish_iterations=0;EXPECT_FALSE(mpc::HpipmSolver::validate(c,b));
+}
+
+TEST(HpipmPrediction, CappedMetricRequiresBoundedRepairAndBypassesSingularAndColdObjectives)
+{
+    mpc::MpcConfig c;
+    c.qp_backend=mpc::QpBackend::kHpipm;c.horizon=1;c.dt=.1;
+    c.hpipm_capped_hessian_repair=true;
+    auto b=geometryConfig();b.prediction.accept_primal_feasible_qp=true;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(c,b));
+    c.hpipm_primal_polish_iterations=32;
+    ASSERT_TRUE(mpc::HpipmSolver::validate(c,b));
+    c.max_solver_iterations=1;
+    c.weight_tracking=c.weight_velocity=c.weight_acceleration=c.weight_jerk=0;
+    c.weight_terminal_velocity=c.weight_terminal_acceleration=0;
+    c.weight_track_velocity=c.weight_track_acceleration=c.weight_track_jerk=0;
+    estimation::StateEstimator estimator(c.dt);estimator.reset({});
+    JointPosition goal{};goal[0]=.1;
+    reference::ReferenceBuffer reference;reference.setSetpoint(goal,1);
+    std::vector<mpc::GeometryKnot> geometry(b.prediction.segment_samples);
+    for(auto& knot:geometry)knot.rows={wall(.00001,0)};
+    std::vector<JointPosition> seed(1);seed[0][0]=1.1;
+    mpc::HpipmSolver singular(c,oneAxis(),b);
+    ASSERT_TRUE(singular.setReplaySeed(seed));
+    auto before=mpc::hpipmDiagnostics();
+    const auto result=singular.solve(estimator,reference,0,geometry,1);
+    auto after=mpc::hpipmDiagnostics();
+    EXPECT_EQ(after.primal_polish_metric_projections,before.primal_polish_metric_projections);
+    if(result)
+    {
+        EXPECT_GE(result.value.min_predicted_h,-1e-9*b.barrier_length_scale_m-1e-14);
+        EXPECT_TRUE(safety::checkCubicSegment(oneAxis(),{},{},{},result.value.next_jerk,c.dt).valid);
+    }
+    // A cold restoration has its own objective even when the ordinary tracking
+    // metric is available. Its proposal and all original hard rows agree.
+    c.weight_tracking=1000;c.max_solver_iterations=50;
+    mpc::HpipmSolver metric(c,oneAxis(),b);
+    c.hpipm_capped_hessian_repair=false;
+    mpc::HpipmSolver plain(c,oneAxis(),b);
+    before=mpc::hpipmDiagnostics();
+    const auto restored=metric.solve(estimator,reference,0,geometry,1,true);
+    after=mpc::hpipmDiagnostics();
+    const auto expected=plain.solve(estimator,reference,0,geometry,1,true);
+    ASSERT_TRUE(restored)<<restored.message;
+    ASSERT_TRUE(expected)<<expected.message;
+    EXPECT_EQ(after.primal_polish_metric_projections,before.primal_polish_metric_projections);
+    EXPECT_NEAR(restored.value.next_jerk[0],expected.value.next_jerk[0],1e-12);
+    EXPECT_GE(restored.value.min_predicted_h,-1e-9*b.barrier_length_scale_m-1e-14);
+    EXPECT_EQ(estimator.commandPosition(),JointPosition{});
 }
 
 TEST(HpipmPrediction, InsetToleranceUsesExistingMarginAndPreservesPhysicalTrustAndGeometryGates)
@@ -2212,6 +3492,94 @@ TEST(HpipmPrediction, RejectedCandidateIdentityReturnsToItsLogicalSamples)
     EXPECT_EQ(stream.lastPredictionForAudit(), nullptr);
 }
 
+TEST(HpipmPrediction, FreshFullCandidateRowsAvoidRepeatingGeometryButValueWitnessesRefresh)
+{
+    class CurvedProvider final : public collision::PredictionGeometryProvider
+    {
+     public:
+        double center=0;
+        bool value_queries=false;
+        int batches=0;
+        double clearance(const JointPosition& q) const
+        { const double x=q[0]-center; return .002-200*x*x; }
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows) override
+        {
+            cbf::CbfRow row;
+            row.pair_key="curved_contact";row.link_index=1;
+            row.h=clearance(q);row.grad[0]=-400*(q[0]-center);
+            row.active=row.grad[0]!=0;
+            rows={row};
+            return Result<double>::success(row.h);
+        }
+        Result<double> queryWorkingSet(collision::CollisionQuery& original,const JointPosition& q,
+            const JointPosition& radius,const std::vector<std::string>&,std::vector<cbf::CbfRow>& rows) override
+        { return query(original,q,radius,rows); }
+        bool supportsClearanceQueries() const noexcept override { return value_queries; }
+        Result<double> queryClearance(collision::CollisionQuery& original,const JointPosition& q,
+                                      std::vector<cbf::CbfRow>& rows) override
+        {
+            auto result=query(original,q,{},rows);
+            // A value witness is deliberately insufficient to form the next
+            // QP even though its distance and identity are current.
+            rows.front().grad={};
+            return result;
+        }
+        bool usesBatchQueries() const noexcept override { return true; }
+        Result<std::vector<double>> queryBatch(collision::CollisionQuery& original,
+            const std::vector<collision::PredictionGeometryRequest>& requests) override
+        { ++batches;return PredictionGeometryProvider::queryBatch(original,requests); }
+    };
+    std::vector<JointPosition> expected_knots;
+    int expected_batches=0;
+    for(bool values:{true,false})
+    {
+        MicroiMPC stream;setupProviderTest(stream);
+        auto config=stream.config();config.control_period=config.mpc.dt=.1;
+        config.mpc.max_solver_iterations=80;
+        config.mpc.weight_velocity=config.mpc.weight_acceleration=config.mpc.weight_jerk=0;
+        config.mpc.weight_terminal_velocity=config.mpc.weight_terminal_acceleration=0;
+        config.cbf.prediction.early_accept=true;config.cbf.prediction.max_iterations=8;
+        ASSERT_TRUE(stream.configure(config));
+        JointPosition initial{};std::copy_n(robot_model::kDefaultC12aPark,6,initial.begin());
+        stream.reset(initial);auto target=initial;target[0]+=.01;
+        ASSERT_TRUE(stream.setGoal(target));
+        auto provider=std::make_shared<CurvedProvider>();
+        provider->center=initial[0];provider->value_queries=values;
+        ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+        stream.capturePredictionForAudit(true);
+        const auto result=stream.prepareStep();
+        ASSERT_TRUE(result)<<result.message;
+        ASSERT_NE(stream.lastPredictionForAudit(),nullptr);
+        const auto& plan=*stream.lastPredictionForAudit();
+        EXPECT_GT(result.value.working_set_updates,0);
+        EXPECT_GT(result.value.geometry_iterations,1);
+        JointPosition q=initial,v{},a{};
+        for(int k=0;k<config.mpc.horizon;++k)
+        {
+            EXPECT_TRUE(safety::checkCubicSegment(stream.model().jointLimit(),q,v,a,
+                                                 plan.predicted_jerks[k],config.mpc.dt).valid);
+            for(int i=1;i<=config.cbf.prediction.segment_samples;++i)
+            {
+                const double t=config.mpc.dt*i/config.cbf.prediction.segment_samples;
+                auto sample=q;
+                sample[0]+=v[0]*t+a[0]*t*t/2+plan.predicted_jerks[k][0]*t*t*t/6;
+                EXPECT_GE(provider->clearance(sample),-config.cbf.prediction.tolerance_m-1e-12);
+            }
+            q=plan.predicted_knots[k];v=plan.predicted_velocities[k];a=plan.predicted_accelerations[k];
+        }
+        if(values){expected_knots=plan.predicted_knots;expected_batches=provider->batches;}
+        else
+        {
+            EXPECT_LT(provider->batches,expected_batches);
+            ASSERT_EQ(plan.predicted_knots.size(),expected_knots.size());
+            for(size_t k=0;k<expected_knots.size();++k)
+                EXPECT_LE(jointMaxAbsDiff(plan.predicted_knots[k],expected_knots[k]),1e-12);
+        }
+        EXPECT_EQ(stream.estimator().commandPosition(),initial);
+    }
+}
+
 TEST(HpipmPrediction, HardRestorationIsBoundedAndNeverCommitsAnImpossiblePlan)
 {
     MicroiMPC stream;
@@ -2434,6 +3802,182 @@ TEST(HpipmPrediction, NativeAlgorithmConfigurationIsValidated)
         c.hpipm_condensed_horizon = invalid;
         EXPECT_FALSE(mpc::HpipmSolver::validate(c, {}));
     }
+    c.hpipm_condensed_horizon = 0;
+    for (double invalid : {-0.01, 1., std::numeric_limits<double>::infinity(),
+                           std::numeric_limits<double>::quiet_NaN()})
+    {
+        c.hpipm_acceleration_cost_shift = invalid;
+        EXPECT_FALSE(mpc::HpipmSolver::validate(c, {}));
+    }
+}
+
+TEST(HpipmAcceleration, CostRedistributionPreservesTrackingAndRegulationWithZeroJerkPenalty)
+{
+    for (bool track : {false, true})
+        for (int horizon : {1, 5, 32})
+            for (double jerk_limit : {2., 200.})
+                for (bool scaled : {false, true})
+                {
+                    SCOPED_TRACE(::testing::Message() << track << " N=" << horizon << " j=" << jerk_limit
+                                                     << " scaled=" << scaled);
+                    auto limits = oneAxis();
+                    limits.jerk_max[0] = jerk_limit;
+                    mpc::MpcConfig c;
+                    c.qp_backend = mpc::QpBackend::kHpipm;
+                    c.reference_mode = track ? mpc::ReferenceMode::kPSF : mpc::ReferenceMode::kRegulate;
+                    c.horizon = horizon;
+                    c.dt = .05;
+                    c.weight_jerk = c.weight_track_jerk = 0;
+                    c.weight_velocity = c.weight_track_velocity = 2;
+                    c.weight_acceleration = c.weight_track_acceleration = .5;
+                    c.solver_eps_abs = c.solver_eps_rel = 1e-10;
+                    c.max_solver_iterations = 100;
+                    c.hpipm_state_scaling = scaled;
+                    estimation::StateEstimator e(c.dt);
+                    JointPosition q{}, v{}, a{}, goal{};
+                    q[0] = .15;
+                    v[0] = .03;
+                    a[0] = -.02;
+                    goal[0] = .21;
+                    e.setCommandState(q, v, a);
+                    reference::ReferenceBuffer ref;
+                    if (track)
+                    {
+                        std::vector<reference::NominalState> samples(horizon);
+                        for (int k = 0; k < horizon; ++k)
+                        {
+                            const double t = (k + 1) * c.dt;
+                            samples[k].position[0] = q[0] + v[0]*t + a[0]*t*t/2 + .3*t*t*t/6;
+                            samples[k].velocity[0] = v[0] + a[0]*t + .3*t*t/2;
+                            samples[k].acceleration[0] = a[0] + .3*t;
+                        }
+                        ref.setStateReference(samples);
+                    }
+                    else ref.setSetpoint(goal, horizon);
+                    mpc::HpipmSolver original(c, limits, {});
+                    const auto baseline = original.solve(e, ref, 0, {}, .1);
+                    ASSERT_TRUE(baseline) << baseline.message;
+                    EXPECT_EQ(mpc::hpipmDiagnostics().riccati_algorithm, 0);
+                    for (double fraction : {.2, .5, .8})
+                    {
+                        c.hpipm_acceleration_cost_shift = fraction;
+                        mpc::HpipmSolver redistributed(c, limits, {});
+                        const auto out = redistributed.solve(e, ref, 0, {}, .1);
+                        ASSERT_TRUE(out) << out.message;
+                        EXPECT_EQ(mpc::hpipmDiagnostics().riccati_algorithm, 1);
+                        EXPECT_NEAR(out.value.objective_value, baseline.value.objective_value, 1e-8);
+                        for (int k = 0; k < horizon; ++k)
+                        {
+                            EXPECT_NEAR(out.value.predicted_jerks[k][0], baseline.value.predicted_jerks[k][0], 1e-4);
+                            EXPECT_NEAR(out.value.predicted_knots[k][0], baseline.value.predicted_knots[k][0], 1e-7);
+                            EXPECT_NEAR(out.value.predicted_velocities[k][0], baseline.value.predicted_velocities[k][0], 1e-6);
+                            EXPECT_NEAR(out.value.predicted_accelerations[k][0], baseline.value.predicted_accelerations[k][0], 1e-5);
+                        }
+                    }
+                }
+}
+
+TEST(HpipmAcceleration, CostRedistributionRetainsInteriorRowsAndColdRestoration)
+{
+    auto limits = oneAxis();
+    limits.jerk_max[0] = 20;
+    auto b = geometryConfig();
+    b.prediction.segment_samples = 4;
+    b.prediction.compact_qp = true;
+    b.max_rows = 2;
+    mpc::MpcConfig c;
+    c.qp_backend = mpc::QpBackend::kHpipm;
+    c.reference_mode = mpc::ReferenceMode::kPSF;
+    c.horizon = 16;
+    c.dt = .05;
+    c.weight_tracking = 1000;
+    c.weight_track_jerk = 0;
+    c.solver_eps_abs = c.solver_eps_rel = 1e-9;
+    c.max_solver_iterations = 100;
+    estimation::StateEstimator e(c.dt);
+    JointPosition q{}, v{}, a{};
+    q[0] = .01;
+    v[0] = .02;
+    a[0] = -.01;
+    e.setCommandState(q, v, a);
+    reference::NominalState target;
+    target.position[0] = .08;
+    target.velocity[0] = .01;
+    target.acceleration[0] = .02;
+    reference::ReferenceBuffer ref;
+    ref.setStateReference(std::vector<reference::NominalState>(c.horizon, target));
+    std::vector<mpc::GeometryKnot> geometry(c.horizon * 4);
+    for (auto& g : geometry)
+    {
+        g.anchor = q;
+        g.rows = {wall(.03, q[0]), wall(.06, q[0])};
+    }
+    mpc::HpipmSolver original(c, limits, b);
+    const auto baseline = original.solve(e, ref, 0, geometry, .2);
+    ASSERT_TRUE(baseline) << baseline.message;
+    for (int condensed : {0, 4})
+        for (bool scaled : {false, true})
+        {
+            c.hpipm_acceleration_cost_shift = .5;
+            c.hpipm_condensed_horizon = condensed;
+            c.hpipm_state_scaling = scaled;
+            mpc::HpipmSolver solver(c, limits, b);
+            const auto out = solver.solve(e, ref, 0, geometry, .2);
+            ASSERT_TRUE(out) << out.message;
+            EXPECT_EQ(mpc::hpipmDiagnostics().riccati_algorithm, 1);
+            EXPECT_NEAR(out.value.objective_value, baseline.value.objective_value, 1e-6);
+            for (int k = 0; k < c.horizon; ++k)
+            {
+                EXPECT_NEAR(out.value.predicted_knots[k][0], baseline.value.predicted_knots[k][0], 1e-6);
+                EXPECT_LE(out.value.predicted_knots[k][0], .03 + 1e-8);
+                for (int probe = 1; probe < 4; ++probe)
+                {
+                    const double tau = c.dt * probe / 4;
+                    const double position = (k ? out.value.predicted_knots[k-1][0] : q[0]) +
+                        (k ? out.value.predicted_velocities[k-1][0] : v[0]) * tau +
+                        (k ? out.value.predicted_accelerations[k-1][0] : a[0]) * tau*tau/2 +
+                        out.value.predicted_jerks[k][0] * tau*tau*tau/6;
+                    EXPECT_LE(position, .03 + 1e-8);
+                }
+            }
+            // Cold restoration keeps its own projection objective and must
+            // not inherit the preceding solve's state/input cross terms.
+            c.hpipm_acceleration_cost_shift = 0;
+            mpc::HpipmSolver restore_baseline(c, limits, b);
+            const auto plain = restore_baseline.solve(e, ref, 0, geometry, .2, true);
+            const auto restored = solver.solve(e, ref, 0, geometry, .2, true);
+            ASSERT_TRUE(plain) << plain.message;
+            ASSERT_TRUE(restored) << restored.message;
+            for (int k = 0; k < c.horizon; ++k)
+                EXPECT_NEAR(restored.value.predicted_jerks[k][0], plain.value.predicted_jerks[k][0], 1e-7);
+        }
+}
+
+TEST(HpipmAcceleration, CostRedistributionDoesNotInventPositiveUnweightedStateCosts)
+{
+    auto limits = oneAxis();
+    mpc::MpcConfig c;
+    c.qp_backend = mpc::QpBackend::kHpipm;
+    c.reference_mode = mpc::ReferenceMode::kPSF;
+    c.horizon = 4;
+    c.weight_track_velocity = 0;
+    c.weight_track_acceleration = .5;
+    c.weight_track_jerk = 0;
+    c.hpipm_acceleration_cost_shift = .5;
+    estimation::StateEstimator e(c.dt);
+    e.reset({});
+    reference::ReferenceBuffer ref;
+    reference::NominalState target;
+    target.position[0] = .01;
+    ref.setStateReference(std::vector<reference::NominalState>(c.horizon, target));
+    mpc::HpipmSolver automatic(c, limits, {});
+    ASSERT_TRUE(automatic.solve(e, ref, 0, {}, .1));
+    EXPECT_EQ(mpc::hpipmDiagnostics().riccati_algorithm, 0);
+    c.hpipm_riccati_algorithm = 1;
+    mpc::HpipmSolver forced(c, limits, {});
+    const auto rejected = forced.solve(e, ref, 0, {}, .1);
+    EXPECT_FALSE(rejected);
+    EXPECT_NE(rejected.message.find("positive definite"), std::string::npos);
 }
 
 TEST(HpipmPrediction, UnevenPartialBlocksMatchFullSixAxisCoupledPlanes)
@@ -2783,7 +4327,7 @@ TEST(HpipmConstraintGeneration, WorkingSetRepairUsesObjectiveMetricAcrossDiffere
     c.weight_tracking=1000;c.weight_velocity=c.weight_acceleration=c.weight_jerk=0;
     c.weight_terminal_velocity=c.weight_terminal_acceleration=0;
     c.solver_eps_abs=c.solver_eps_rel=1e-8;
-    auto b=geometryConfig();b.prediction.segment_samples=1;b.prediction.compact_qp=true;
+    auto b=geometryConfig();b.prediction.segment_samples=1;b.prediction.compact_qp=true;b.max_rows=7;
     estimation::StateEstimator estimator(c.dt);estimator.reset({});
     JointPosition goal{};goal[0]=.0001;goal[1]=.0002;
     reference::ReferenceBuffer reference;reference.setSetpoint(goal,1);
@@ -2808,6 +4352,19 @@ TEST(HpipmConstraintGeneration, WorkingSetRepairUsesObjectiveMetricAcrossDiffere
     for(int j=0;j<2;++j)
         EXPECT_NEAR(result.value.predicted_knots[0][j],optimal.value.predicted_knots[0][j],5e-8);
     EXPECT_GE(result.value.min_predicted_h,-1e-9*b.barrier_length_scale_m-1e-14);
+    c.hpipm_column_repair_scan=true;
+    c.hpipm_primal_polish_iterations=2;
+    mpc::HpipmSolver contiguous(c,limits,b);
+    const auto vector_before=mpc::hpipmDiagnostics();
+    const auto vector_result=contiguous.solve(estimator,reference,0,geometry,.1);
+    ASSERT_TRUE(vector_result)<<vector_result.message;
+    EXPECT_GT(mpc::hpipmDiagnostics().primal_polish_projections,vector_before.primal_polish_projections);
+    EXPECT_GE(vector_result.value.min_predicted_h,-1e-9*b.barrier_length_scale_m-1e-14);
+    for(int j=0;j<2;++j)
+    {
+        EXPECT_NEAR(vector_result.value.predicted_knots[0][j],result.value.predicted_knots[0][j],1e-13);
+        EXPECT_NEAR(vector_result.value.predicted_jerks[0][j],result.value.predicted_jerks[0][j],1e-11);
+    }
 }
 
 TEST(HpipmConstraintGeneration, IterationLimitedWorkingSetRepairCanRetryTheFullTargetQp)
@@ -3217,4 +4774,110 @@ TEST(HpipmPrediction, RejectsNonfiniteOrInvalidInitializationOptions)
         c.hpipm_split_step = value;
         EXPECT_FALSE(mpc::HpipmSolver::validate(c, b));
     }
+}
+
+TEST(HpipmPrediction, NonlinearRestorationIsExplicitAndValidatesItsProjectionBudget)
+{
+    mpc::MpcConfig c; c.qp_backend=mpc::QpBackend::kHpipm; c.horizon=3;
+    auto b=geometryConfig();
+    EXPECT_EQ(b.prediction.nonlinear_restoration_steps,0);
+    EXPECT_EQ(b.prediction.restoration_cost_increase_fraction,0);
+    b.prediction.nonlinear_restoration_steps=4;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(c,b));
+    b.prediction.correction_projection_iterations=64;
+    b.prediction.restoration_cost_increase_fraction=.05;
+    EXPECT_TRUE(mpc::HpipmSolver::validate(c,b));
+    for(int steps : {-1,9})
+    {auto changed=b;changed.prediction.nonlinear_restoration_steps=steps;EXPECT_FALSE(mpc::HpipmSolver::validate(c,changed));}
+    for(double fraction : {-1.,.1001,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
+    {auto changed=b;changed.prediction.restoration_cost_increase_fraction=fraction;EXPECT_FALSE(mpc::HpipmSolver::validate(c,changed));}
+    auto changed=b;changed.prediction.reuse_feasible_seed=true;changed.prediction.max_iterations=1;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(c,changed));
+    changed=b;changed.prediction.nonlinear_restoration_steps=0;
+    EXPECT_FALSE(mpc::HpipmSolver::validate(c,changed));
+}
+
+TEST(HpipmPrediction, RestorationMeritNeverExchangesHardClearanceOrBoxFailureForCost)
+{
+    using runtime_detail::restorationMeritAcceptable;
+    // A 2.59% cost increase is admissible only after the raw geometric
+    // violation falls substantially, while keeping the original 10 um gate.
+    EXPECT_TRUE(restorationMeritAcceptable(4.59320971738,4.71222409248,-3.9856028e-6,-6.6845e-9,4.057e-10,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(4.59320971738,4.71222409248,-3.9856028e-6,-6.6845e-9,4.057e-10,1e-5,0));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.051,-4e-6,0,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.01,-4e-6,-3e-6,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.01,0,0,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.01,-1e-10,0,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.01,-1e-3,-1.01e-5,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1.01,-1e-3,0,1.01e-9,1e-5,.05));
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    EXPECT_FALSE(restorationMeritAcceptable(nan,1,-1e-3,0,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(INFINITY,INFINITY,-1e-3,0,0,1e-5,.05));
+    EXPECT_FALSE(restorationMeritAcceptable(1,1,-1e-3,nan,0,1e-5,.05));
+}
+
+TEST(HpipmPrediction, ExhaustedScpRestoresCurvedGeometryWithoutSharingRecoveryBetweenInstances)
+{
+    class Curved final : public collision::PredictionGeometryProvider
+    {
+    public:
+        double center=0, radius=1;
+        double value(const JointPosition& q) const {const double d=(q[0]-center)/radius;return .02*(1-d*d);}
+        bool supportsClearanceQueries()const noexcept override{return true;}
+        Result<double> query(collision::CollisionQuery&,const JointPosition& q,const JointPosition&,
+                             std::vector<cbf::CbfRow>& rows)override
+        {
+            cbf::CbfRow row;row.active=true;row.pair_key="restoration_curve";row.h=value(q);
+            row.grad[0]=-.04*(q[0]-center)/(radius*radius);rows={row};
+            return Result<double>::success(row.h);
+        }
+        Result<double> queryClearance(collision::CollisionQuery&,const JointPosition& q,
+                                     std::vector<cbf::CbfRow>& rows)override
+        {rows.clear();return Result<double>::success(value(q));}
+    };
+    MicroiMPC free;setupProviderTest(free);
+    auto config=free.config();config.mpc.horizon=1;
+    config.cbf.prediction.max_iterations=2;
+    config.cbf.prediction.minimum_trust_region_rad=1e-10;
+    config.cbf.prediction.early_accept=true;
+    config.cbf.prediction.correction_projection_iterations=64;
+    config.mpc.weight_tracking=1e6;
+    config.mpc.weight_velocity=config.mpc.weight_acceleration=0;
+    config.mpc.weight_terminal_velocity=config.mpc.weight_terminal_acceleration=0;
+    config.mpc.weight_jerk=1e-6;
+    JointPosition q{};std::copy_n(robot_model::kDefaultC12aPark,6,q.begin());
+    auto goal=q;goal[0]+=.01;
+    auto setup=[&](MicroiMPC& c,const MicroiMPCConfig& settings)
+    {
+        ASSERT_TRUE(c.configure(settings));
+        auto options=test::cellOptions();options.load_flange_tools=false;
+        ASSERT_TRUE(c.loadScene(collision::SceneLoader::resolveSceneDir(),options));
+        c.reset(q);ASSERT_TRUE(c.setGoal(goal));c.capturePredictionForAudit(true);
+    };
+    setup(free,config);
+    auto unrestricted=std::make_shared<ProbeGeometryProvider>();unrestricted->clearance=true;
+    ASSERT_TRUE(free.setPredictionGeometryProvider(unrestricted,collision::PredictionGeometryValidation::kProvider));
+    auto unfiltered=free.prepareStep();ASSERT_TRUE(unfiltered)<<unfiltered.message;
+    const double displacement=std::abs(unfiltered.value.command_rad[0]-q[0]);ASSERT_GT(displacement,1e-10);
+    config.cbf.prediction.nonlinear_restoration_steps=4;
+    config.cbf.prediction.restoration_cost_increase_fraction=.05;
+    MicroiMPC stream;setup(stream,config);
+    auto provider=std::make_shared<Curved>();provider->center=q[0];provider->radius=.5*displacement;
+    ASSERT_TRUE(stream.setPredictionGeometryProvider(provider,collision::PredictionGeometryValidation::kProvider));
+    auto result=stream.prepareStep();ASSERT_TRUE(result)<<result.message;
+    EXPECT_GT(result.value.nonlinear_restorations,0);
+    EXPECT_TRUE(result.value.nonlinear_recovery_active);
+    EXPECT_TRUE(result.value.projected_geometry_correction);
+    ASSERT_NE(stream.lastPredictionForAudit(),nullptr);
+    for(const auto& point:stream.lastPredictionForAudit()->predicted_knots)
+        EXPECT_GE(provider->value(point),-config.cbf.prediction.tolerance_m);
+    EXPECT_EQ(stream.estimator().commandPosition(),q); // prepare cannot commit.
+    MicroiMPC other;setup(other,config);
+    ASSERT_TRUE(other.setPredictionGeometryProvider(unrestricted,collision::PredictionGeometryValidation::kProvider));
+    auto independent=other.prepareStep();ASSERT_TRUE(independent)<<independent.message;
+    EXPECT_FALSE(independent.value.nonlinear_recovery_active);
+    EXPECT_EQ(independent.value.nonlinear_restorations,0);
+    ASSERT_TRUE(stream.setGoal(q));
+    auto retargeted=stream.prepareStep();ASSERT_TRUE(retargeted)<<retargeted.message;
+    EXPECT_FALSE(retargeted.value.nonlinear_recovery_active);
 }

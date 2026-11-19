@@ -7,13 +7,15 @@ namespace microi_mpc::experiment
 {
     void SelfSphereBounds::query(void* pointer,const std::vector<float>& centers,
                                  const std::array<RigidFrame,7>& frames,
-                                 std::vector<shua_result_v1>& results,bool groups)
+                                 std::vector<shua_result_v1>& results,bool groups,float distance_cap)
     {
         using namespace shua::detail;
         auto& context=*static_cast<Context*>(pointer);
         if(context.busy.test_and_set())throw std::logic_error("sphere bounds context busy");
         struct Release {Context& c;~Release(){c.busy.clear();}}release{context};
         const auto& m=*context.model;auto& s=context.scratch.front();
+        require(!std::isnan(distance_cap) && distance_cap>0 && (!groups || std::isinf(distance_cap)),
+                "distance cap requires a positive global validation threshold");
         require(m.bodies.size()<=7 && centers.size()==3*m.spheres.size() && m.max_radius<=1,"sphere bound inventory mismatch");
         // Range validation includes NaN/Inf (ordered compare). It remains a
         // complete input scan, with eight FP32 coordinates checked per load.
@@ -122,7 +124,7 @@ namespace microi_mpc::experiment
             return (std::sqrt((x*x+y*y)+z*z)-m.spheres[a].radius)-m.spheres[b].radius;
         };
         results.resize(groups?m.pairs.size():1);
-        float best=INFINITY;int wa=-1,wb=-1,wp=-1;std::uint64_t tested=0;
+        float best=distance_cap;int wa=-1,wb=-1,wp=-1;std::uint64_t tested=0;
         const auto accept=[&](int pi,int a,int b,float value){
             const bool earlier=wp<0 || m.pairs[pi].id<m.pairs[wp].id ||
                 (m.pairs[pi].id==m.pairs[wp].id && (m.spheres[a].id<m.spheres[wa].id ||
@@ -130,7 +132,20 @@ namespace microi_mpc::experiment
             if(value<best || (value==best && earlier)){best=value;wp=pi;wa=a;wb=b;}
         };
         const auto publish=[&](shua_result_v1& out){
-            require(wp>=0,"sphere bounds omitted all witnesses");context.initialize(out);
+            context.initialize(out);
+            if(wp<0 && std::isfinite(distance_cap))
+            {
+                // Every enabled pair was covered by fresh enclosing bounds or
+                // original FP32 leaves. This is a lower bound, not a distance
+                // witness: do not mark an exact distance reduction complete.
+                out.checked=out.coverage_complete=1;
+                out.distance_computed=out.distance_complete=0;
+                out.minimum_distance=distance_cap;
+                out.minimum_clearance=double(distance_cap)-.001;
+                out.status=0;out.checks=tested;
+                return;
+            }
+            require(wp>=0,"sphere bounds omitted all witnesses");
             out.checked=out.coverage_complete=out.distance_computed=out.distance_complete=1;
             out.minimum_distance=best;out.minimum_clearance=double(best)-.001;out.status=out.minimum_clearance<=0?1:0;out.checks=tested;
             const auto& p=m.pairs[wp];out.distance_witness=out.clearance_witness={p.id,m.bodies[p.body_a].id,m.bodies[p.body_b].id,m.spheres[wa].id,m.spheres[wb].id,-1};

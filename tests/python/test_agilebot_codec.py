@@ -30,6 +30,20 @@ def test_tcp_frame_roundtrip_prefix():
     assert frame[4:] == payload
 
 
+def test_feedback_timestamp_and_default_are_wire_compatible():
+    q = [0.1, -0.2, 0.3, 0.0, 0.0, 0.0]
+    assert microi_mpc.encode_feedback(q) == microi_mpc.encode_feedback(q, time_s=0.0)
+    payload = microi_mpc.encode_feedback(q, [0.0] * 6, time_s=1.5)
+    # Proto field 4: TrajTime {sec=1, nsec=500000000}; independent wire bytes.
+    assert payload.endswith(b"\x22\x08\x08\x01\x10\x80\xca\xb5\xee\x01")
+
+
+@pytest.mark.parametrize("stamp", [-1.0, float("nan"), float("inf")])
+def test_feedback_rejects_invalid_timestamp(stamp):
+    with pytest.raises(ValueError):
+        microi_mpc.encode_feedback([0.0] * 6, time_s=stamp)
+
+
 def test_trajectory_segment_matches_sdk_if_present():
     pytest.importorskip(
         "Agilebot.IR.A.controller_proto_pb2.message_type.motion_trajectory_pb2"

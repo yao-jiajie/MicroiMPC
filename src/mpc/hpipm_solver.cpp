@@ -1,4 +1,5 @@
 #include "microi_mpc/mpc/hpipm_solver.h"
+#include "feedback_lqr.h"
 
 #include <Eigen/Dense>
 #include <algorithm>
@@ -75,6 +76,18 @@ namespace microi_mpc::mpc
             (c.hpipm_primal_polish_iterations > 0 &&
              (!b.enabled || !b.prediction.enabled || !b.prediction.accept_primal_feasible_qp)))
             return Result<void>::failure(ErrorCode::kInvalidArgument, "primal polish requires capped prediction recovery and 0..256 projections");
+        if (c.hpipm_capped_hessian_repair && c.hpipm_primal_polish_iterations == 0)
+            return Result<void>::failure(ErrorCode::kInvalidArgument,"capped Hessian repair requires positive bounded primal polish iterations");
+        if (c.hpipm_seed_repair_iterations < 0 || c.hpipm_seed_repair_iterations > 8 ||
+            (c.hpipm_seed_repair_iterations > 0 &&
+             (c.hpipm_primal_check_after == 0 || c.hpipm_primal_polish_iterations == 0)))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                "seed repair requires a primal checkpoint, bounded recovery and 0..8 projections");
+        if (!std::isfinite(c.hpipm_geometry_backoff_m) || c.hpipm_geometry_backoff_m < 0 ||
+            c.hpipm_geometry_backoff_m > .001 ||
+            (c.hpipm_geometry_backoff_m > 0 && (!b.enabled || !b.prediction.enabled)))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "geometry backoff requires prediction geometry and 0..1 mm");
         if (!std::isfinite(c.hpipm_inset_tolerance_fraction) || c.hpipm_inset_tolerance_fraction < 0 ||
             c.hpipm_inset_tolerance_fraction > 1 ||
             (c.hpipm_inset_tolerance_fraction > 0 &&
@@ -85,6 +98,20 @@ namespace microi_mpc::mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid native HPIPM algorithm configuration");
         if (!std::isfinite(c.hpipm_mu0) || c.hpipm_mu0 < 0 || c.hpipm_split_step < -1 || c.hpipm_split_step > 1)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid HPIPM initialization configuration");
+        if (c.hpipm_primal_check_after < 0 || c.hpipm_primal_check_after >= c.max_solver_iterations ||
+            (c.hpipm_primal_check_after > 0 &&
+             (!hpipmSupportsHotStart() || !b.enabled || !b.prediction.enabled ||
+              !b.prediction.accept_primal_feasible_qp ||
+              (c.hpipm_condensed_horizon > 0 && c.hpipm_condensed_horizon < c.horizon))))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                                         "primal checkpoint requires modern uncondensed prediction recovery and a point before the cap");
+        if(c.hpipm_primal_check_interval<0 || c.hpipm_primal_check_interval>=c.max_solver_iterations ||
+            (c.hpipm_primal_check_interval>0 && c.hpipm_primal_check_after==0))
+            return Result<void>::failure(ErrorCode::kInvalidArgument,
+                "repeated checkpoints require an initial checkpoint and an interval below the native cap");
+        if (!std::isfinite(c.hpipm_acceleration_cost_shift) || c.hpipm_acceleration_cost_shift < 0 ||
+            c.hpipm_acceleration_cost_shift >= 1)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "HPIPM acceleration cost shift requires a fraction in [0,1)");
         if (!std::isfinite(c.hpipm_constraint_margin_m) || c.hpipm_constraint_margin_m < 0 ||
             c.hpipm_constraint_max_refinements < 0 || c.hpipm_constraint_max_refinements > 4)
             return Result<void>::failure(ErrorCode::kInvalidArgument, "invalid HPIPM constraint generation settings");
@@ -112,6 +139,12 @@ namespace microi_mpc::mpc
              p.backtracking_steps < 0 || p.backtracking_steps > 4 ||
              p.correction_projection_iterations < 0 || p.correction_projection_iterations > 256 ||
              (p.correction_projection_iterations > 0 && p.max_iterations < 2) ||
+             p.nonlinear_restoration_steps < 0 || p.nonlinear_restoration_steps > 8 ||
+             (p.nonlinear_restoration_steps > 0 &&
+              (p.correction_projection_iterations <= 0 || p.reuse_feasible_seed)) ||
+             !std::isfinite(p.restoration_cost_increase_fraction) ||
+             p.restoration_cost_increase_fraction < 0 || p.restoration_cost_increase_fraction > .1 ||
+             (p.restoration_cost_increase_fraction > 0 && p.nonlinear_restoration_steps == 0) ||
              (p.reuse_feasible_seed && p.max_iterations != 1) ||
              p.seed_tail_steps < 0 || p.seed_tail_steps > c.horizon ||
              (p.seed_tail_steps > 0 && (!p.reuse_feasible_seed || p.terminal_rest)) ||
@@ -137,11 +170,13 @@ namespace microi_mpc::mpc
                 double lam_lower = .1, lam_upper = .1;
                 double reference_h = 0;
             };
-            Eigen::MatrixXd Q, R, C, D, scaled_Q, scaled_C;
+            Eigen::MatrixXd Q, R, S, C, D, scaled_Q, scaled_S, scaled_C;
             Eigen::VectorXd q, r, lower, upper, state_lower, state_upper;
             Eigen::VectorXd accepted_lower, accepted_upper;
             Eigen::VectorXd scaled_q, scaled_lower, scaled_upper;
             Eigen::VectorXd reachable_lower, reachable_upper;
+            Eigen::VectorXd repair_row_values;
+            Eigen::VectorXd repair_coefficients;
             std::vector<int> used_rows, all_rows;
             std::vector<unsigned char> selected_rows;
             std::vector<double> packed_c, packed_d, packed_lower, packed_upper;
@@ -166,7 +201,7 @@ namespace microi_mpc::mpc
         Eigen::VectorXd accepted_lower, accepted_upper;
         std::vector<int> idx_x, idx_u;
         std::vector<Stage> stages;
-        std::vector<Eigen::VectorXd> inputs, previous, damped_inputs, raw_states, free_states;
+        std::vector<Eigen::VectorXd> inputs, previous, damped_inputs, raw_states, free_states, seed_backup;
         std::vector<Eigen::VectorXd> seed_states;
         Eigen::MatrixXd polish_direction, polish_gradient;
         std::unique_ptr<HpipmSolver> tail_solver;
@@ -175,6 +210,7 @@ namespace microi_mpc::mpc
         {
             Eigen::MatrixXd position, velocity, acceleration, samples, hessian;
             Eigen::LLT<Eigen::MatrixXd> factor;
+            detail::JointLqrCurvature curvature;
             Eigen::VectorXd variance, linear, center, seed, scratch;
         };
         struct OptimalityModel
@@ -193,6 +229,7 @@ namespace microi_mpc::mpc
         int condensed_N = 0;
         bool dual_valid = false;
         bool hot_seed_feasible = false;
+        bool seed_incumbent_valid = false;
         d_ocp_qp_dim condensed_dim{};
         d_ocp_qp condensed_qp{};
         d_ocp_qp_sol condensed_solution{};
@@ -255,6 +292,20 @@ namespace microi_mpc::mpc
                     model.valid = false;
                     continue;
                 }
+                if (config.hpipm_riccati_metric)
+                {
+                    Eigen::Matrix3d dynamics=Eigen::Matrix3d::Identity();
+                    dynamics(0,1)=T;dynamics(0,2)=T*T/2;dynamics(1,2)=T;
+                    const Eigen::Vector3d input(B(j,j),B(n+j,j),B(2*n+j,j));
+                    const double input_weight=2*(track ? config.weight_track_jerk : config.weight_jerk)*
+                        T*T*scale[j]*scale[j];
+                    axis.curvature.initialize(N,dynamics,input,[&](int k)->Eigen::Matrix3d
+                    {
+                        Eigen::Matrix3d q=Eigen::Matrix3d::Zero();
+                        if(k)q.diagonal()<<wp[k-1],wv[k-1],wa[k-1];
+                        return q;
+                    },[&](int){return input_weight;});
+                }
                 axis.variance.resize(samples);
                 for (int sample = 0; sample < samples; ++sample)
                 {
@@ -272,17 +323,32 @@ namespace microi_mpc::mpc
             for (int j = 0; j < n; ++j)
             {
                 auto& axis = model.axes[j];
-                axis.linear.setZero();
-                for (int k = 0; k < N; ++k)
+                for(int k=0;k<N;++k)axis.seed[k]=inputs[k][j];
+                bool structured=false;
+                if(config.hpipm_riccati_metric)
                 {
-                    axis.linear.noalias() += axis.position.row(k).transpose() * stages[k + 1].q[j] +
-                                             axis.velocity.row(k).transpose() * stages[k + 1].q[n + j] +
-                                             axis.acceleration.row(k).transpose() * stages[k + 1].q[2 * n + j];
-                    axis.linear[k] += stages[k].r[j];
-                    axis.seed[k] = inputs[k][j];
+                    bool clipped=false;
+                    structured=axis.curvature.solve([&](int k)->Eigen::Vector3d
+                    {
+                        if(!k)return Eigen::Vector3d::Zero();
+                        return {stages[k].q[j],stages[k].q[n+j],stages[k].q[2*n+j]};
+                    },[&](int k){return stages[k].r[j];},[&](int k,double u){axis.center[k]=u;},clipped,false);
                 }
-                axis.center = -axis.linear;
-                axis.factor.solveInPlace(axis.center);
+                if(structured)++native_diagnostics.riccati_hint_solves;
+                else
+                {
+                    axis.linear.setZero();
+                    for (int k = 0; k < N; ++k)
+                    {
+                        axis.linear.noalias() += axis.position.row(k).transpose() * stages[k + 1].q[j] +
+                                                 axis.velocity.row(k).transpose() * stages[k + 1].q[n + j] +
+                                                 axis.acceleration.row(k).transpose() * stages[k + 1].q[2 * n + j];
+                        axis.linear[k] += stages[k].r[j];
+                    }
+                    axis.center = -axis.linear;
+                    axis.factor.solveInPlace(axis.center);
+                    ++native_diagnostics.dense_hint_solves;
+                }
                 if (!axis.center.allFinite()) return false;
                 axis.center = axis.center.cwiseMax(input_lower[j]).cwiseMin(input_upper[j]);
                 for (int sample = 0; sample < N * cbf.prediction.segment_samples; ++sample)
@@ -299,7 +365,7 @@ namespace microi_mpc::mpc
         {
             seed_states[0] = initial;
             for (int k = 0; k < N; ++k) seed_states[k + 1].noalias() = A * seed_states[k] + B * inputs[k];
-            for (int sample = 0; sample < N * cbf.prediction.segment_samples; ++sample)
+            for (int sample = 0; sample < static_cast<int>(seed_positions.size()); ++sample)
             {
                 if (sample < N)
                     for (int j = 0; j < n; ++j) seed_positions[sample][j] = seed_states[sample + 1][j];
@@ -327,6 +393,92 @@ namespace microi_mpc::mpc
             return value;
         }
 
+        bool probeNativePrimal(bool& no_descent)
+        {
+            no_descent = false;
+            // Inspect a canonical jerk rollout without modifying the native
+            // primal/dual/slack vectors that a continuation must resume.
+            inputs.swap(damped_inputs);
+            struct Restore { Impl& p; ~Restore(){p.inputs.swap(p.damped_inputs);} } restore{*this};
+            for (int k = 0; k < N; ++k)
+            {
+                d_ocp_qp_sol_get_u(k, &solution, inputs[k].data());
+                if (!inputs[k].allFinite()) return false;
+                inputs[k] = inputs[k].cwiseMax(input_lower).cwiseMin(input_upper);
+            }
+            seed_states[0] = initial;
+            for (int k = 0; k < N; ++k)
+                seed_states[k+1].noalias() = A*seed_states[k] + B*inputs[k];
+            const double allowance = std::min(config.solver_eps_abs, 1e-9) / state_scale.maxCoeff();
+            for (int k = 1; k <= N; ++k)
+            {
+                if (!seed_states[k].allFinite()) return false;
+                for (int j = 0; j < nx; ++j)
+                {
+                    const double value = seed_states[k][j] - free_states[k][j];
+                    if (value < stages[k].accepted_lower[j] - allowance ||
+                        value > stages[k].accepted_upper[j] + allowance) return false;
+                }
+            }
+            for (int k = 0; k <= N; ++k)
+            {
+                for (int row : stages[k].all_rows)
+                {
+                    const double value = rowValue(k, row, seed_states);
+                    if (!std::isfinite(value) || value < stages[k].lower[row] - allowance ||
+                        value > stages[k].upper[row] + allowance) return false;
+                }
+            }
+            for (int k = 0; k < N; ++k)
+            {
+                JointPosition q{}, v{}, a{}, jerk{};
+                for (int j = 0; j < n; ++j)
+                {
+                    q[j] = seed_states[k][j];v[j] = seed_states[k][n+j];a[j] = seed_states[k][2*n+j];
+                    jerk[j] = scale[j]*inputs[k][j];
+                }
+                if (!safety::checkCubicSegment(limits, q, v, a, jerk, T).valid) return false;
+            }
+            // Full feasibility alone can worsen tracking near contact. Compare
+            // the assembled original quadratic against this QP's warm seed.
+            // Q/R are diagonal; S contains the exact cost-shift cross terms.
+            // Differences avoid subtracting large common reference constants.
+            const auto& objective_seed=seed_incumbent_valid ? seed_backup : damped_inputs;
+            double cost_change = 0;
+            state = initial;
+            for (int k = 0; k <= N; ++k)
+            {
+                const auto& stage = stages[k];
+                if (k > 0)
+                    for (int j = 0; j < nx; ++j)
+                    {
+                        const double current = seed_states[k][j] - free_states[k][j];
+                        const double prior = state[j] - free_states[k][j];
+                        cost_change += (current-prior) *
+                            (.5*stage.Q(j,j)*(current+prior) + stage.q[j]);
+                    }
+                if (k < N)
+                {
+                    for (int j = 0; j < n; ++j)
+                    {
+                        const double current = inputs[k][j], prior = objective_seed[k][j];
+                        cost_change += (current-prior) *
+                            (.5*stage.R(j,j)*(current+prior) + stage.r[j]);
+                        if (k > 0)
+                            for (int col = 0; col < nx; ++col)
+                                if (stage.S(j,col) != 0)
+                                    cost_change += stage.S(j,col) *
+                                        (current*(seed_states[k][col]-free_states[k][col]) -
+                                         prior*(state[col]-free_states[k][col]));
+                    }
+                    scratch.noalias() = A*state + B*objective_seed[k];
+                    state = scratch;
+                }
+            }
+            no_descent = !std::isfinite(cost_change) || cost_change > 0;
+            return !no_descent;
+        }
+
         // A bounded feasibility search in the original jerk coordinates.
         // Dynamics are eliminated analytically only for projection directions;
         // all states and original affine rows are scanned again after each
@@ -334,6 +486,7 @@ namespace microi_mpc::mpc
         void polishPrimal(double allowance, std::chrono::steady_clock::time_point begin, int maximum_iterations,
                           OptimalityModel* metric = nullptr)
         {
+            bool packed_rows = false;
             for (int iteration = 0; iteration < maximum_iterations; ++iteration)
             {
                 if (cbf.prediction.wall_budget_s > 0 &&
@@ -361,9 +514,40 @@ namespace microi_mpc::mpc
                         if (!consider(k, axis, -1, seed_states[k][axis]-free_states[k][axis],
                                       stages[k].accepted_lower[axis], stages[k].accepted_upper[axis])) return;
                 for (int k = 0; k <= N; ++k)
-                    for (int row : stages[k].all_rows)
-                        if (!consider(k, -1, row, rowValue(k,row,seed_states),
+                {
+                    auto& s=stages[k];
+                    const bool column_scan=config.hpipm_column_repair_scan && iteration>0;
+                    const int count=static_cast<int>(s.all_rows.size());
+                    if(column_scan && count)
+                    {
+                        Eigen::Map<Eigen::MatrixXd> coefficients(s.repair_coefficients.data(),count,
+                                                                s.C.cols()+s.D.cols());
+                        if(!packed_rows)
+                        {
+                            for(int col=0;col<s.C.cols();++col)
+                                for(int i=0;i<count;++i)coefficients(i,col)=s.C(s.all_rows[i],col);
+                            for(int col=0;col<s.D.cols();++col)
+                                for(int i=0;i<count;++i)coefficients(i,s.C.cols()+col)=s.D(s.all_rows[i],col);
+                        }
+                        auto values=s.repair_row_values.head(count);
+                        values.setZero();
+                        if(k>0)
+                            for(int j=0;j<nx;++j)
+                                values.array() += coefficients.col(j).array() *
+                                    (seed_states[k][j]-free_states[k][j]);
+                        if(k<N)
+                            for(int j=0;j<n;++j)
+                                values.array() += coefficients.col(s.C.cols()+j).array() * inputs[k][j];
+                    }
+                    for(int i=0;i<count;++i)
+                    {
+                        const int row=s.all_rows[i];
+                        if (!consider(k, -1, row,
+                                      column_scan ? s.repair_row_values[i] : rowValue(k,row,seed_states),
                                       stages[k].lower[row], stages[k].upper[row])) return;
+                    }
+                }
+                if(iteration>0)packed_rows=true;
                 if (stage_index < 0) return;
                 polish_direction.setZero();
                 for (int t = 0; t < stage_index; ++t)
@@ -395,14 +579,28 @@ namespace microi_mpc::mpc
                 if(weighted)
                 {
                     polish_gradient=polish_direction;
-                    // For an unconstrained quadratic minimizer, H^-1*g gives
-                    // the least objective increase needed to meet one added
-                    // half-space. Other rows/boxes still require the full scan.
+                    // H^-1*g minimizes the H-norm displacement to one half-
+                    // space. At the unconstrained quadratic minimizer this
+                    // also minimizes objective increase. Other rows/boxes
+                    // still require the full scan and bounded corrections.
                     for(int j=0;j<n;++j)
                     {
                         auto& axis=metric->axes[j];
-                        axis.scratch=polish_gradient.col(j);
-                        axis.factor.solveInPlace(axis.scratch);
+                        bool structured=false;
+                        if(config.hpipm_riccati_metric)
+                        {
+                            bool clipped=false;
+                            structured=axis.curvature.solve([](int)->Eigen::Vector3d{return Eigen::Vector3d::Zero();},
+                                [&](int k){return -polish_gradient(k,j);},
+                                [&](int k,double value){axis.scratch[k]=value;},clipped,false);
+                        }
+                        if(structured)++native_diagnostics.riccati_metric_directions;
+                        else
+                        {
+                            axis.scratch=polish_gradient.col(j);
+                            axis.factor.solveInPlace(axis.scratch);
+                            ++native_diagnostics.dense_metric_directions;
+                        }
                         if(!axis.scratch.allFinite()){weighted=false;break;}
                         polish_direction.col(j)=axis.scratch;
                     }
@@ -420,6 +618,7 @@ namespace microi_mpc::mpc
                                          polish_direction.squaredNorm();
                 if(weighted && (!std::isfinite(norm) || norm<=1e-300))
                 {
+                    weighted=false;
                     // Clipping blocked variables can remove the positive
                     // directional derivative. Retain the original bounded
                     // Euclidean proposal rather than trusting that metric step.
@@ -438,6 +637,7 @@ namespace microi_mpc::mpc
                     for (int j = 0; j < n; ++j)
                         inputs[t][j] = std::clamp(inputs[t][j]+alpha*polish_direction(t,j), input_lower[j], input_upper[j]);
                 ++native_diagnostics.primal_polish_projections;
+                if (weighted) ++native_diagnostics.primal_polish_metric_projections;
             }
         }
 
@@ -463,6 +663,55 @@ namespace microi_mpc::mpc
                         return false;
                 }
             return true;
+        }
+
+        bool analyticSeed() const
+        {
+            for(int k=0;k<N;++k)
+            {
+                JointPosition q{},v{},a{},jerk{};
+                for(int j=0;j<n;++j)
+                {
+                    q[j]=seed_states[k][j];v[j]=seed_states[k][n+j];a[j]=seed_states[k][2*n+j];
+                    jerk[j]=scale[j]*inputs[k][j];
+                }
+                if(!safety::checkCubicSegment(limits,q,v,a,jerk,T).valid)return false;
+            }
+            return true;
+        }
+
+        void repairSeed(std::chrono::steady_clock::time_point begin,OptimalityModel& metric)
+        {
+            seed_incumbent_valid=false;
+            seedTrajectory();
+            if(feasibleSeed() && analyticSeed())
+            {
+                for(int k=0;k<N;++k)seed_backup[k]=inputs[k];
+                seed_incumbent_valid=true;
+                return;
+            }
+            const auto started=std::chrono::steady_clock::now();
+            ++native_diagnostics.seed_repair_attempts;
+            for(int k=0;k<N;++k)seed_backup[k]=inputs[k];
+            const auto before=native_diagnostics.primal_polish_projections;
+            polishPrimal(std::min(config.solver_eps_abs,1e-9)/state_scale.maxCoeff(),begin,
+                         config.hpipm_seed_repair_iterations,&metric);
+            seedTrajectory();
+            if(feasibleSeed() && analyticSeed())
+            {
+                ++native_diagnostics.seed_repair_successes;
+                for(int k=0;k<N;++k)seed_backup[k]=inputs[k];
+                seed_incumbent_valid=true;
+            }
+            else
+            {
+                for(int k=0;k<N;++k)inputs[k]=seed_backup[k];
+                seedTrajectory();
+                ++native_diagnostics.seed_repair_rollbacks;
+            }
+            native_diagnostics.seed_repair_projections+=native_diagnostics.primal_polish_projections-before;
+            native_diagnostics.seed_repair_ms+=
+                std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
         }
 
         double optimalityCenters(OptimalityModel& model)
@@ -772,6 +1021,7 @@ namespace microi_mpc::mpc
             inputs.assign(N, Eigen::VectorXd::Zero(n));
             previous = inputs;
             damped_inputs = inputs;
+            if(c.hpipm_seed_repair_iterations>0)seed_backup=inputs;
             raw_states.assign(N + 1, Eigen::VectorXd::Zero(nx));
             free_states = raw_states;
             seed_states = raw_states;
@@ -784,7 +1034,8 @@ namespace microi_mpc::mpc
                 seed_positions.resize(N * b.prediction.segment_samples);
             optimality_centers.resize(seed_positions.size());
             if (c.hpipm_lqr_row_hint) lqr_positions.resize(seed_positions.size());
-            if (c.hpipm_optimality_screening || c.hpipm_lqr_row_hint ||
+            if (c.hpipm_optimality_screening || c.hpipm_lqr_row_hint || c.hpipm_capped_hessian_repair ||
+                c.hpipm_seed_repair_iterations>0 ||
                 (c.hpipm_constraint_generation && c.hpipm_primal_polish_iterations>0))
             {
                 buildOptimality(regulate_optimality, false);
@@ -804,17 +1055,24 @@ namespace microi_mpc::mpc
                 auto& s = stages[k];
                 s.Q = Eigen::MatrixXd::Zero(k == 0 ? 0 : nx, k == 0 ? 0 : nx);
                 s.R = Eigen::MatrixXd::Zero(k == N ? 0 : n, k == N ? 0 : n);
+                s.S = Eigen::MatrixXd::Zero(k == N ? 0 : n, k == 0 ? 0 : nx);
                 s.C = Eigen::MatrixXd::Zero(ng, k == 0 ? 0 : nx);
                 s.D = Eigen::MatrixXd::Zero(ng, k == N ? 0 : n);
                 s.q = Eigen::VectorXd::Zero(k == 0 ? 0 : nx);
                 s.r = Eigen::VectorXd::Zero(k == N ? 0 : n);
                 s.lower = Eigen::VectorXd::Constant(ng, -1);
                 s.upper = Eigen::VectorXd::Ones(ng);
+                if(c.hpipm_column_repair_scan)
+                {
+                    s.repair_row_values=Eigen::VectorXd::Zero(ng);
+                    s.repair_coefficients=Eigen::VectorXd::Zero(ng*(s.C.cols()+s.D.cols()));
+                }
                 s.state_lower = lower;
                 s.state_upper = upper;
                 s.accepted_lower = accepted_lower;
                 s.accepted_upper = accepted_upper;
                 s.scaled_Q = s.Q;
+                s.scaled_S = s.S;
                 s.scaled_C = s.C;
                 s.scaled_q = s.q;
                 s.scaled_lower = s.state_lower;
@@ -830,6 +1088,10 @@ namespace microi_mpc::mpc
                 s.packed_upper.resize(ng);
                 s.contacts.resize(ng);
                 s.saved_contacts.resize(ng);
+                // Pair identities are copied as contacts change. Reserve a
+                // small ordinary key at setup, without limiting longer keys.
+                for (auto* contacts : {&s.contacts,&s.saved_contacts})
+                    for (auto& contact : *contacts) contact.key.reserve(32);
                 s.box_lam_lower = s.box_lam_upper = s.saved_lower = s.saved_upper = Eigen::VectorXd::Zero(dim.nb[k]);
                 s.saved_pi = Eigen::VectorXd::Zero(k < N ? nx : 0);
             }
@@ -1127,7 +1389,8 @@ namespace microi_mpc::mpc
                 if (!row.active) continue;
                 double h = row.h;
                 for (int j = 0; j < p.n; ++j) h += row.grad[j] * (position[j] - geometry[sample].anchor[j]);
-                if (!std::isfinite(h) || h < -p.cbf.prediction.tolerance_m) return fail("full affine geometry scan");
+                if (!std::isfinite(h) || h < p.config.hpipm_geometry_backoff_m - p.cbf.prediction.tolerance_m)
+                    return fail("full affine geometry scan");
                 physical.min_predicted_h = std::min(physical.min_predicted_h, h);
             }
         }
@@ -1209,6 +1472,13 @@ namespace microi_mpc::mpc
         return dampPrediction(composed, composed, reference, start, geometry, trust, .5);
     }
 
+    void HpipmSolver::resetPredictionWarmStart() noexcept
+    {
+        impl_->have_plan = false;
+        impl_->dual_valid = false;
+        if (impl_->tail_solver) impl_->tail_solver->resetPredictionWarmStart();
+    }
+
     Result<MpcOutput> HpipmSolver::initialPrediction(const estimation::StateEstimator& estimator,
                                                      const reference::ReferenceBuffer& reference, size_t start)
     {
@@ -1268,6 +1538,7 @@ namespace microi_mpc::mpc
     {
         auto& p = *impl_;
         const auto begin = std::chrono::steady_clock::now();
+        p.seed_incumbent_valid=false;
         if (!projection_only) ++native_diagnostics.calls;
         bool assembly_recorded = projection_only;
         struct RecordAssembly
@@ -1369,6 +1640,7 @@ namespace microi_mpc::mpc
         for (auto& stage : p.stages)
         {
             stage.used_rows.clear();
+            stage.S.setZero();
             for (auto& contact : stage.contacts) contact.probe = -1;
         }
         for (int k = 0; k <= p.N; ++k)
@@ -1438,6 +1710,7 @@ namespace microi_mpc::mpc
                     for (const auto& row : geometry[k - 1].rows)
                     {
                         if (!row.active) continue;
+                        const double h = row.h - p.config.hpipm_geometry_backoff_m;
                         if (row.external_h_dot_m_s != 0)
                             return fail(ErrorCode::kInvalidArgument,
                                         "HPIPM prediction currently requires a static scene snapshot");
@@ -1445,10 +1718,10 @@ namespace microi_mpc::mpc
                         for (int j = 0; j < p.n; ++j) radius += std::abs(row.grad[j]) * trust;
                         // This affine inequality holds throughout the trust box.
                         // All contacts still participate in model and real-geometry validation.
-                        if (row.h - radius >= p.cbf.prediction.tolerance_m) continue;
+                        if (h - radius >= p.cbf.prediction.tolerance_m) continue;
                         if (p.config.hpipm_reachable_screening)
                         {
-                            double lower_h = row.h;
+                            double lower_h = h;
                             for (int j = 0; j < p.n; ++j)
                                 lower_h +=
                                     row.grad[j] * ((row.grad[j] >= 0 ? s.reachable_lower[j] : s.reachable_upper[j]) -
@@ -1460,7 +1733,7 @@ namespace microi_mpc::mpc
                                 continue;
                             }
                         }
-                        double maximum_h = row.h;
+                        double maximum_h = h;
                         for (int j = 0; j < p.n; ++j)
                             maximum_h += row.grad[j] * ((row.grad[j] >= 0 ? s.state_upper[j] : s.state_lower[j]) +
                                                         p.free_states[k][j] - geometry[k - 1].anchor[j]);
@@ -1476,14 +1749,14 @@ namespace microi_mpc::mpc
                         s.contacts[r].normal = row.grad;
                         if (p.config.hpipm_reference_row_hint)
                         {
-                            s.contacts[r].reference_h = row.h;
+                            s.contacts[r].reference_h = h;
                             for (int j = 0; j < p.n; ++j)
                                 s.contacts[r].reference_h +=
                                     row.grad[j] * (s.reference_position[j] - geometry[k - 1].anchor[j]);
                         }
                         s.used_rows.push_back(r);
                         ++installed_rows;
-                        double offset = -row.h;
+                        double offset = -h;
                         const double length = p.cbf.barrier_length_scale_m > 0 ? p.cbf.barrier_length_scale_m : 1;
                         for (int j = 0; j < p.n; ++j)
                         {
@@ -1517,6 +1790,36 @@ namespace microi_mpc::mpc
                 if (!s.r.allFinite()) return fail(ErrorCode::kInvalidArgument, "nonfinite HPIPM jerk reference");
             }
         }
+        if (!feasibility_only && !projection_only && p.config.hpipm_acceleration_cost_shift > 0)
+        {
+            // Deviation dynamics give a[k+1] = a[k] + T*scale*u[k].
+            // Substitute exactly into a fraction of the next acceleration
+            // quadratic, retaining the remainder at that next knot. Forward
+            // order reads its original weight before future shares are added.
+            const double fraction = p.config.hpipm_acceleration_cost_shift;
+            for (int k = 0; k < p.N; ++k)
+            {
+                auto& current = p.stages[k];
+                auto& next = p.stages[k + 1];
+                for (int j = 0; j < p.n; ++j)
+                {
+                    const int a = 2 * p.n + j;
+                    const double weight = fraction * next.Q(a, a);
+                    const double linear = fraction * next.q[a];
+                    const double input = p.T * p.scale[j];
+                    next.Q(a, a) -= weight;
+                    next.q[a] -= linear;
+                    current.R(j, j) += weight * input * input;
+                    current.r[j] += linear * input;
+                    if (k > 0)
+                    {
+                        current.Q(a, a) += weight;
+                        current.q[a] += linear;
+                        current.S(j, a) = weight * input;
+                    }
+                }
+            }
+        }
         for (size_t sample = p.N; sample < geometry.size(); ++sample)
         {
             const int segment = static_cast<int>((sample - p.N) / (p.cbf.prediction.segment_samples - 1));
@@ -1529,7 +1832,8 @@ namespace microi_mpc::mpc
                 if (!row.active) continue;
                 if (row.external_h_dot_m_s != 0)
                     return fail(ErrorCode::kInvalidArgument, "HPIPM sample requires a static scene snapshot");
-                double offset = -row.h, minimum_linear = 0, maximum_linear = 0;
+                const double h = row.h - p.config.hpipm_geometry_backoff_m;
+                double offset = -h, minimum_linear = 0, maximum_linear = 0;
                 for (int j = 0; j < p.n; ++j)
                 {
                     const double free = p.free_states[segment][j] + p.free_states[segment][p.n + j] * tau +
@@ -1551,7 +1855,7 @@ namespace microi_mpc::mpc
                 if (-offset + minimum_linear >= p.cbf.prediction.tolerance_m) continue;
                 if (p.config.hpipm_reachable_screening)
                 {
-                    double lower_h = row.h;
+                    double lower_h = h;
                     for (int j = 0; j < p.n; ++j)
                     {
                         for (int d = 0; d < 3; ++d)
@@ -1585,7 +1889,7 @@ namespace microi_mpc::mpc
                 s.contacts[at].normal = row.grad;
                 if (p.config.hpipm_reference_row_hint)
                 {
-                    s.contacts[at].reference_h = row.h;
+                    s.contacts[at].reference_h = h;
                     for (int j = 0; j < p.n; ++j)
                         s.contacts[at].reference_h += row.grad[j] *
                             (p.stages[segment + 1].reference_position[j] - geometry[sample].anchor[j]);
@@ -1626,6 +1930,21 @@ namespace microi_mpc::mpc
         {
             if (stage.Q.rows()) positive_cost &= (stage.Q.diagonal().array() > 0).all();
             if (stage.R.rows()) positive_cost &= (stage.R.diagonal().array() > 0).all();
+            // Q/R are diagonal and S contains only same-axis acceleration
+            // cross terms. Test their full-space Schur complements; positive
+            // diagonals alone no longer establish positive definiteness.
+            if (stage.Q.rows() && stage.R.rows())
+                for (int j = 0; j < p.n; ++j)
+                {
+                    const int a = 2 * p.n + j;
+                    if (!(stage.Q(a, a) > 0)) positive_cost = false;
+                    else
+                    {
+                        const double schur = stage.R(j, j) -
+                                             stage.S(j, a) * stage.S(j, a) / stage.Q(a, a);
+                        positive_cost &= std::isfinite(schur) && schur > 0;
+                    }
+                }
         }
         if (p.config.hpipm_riccati_algorithm == 1 && !positive_cost)
             return fail(ErrorCode::kInvalidArgument,
@@ -1642,6 +1961,8 @@ namespace microi_mpc::mpc
             stage.all_rows = stage.used_rows;
             std::fill(stage.selected_rows.begin(), stage.selected_rows.end(), 1);
         }
+        if(!projection_only && !feasibility_only && p.config.hpipm_seed_repair_iterations>0)
+            p.repairSeed(begin,track ? p.track_optimality : p.regulate_optimality);
         if (reduced_rows)
         {
             const auto selection_begin = std::chrono::steady_clock::now();
@@ -1800,6 +2121,11 @@ namespace microi_mpc::mpc
                     {
                         d_ocp_qp_set_R(k, s.R.data(), &p.qp);
                         d_ocp_qp_set_r(k, s.r.data(), &p.qp);
+                        if (k > 0)
+                        {
+                            s.scaled_S.noalias() = s.S * p.state_scale.asDiagonal();
+                            d_ocp_qp_set_S(k, s.scaled_S.data(), &p.qp);
+                        }
                     }
                     const int ng = p.dim.ng[k];
                     if (!ng) continue;
@@ -1877,24 +2203,92 @@ namespace microi_mpc::mpc
                         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - assembled).count();
                 }
                 d_ocp_qp_ipm_arg_set_ric_alg(&riccati, &p.arg);
-                d_ocp_qp_ipm_arg_set_warm_start(&warm, &p.arg);
-                const auto ipm_begin = std::chrono::steady_clock::now();
-                ++native_diagnostics.ipm_calls;
-                d_ocp_qp_ipm_solve(active_qp, active_solution, &p.arg, active_workspace);
-                native_diagnostics.ipm_ms +=
-                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - ipm_begin).count();
-                d_ocp_qp_ipm_get_status(active_workspace, &status);
-                d_ocp_qp_ipm_get_iter(active_workspace, &iters);
-                native_diagnostics.ipm_iterations += static_cast<std::uint64_t>(std::max(0,iters));
-                d_ocp_qp_ipm_get_max_res_eq(active_workspace, &eq);
-                d_ocp_qp_ipm_get_max_res_ineq(active_workspace, &ineq);
-                d_ocp_qp_ipm_get_max_res_stat(active_workspace, &stat);
-                d_ocp_qp_ipm_get_max_res_comp(active_workspace, &comp);
-                total_iters += iters;
+                const auto run_native = [&](int limit, int initialization)
+                {
+                    d_ocp_qp_ipm_arg_set_iter_max(&limit, &p.arg);
+                    d_ocp_qp_ipm_arg_set_warm_start(&initialization, &p.arg);
+                    const auto ipm_begin = std::chrono::steady_clock::now();
+                    ++native_diagnostics.ipm_calls;
+                    d_ocp_qp_ipm_solve(active_qp, active_solution, &p.arg, active_workspace);
+                    native_diagnostics.ipm_ms +=
+                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-ipm_begin).count();
+                    d_ocp_qp_ipm_get_status(active_workspace, &status);
+                    d_ocp_qp_ipm_get_iter(active_workspace, &iters);
+                    native_diagnostics.ipm_iterations += static_cast<std::uint64_t>(std::max(0,iters));
+                    total_iters += iters;
+                    d_ocp_qp_ipm_get_max_res_eq(active_workspace, &eq);
+                    d_ocp_qp_ipm_get_max_res_ineq(active_workspace, &ineq);
+                    d_ocp_qp_ipm_get_max_res_stat(active_workspace, &stat);
+                    d_ocp_qp_ipm_get_max_res_comp(active_workspace, &comp);
+                    int original_limit = p.config.max_solver_iterations;
+                    d_ocp_qp_ipm_arg_set_iter_max(&original_limit, &p.arg);
+                };
+                const int checkpoint = feasibility_only ? 0 : p.config.hpipm_primal_check_after;
+                run_native(checkpoint > 0 ? checkpoint : p.config.max_solver_iterations, warm);
+                int consumed_iterations=iters;
+                while (checkpoint > 0 && status == MAX_ITER && consumed_iterations<p.config.max_solver_iterations &&
+                       std::isfinite(eq + ineq + stat + comp))
+                {
+                    const auto probe_begin = std::chrono::steady_clock::now();
+                    ++native_diagnostics.primal_checks;
+                    bool no_descent = false;
+                    const bool feasible = p.probeNativePrimal(no_descent);
+                    if (no_descent) ++native_diagnostics.primal_descent_rejections;
+                    native_diagnostics.primal_check_ms +=
+                        std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-probe_begin).count();
+                    if (p.cbf.prediction.wall_budget_s > 0 &&
+                        std::chrono::duration<double>(std::chrono::steady_clock::now()-begin).count() >=
+                            p.cbf.prediction.wall_budget_s)
+                        return fail(ErrorCode::kTimeout,"HPIPM primal checkpoint deadline");
+                    if (feasible) { ++native_diagnostics.primal_early_stops; break; }
+                    else
+                    {
+                        // Exact same QP and native solution vectors: identity
+                        // and dimensions did not change between these calls.
+                        const int remaining = p.config.max_solver_iterations - consumed_iterations;
+                        if (remaining <= 0)
+                            return fail(ErrorCode::kModelError,"HPIPM checkpoint iteration accounting");
+                        ++native_diagnostics.primal_continuations;
+                        native_diagnostics.warm_start_level = 3;
+#ifdef MICROI_MPC_HPIPM_HAS_HOT_START
+                        // Level 3 normally clips lam/t to STARTUP minima. A
+                        // continuation of this exact QP must preserve every
+                        // already-positive iterate, including smaller entries.
+                        const double previous_lam_min = p.arg.lam0_min;
+                        const double previous_t_min = p.arg.t0_min;
+                        for (int k = 0; k <= p.N; ++k)
+                            for (int j = 0; j < 2*(p.dim.nb[k]+p.dim.ng[k]+p.dim.ns[k]); ++j)
+                            {
+                                if (p.qp.d_mask[k].pa[j] == 0) continue;
+                                const double lam = p.solution.lam[k].pa[j], t = p.solution.t[k].pa[j];
+                                if (!std::isfinite(lam) || !std::isfinite(t) || lam <= 0 || t <= 0)
+                                    return fail(ErrorCode::kSolverFailed,"invalid HPIPM continuation interior",
+                                                PredictionQpFailure::kNumerical);
+                                native_diagnostics.primal_preserved_small_interior +=
+                                    static_cast<std::uint64_t>(lam < previous_lam_min) +
+                                    static_cast<std::uint64_t>(t < previous_t_min);
+                            }
+                        double zero = 0;
+                        d_ocp_qp_ipm_arg_set_lam0_min(&zero, &p.arg);
+                        d_ocp_qp_ipm_arg_set_t0_min(&zero, &p.arg);
+                        const int chunk=p.config.hpipm_primal_check_interval>0 ?
+                            std::min(remaining,p.config.hpipm_primal_check_interval) : remaining;
+                        run_native(chunk, 3);
+                        double restore_lam_min = previous_lam_min, restore_t_min = previous_t_min;
+                        d_ocp_qp_ipm_arg_set_lam0_min(&restore_lam_min, &p.arg);
+                        d_ocp_qp_ipm_arg_set_t0_min(&restore_t_min, &p.arg);
+                        if(iters==0 && status==MAX_ITER)
+                            return fail(ErrorCode::kModelError,"HPIPM continuation made no iteration progress");
+                        consumed_iterations+=iters;
+#else
+                        return fail(ErrorCode::kInvalidArgument,"HPIPM continuation requires modern initialization");
+#endif
+                    }
+                }
                 // HPIPM res_d includes t, the interior-point inequality slack.
                 // It is not a direct test of the commanded input trajectory.
-                // Iteration-limited proposals are checked below after exact state
-                // propagation and input projection, against every original bound.
+                // All capped proposals, including a successful checkpoint,
+                // repeat the full canonical acceptance below before execution.
                 feasible_capped = p.cbf.prediction.accept_primal_feasible_qp && status == MAX_ITER &&
                     std::isfinite(eq + ineq + stat + comp);
                 if ((status != 0 && !feasible_capped) || !std::isfinite(eq + ineq + stat + comp))
@@ -1960,9 +2354,11 @@ namespace microi_mpc::mpc
                 {
                     const auto polish_begin = std::chrono::steady_clock::now();
                     const auto projections_before = native_diagnostics.primal_polish_projections;
+                    const bool capped_metric = p.config.hpipm_capped_hessian_repair &&
+                                               feasible_capped && !feasibility_only && !projection_only;
                     p.polishPrimal(std::min(p.config.solver_eps_abs,1e-9)/p.state_scale.maxCoeff(), begin,
                         projection_only ? p.cbf.prediction.correction_projection_iterations : p.config.hpipm_primal_polish_iterations,
-                        repair_working_set ? &(track ? p.track_optimality : p.regulate_optimality) : nullptr);
+                        (repair_working_set || capped_metric) ? &(track ? p.track_optimality : p.regulate_optimality) : nullptr);
                     primal_modified = native_diagnostics.primal_polish_projections > projections_before;
                     if (!projection_only) native_diagnostics.primal_polish_ms +=
                         std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-polish_begin).count();
@@ -2024,6 +2420,7 @@ namespace microi_mpc::mpc
                     }
                 }
                 for (int k = 0; k <= p.N; ++k)
+                {
                     for (int row : p.stages[k].all_rows)
                     {
                         auto& stage = p.stages[k];
@@ -2036,6 +2433,7 @@ namespace microi_mpc::mpc
                         selected_violation |= stage.selected_rows[row] != 0;
                         stage.selected_rows[row] = 1;
                     }
+                }
                 native_diagnostics.constraint_scan_ms +=
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - scan_begin).count();
                 if (violated)
@@ -2108,7 +2506,7 @@ namespace microi_mpc::mpc
                     if (!row.active) continue;
                     double h = row.h;
                     for (int j = 0; j < p.n; ++j) h += row.grad[j] * (q[j] - geometry[k].anchor[j]);
-                    if (!std::isfinite(h) || h < -p.cbf.prediction.tolerance_m)
+                    if (!std::isfinite(h) || h < p.config.hpipm_geometry_backoff_m - p.cbf.prediction.tolerance_m)
                         return fail(ErrorCode::kSolverFailed, "HPIPM projected hard geometry residual",
                                     PredictionQpFailure::kOutputValidation);
                     out.min_predicted_h = std::min(out.min_predicted_h, h);
@@ -2133,7 +2531,7 @@ namespace microi_mpc::mpc
                         q0 + v0 * tau + a0 * tau * tau / 2 + out.predicted_jerks[segment][j] * tau * tau * tau / 6;
                     h += row.grad[j] * (q - geometry[sample].anchor[j]);
                 }
-                if (!std::isfinite(h) || h < -p.cbf.prediction.tolerance_m)
+                if (!std::isfinite(h) || h < p.config.hpipm_geometry_backoff_m - p.cbf.prediction.tolerance_m)
                     return fail(ErrorCode::kSolverFailed, "HPIPM projected sample geometry residual",
                                 PredictionQpFailure::kOutputValidation);
                 out.min_predicted_h = std::min(out.min_predicted_h, h);

@@ -1,0 +1,2151 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="Agilebot_GBT_C12B_offline_spheres">
+  <link name="world" />
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/base_link.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.08 -0.013999999999999999 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023736259159645078" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.08 0.009999999999999995 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024246804465703452" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.07400000000000001 -0.0020000000000000018 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030931724135312984" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.07400000000000001 0.027999999999999997 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025803863194175485" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.068 -0.05 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.019999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="-0.068 -0.032 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029745807841047654" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.068 -0.025999999999999995 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="-0.062 -0.038000000000000006 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="-0.062 -0.0020000000000000018 0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04264511917747466" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="-0.062 0.04000000000000001 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031098242773370872" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="-0.062 0.04600000000000001 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="-0.056 -0.0020000000000000018 0.076" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03399900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="-0.056 0.027999999999999997 0.082" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02730001073357024" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="-0.056 0.057999999999999996 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024305790565079567" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="-0.05 -0.062 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02517990294969826" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="-0.05 0.016 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="-0.044000000000000004 -0.020000000000000004 0.064" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04599900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="-0.044000000000000004 0.057999999999999996 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="-0.038000000000000006 -0.062 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="-0.038000000000000006 -0.038000000000000006 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03884685084405914" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="-0.038000000000000006 -0.032 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.049999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="-0.038000000000000006 0.021999999999999992 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.055999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="-0.038000000000000006 0.07600000000000001 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0198277135107107" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="-0.032 -0.08 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.018689135863298643" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="-0.032 0.04000000000000001 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="-0.025999999999999995 0.04600000000000001 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="-0.020000000000000004 -0.05 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039246718227813705" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_27">
+      <origin xyz="-0.020000000000000004 0.05199999999999999 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04680224790410017" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_28">
+      <origin xyz="-0.013999999999999999 -0.05 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.049999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_29">
+      <origin xyz="-0.013999999999999999 0.04600000000000001 0.064" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04599900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_30">
+      <origin xyz="-0.013999999999999999 0.05199999999999999 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03916313868744383" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_31">
+      <origin xyz="-0.013999999999999999 0.08199999999999999 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.019999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_32">
+      <origin xyz="-0.008000000000000007 -0.08600000000000001 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.01857374205906006" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_33">
+      <origin xyz="-0.008000000000000007 -0.025999999999999995 0.052" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05799900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_34">
+      <origin xyz="-0.0020000000000000018 0.0040000000000000036 0.052" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05799900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_35">
+      <origin xyz="0.0040000000000000036 -0.08600000000000001 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.018606733341353897" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_36">
+      <origin xyz="0.0040000000000000036 -0.056 0.076" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03399900149011612" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_37">
+      <origin xyz="0.0040000000000000036 0.08199999999999999 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.019999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_38">
+      <origin xyz="0.009999999999999995 -0.044000000000000004 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.055095004211632874" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_39">
+      <origin xyz="0.009999999999999995 0.05199999999999999 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.049509831897946784" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_40">
+      <origin xyz="0.009999999999999995 0.05199999999999999 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_41">
+      <origin xyz="0.016 0.07600000000000001 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_42">
+      <origin xyz="0.021999999999999992 -0.07400000000000001 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_43">
+      <origin xyz="0.021999999999999992 -0.044000000000000004 0.064" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04558838040601499" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_44">
+      <origin xyz="0.021999999999999992 0.009999999999999995 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.055999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_45">
+      <origin xyz="0.027999999999999997 0.04600000000000001 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03920835245798083" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_46">
+      <origin xyz="0.027999999999999997 0.07600000000000001 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023813428342167077" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_47">
+      <origin xyz="0.034 -0.038000000000000006 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_48">
+      <origin xyz="0.034 0.04000000000000001 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_49">
+      <origin xyz="0.04000000000000001 -0.08 0.004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.013999000000000001" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_50">
+      <origin xyz="0.04000000000000001 -0.032 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_51">
+      <origin xyz="0.04000000000000001 -0.020000000000000004 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05536770881987489" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_52">
+      <origin xyz="0.04000000000000001 0.034 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04894722628962638" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_53">
+      <origin xyz="0.04600000000000001 -0.056 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_54">
+      <origin xyz="0.04600000000000001 0.027999999999999997 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039304322166890206" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_55">
+      <origin xyz="0.04600000000000001 0.064 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_56">
+      <origin xyz="0.05199999999999999 -0.062 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0239515323101692" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_57">
+      <origin xyz="0.05199999999999999 -0.013999999999999999 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03920709135942905" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_58">
+      <origin xyz="0.05199999999999999 0.0040000000000000036 0.04" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.049999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_59">
+      <origin xyz="0.05199999999999999 0.009999999999999995 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.039999001490116114" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_60">
+      <origin xyz="0.057999999999999996 0.05199999999999999 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_61">
+      <origin xyz="0.064 -0.05 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023780986795749477" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_62">
+      <origin xyz="0.064 -0.038000000000000006 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030512280320945488" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_63">
+      <origin xyz="0.07 0.021999999999999992 0.022" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031559161006980606" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_64">
+      <origin xyz="0.07 0.04000000000000001 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024331350578339052" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_65">
+      <origin xyz="0.07600000000000001 -0.013999999999999999 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_66">
+      <origin xyz="0.07600000000000001 -0.0020000000000000018 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_67">
+      <origin xyz="0.07600000000000001 0.034 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.019999" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_68">
+      <origin xyz="0.08199999999999999 -0.032 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.016817008440129795" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_69">
+      <origin xyz="0.08199999999999999 0.009999999999999995 0.01" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.019999" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link1">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link1.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.05 -0.0020000000000000018 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03556716802624069" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.044 -0.020000000000000004 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03632014452123642" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.044 0.016 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03622114452123642" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.038 0.039999999999999994 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030221144521236417" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.032 -0.044 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030320144521236415" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="-0.013999999999999999 0.05800000000000001 0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024320144521236424" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.007999999999999993 -0.05 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03468874754015081" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="0.0040000000000000036 -0.056 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029092227534782432" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="0.016 -0.044 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03632014452123642" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="0.016 -0.0020000000000000018 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06622114452123641" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="0.016 0.052000000000000005 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030221144521236417" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="0.027999999999999997 -0.044 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033245244456259274" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="0.034 0.034 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03622114452123642" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="0.046 -0.032 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029164815011940216" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="0.052000000000000005 -0.007999999999999993 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03289566959460443" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="0.052000000000000005 0.016 0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030320144521236415" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="-0.06 0.072 -0.008000000000000007" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024998999593606124" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="-0.054 0.0 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030783617012686667" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="-0.048 -0.024 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03107617730485374" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="-0.048 0.06000000000000001 -0.03200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0359517964993219" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="-0.048 0.06000000000000001 -0.020000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03699900044983239" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="-0.041999999999999996 -0.03 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="-0.03 0.06000000000000001 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03790000516450607" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="-0.024 0.036000000000000004 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06090000873749964" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="-0.024 0.041999999999999996 -0.044000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05590000473643478" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="-0.018000000000000002 0.011999999999999997 -0.044000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06690001299650805" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="-0.018000000000000002 0.048 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.049060829205980754" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_27">
+      <origin xyz="0.0 -0.054 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0304737956327971" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_28">
+      <origin xyz="0.0 -0.0059999999999999915 -0.03200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07886562325606014" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_29">
+      <origin xyz="0.0 0.0 0.027999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08473501816951025" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_30">
+      <origin xyz="0.0 0.006000000000000005 -0.02600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08490001308388308" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_31">
+      <origin xyz="0.0 0.024000000000000007 0.039999999999999994" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07390000302414962" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_32">
+      <origin xyz="0.006000000000000005 0.03 -0.044000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06789999809265136" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_33">
+      <origin xyz="0.011999999999999997 0.024000000000000007 0.021999999999999992" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07290001926623196" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_34">
+      <origin xyz="0.011999999999999997 0.03 -0.008000000000000007" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0679990021680071" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_35">
+      <origin xyz="0.018000000000000002 0.0 -0.044000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06681431014245896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_36">
+      <origin xyz="0.024000000000000007 0.054000000000000006 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.043900001311864605" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_37">
+      <origin xyz="0.041999999999999996 -0.03 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_38">
+      <origin xyz="0.041999999999999996 0.054000000000000006 -0.03200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.042714279861285516" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_39">
+      <origin xyz="0.041999999999999996 0.06000000000000001 0.03399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03790158294017774" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_40">
+      <origin xyz="0.048 -0.024 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031076181227907274" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_41">
+      <origin xyz="0.054000000000000006 0.011999999999999997 -0.08" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029555302817975523" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_42">
+      <origin xyz="0.054000000000000006 0.06600000000000002 -0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03099901148390221" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_43">
+      <origin xyz="0.054000000000000006 0.06600000000000002 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03047632095687084" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_44">
+      <origin xyz="0.06000000000000001 0.072 -0.02600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023477024055085845" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_45">
+      <origin xyz="0.06000000000000001 0.072 -0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024999010932001582" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_46">
+      <origin xyz="-0.06 -0.0059999999999999915 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.021899998092651373" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_47">
+      <origin xyz="-0.054 0.018000000000000002 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027442846325820367" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_48">
+      <origin xyz="-0.041999999999999996 0.036000000000000004 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_49">
+      <origin xyz="-0.036 -0.041999999999999996 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_50">
+      <origin xyz="-0.03 0.054000000000000006 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.021899998092651373" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_51">
+      <origin xyz="-0.018000000000000002 -0.054 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027543717355022774" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_52">
+      <origin xyz="-0.0059999999999999915 0.06000000000000001 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.021899998092651373" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_53">
+      <origin xyz="0.018000000000000002 -0.054 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027543714684759805" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_54">
+      <origin xyz="0.018000000000000002 0.054000000000000006 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027442846325820346" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_55">
+      <origin xyz="0.036000000000000004 -0.041999999999999996 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_56">
+      <origin xyz="0.036000000000000004 0.048 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.021899998092651373" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_57">
+      <origin xyz="0.048 0.03 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027753349993721744" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_58">
+      <origin xyz="0.054000000000000006 -0.0059999999999999915 -0.084" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998092651365" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_59">
+      <origin xyz="-0.06 0.072 0.009999999999999995" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024804723645437003" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_60">
+      <origin xyz="-0.054 0.072 0.03399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024719902699230793" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_61">
+      <origin xyz="0.03 0.041999999999999996 -0.038000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05499899684095382" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link2">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link2.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.06 0.0 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024564049634097803" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.054 -0.024 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02557566366561644" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.054 0.024000000000000007 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025575666416373353" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.024 -0.054 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025542872070748335" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.024 0.054000000000000006 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025542868387231337" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="0.0 -0.06 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02485376159948762" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="0.0 0.06000000000000001 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024853762269086945" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="0.024000000000000007 -0.054 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025594897328130046" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="0.041999999999999996 0.048 0.092" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.01989999809265137" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="0.048 -0.041999999999999996 0.092" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.01989999809265137" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="0.054000000000000006 0.024000000000000007 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025594901413661945" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="0.06000000000000001 -0.018000000000000002 0.092" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.01989999809265137" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="0.06000000000000001 0.0 0.08600000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024853762673400285" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="-0.05 -0.0020000000000000018 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.035309825883480604" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="-0.05 0.0040000000000000036 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03514857960333023" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="-0.044 -0.020000000000000004 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.036320137070655824" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="-0.044 0.022000000000000006 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.036129840112972836" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="-0.032 -0.038 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.035758240409637036" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="-0.032 0.039999999999999994 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.034224439293599945" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="-0.013999999999999999 -0.05 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03353003742155256" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="-0.013999999999999999 0.052000000000000005 -0.08399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030320137070655832" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="0.0040000000000000036 0.052000000000000005 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033507237531597706" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="0.009999999999999995 -0.056 -0.08399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02855490492171632" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="0.027999999999999997 0.052000000000000005 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024320137070655827" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="0.039999999999999994 0.027999999999999997 -0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03616768998017856" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="0.052000000000000005 -0.020000000000000004 -0.08399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029952669080016796" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="0.05800000000000001 0.009999999999999995 -0.09" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024320137070655827" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_27">
+      <origin xyz="-0.036 -0.036 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03388145657772576" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_28">
+      <origin xyz="-0.036 0.036000000000000004 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033899998092651366" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_29">
+      <origin xyz="-0.024 0.0 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.060857284480303704" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_30">
+      <origin xyz="-0.011999999999999997 -0.018000000000000002 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0631866406820155" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_31">
+      <origin xyz="-0.011999999999999997 0.036000000000000004 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04589999809265138" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_32">
+      <origin xyz="-0.0059999999999999915 0.0 0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07887016546285665" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_33">
+      <origin xyz="0.0 0.0 -0.030000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08422113707065582" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_34">
+      <origin xyz="0.011999999999999997 0.011999999999999997 -0.042" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0722110614687198" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_35">
+      <origin xyz="0.018000000000000002 0.048 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033610802951044336" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_36">
+      <origin xyz="0.024000000000000007 0.0 -0.024000000000000007" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08489953108897731" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_37">
+      <origin xyz="0.03 -0.018000000000000002 0.041999999999999996" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06679781283063743" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_38">
+      <origin xyz="0.03 0.011999999999999997 0.03599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07290000345825341" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_39">
+      <origin xyz="0.048 -0.024 0.078" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031504072284382" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_40">
+      <origin xyz="0.078 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08446200719576101" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_41">
+      <origin xyz="0.15 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08290073568086812" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_42">
+      <origin xyz="0.222 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.08028967923837789" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_43">
+      <origin xyz="0.29400000000000004 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07756906611991302" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_44">
+      <origin xyz="0.366 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07483968339782764" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_45">
+      <origin xyz="0.43800000000000006 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07211030067574227" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_46">
+      <origin xyz="0.504 0.0 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06950936651383068" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_47">
+      <origin xyz="0.5800000000000001 -0.032 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023222618944270246" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_48">
+      <origin xyz="0.6100000000000001 0.046 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.022663731850537477" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_49">
+      <origin xyz="0.634 0.04000000000000001 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023378731495776673" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_50">
+      <origin xyz="0.652 -0.019999999999999997 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023899998867511745" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_51">
+      <origin xyz="0.658 0.0040000000000000036 0.07" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023044563175189315" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_52">
+      <origin xyz="0.55 0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06702017021207528" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_53">
+      <origin xyz="0.5740000000000001 -0.010000000000000002 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998867511763" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_54">
+      <origin xyz="0.5800000000000001 -0.0040000000000000036 -0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06569366931394884" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_55">
+      <origin xyz="0.5800000000000001 0.025999999999999995 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.026915939527729426" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_56">
+      <origin xyz="0.5860000000000001 -0.022 -0.042" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04703456173995426" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_57">
+      <origin xyz="0.5860000000000001 0.0020000000000000018 0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06729020613543202" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_58">
+      <origin xyz="0.5920000000000001 0.0020000000000000018 -0.024000000000000007" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06693664964437483" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_59">
+      <origin xyz="0.5920000000000001 0.025999999999999995 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04303564964437485" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_60">
+      <origin xyz="0.5980000000000001 -0.034 0.06000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.032645439682447285" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_61">
+      <origin xyz="0.5980000000000001 0.032 0.06000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03389999886751174" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_62">
+      <origin xyz="0.6100000000000001 -0.034 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03586063482819148" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_63">
+      <origin xyz="0.616 -0.04 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998867511763" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_64">
+      <origin xyz="0.616 0.0020000000000000018 -0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06658420048055554" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_65">
+      <origin xyz="0.616 0.0020000000000000018 0.023999999999999994" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06560892733451863" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_66">
+      <origin xyz="0.616 0.032 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03703564964437484" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_67">
+      <origin xyz="0.628 -0.027999999999999997 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03703564964437484" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_68">
+      <origin xyz="0.634 -0.034 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998867511763" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_69">
+      <origin xyz="0.646 0.020000000000000004 0.06599999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027899998867511763" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_70">
+      <origin xyz="0.034 -0.044 -0.08399999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030014265703081935" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_71">
+      <origin xyz="0.562 0.010000000000000009 0.07800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.015899998867511738" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_72">
+      <origin xyz="0.64 -0.016 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03703564964437484" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_73">
+      <origin xyz="0.64 0.025999999999999995 -0.060000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031035649644374844" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_74">
+      <origin xyz="0.646 0.0020000000000000018 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.035939927451465147" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link3">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link3.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.044 -0.025999999999999995 -0.06000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.017784509128901303" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.044 -0.0020000000000000018 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024932752864146618" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.044 0.022000000000000006 -0.06000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.01899899827146529" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.025999999999999995 -0.038 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02283703394308914" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.019999999999999997 0.034 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02944429543300519" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="-0.013999999999999999 -0.038 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02838243645815309" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.013999999999999999 -0.0020000000000000018 -0.024000000000000007" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05297964224457263" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="-0.013999999999999999 0.04000000000000001 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024998998271465296" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="-0.008 -0.038 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03010340686794353" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="-0.0020000000000000018 0.04000000000000001 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.028853194558676888" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="0.010000000000000009 -0.044 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024998998271465296" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="0.010000000000000009 -0.0020000000000000018 -0.006000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06327018030014461" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="0.010000000000000009 0.010000000000000009 -0.01800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.058869466621272494" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="0.010000000000000009 0.046 -0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.022999122732898586" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="0.027999999999999997 -0.038 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029914754829519177" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="0.027999999999999997 0.027999999999999997 -0.04200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03699899827146529" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="0.034 -0.0020000000000000018 -0.01200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06689999827146528" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="0.034 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06653348297889715" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="0.492 0.0 0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05350771918834953" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="0.082 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06593347138803839" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="0.13 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06479956583407884" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="0.22599999999999998 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06156165807274083" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="0.274 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.059864415285021885" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="0.322 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.058167172497302945" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="0.36400000000000005 0.0040000000000000036 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.054826349173918466" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="0.59 0.005999999999999998 -0.062000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.020700002992153164" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="0.528 -0.0020000000000000018 -0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0531542481870684" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_27">
+      <origin xyz="0.534 -0.0020000000000000018 0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05373932114201077" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_28">
+      <origin xyz="0.534 0.009999999999999995 -0.054" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.026604670289114254" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_29">
+      <origin xyz="0.54 -0.008 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03437264261759598" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_30">
+      <origin xyz="0.54 0.009999999999999995 0.04200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04309174035692214" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_31">
+      <origin xyz="0.546 0.016 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.034700002992153166" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_32">
+      <origin xyz="0.552 -0.020000000000000004 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03460795910493219" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_33">
+      <origin xyz="0.558 -0.0020000000000000018 0.01200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.054093432084545194" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_34">
+      <origin xyz="0.558 0.003999999999999997 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.051895250076782265" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_35">
+      <origin xyz="0.558 0.003999999999999997 0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05239172171496006" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_36">
+      <origin xyz="0.558 0.027999999999999997 -0.054" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02687870401560091" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_37">
+      <origin xyz="0.5640000000000001 -0.0020000000000000018 -0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.051237893651241685" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_38">
+      <origin xyz="0.57 -0.026000000000000002 -0.054" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02703015349289072" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_39">
+      <origin xyz="0.576 0.009999999999999995 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.034700002992153166" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_40">
+      <origin xyz="0.576 0.022000000000000006 -0.054" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02779685369565042" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_41">
+      <origin xyz="0.582 -0.013999999999999999 -0.054" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02870000299215317" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_42">
+      <origin xyz="0.582 -0.0020000000000000018 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033258546064023974" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_43">
+      <origin xyz="-0.025999999999999995 0.027999999999999997 -0.04800000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030659652474435112" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_44">
+      <origin xyz="0.178 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06323182944600292" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_45">
+      <origin xyz="0.4 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.055409152967259664" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_46">
+      <origin xyz="0.442 -0.0020000000000000018 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05392406552800559" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_47">
+      <origin xyz="0.546 -0.013999999999999999 0.04200000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.041476803562612734" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_48">
+      <origin xyz="0.5640000000000001 -0.020000000000000004 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03550256756085778" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_49">
+      <origin xyz="0.5640000000000001 0.022000000000000006 0.054000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.031091740356922144" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_50">
+      <origin xyz="0.576 -0.008 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03709174035692215" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_51">
+      <origin xyz="0.576 0.009999999999999995 0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03709174035692215" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link4">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link4.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.005999999999999998 -0.062000000000000006 0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="0.011999999999999997 -0.062000000000000006 -0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="0.03 -0.062000000000000006 -0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="0.03 -0.062000000000000006 0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.032 0.010000000000000009 0.052000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.020999001013278958" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="-0.026000000000000002 -0.056 -0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027699997568130495" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.026000000000000002 -0.008 0.046" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.026999001013278963" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="-0.026000000000000002 0.052000000000000005 -0.008" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.028294208484166437" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="-0.020000000000000004 -0.056 -0.020000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.026395347252151282" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="-0.020000000000000004 -0.056 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027699997568130495" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="-0.020000000000000004 0.052000000000000005 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.032091738330364224" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="-0.013999999999999999 -0.025999999999999995 0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03899900101327896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="-0.013999999999999999 0.027999999999999997 0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03899900101327896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="-0.008 -0.05 -0.020000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.033304428888801724" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="-0.008 0.052000000000000005 -0.020000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.032091738330364224" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="-0.0020000000000000018 -0.025999999999999995 -0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05252910261530741" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="-0.0020000000000000018 0.0040000000000000036 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0537703862869923" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="-0.0020000000000000018 0.016 0.003999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05415179874691389" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="0.003999999999999997 -0.05 -0.020000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03369999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="0.003999999999999997 -0.044 0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03634473472575578" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="0.003999999999999997 -0.032 0.003999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05125932249018043" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="0.009999999999999995 -0.044 0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03931803619215699" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="0.009999999999999995 -0.019999999999999997 0.027999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.044999001013278965" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="0.009999999999999995 0.04000000000000001 0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04300303631699673" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="0.009999999999999995 0.046 -0.013999999999999999" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03809173833036423" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="0.022000000000000006 0.010000000000000009 0.039999999999999994" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03299900101327897" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="0.022000000000000006 0.016 0.039999999999999994" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03299900101327897" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_27">
+      <origin xyz="0.022000000000000006 0.052000000000000005 -0.0020000000000000018" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.032091738330364224" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_28">
+      <origin xyz="0.034 -0.008 0.052000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.020999001013278958" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link5">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link5.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.03 -0.062000000000000006 -0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.03 -0.062000000000000006 0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.011999999999999997 -0.062000000000000006 -0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.011999999999999997 -0.062000000000000006 0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="0.03 -0.062000000000000006 -0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="0.03 -0.062000000000000006 0.011999999999999997" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.032 -0.013999999999999999 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.022894875489238013" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="-0.032 0.010000000000000009 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023222532692547024" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="-0.026000000000000002 0.0040000000000000036 -0.042" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029383704672494064" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="-0.020000000000000004 0.052000000000000005 0.006000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.032857234278109965" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="-0.013999999999999999 0.022000000000000006 -0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.041516960621489886" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="-0.013999999999999999 0.052000000000000005 0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0322769011132701" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="-0.008 -0.019999999999999997 -0.024" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04725480466800164" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="-0.008 0.027999999999999997 -0.03" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04290000101327896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="-0.008 0.04000000000000001 -0.012000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04588415965517254" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="-0.0020000000000000018 -0.032 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05169999756813049" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="-0.0020000000000000018 0.0040000000000000036 0.0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05397807164830708" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="0.003999999999999997 0.016 -0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.05193901138882878" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="0.003999999999999997 0.046 0.018000000000000002" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.036827977121755236" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="0.009999999999999995 -0.056 -0.024" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027699997568130495" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_20">
+      <origin xyz="0.009999999999999995 -0.056 0.023999999999999994" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.027699997568130495" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_21">
+      <origin xyz="0.009999999999999995 -0.025999999999999995 -0.024" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04505505578777706" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_22">
+      <origin xyz="0.009999999999999995 0.04000000000000001 -0.012000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.04539558688203678" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_23">
+      <origin xyz="0.016 0.022000000000000006 -0.036000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03699900101327896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_24">
+      <origin xyz="0.016 0.046 0.006000000000000005" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03837219772562339" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_25">
+      <origin xyz="0.027999999999999997 -0.013999999999999999 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02499900101327896" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_26">
+      <origin xyz="0.027999999999999997 0.0040000000000000036 -0.048" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02499900101327896" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link6">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="../../../assets/machine_c12b_virtual/device_c12b_v3/meshes/link6.STL" />
+      </geometry>
+    </visual>
+    <collision name="offline_sphere_0">
+      <origin xyz="-0.03 -0.0040000000000000036 -0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024499001430511473" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_1">
+      <origin xyz="-0.03 0.007999999999999993 -0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.023885447800003734" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_2">
+      <origin xyz="-0.024 -0.028000000000000004 -0.04000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.018499001430511468" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_3">
+      <origin xyz="-0.024 0.007999999999999993 -0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029542712727018805" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_4">
+      <origin xyz="-0.018000000000000002 -0.016 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03049900143051147" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_5">
+      <origin xyz="-0.018000000000000002 -0.016 -0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03199900000000001" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_6">
+      <origin xyz="-0.018000000000000002 0.013999999999999999 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03049900143051147" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_7">
+      <origin xyz="-0.018000000000000002 0.025999999999999995 -0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02325959913607069" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_8">
+      <origin xyz="-0.005999999999999998 0.020000000000000004 -0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03199900000000001" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_9">
+      <origin xyz="0.0 -0.028000000000000004 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.029991472085592975" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_10">
+      <origin xyz="0.0 0.001999999999999995 -0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03199900000000001" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_11">
+      <origin xyz="0.0 0.032 -0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.022865721363165573" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_12">
+      <origin xyz="0.005999999999999998 0.025999999999999995 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.02821961644849892" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_13">
+      <origin xyz="0.011999999999999997 0.020000000000000004 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03049900143051147" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_14">
+      <origin xyz="0.018000000000000002 -0.022000000000000006 -0.034" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.024499001430511473" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_15">
+      <origin xyz="0.018000000000000002 -0.016 -0.022000000000000006" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.030770654438177482" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_16">
+      <origin xyz="0.018000000000000002 0.020000000000000004 -0.016" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.025730177335249425" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_17">
+      <origin xyz="0.024000000000000007 0.001999999999999995 -0.028000000000000004" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.03049900143051147" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_18">
+      <origin xyz="0.03 0.020000000000000004 -0.04000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.018499001430511468" />
+      </geometry>
+    </collision>
+    <collision name="offline_sphere_19">
+      <origin xyz="0.036000000000000004 -0.016 -0.04000000000000001" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.015442241710122075" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="world" type="fixed">
+    <parent link="world" />
+    <child link="base_link" />
+  </joint>
+  <joint name="joint1" type="revolute">
+    <origin xyz="0 0 0.19600000000000001" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="link1" />
+    <axis xyz="0 0 1" />
+    <limit lower="-6.283185307179" upper="6.283185307179" velocity="2.0943951023932001" acceleration="6" jerk="60" effort="436" />
+  </joint>
+  <joint name="joint2" type="revolute">
+    <origin xyz="0 0.184 0" rpy="1.5707963267948966 0 0" />
+    <parent link="link1" />
+    <child link="link2" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.4835298641950001" upper="4.6251225177839999" velocity="2.0943951023932001" acceleration="6" jerk="60" effort="436" />
+  </joint>
+  <joint name="joint3" type="revolute">
+    <origin xyz="0.61250000000000004 0 0.14799999999999999" rpy="0 0 0" />
+    <parent link="link2" />
+    <child link="link3" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.8797932657900001" upper="2.8797932657900001" velocity="2.6179938779915002" acceleration="8" jerk="80" effort="207" />
+  </joint>
+  <joint name="joint4" type="revolute">
+    <origin xyz="0.5605 0 -0.13080000000000003" rpy="0 0 0" />
+    <parent link="link3" />
+    <child link="link4" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.4835298641950001" upper="4.6251225177839999" velocity="3.1415926535897931" acceleration="10" jerk="100" effort="66" />
+  </joint>
+  <joint name="joint5" type="revolute">
+    <origin xyz="0 -0.13080000000000003 0" rpy="1.5707963267948966 0 0" />
+    <parent link="link4" />
+    <child link="link5" />
+    <axis xyz="0 0 1" />
+    <limit lower="-6.283185307179" upper="6.283185307179" velocity="3.1415926535897931" acceleration="10" jerk="100" effort="66" />
+  </joint>
+  <joint name="joint6" type="revolute">
+    <origin xyz="0 -0.1163 0" rpy="1.5707963267948966 0 0" />
+    <parent link="link5" />
+    <child link="link6" />
+    <axis xyz="0 0 1" />
+    <limit lower="-6.283185307179" upper="6.283185307179" velocity="3.1415926535897931" acceleration="10" jerk="100" effort="66" />
+  </joint>
+</robot>

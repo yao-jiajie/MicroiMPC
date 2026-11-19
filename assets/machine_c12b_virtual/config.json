@@ -1,0 +1,164 @@
+{
+  "machine_config_version": "v1.0.0",
+  "machine_id": "c12b_virtual",
+  "name": "C12B virtual CNC test",
+  "devices": {
+    "obstacles": [
+      {
+        "id": "2042522942113320960",
+        "name": "CNC上下料_上料台_2026041001",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/shangliaotai.urdf"
+        },
+        "mount": {
+          "current_device_link": "",
+          "parent_assembly_device_id": "",
+          "parent_assembly_device_link": "",
+          "parent_assembly_device_type": ""
+        },
+        "tool_type": "",
+        "parameters": {
+          "coord_design_transformation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "id": "2042523052905861120",
+        "name": "CNC上下料_下料台_2026041001",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/xialiaotai.urdf"
+        },
+        "mount": {
+          "current_device_link": "",
+          "parent_assembly_device_id": "",
+          "parent_assembly_device_link": "",
+          "parent_assembly_device_type": ""
+        },
+        "tool_type": "",
+        "parameters": {
+          "coord_design_transformation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "id": "2042523149043503104",
+        "name": "CNC上下料_机台_2026041001",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/jitai.urdf"
+        },
+        "mount": {
+          "current_device_link": "",
+          "parent_assembly_device_id": "",
+          "parent_assembly_device_link": "",
+          "parent_assembly_device_type": ""
+        },
+        "tool_type": "",
+        "parameters": {
+          "coord_design_transformation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "id": "2042523338059812864",
+        "name": "CNC上下料_机床_2026041001",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/jichuang.urdf"
+        },
+        "mount": {
+          "current_device_link": "",
+          "parent_assembly_device_id": "",
+          "parent_assembly_device_link": "",
+          "parent_assembly_device_type": ""
+        },
+        "tool_type": "",
+        "parameters": {
+          "coord_design_transformation": [
+            -0.356,
+            0.95851,
+            0.219045,
+            -1.570795,
+            0.0,
+            -1.5709
+          ]
+        }
+      }
+    ],
+    "tools": [
+      {
+        "id": "2052298570471575552",
+        "name": "CNC上下料_多通道光源_2026050701",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/quliaoguangyuanjizhijia.urdf"
+        },
+        "mount": {
+          "current_device_link": "",
+          "parent_assembly_device_id": "",
+          "parent_assembly_device_link": "",
+          "parent_assembly_device_type": ""
+        },
+        "tool_type": "other",
+        "parameters": {
+          "coord_design_transformation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "robot_arm": [
+      {
+        "id": "c12b_v3",
+        "name": "GBT-C12B V3 bare flange (virtual cell)",
+        "is_enabled": 2,
+        "file_property": {
+          "format": "urdf",
+          "path": "/robot_link.urdf"
+        },
+        "parameters": {
+          "coord_design_transformation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "environment_mode": "virtual",
+  "robot_base_frame": true
+}

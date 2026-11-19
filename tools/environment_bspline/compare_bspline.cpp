@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "experimental_bspline_provider.h"
+#include "self_pair_key.h"
 #include "hpipm_replay_json.h"
 #include "shua_self_collision.h"
 #include "query_thread_stats.h"
@@ -224,7 +225,7 @@ namespace
                 for (const auto& pair : pairs)
                 {
                     const int la = pair.at("link_a"), lb = pair.at("link_b");
-                    const auto key = "self/link" + std::to_string(la) + "/link" + std::to_string(lb);
+                    const auto key = experiment::selfPairKey(la, lb, r.value("compact_self_keys",false));
                     const auto found =
                         std::find_if(b.begin(), b.end(), [&](const auto& row) { return row.pair_key == key; });
                     if (found == b.end()) throw std::runtime_error("missing SHUA pair row: " + key);

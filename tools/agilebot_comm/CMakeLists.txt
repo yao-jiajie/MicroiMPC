@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.18)
+project(microi_mpc_comm_test LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(microi_mpc CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(Threads REQUIRED)
+add_executable(agilebot_comm_test main.cpp)
+target_link_libraries(agilebot_comm_test PRIVATE microi_mpc::microi_mpc_shared
+    nlohmann_json::nlohmann_json Threads::Threads)
+add_executable(agilebot_packet_pacer_checks packet_pacer_checks.cpp)
+enable_testing()
+add_test(NAME agilebot_packet_pacer_checks COMMAND agilebot_packet_pacer_checks)

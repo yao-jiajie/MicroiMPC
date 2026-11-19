@@ -2,6 +2,7 @@
 #include <array>
 #include <vector>
 #include <cstdint>
+#include <cmath>
 #include <shua/core.h>
 namespace microi_mpc::experiment
 {
@@ -22,6 +23,6 @@ namespace microi_mpc::experiment
         std::array<bool,7> frame_ready{};
         std::uint64_t checks=0,node_tests=0;
         void query(void*,const std::vector<float>&,const std::array<RigidFrame,7>&,
-                   std::vector<shua_result_v1>&,bool groups);
+                   std::vector<shua_result_v1>&,bool groups, float distance_cap = INFINITY);
     };
 }

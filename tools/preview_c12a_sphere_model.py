@@ -166,7 +166,7 @@ def preview(model_path: Path, destination: Path) -> None:
               "REDUCTION_NOTE": reduction_note,
               "OUTWARD_MM": f"{model['parameters']['outward_m'] * 1000:g}",
               "MODEL_DATA": json.dumps({"bodies": bodies}, separators=(",", ":"))}
-    html = HTML
+    html = HTML.replace("C12A", "C12B") if model["robot"] == "Agilebot_GBT_C12B" else HTML
     for key, value in values.items():
         html = html.replace(f"__{key}__", str(value))
     destination.write_text(html)

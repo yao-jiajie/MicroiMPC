@@ -17,7 +17,7 @@ namespace microi_mpc::experiment
             gradient[j]=-normal.dot(jacobian.block<3,1>(3,j))-moment.dot(jacobian.block<3,1>(0,j));
         return gradient;
     }
-    // Private to the validated identity-frame, rigid six-joint C12A chain.
+    // Private to the validated identity-frame, rigid C12A/C12B six-joint chains.
     // MORA still computes all current link poses and supplies the calibration
     // Jacobian. A joint screw expressed in its own rigid child frame is fixed.
     class PoseJacobian

@@ -114,6 +114,9 @@ namespace microi_mpc::mpc
         int seed_tail_restorations = 0;
         int working_set_updates = 0;
         int geometry_backtracks = 0;
+        int nonlinear_restorations = 0;
+        bool nonlinear_recovery_active = false;
+        bool recovery_accepted_without_descent = false;
         double geometry_step_length = 1.0;
         bool reused_feasible_seed = false;
         double solve_time_ms = 0.0;
@@ -200,6 +203,7 @@ namespace microi_mpc::mpc
         /// zero jerk, always repropagating from the actual command state.
         [[nodiscard]] Result<MpcOutput> initialPrediction(const estimation::StateEstimator& estimator,
                                                          const reference::ReferenceBuffer& reference, size_t start);
+        void resetPredictionWarmStart() noexcept;
         [[nodiscard]] Result<MpcOutput> computePrediction(const estimation::StateEstimator& estimator,
                                                          const reference::ReferenceBuffer& reference, size_t start,
                                                          const std::vector<GeometryKnot>& geometry,

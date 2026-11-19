@@ -1,0 +1,149 @@
+{
+  "schema": "microimpc.c12b-last-transition-velocity-check.v1",
+  "date": "2026-11-19",
+  "passed": false,
+  "reached": false,
+  "hardware_execution_performed": false,
+  "robot_transport_opened": false,
+  "physical_arrival_verified": false,
+  "scope": "Isolated offline computeStep from recorded 16th reached target q/v/a; fresh solver, no cabinet or communication budget enforcement",
+  "start_target": "right_back_outside",
+  "goal_target": "right_back_inside",
+  "target_index": 16,
+  "source_command": {
+    "path": "build-deps/c12b-all-goals/normal_mock/result.json",
+    "sha256": "898c69db8e11eeafc85de216279a2b3da5385aede121367399588d2ef3197f5b"
+  },
+  "input": {
+    "path": "build-deps/c12b-all-goals/velocity06_transition/input.json",
+    "sha256": "c27091f75c6e56457616f26082d9f8e34d5122a8cfd56234217d6eb2e2e72ba4"
+  },
+  "result": {
+    "path": "build-deps/c12b-all-goals/velocity06_transition/result.json",
+    "sha256": "39503cfcdeac1c636dfe6a68c6f8c7d2e30d1d9789e82d8922f7002e68eae442"
+  },
+  "request": {
+    "path": "build-deps/c12b-all-goals/normal_mock/request.json",
+    "sha256": "69916e5b9a72e60efd036fab4eb3c864ca826ceacdf0f9be383d04e5bd00f471"
+  },
+  "binary": {
+    "path": "build-deps/c12b-all-goals/diagnostic-build/diagnose",
+    "sha256": "edb67cdbded0f5fe31e47d0a40085484f8bdaa2b0ba133137bc90bf0f7ed8c12"
+  },
+  "source": {
+    "path": "build-deps/c12b-all-goals/diagnostic/diagnose.cpp",
+    "sha256": "0fa6377f4890e79ef19f0d416ef2d0945da91d850271387fd53fd53bd4dfe63c"
+  },
+  "motion_limit_scales": {
+    "velocity": 0.6,
+    "acceleration": 1.0,
+    "jerk": 1.0
+  },
+  "effective_joint_limits": {
+    "v_max": [
+      1.2566370614359201,
+      1.2566370614359201,
+      1.5707963267949,
+      1.8849555921538759,
+      1.8849555921538759,
+      1.8849555921538759
+    ],
+    "a_max": [
+      6.0,
+      6.0,
+      8.0,
+      10.0,
+      10.0,
+      10.0
+    ],
+    "jerk_max": [
+      60.0,
+      60.0,
+      80.0,
+      100.0,
+      100.0,
+      100.0
+    ]
+  },
+  "effective_velocity_degrees_s": [
+    72.00000000000017,
+    72.00000000000017,
+    90.0000000000002,
+    108.0,
+    108.0,
+    108.0
+  ],
+  "horizon": 32,
+  "prediction_horizon_s": 0.512,
+  "control_period_s": 0.016,
+  "maximum_qp_iterations": 12,
+  "maximum_scp_iterations": 3,
+  "environment_clearance_m": 0.03,
+  "self_clearance_m": 0.001,
+  "field_shift_m": 0.0001,
+  "reference": "MIR direct each cycle from committed command q/v/a",
+  "initial_command": {
+    "q": [
+      1.253575951261553,
+      0.9460167758313945,
+      -0.34945599607346295,
+      1.4148293789736106,
+      0.4061336193937077,
+      4.090874199957791
+    ],
+    "v": [
+      -7.334164872641047e-06,
+      -3.575899756858014e-06,
+      1.1147778429532185e-05,
+      -2.7755575615628914e-14,
+      -2.615173689754502e-05,
+      1.7633963622643023e-05
+    ],
+    "a": [
+      3.376753824474443e-05,
+      1.2920315858866438e-05,
+      -5.270772815597902e-05,
+      6.938893903907228e-12,
+      0.00013375894575978764,
+      -8.640817922289656e-05
+    ]
+  },
+  "goal_rad": [
+    1.6087552167503718,
+    -0.14894362449398724,
+    1.2546655791539827,
+    -0.049237311563792296,
+    -0.024470010903701045,
+    3.604266087807706
+  ],
+  "committed_cycles": 5,
+  "committed_duration_s": 0.08,
+  "failed_attempt": 6,
+  "failure": "prediction geometry rejected: prediction merit check rejected step: before=142.736513095 model=3.19999880002 actual=173.619439523 h=-0.000180419440723 model_h=1.52955792386e-06 box=0 step=0.0550963263118 trust=0.1",
+  "rejected_candidate_minimum_clearance_margin_m": -0.000180419440723,
+  "last_committed": {
+    "a": 7.7993507692202675,
+    "cycle": 4,
+    "error": 1.5973009037046226,
+    "geometry_iterations": 1,
+    "min_geometry_h": 0.0002523232036793863,
+    "q": [
+      1.2582681587323483,
+      0.9409204660233197,
+      -0.34263532455063994,
+      1.4063242386796508,
+      0.3983669564780468,
+      4.0829751970247665
+    ],
+    "v": 0.3174993117452257
+  },
+  "failure_candidate_committed": false,
+  "original_geometry_audit_performed": false,
+  "defaults_modified": false,
+  "all_target_hardware_ready": false,
+  "checks": [
+    "Input differs from the previous baseline only in velocity scale and output path.",
+    "Initial q/v/a equals the recorded 16th reached target state.",
+    "Result does not mark arrival despite normal diagnostic-process exit."
+  ]
+}

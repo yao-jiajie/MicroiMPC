@@ -100,6 +100,9 @@ int main()
         rigid_modes[3].tight=true;rigid_modes[3].near_first=true;rigid_modes[3].lazy_world=true;
         std::array<RigidFrame,7> frames;
         std::vector<shua_result_v1> rigid_result;
+        SelfSphereBounds thresholded;
+        thresholded.tight=thresholded.near_first=thresholded.lazy_world=true;
+        std::size_t threshold_certificates=0;
         std::vector<shua_result_v1> grouped[6];
         std::vector<std::array<int,3>> seeds[6];
         for(int mode=0;mode<6;++mode)
@@ -164,7 +167,21 @@ int main()
                 full=std::min(full,best);
             }
             require(global[3].minimum_distance==full,"global minimum omitted a pair");
+            for(float cap:{.00102f,.05f,.2f})
+            {
+                thresholded.query(contexts[5].get(),centers,frames,rigid_result,false,cap);
+                const auto& bounded=rigid_result[0];
+                require(bounded.coverage_complete,"threshold query omitted a pair");
+                if(full<=cap)same(global[0],bounded);
+                else
+                {
+                    require(!bounded.distance_complete && !bounded.distance_computed && bounded.minimum_distance==cap,
+                            "threshold certificate mislabeled an exact distance");
+                    ++threshold_certificates;
+                }
+            }
         }
+        require(threshold_certificates>0,"self validation bound was never used");
         const auto saved=centers[0];
         for(float bad:{NAN,INFINITY,2.01f})
         {

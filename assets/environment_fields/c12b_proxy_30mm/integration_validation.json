@@ -1,0 +1,205 @@
+{
+  "schema": "microimpc.c12b-sphere-integration.v1",
+  "sphere_count": 335,
+  "fixed_base_spheres": 70,
+  "moving_spheres": 265,
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "binding_manifest_sha256": "799685507bba319d27eeff029e9806045263239b4c44055d60acde746ebabaef",
+  "body_counts": {
+    "base_link": 70,
+    "link1": 62,
+    "link2": 75,
+    "link3": 52,
+    "link4": 29,
+    "link5": 27,
+    "link6": 20
+  },
+  "self_pair_inventory": [
+    {
+      "link_a": 0,
+      "link_b": 3
+    },
+    {
+      "link_a": 0,
+      "link_b": 4
+    },
+    {
+      "link_a": 0,
+      "link_b": 5
+    },
+    {
+      "link_a": 0,
+      "link_b": 6
+    },
+    {
+      "link_a": 1,
+      "link_b": 4
+    },
+    {
+      "link_a": 1,
+      "link_b": 5
+    },
+    {
+      "link_a": 1,
+      "link_b": 6
+    },
+    {
+      "link_a": 2,
+      "link_b": 4
+    },
+    {
+      "link_a": 2,
+      "link_b": 5
+    },
+    {
+      "link_a": 2,
+      "link_b": 6
+    },
+    {
+      "link_a": 3,
+      "link_b": 5
+    },
+    {
+      "link_a": 3,
+      "link_b": 6
+    }
+  ],
+  "enabled_self_pairs": 12,
+  "enabled_base_pairs": 4,
+  "native_self_checks_passed": true,
+  "native_self_checks_log_sha256": "c1541bcd59e3de243d8e419e880cf57a5a7e39dae33dcd3a99b41424eb22eb25",
+  "moving_recording": {
+    "all_reached": true,
+    "targets": 2,
+    "trace_segments": 47,
+    "wire_samples": 784,
+    "max_observed_cycle_ms": 4.157442,
+    "original_virtual_geometry_audit": {
+      "minimum_environment_h_m": null,
+      "minimum_self_h_m": null,
+      "passed": true,
+      "samples": 784,
+      "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+    },
+    "result_sha256": "e90b05700205d430484eafcf22c88e590f2246630aa6d92bb37b90ec945339be",
+    "request_sha256": "141194bb0fd67c7595c07a0cd3eb060fb27e2866a7595f50b79a39e1b34c0b14"
+  },
+  "hold_first_recording_failures": [
+    {
+      "case": "recording335_run",
+      "failure": "computeStep: prediction batch deadline",
+      "failed_attempt": {
+        "ack_ms": 0.0,
+        "callback_ms": 0.0,
+        "confirmed_queue_headroom_ms": 0.0,
+        "cycle_ms": 310.6289,
+        "effective_work_budget_ms": 16.0,
+        "feedback_age_ms": 0.0,
+        "feedback_bias": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "feedback_position": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "feedback_prefix_ms": 0.0,
+        "feedback_version": 0,
+        "fill_ms": 0.0,
+        "gate_ms": 0.0,
+        "goal_settled": false,
+        "last_fragment": false,
+        "limit_ratio": 0.0,
+        "nominal_work_budget_ms": 16.0,
+        "points": 0,
+        "queue_headroom_before_send_ms": 0.0,
+        "send_ms": 0.0,
+        "seq": 7,
+        "solve_ms": 310.627366,
+        "solver_converged": false,
+        "work_ms": 310.6289
+      },
+      "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+      "result_sha256": "7a3ceae1dab716d87de15b8791a13966fed8dc4ef62db85f017f29ab338f6b47"
+    },
+    {
+      "case": "recording335_isolated",
+      "failure": "computeStep: prediction batch deadline",
+      "failed_attempt": {
+        "ack_ms": 0.0,
+        "callback_ms": 0.0,
+        "confirmed_queue_headroom_ms": 0.0,
+        "cycle_ms": 308.895859,
+        "effective_work_budget_ms": 16.0,
+        "feedback_age_ms": 0.0,
+        "feedback_bias": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "feedback_position": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "feedback_prefix_ms": 0.0,
+        "feedback_version": 0,
+        "fill_ms": 0.0,
+        "gate_ms": 0.0,
+        "goal_settled": false,
+        "last_fragment": false,
+        "limit_ratio": 0.0,
+        "nominal_work_budget_ms": 16.0,
+        "points": 0,
+        "queue_headroom_before_send_ms": 0.0,
+        "send_ms": 0.0,
+        "seq": 7,
+        "solve_ms": 308.893669,
+        "solver_converged": false,
+        "work_ms": 308.895859
+      },
+      "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+      "result_sha256": "250e75358a34921a7e03604506274a4a9de86aa3a1725c60a1f31257fc187905"
+    }
+  ],
+  "realtime_path_complete": false,
+  "pending": "first complete geometry batch in hold-first recording exceeded the 16 ms deadline; startup coverage requires further investigation",
+  "physical_robot_motion_commanded": false,
+  "robot_transport_opened": false,
+  "scope": "virtual declared C12B convex proxy; recorder only; no physical geometry or latency bound claim",
+  "hold_first_recording_after_warmup_fix": {
+    "passed": true,
+    "targets": 3,
+    "trace_segments": 52,
+    "wire_samples": 864,
+    "max_observed_cycle_ms": 4.621807,
+    "pool_initializations": 1,
+    "initialized_workers": 7,
+    "original_geometry_audit": {
+      "minimum_environment_h_m": null,
+      "minimum_self_h_m": null,
+      "passed": true,
+      "samples": 864,
+      "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+    },
+    "tcp_connection_attempted": false,
+    "result_sha256": "db1ab8df2963894379a3ae55eac60132e629e8e2b949b43082b37dd1acff2b6a",
+    "native_checks_log_sha256": "6d18d56bb55c634a20be40e1211c6a38ba55c4deef0adca0fe0b5d68171fddad"
+  },
+  "openloop_sequence_validation": "assets/environment_fields/c12b_proxy_30mm/openloop_validation.json",
+  "openloop_latency_validation": "assets/environment_fields/c12b_proxy_30mm/latency_migration_validation.json"
+}

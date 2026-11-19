@@ -25,6 +25,7 @@
 #include "microi_mpc/estimation/state_estimator.h"
 #include "microi_mpc/mpc/mpc_config.h"
 #include "microi_mpc/mpc/mpc_solver.h"
+#include "microi_mpc/mpc/feedback_mpc_solver.h"
 #include "microi_mpc/reference/nominal_reference.h"
 #include "microi_mpc/reference/reference_buffer.h"
 #include "microi_mpc/reference/target_reference.h"
@@ -97,6 +98,8 @@ namespace microi_mpc
         /// instead of the built-in target generator.
         TrackConfig track;
         mpc::MpcConfig mpc;
+        /// Experimental output-feedback MPC; disabled keeps the original path.
+        estimation::ServoFeedbackConfig feedback;
         cbf::CbfConfig cbf;
         /// Experimental tangent cost on the SGR QP (default off). Keeps the
         /// original rest-reachable setpoint; see mpc::NullspaceCostConfig.
@@ -133,6 +136,9 @@ namespace microi_mpc
         int seed_tail_restorations = 0;
         int working_set_updates = 0;
         int geometry_backtracks = 0;
+        int nonlinear_restorations = 0;
+        bool nonlinear_recovery_active = false;
+        bool recovery_accepted_without_descent = false;
         double geometry_step_length = 1.0;
         bool reused_feasible_seed = false;
         /// q/v/a maximum excess beyond nominal tightened bounds, SI units.
@@ -310,6 +316,9 @@ namespace microi_mpc
             return mpc_ ? mpc_->replayRejectedQp(backend, max_iterations, tolerance) : mpc::ReplayMetrics{};
         }
         [[nodiscard]] Result<void> warmupReference();
+        /// Caller thread, between committed steps: discard the HPIPM prediction
+        /// seed without changing command q/v/a, reference, scene or workspace.
+        [[nodiscard]] Result<void> resetPredictionWarmStart();
 
         /// Slow thread: offer one moving reference window (low-level entry).
         /// Validated against the robot limit and the previous accepted
@@ -331,6 +340,16 @@ namespace microi_mpc
 
         /// Optional servo observation [rad] for logging / future closed-loop terms.
         void pushServoObservation(const JointPosition& servo_rad, uint32_t time_stamp_ms = 0);
+        [[nodiscard]] Result<void> setServoPrediction(const estimation::ServoPredictionState& state);
+        /// Optional C++ synchronous executor, installed outside a running loop.
+        [[nodiscard]] Result<void> setFeedbackStageExecutor(mpc::FeedbackStageExecutor);
+        [[nodiscard]] const estimation::ServoPredictionState& servoPrediction() const noexcept { return servo_prediction_; }
+        [[nodiscard]] mpc::FeedbackQpDiagnostics feedbackQpDiagnostics() const noexcept
+        {
+            auto diagnostics=feedback_mpc_?feedback_mpc_->diagnostics():mpc::FeedbackQpDiagnostics{};
+            diagnostics.stationary_seed_refreshes=feedback_seed_refreshes_;
+            return diagnostics;
+        }
 
         /// Run one control step: query → MPC → safety → commit the cubic's
         /// analytic end state.
@@ -400,6 +419,8 @@ namespace microi_mpc
         [[nodiscard]] Result<int> reanchorCbfRows(const mpc::MpcOutput& plan);
         [[nodiscard]] Result<mpc::MpcOutput> computePredictionGeometry(
             size_t reference_index, std::chrono::steady_clock::time_point cycle_begin, double wall_budget_s);
+        [[nodiscard]] Result<mpc::MpcOutput> computeFeedbackPredictionGeometry(
+            size_t reference_index, std::chrono::steady_clock::time_point cycle_begin, double wall_budget_s);
         /// Lazily create the dynamic-obstacle mailbox from the scene's device
         /// list, or extend an existing one with `id`.
         [[nodiscard]] Result<void> ensureDynamicMailbox(const std::string& id);
@@ -411,6 +432,13 @@ namespace microi_mpc
         estimation::StateEstimator estimator_;
         reference::ReferenceBuffer reference_;
         std::unique_ptr<mpc::MPCSolver> mpc_;
+        std::unique_ptr<mpc::FeedbackMpcSolver> feedback_mpc_;
+        estimation::ServoPredictionState servo_prediction_;
+        std::optional<mpc::FeedbackTrajectory> feedback_plan_;
+        std::uint64_t feedback_plan_sequence_ = 0;
+        std::uint64_t feedback_seed_refreshes_ = 0;
+        std::vector<mpc::FeedbackGeometrySample> feedback_geometry_samples_, feedback_trial_samples_;
+        std::vector<mpc::FeedbackGeometrySample> feedback_best_samples_, feedback_prefix_samples_;
         std::unique_ptr<safety::SafetyLimiter> safety_;
         cbf::CbfConstraintBuilder cbf_builder_{};
         std::vector<cbf::CbfRow> cbf_rows_;
@@ -465,6 +493,9 @@ namespace microi_mpc
         std::uint64_t seed_command_sequence_ = 0;
         reference::MirRealtimeSource::Diagnostics mir_diagnostics_{};
         bool pending_step_ = false;
+        /// Numerical initialization policy for this target, owned by this
+        /// controller instance. It never selects a command or bypasses gates.
+        bool prediction_nonlinear_recovery_ = false;
         ControlStepResult pending_result_{};
     };
 

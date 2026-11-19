@@ -10,6 +10,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <sstream>
@@ -58,6 +59,46 @@ namespace microi_mpc::transport
                 sent += static_cast<size_t>(n);
             }
             return Result<void>::success();
+        }
+
+        Clock::time_point ackDeadline(double timeout_s)
+        {
+            return Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(timeout_s));
+        }
+
+        Result<std::string> recvAckUntil(int fd, std::string& buffer, Clock::time_point deadline)
+        {
+            if (auto ack = popAck(buffer)) return Result<std::string>::success(std::move(*ack));
+            char bytes[256];
+            while (Clock::now() < deadline)
+            {
+                const auto left = std::chrono::duration<double>(deadline - Clock::now()).count();
+                pollfd descriptor{};
+                descriptor.fd = fd;
+                descriptor.events = POLLIN;
+                const int ready = ::poll(&descriptor, 1, timeoutMs(left));
+                if (ready == 0) break;
+                if (ready < 0)
+                {
+                    if (errno == EINTR) continue;
+                    return Result<std::string>::failure(ErrorCode::kCommunicationError,
+                                                        std::string("TCP poll failed: ") + std::strerror(errno));
+                }
+                const ssize_t count = ::recv(fd, bytes, sizeof(bytes), 0);
+                if (count == 0)
+                    return Result<std::string>::failure(ErrorCode::kCommunicationError, "TCP closed while waiting for ACK");
+                if (count < 0)
+                {
+                    if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+                    return Result<std::string>::failure(ErrorCode::kCommunicationError,
+                                                        std::string("TCP recv failed: ") + std::strerror(errno));
+                }
+                buffer.append(bytes, static_cast<size_t>(count));
+                if (buffer.size() > 4096)
+                    return Result<std::string>::failure(ErrorCode::kProtocolError, "ACK buffer exceeds 4096 bytes");
+                if (auto ack = popAck(buffer)) return Result<std::string>::success(std::move(*ack));
+            }
+            return Result<std::string>::failure(ErrorCode::kTimeout, "ACK timeout");
         }
 
         std::string nngError(int rv) { return nng_strerror(rv); }
@@ -404,25 +445,34 @@ namespace microi_mpc::transport
             in_trajectory_ = true;
             return Result<void>::success();
         }
+        // The vendor SDK opens the trajectory socket before the mode RPC.
+        // Opening a new socket after entering the mode changes the cabinet's
+        // connection/session ordering and is not the SDK handshake.
+        if (tcp_ == nullptr)
+        {
+            if (auto tcp = tcpConnect(); !tcp)
+            {
+                tcpClose();
+                return tcp;
+            }
+        }
         std::string response;
         if (auto st = rpc(kRpcEnterTrajectory, encodeRpcInt32Request(0), response); !st)
         {
+            tcpClose();
             return st;
         }
         auto data = decodeUint64Response(response);
         if (!data)
         {
+            tcpClose();
             return Result<void>::failure(data.code, std::move(data.message));
         }
         if (data.value != 0)
         {
+            tcpClose();
             return Result<void>::failure(ErrorCode::kSessionNotReady,
                                          "enterTrajectoryControl returned " + std::to_string(data.value));
-        }
-        if (auto tcp = tcpConnect(); !tcp)
-        {
-            static_cast<void>(rpc(kRpcExitTrajectory, encodeRpcInt32Request(0), response));
-            return tcp;
         }
         in_trajectory_ = true;
         return Result<void>::success();
@@ -430,14 +480,18 @@ namespace microi_mpc::transport
 
     Result<void> AgilebotRealtimeClient::exitTrajectoryControl()
     {
-        tcpClose();
-        in_trajectory_ = false;
         if (!config_.use_rpc)
         {
+            tcpClose();
+            in_trajectory_ = false;
             return Result<void>::success();
         }
         std::string response;
         auto st = rpc(kRpcExitTrajectory, encodeRpcInt32Request(0), response);
+        // Match the SDK: leave the mode while TCP is still connected, then
+        // close it even if the mode RPC fails. No trajectory is retried.
+        tcpClose();
+        in_trajectory_ = false;
         if (!st)
         {
             return st;
@@ -590,57 +644,7 @@ namespace microi_mpc::transport
         {
             return Result<std::string>::failure(ErrorCode::kNotConnected, "TCP :5604 is not connected");
         }
-        if (auto ack = popAck(ack_buffer_))
-        {
-            return Result<std::string>::success(std::move(*ack));
-        }
-        const auto deadline = Clock::now() + std::chrono::duration<double>(config_.ack_timeout_s);
-        char buf[256];
-        while (Clock::now() < deadline)
-        {
-            const auto left = std::chrono::duration<double>(deadline - Clock::now()).count();
-            pollfd pfd{};
-            pfd.fd = tcp_->fd;
-            pfd.events = POLLIN;
-            const int pr = ::poll(&pfd, 1, timeoutMs(left));
-            if (pr == 0)
-            {
-                break;
-            }
-            if (pr < 0)
-            {
-                if (errno == EINTR)
-                {
-                    continue;
-                }
-                return Result<std::string>::failure(ErrorCode::kCommunicationError,
-                                                    std::string("TCP poll failed: ") + std::strerror(errno));
-            }
-            const ssize_t n = ::recv(tcp_->fd, buf, sizeof(buf), 0);
-            if (n == 0)
-            {
-                return Result<std::string>::failure(ErrorCode::kCommunicationError, "TCP closed while waiting for ACK");
-            }
-            if (n < 0)
-            {
-                if (errno == EINTR)
-                {
-                    continue;
-                }
-                if (errno == EAGAIN || errno == EWOULDBLOCK)
-                {
-                    continue;
-                }
-                return Result<std::string>::failure(ErrorCode::kCommunicationError,
-                                                    std::string("TCP recv failed: ") + std::strerror(errno));
-            }
-            ack_buffer_.append(buf, static_cast<size_t>(n));
-            if (auto ack = popAck(ack_buffer_))
-            {
-                return Result<std::string>::success(std::move(*ack));
-            }
-        }
-        return Result<std::string>::failure(ErrorCode::kTimeout, "ACK timeout");
+        return recvAckUntil(tcp_->fd, ack_buffer_, ackDeadline(config_.ack_timeout_s));
     }
 
     Result<void> RealtimeTransport::sendSegment(const std::vector<RealtimeCommand>& points)
@@ -683,17 +687,24 @@ namespace microi_mpc::transport
         {
             return st;
         }
-        auto text = recvAckText();
-        if (!text)
+        // A segment ACK can arrive after waitAck timed out. Consume those
+        // tokens while waiting for the separate bare stop ACK; never count a
+        // numbered token as stop confirmation or restart the stop deadline.
+        // Stop is failure cleanup rather than a control-period ACK. Allow a
+        // bounded 100 ms minimum for the late data token and the separate
+        // stop reply, including TCP delayed-ACK/Nagle interaction at the peer.
+        const auto deadline = ackDeadline(std::max(config_.ack_timeout_s, .100));
+        for (unsigned pending = 0; pending <= 32; ++pending)
         {
-            return Result<void>::failure(text.code, std::move(text.message));
+            auto text = recvAckUntil(tcp_->fd, ack_buffer_, deadline);
+            if (!text) return Result<void>::failure(text.code, std::move(text.message));
+            const auto ack = parseAck(text.value);
+            if (!ack.ok)
+                return Result<void>::failure(ErrorCode::kProtocolError, "stop expected ACK, got " + text.value);
+            if (ack.is_stop) return Result<void>::success();
+            if (Clock::now() >= deadline) break;
         }
-        const auto ack = parseAck(text.value);
-        if (!ack.ok || !ack.is_stop)
-        {
-            return Result<void>::failure(ErrorCode::kProtocolError, "stop expected ACK, got " + text.value);
-        }
-        return Result<void>::success();
+        return Result<void>::failure(ErrorCode::kTimeout, "stop ACK not received within bounded drain");
     }
 
     Result<void> AgilebotRealtimeClient::waitAck(std::uint32_t seq)

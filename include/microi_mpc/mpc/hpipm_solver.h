@@ -20,9 +20,19 @@ namespace microi_mpc::mpc
         int riccati_algorithm = 0, condensed_horizon = 0, warm_start_level = 0;
         double warm_start_seed_violation = 0;
         std::uint64_t primal_polish_projections = 0;
+        std::uint64_t primal_polish_metric_projections = 0;
         double primal_polish_ms = 0;
+        std::uint64_t primal_checks = 0, primal_early_stops = 0, primal_continuations = 0;
+        std::uint64_t primal_descent_rejections = 0;
+        std::uint64_t primal_preserved_small_interior = 0;
+        double primal_check_ms = 0;
         std::uint64_t geometry_projection_calls = 0;
         double geometry_projection_ms = 0;
+        std::uint64_t riccati_hint_solves = 0, dense_hint_solves = 0;
+        std::uint64_t riccati_metric_directions = 0, dense_metric_directions = 0;
+        std::uint64_t seed_repair_attempts = 0, seed_repair_successes = 0, seed_repair_rollbacks = 0;
+        std::uint64_t seed_repair_projections = 0;
+        double seed_repair_ms = 0;
     };
     [[nodiscard]] HpipmDiagnostics hpipmDiagnostics() noexcept;
     [[nodiscard]] bool hpipmSupportsHotStart() noexcept;
@@ -57,6 +67,8 @@ namespace microi_mpc::mpc
                                                    const NullspaceCostConfig& = {});
         [[nodiscard]] Result<MpcOutput> initialPrediction(const estimation::StateEstimator&,
                                                           const reference::ReferenceBuffer&, size_t start);
+        /// Discard numerical plan/dual seeds; keep limits and preallocated workspace.
+        void resetPredictionWarmStart() noexcept;
         [[nodiscard]] Result<MpcOutput> solve(const estimation::StateEstimator&, const reference::ReferenceBuffer&,
                                               size_t start, const std::vector<GeometryKnot>&, double trust_region_rad,
                                               bool feasibility_only = false);

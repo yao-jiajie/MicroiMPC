@@ -1,0 +1,398 @@
+{
+  "schema": "microimpc.hardware-low-latency-adaptation.v1",
+  "date": "2026-11-12",
+  "scope": "explicit low-latency software sender adaptation; recording and 127.0.0.1 mock only; static virtual obstacles",
+  "software_validation_passed": true,
+  "physical_robot_connected": false,
+  "physical_controller_validated": false,
+  "physical_obstacle_validation": false,
+  "product_defaults_changed": false,
+  "original_realtime_py_changed_by_this_adaptation": false,
+  "selected_profile": {
+    "path": "config/virtual_realtime_low_latency_native.json",
+    "sha256": "d3b16dffc722e42f2a2e9f2e649d508bee8aeae95d39876c1030ddc2dd23b183"
+  },
+  "unchanged_budgets_ms": {
+    "non_ack_work": 16,
+    "ack_timeout_default": 20
+  },
+  "native_owned_residency": {
+    "policy": "SCHED_IDLE",
+    "threads": 4,
+    "cpus": [
+      1,
+      2,
+      3,
+      7
+    ],
+    "absolute_lifetime": "session maximum duration plus 30 seconds; expiry cancels the loop",
+    "external_residency_helper_used": false,
+    "stopped_before_offline_audit": true,
+    "total_cpu_seconds": 276.95959884399997,
+    "total_wall_seconds": 89.268328176,
+    "mean_additional_cores": 3.1025516496506005
+  },
+  "regressions": {
+    "wire_tests": 21,
+    "launcher_tests": 5,
+    "native_profile_incompatible_cases": 23,
+    "residency_lifecycle_checked": true,
+    "residency_asan_ubsan_passed": true,
+    "native_agilebot_loopback_sigint_passed": true,
+    "logs": {
+      "profile": {
+        "path": "build-deps/hardware-low-latency/profile_checks.log",
+        "sha256": "7fe6251be8f000ae3fa984cc2fcefdaabe7f97bd6234c4db519a9cbb84395549"
+      },
+      "residency": {
+        "path": "build-deps/hardware-low-latency/residency_checks.log",
+        "sha256": "fafc9b4c16ae172a5f140bc81b37a97957b7f6635c6eb48fdf1ffc6f860fdd56"
+      },
+      "residency_asan_ubsan": {
+        "path": "build-deps/hardware-low-latency/residency_sanitizer.log",
+        "sha256": "fafc9b4c16ae172a5f140bc81b37a97957b7f6635c6eb48fdf1ffc6f860fdd56"
+      },
+      "launcher": {
+        "path": "build-deps/hardware-low-latency/launcher_tests.log",
+        "sha256": "a1da6a1058f55cd68002ad16369f22be3bc9d5c92e90c5fa0dae721002660634"
+      },
+      "wire": {
+        "path": "build-deps/hardware-low-latency/loopback_tests.log",
+        "sha256": "24a7ec22ed1bd989eb8660ee7737ebf4005de7afcff879d704e26887f48cd8a4"
+      },
+      "native_cancellation": {
+        "path": "build-deps/hardware-low-latency/native_cancellation.log",
+        "sha256": "56c6c7f0d9c4019d6e455531b61c4d19bdd1043f49bc8f0dc85c4396f619ba0c"
+      }
+    }
+  },
+  "preflights": [
+    {
+      "path": "build-deps/hardware-low-latency/smoke/result.json",
+      "sha256": "4a46e55a0dcc9a0d94cfce5bee4a9812f7e37f23d3575d8d285d3f2f971a1b4e",
+      "profile": "baseline",
+      "tcp_attempted": false,
+      "rr1_requested": false,
+      "residency_started": false
+    },
+    {
+      "path": "build-deps/hardware-low-latency/preflight/result.json",
+      "sha256": "61965ab72a84026445efa019d506cfac1955e977b5d161d957b5bd7ce3d5f955",
+      "profile": "low_latency",
+      "tcp_attempted": false,
+      "rr1_requested": false,
+      "residency_started": false
+    }
+  ],
+  "recording_launcher": {
+    "path": "build-deps/hardware-low-latency/recording/result.json",
+    "sha256": "bf76aa0f7ff9d9079b5937720fd15ebc1bcad94fff5dd376f937500c7af25a54",
+    "cycles": 34,
+    "samples": 576,
+    "maximum_work_ms": 4.613798000000001,
+    "cubic_and_physical": {
+      "maximum_propagation_residual": 1.6027543875418715e-12,
+      "physical_extrema_residual": {
+        "q": 0.0,
+        "v": 0.0,
+        "a": 0.0,
+        "jerk": 0.0
+      },
+      "segments": 34,
+      "samples": 576
+    },
+    "environment_minimum_h_is_null": true,
+    "environment_null_reason": "no environment row in activation range on this short workload"
+  },
+  "native_cancellation": {
+    "path": "build-deps/hardware-low-latency/native_cancellation/summary.json",
+    "sha256": "683ec3e9963ef06ff7f6a5753de84030f3a6f7e9fafa1840309d4c0aef390c64",
+    "source": {
+      "path": "build-deps/hardware-low-latency/check_native_cancellation.py",
+      "sha256": "dbf25467cb58f877e6cc4e969bfb2a43288897a346dbd298e909677f8b915c08"
+    },
+    "agilebot_branch_uses_loopback_only": true
+  },
+  "full17_mock": {
+    "runs": 3,
+    "cycles": 5550,
+    "mean_work_ms": 5.298264911891899,
+    "maximum_work_ms": 11.84627,
+    "maximum_ack_inclusive_cycle_ms": 20.61088,
+    "maximum_ack_ms": 14.92518,
+    "over_16ms": 0,
+    "audited_runs": [
+      {
+        "path": "build-deps/hardware-low-latency/full17_mock/mock_0.json",
+        "sha256": "60c826a44dc59a6b890e5fc11d8995d6080e711de2b8a93ea076b50f24aa1340",
+        "cycles": 1850,
+        "mean_work_ms": 5.195820971891877,
+        "maximum_work_ms": 11.84627,
+        "maximum_ack_inclusive_cycle_ms": 20.61088,
+        "wire_sha256": "bac0dfdf4fe3cef5185b743bc6f988cac69f2590769f95d2c5ed8829d16e7393",
+        "wire_matches_historical_selected_profile": true,
+        "cubic_and_physical": {
+          "maximum_propagation_residual": 2.863986825474285e-12,
+          "physical_extrema_residual": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "segments": 1850,
+          "samples": 29632
+        },
+        "original_geometry": {
+          "minimum_environment_h_m": 0.0021668573134323993,
+          "minimum_self_h_m": 0.010855175842222703,
+          "passed": true,
+          "samples": 29632,
+          "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+        },
+        "residency": {
+          "enabled": true,
+          "expired": false,
+          "maximum_seconds": 150.0,
+          "mean_additional_cores": 3.1250242459159816,
+          "policy": "SCHED_IDLE",
+          "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit",
+          "threads_joined": true,
+          "total_cpu_seconds": 92.975657914,
+          "wall_seconds": 29.751979696,
+          "workers": [
+            {
+              "checksum": 16882381003260964865,
+              "cpu": 1,
+              "cpu_seconds": 24.302424765,
+              "timing_valid": true
+            },
+            {
+              "checksum": 196191087820713986,
+              "cpu": 2,
+              "cpu_seconds": 24.335046912,
+              "timing_valid": true
+            },
+            {
+              "checksum": 3948740953804963843,
+              "cpu": 3,
+              "cpu_seconds": 24.704549114,
+              "timing_valid": true
+            },
+            {
+              "checksum": 6547487607653494788,
+              "cpu": 7,
+              "cpu_seconds": 19.633637123,
+              "timing_valid": true
+            }
+          ]
+        },
+        "query_realtime_restored": true
+      },
+      {
+        "path": "build-deps/hardware-low-latency/full17_mock/mock_1.json",
+        "sha256": "84e5bab96da1dfc2a8e4f1f8b530c0a4cd0f2d2730072cb17f76e1f7fa309e27",
+        "cycles": 1850,
+        "mean_work_ms": 5.411519090270266,
+        "maximum_work_ms": 11.459436,
+        "maximum_ack_inclusive_cycle_ms": 18.693772,
+        "wire_sha256": "bac0dfdf4fe3cef5185b743bc6f988cac69f2590769f95d2c5ed8829d16e7393",
+        "wire_matches_historical_selected_profile": true,
+        "cubic_and_physical": {
+          "maximum_propagation_residual": 2.863986825474285e-12,
+          "physical_extrema_residual": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "segments": 1850,
+          "samples": 29632
+        },
+        "original_geometry": {
+          "minimum_environment_h_m": 0.0021668573134323993,
+          "minimum_self_h_m": 0.010855175842222703,
+          "passed": true,
+          "samples": 29632,
+          "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+        },
+        "residency": {
+          "enabled": true,
+          "expired": false,
+          "maximum_seconds": 150.0,
+          "mean_additional_cores": 3.080387751292451,
+          "policy": "SCHED_IDLE",
+          "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit",
+          "threads_joined": true,
+          "total_cpu_seconds": 91.674289444,
+          "wall_seconds": 29.760633026,
+          "workers": [
+            {
+              "checksum": 8294092821421068289,
+              "cpu": 1,
+              "cpu_seconds": 24.080023515,
+              "timing_valid": true
+            },
+            {
+              "checksum": 969252567431012354,
+              "cpu": 2,
+              "cpu_seconds": 24.018367343,
+              "timing_valid": true
+            },
+            {
+              "checksum": 1277724885536808963,
+              "cpu": 3,
+              "cpu_seconds": 24.548139278,
+              "timing_valid": true
+            },
+            {
+              "checksum": 2655575779624247300,
+              "cpu": 7,
+              "cpu_seconds": 19.027759308,
+              "timing_valid": true
+            }
+          ]
+        },
+        "query_realtime_restored": true
+      },
+      {
+        "path": "build-deps/hardware-low-latency/full17_mock/mock_2.json",
+        "sha256": "6976958374575ed769c4cb0bf3c4b2b84bac8d0132cc1d7b85f54c49eac2593b",
+        "cycles": 1850,
+        "mean_work_ms": 5.2874546735135075,
+        "maximum_work_ms": 11.357418,
+        "maximum_ack_inclusive_cycle_ms": 19.055138999999997,
+        "wire_sha256": "bac0dfdf4fe3cef5185b743bc6f988cac69f2590769f95d2c5ed8829d16e7393",
+        "wire_matches_historical_selected_profile": true,
+        "cubic_and_physical": {
+          "maximum_propagation_residual": 2.863986825474285e-12,
+          "physical_extrema_residual": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "segments": 1850,
+          "samples": 29632
+        },
+        "original_geometry": {
+          "minimum_environment_h_m": 0.0021668573134323993,
+          "minimum_self_h_m": 0.010855175842222703,
+          "passed": true,
+          "samples": 29632,
+          "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+        },
+        "residency": {
+          "enabled": true,
+          "expired": false,
+          "maximum_seconds": 150.0,
+          "mean_additional_cores": 3.1022494360353554,
+          "policy": "SCHED_IDLE",
+          "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit",
+          "threads_joined": true,
+          "total_cpu_seconds": 92.309651486,
+          "wall_seconds": 29.755715454,
+          "workers": [
+            {
+              "checksum": 14040284513939972097,
+              "cpu": 1,
+              "cpu_seconds": 24.172608694,
+              "timing_valid": true
+            },
+            {
+              "checksum": 1284872011293270018,
+              "cpu": 2,
+              "cpu_seconds": 24.167623065,
+              "timing_valid": true
+            },
+            {
+              "checksum": 16327719527255572483,
+              "cpu": 3,
+              "cpu_seconds": 24.644158932,
+              "timing_valid": true
+            },
+            {
+              "checksum": 15076321074921234436,
+              "cpu": 7,
+              "cpu_seconds": 19.325260795,
+              "timing_valid": true
+            }
+          ]
+        },
+        "query_realtime_restored": true
+      }
+    ],
+    "summary": {
+      "path": "build-deps/hardware-low-latency/full17_mock/summary.json",
+      "sha256": "04c0aad659799f9ec5bd29c713d70f16330d608f2adc0533649cbdd1663d8406"
+    },
+    "log": {
+      "path": "build-deps/hardware-low-latency/full17_mock.log",
+      "sha256": "d3b995f4acaae8454dc53b41e9c4266168b39c6ed5f752086e8557fcc228de4d"
+    }
+  },
+  "build": {
+    "identity": {
+      "path": "build-deps/hardware-low-latency/build_identity.json",
+      "sha256": "0795766a79e87c738c05c23e79b0f629719d6d8efe25f3eb120063ea1817c1f0"
+    },
+    "product_origin": {
+      "path": "build-deps/hardware-low-latency/product_origin.json",
+      "sha256": "5f67c8636a29763ff8f5ac6c6e94b847f2768c1eee65645501e0bdbb56c514f5"
+    },
+    "product_sha256": "7fb00acdd24db7ed60bc74ff92c4e9968182286f2456b0763c06ef6bb923fcc4",
+    "native_sha256": "da59dc16222d4c670ee929aeb68efc93b53bfb550ea0e24e13de20f59a1ca44f",
+    "product_source_and_abi_unchanged": true,
+    "native_recompiled": true,
+    "historical_prefix_not_rebuilt": true
+  },
+  "source_evidence": {
+    "tools/run_optimized_realtime.py": {
+      "path": "tools/run_optimized_realtime.py",
+      "sha256": "8030da8ad53dfcfc222d904fbd5a9b8f80f9693b815d68a613125612ab894151"
+    },
+    "tools/build_optimized_realtime.sh": {
+      "path": "tools/build_optimized_realtime.sh",
+      "sha256": "fc1196ba8eeac4a57a8052d2f37747bf7ae7cf298fdeeb2c1dc4721e460c10de"
+    },
+    "tools/benchmark_virtual_realtime.py": {
+      "path": "tools/benchmark_virtual_realtime.py",
+      "sha256": "99a77514809f48cc4ca0d650b1700e1d9980b5c6b44850eb5bc0e731c03028b2"
+    },
+    "tools/optimized_realtime_build.py": {
+      "path": "tools/optimized_realtime_build.py",
+      "sha256": "019f129917a46c2f985964f7d3128a170dcbc34830fa3b582ccb473bb8efb86d"
+    },
+    "tests/offline/test_realtime_profile_launcher.py": {
+      "path": "tests/offline/test_realtime_profile_launcher.py",
+      "sha256": "6780985a62e1a300b2ecbd299f3eff0dc8e606586a472d608167d5931cf68176"
+    },
+    "tests/offline/test_optimized_realtime_wire.py": {
+      "path": "tests/offline/test_optimized_realtime_wire.py",
+      "sha256": "bea28117e7d8c71677a6bcc1d99fe439aeb04f4c78f9486f05d3c17c9a399009"
+    }
+  },
+  "earlier_prefix_configuration_failures_preserved": [
+    {
+      "path": "build-deps/hardware-low-latency/baseline_preflight_prefix_setup_failure.log",
+      "sha256": "491b5a8113306ac6782e2eea2be517e50bf982b3712782cfefc9d5373d270fa8"
+    },
+    {
+      "path": "build-deps/hardware-low-latency/low_latency_preflight_prefix_setup_failure.log",
+      "sha256": "3132c2f9d0ecdf53b44efffb0a74105f129aef69421c139a913cf5eb00fffacc"
+    }
+  ],
+  "audit_source": {
+    "path": "build-deps/hardware-low-latency/audit_adaptation.py",
+    "sha256": "0bf4d675e2958dea9dd01e9ffcbc61eaf977a662bae665656d9c722eaab6c245"
+  },
+  "cubic_audit_source": {
+    "path": "build-deps/virtual-latency/audit_primal_continuation.py",
+    "sha256": "495d2da27c8f9e8d0bd79471eda12299d196ca79208832a773cee5cb80c9f2d4"
+  },
+  "limitations": [
+    "finite localhost observations, not WCET",
+    "no actual controller/network/servo/stop-response measurement",
+    "RR1 and four extra residency CPUs are explicit conditions; ordinary scheduling still has historical failures",
+    "historical 9250-cycle external-helper measurements remain separate"
+  ]
+}

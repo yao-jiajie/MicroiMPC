@@ -12,6 +12,58 @@ def native_config():
     return cfg
 
 
+def test_nonlinear_restoration_is_opt_in_and_requires_a_projection_budget():
+    cfg = native_config()
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    p = cfg.cbf.prediction
+    assert p.nonlinear_restoration_steps == 0
+    assert p.restoration_cost_increase_fraction == 0
+    p.nonlinear_restoration_steps = 4
+    p.restoration_cost_increase_fraction = .05
+    with pytest.raises(mim.Error, match="prediction geometry"):
+        mim.MicroiMPC().configure(cfg)
+    p.correction_projection_iterations = 64
+    mim.MicroiMPC().configure(cfg)
+    for value in (-.01, .11, float("nan"), float("inf")):
+        p.restoration_cost_increase_fraction = value
+        with pytest.raises(mim.Error, match="prediction geometry"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_normal_prepare_exposes_inactive_nonlinear_restoration_diagnostics():
+    stream = mim.MicroiMPC()
+    stream.configure(native_config())
+    stream.reset([0.0] * 6)
+    stream.set_goal([0.01] + [0.0] * 5)
+    result = stream.prepare_step()
+    assert result.nonlinear_restorations == 0
+    assert result.nonlinear_recovery_active is False
+    assert result.recovery_accepted_without_descent is False
+
+
+def test_open_loop_recovery_options_are_explicit_and_bounded():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_riccati_metric is False
+    assert cfg.mpc.hpipm_seed_repair_iterations == 0
+    assert cfg.mpc.hpipm_primal_check_interval == 0
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.cbf.prediction.accept_primal_feasible_qp = True
+    cfg.mpc.max_solver_iterations = 8
+    cfg.mpc.hpipm_primal_check_after = 2
+    cfg.mpc.hpipm_primal_check_interval = 2
+    cfg.mpc.hpipm_primal_polish_iterations = 32
+    cfg.mpc.hpipm_seed_repair_iterations = 8
+    cfg.mpc.hpipm_riccati_metric = True
+    mim.MicroiMPC().configure(cfg)
+    cfg.mpc.hpipm_seed_repair_iterations = 9
+    with pytest.raises(mim.Error, match="seed repair"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.mpc.hpipm_seed_repair_iterations = 8
+    cfg.mpc.hpipm_primal_check_interval = 8
+    with pytest.raises(mim.Error, match="repeated checkpoints"):
+        mim.MicroiMPC().configure(cfg)
+
+
 def test_native_prepare_preserves_command_and_compute_commits():
     stream = mim.MicroiMPC()
     stream.configure(native_config())
@@ -150,6 +202,17 @@ def test_initialization_options_preserve_defaults_and_validate():
         mim.MicroiMPC().configure(cfg)
 
 
+def test_acceleration_cost_shift_is_opt_in_and_validated():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_acceleration_cost_shift == 0
+    cfg.mpc.hpipm_acceleration_cost_shift = .5
+    mim.MicroiMPC().configure(cfg)
+    for invalid in (-.01, 1., float("nan"), float("inf")):
+        cfg.mpc.hpipm_acceleration_cost_shift = invalid
+        with pytest.raises(mim.Error, match="acceleration cost shift"):
+            mim.MicroiMPC().configure(cfg)
+
+
 def test_environment_clearance_schedule_default_and_validation():
     cfg = mim.MicroiMPCConfig()
     assert cfg.cbf.prediction.environment_clearance_reduction_m == 0.0
@@ -255,6 +318,18 @@ def test_primal_polish_requires_explicit_capped_recovery():
             mim.MicroiMPC().configure(cfg)
 
 
+def test_capped_hessian_repair_requires_bounded_recovery():
+    cfg = native_config()
+    assert cfg.mpc.hpipm_capped_hessian_repair is False
+    cfg.mpc.hpipm_capped_hessian_repair = True
+    cfg.cbf.enabled = cfg.cbf.prediction.enabled = True
+    cfg.cbf.prediction.accept_primal_feasible_qp = True
+    with pytest.raises(mim.Error, match="Hessian repair"):
+        mim.MicroiMPC().configure(cfg)
+    cfg.mpc.hpipm_primal_polish_iterations = 32
+    mim.MicroiMPC().configure(cfg)
+
+
 def test_inset_tolerance_requires_capped_recovery_and_is_bounded():
     cfg = native_config()
     assert cfg.mpc.hpipm_inset_tolerance_fraction == 0
@@ -268,6 +343,35 @@ def test_inset_tolerance_requires_capped_recovery_and_is_bounded():
     for invalid in (-.1,1.1,float('nan'),float('inf')):
         cfg.mpc.hpipm_inset_tolerance_fraction = invalid
         with pytest.raises(mim.Error, match="inset tolerance"):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_affine_geometry_backoff_is_explicit_and_requires_prediction():
+    cfg=native_config()
+    assert cfg.mpc.hpipm_geometry_backoff_m == 0
+    cfg.mpc.hpipm_geometry_backoff_m = .00005
+    with pytest.raises(mim.Error,match='geometry backoff'):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.enabled=cfg.cbf.prediction.enabled=True
+    mim.MicroiMPC().configure(cfg)
+    for invalid in (-1e-5,.00101,float('nan'),float('inf')):
+        cfg.mpc.hpipm_geometry_backoff_m=invalid
+        with pytest.raises(mim.Error,match='geometry backoff'):
+            mim.MicroiMPC().configure(cfg)
+
+
+def test_primal_checkpoint_is_explicit_and_requires_primal_recovery():
+    cfg=native_config()
+    assert cfg.mpc.hpipm_primal_check_after == 0
+    cfg.cbf.enabled=cfg.cbf.prediction.enabled=True
+    cfg.mpc.hpipm_primal_check_after=1
+    with pytest.raises(mim.Error,match='primal checkpoint'):
+        mim.MicroiMPC().configure(cfg)
+    cfg.cbf.prediction.accept_primal_feasible_qp=True
+    mim.MicroiMPC().configure(cfg)
+    for invalid in (-1,cfg.mpc.max_solver_iterations):
+        cfg.mpc.hpipm_primal_check_after=invalid
+        with pytest.raises(mim.Error,match='primal checkpoint'):
             mim.MicroiMPC().configure(cfg)
 
 

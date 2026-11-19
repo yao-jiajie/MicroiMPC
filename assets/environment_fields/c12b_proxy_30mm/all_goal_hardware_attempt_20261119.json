@@ -1,0 +1,197 @@
+{
+  "schema": "microimpc.c12b-all-goal-hardware-attempt.v1",
+  "date": "2026-11-19",
+  "hardware_run_by": "operator",
+  "agent_actions": "Existing files and read-only controller event history only; no trajectory connection or safety parameter changes",
+  "passed": false,
+  "all_reached": false,
+  "physical_arrival_verified": false,
+  "configuration": {
+    "motion_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.7
+    },
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "maximum_backtracking_steps": 4,
+    "startup_hold_segments": 2,
+    "ack_timeout_ms": 20
+  },
+  "cycles_committed": 81,
+  "targets_reached": 0,
+  "active_target_index": 0,
+  "active_target_name": "original_goal",
+  "prediction_seed_reset_count": 0,
+  "packets_sent": 84,
+  "packets_acknowledged": 83,
+  "first_failed_ack_seq": 83,
+  "first_failed_ack_wait_ms": 0.006918,
+  "host_stream_elapsed_at_failed_send_s": 1.260496402,
+  "maximum_work_ms": 14.020563999999998,
+  "maximum_successful_ack_ms": 15.083397999999999,
+  "nominal_work_overruns": 0,
+  "failed_attempt": {
+    "constraint_refinements": 0,
+    "cycle_ms": 6.054022,
+    "geometry_batch_ms": 1.5251579999999987,
+    "ipm_calls": 1,
+    "ipm_iterations": 10,
+    "primal_polish_ms": 0.05462900000000026,
+    "qp_assembly_ms": 1.1042010000000033,
+    "qp_calls": 1,
+    "qp_ipm_ms": 2.4752689999999973,
+    "work_ms": 6.046752
+  },
+  "last_send_headroom_ms": 61.24360510100025,
+  "first_related_event": "Motion-2493: tcp vel out of safety fluctuation limit",
+  "ordered_controller_events": [
+    {
+      "code": "0001000400A9041E",
+      "description": "tcp vel out of safety fluctuation limit",
+      "id": "7008dfd8-b513-4759-90bd-f4183c6090d3",
+      "index": "35",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2493"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logServo state is abnormal*",
+      "id": "b79d5875-e1ae-4ad7-a11d-84bd55ada60d",
+      "index": "36",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000700D20556",
+      "description": "axis_6_vol_bus_low*",
+      "id": "ec920db2-2b78-4e4e-8af1-d9af61d12671",
+      "index": "37",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Servo-4001"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController to CTRL_ANY_TO_ESTOP*",
+      "id": "f81168c7-5425-4da1-b89c-4f6935c2150a",
+      "index": "38",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer from ANY_TO_ESTOP to ESTOP*",
+      "id": "5465ba08-6ad2-471d-a045-b210b00a87fe",
+      "index": "39",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000200AD0006",
+      "description": "UI triggers to reset*",
+      "id": "b91beb1c-a09e-48d3-92f7-c4f2b3ab5f9f",
+      "index": "40",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Operation-2100"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer to ESTOP_TO_ENGAGED by callReset*",
+      "id": "e1d703ba-f232-4cb1-a91d-0a4859feca34",
+      "index": "41",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer from ESTOP_TO_ENGAGED to ENGAGED*",
+      "id": "eae3a01d-81e0-48b6-96d9-e783a6ce2356",
+      "index": "42",
+      "time": "2026-11-19 11:58:14",
+      "userCode": "Motion-2165"
+    }
+  ],
+  "postcheck_status_before": {
+    "control": 102,
+    "servo": 4,
+    "robot": 0
+  },
+  "postcheck_status_after": {
+    "control": 1,
+    "servo": 1,
+    "robot": 0
+  },
+  "active_alarms_after": [
+    {
+      "code": "0001000700D20556",
+      "description": "axis_6_vol_bus_low*",
+      "id": "ec920db2-2b78-4e4e-8af1-d9af61d12671",
+      "index": "",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Servo-4001"
+    },
+    {
+      "code": "0001000400A9041E",
+      "description": "tcp vel out of safety fluctuation limit",
+      "id": "7008dfd8-b513-4759-90bd-f4183c6090d3",
+      "index": "",
+      "time": "2026-11-19 11:58:13",
+      "userCode": "Motion-2493"
+    }
+  ],
+  "interpretation": [
+    "The peer closed TCP during ACK wait; this was not a 20 ms ACK timeout or a host MPC computation deadline.",
+    "The first related controller history event reports TCP velocity outside a safety fluctuation limit, followed by abnormal servo state, axis-6 bus low and ESTOP transition.",
+    "The exact safety threshold, algorithm and causal relation of bus undervoltage remain unverified; joint-space bounds do not cover every cabinet safety condition.",
+    "Printed feedback-minus-goal compares against the final 17th task target even though execution failed in the first target; the large value is not an observed sudden joint jump.",
+    "Host queue headroom is an estimate and cannot prove actual cabinet FIFO occupancy.",
+    "A failed ACK packet is not committed on the host; its cabinet playback status is unknown."
+  ],
+  "sources": {
+    "result.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/result.json",
+      "sha256": "6cf28ae35ed4ecab20afc6b71ee652fe2a29e0e9d321556e1734f9b1430e6c55"
+    },
+    "native_result.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/native_result.json",
+      "sha256": "67e2cc3a747cec5f1885509effca9f98045baea6f08048cd426dd45a89e55c0f"
+    },
+    "after_readonly.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/after_readonly.json",
+      "sha256": "cdc3885346c36f0cbff2c23fefc70dc83a3af9e8bed6ec845101cf61dcb82597"
+    },
+    "packet_timing.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/packet_timing.json",
+      "sha256": "f55b4271b533490ed97e3a2f9408bb6f7723e419485c497ac85399ff84a1d7fd"
+    },
+    "lifecycle.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/lifecycle.json",
+      "sha256": "2fc917b33e05a445101a895057f232692ab579aadc9cd1a8d0612136ad4a84ba"
+    },
+    "request.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/request.json",
+      "sha256": "bf95dbcf815f61111a2f5c9945f9a836a026a9a61284c1072a0d092e4e6a6b70"
+    },
+    "session.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/session.json",
+      "sha256": "7a278532f755b983f40399628d10ef41f7c10443d7c276159eaea92eea228992"
+    },
+    "build_identity.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/build_identity.json",
+      "sha256": "37af8070e014754eabc26e8fd997a444186c83e3ada3c90953b2c78e11e410f3"
+    },
+    "startup_alarms.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/startup_alarms.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  },
+  "controller_history": {
+    "path": "build-deps/hardware-checks/c12b_all_goals_20261119/115705_review/event_history.json",
+    "sha256": "5857e40fa89ee6429d17fc56d77b5c982196a3fb2011603e6897783522da777d"
+  },
+  "raw_readonly_requests": {
+    "path": "build-deps/hardware-checks/c12b_all_goals_20261119/115705_review/history_raw_reads.json",
+    "sha256": "5fb1adbbbbb02e130e7faf0cf9ee36a8c7731ad8c039c5a00f60d342bbfdc21e"
+  },
+  "next_step": "Read and verify manufacturer TCP safety limits and investigate axis-6 bus undervoltage before another hardware attempt; do not change safety parameters automatically."
+}

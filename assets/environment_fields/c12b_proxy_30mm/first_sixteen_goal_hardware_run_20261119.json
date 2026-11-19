@@ -1,0 +1,351 @@
+{
+  "schema": "microimpc.c12b-first-sixteen-goal-hardware-run.v1",
+  "date": "2026-11-19",
+  "run": "20261119_151200_548642",
+  "hardware_run_by": "operator",
+  "agent_actions": "Saved-log audit only; no controller connection, new motion, parameter or code change",
+  "passed": true,
+  "all_reached": true,
+  "physical_arrival_verified": true,
+  "scope": "C12B bare flange; open-loop command continuation, virtual CNC obstacles and approximate collision model",
+  "configuration": {
+    "target_count": 16,
+    "target_order": [
+      "original_goal",
+      "left_upper_outside",
+      "left_upper_inside",
+      "left_lower_outside",
+      "left_lower_inside",
+      "left_back_outside",
+      "left_back_inside",
+      "right_upper_outside",
+      "right_upper_inside",
+      "left_front_outside",
+      "left_front_inside",
+      "right_front_outside",
+      "right_front_inside",
+      "right_lower_outside",
+      "right_lower_inside",
+      "right_back_outside"
+    ],
+    "last_target": "right_back_outside",
+    "motion_limit_scales": {
+      "velocity": 0.5,
+      "acceleration": 1.0,
+      "jerk": 1.0
+    },
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "environment_clearance_m": 0.03,
+    "self_clearance_m": 0.001,
+    "field_shift_m": 0.0001,
+    "exhaustion_clearance_relaxation": false,
+    "maximum_qp_iterations": 12,
+    "maximum_scp_iterations": 3,
+    "maximum_backtracking_steps": 3,
+    "prediction_seed_resets_on_goal_change": 0,
+    "feedback_control": "disabled",
+    "geometry_parallelism": 7,
+    "query_realtime_priority": 1,
+    "startup_hold_segments": 2,
+    "nominal_work_ms": 16,
+    "opportunistic_work_cap_ms": 32,
+    "ack_timeout_ms": 20,
+    "fifo_size_rpc_requested": false
+  },
+  "cycles": 1898,
+  "packets": 1900,
+  "acknowledged_packets": 1899,
+  "last_packet_requires_ack": false,
+  "samples": 30400,
+  "command_duration_s": 30.400000000000002,
+  "timing": {
+    "mean_work_ms": 5.363251206533193,
+    "p95_work_ms_nearest_rank": 7.230816000000001,
+    "maximum_work_ms": 14.554610999999998,
+    "nominal_work_overruns": 0,
+    "maximum_ack_ms": 18.05602,
+    "maximum_cycle_including_ack_ms": 21.391557,
+    "scope": "Finite single-run host measurements; work excludes ACK; no WCET claim"
+  },
+  "postcheck": {
+    "passed": true,
+    "status_before": {
+      "control": 1,
+      "servo": 1,
+      "robot": 0
+    },
+    "status_after": {
+      "control": 1,
+      "servo": 1,
+      "robot": 0
+    },
+    "active_alarms_before": [],
+    "active_alarms_after": [],
+    "feedback_samples": 6,
+    "feedback_span_s": 0.8219028410000001,
+    "maximum_goal_error_deg": 0.005996024722776305,
+    "maximum_joint_drift_deg": 0.002185179455461473,
+    "final_feedback_minus_goal_deg": [
+      0.00022995815184519969,
+      1.4132286512611695e-05,
+      -7.43285344130156e-05,
+      0.0054739021979981544,
+      0.0014047325078791117,
+      0.0002239611161874943
+    ],
+    "scope": "Endpoint stationary observations; not whole-path tracking error"
+  },
+  "original_geometry_audit": {
+    "environment_activation_distance_m": 0.06,
+    "minimum_environment_h_m": 0.0016306121715978991,
+    "minimum_self_h_m": null,
+    "passed": true,
+    "performed": true,
+    "samples": 30400,
+    "scope": "1 ms original convex-proxy queries; null minimum means no pair within the activation distance",
+    "self_activation_distance_m": 0.02
+  },
+  "playout": {
+    "passed": true,
+    "performed": true,
+    "policy": "last successful final send + whole sent duration + 250 ms",
+    "required": true,
+    "scope": "conservative host-time estimate; no cabinet playback telemetry",
+    "wait_after_last_send_s": 30.650000000000002,
+    "waited_s": 30.622782087
+  },
+  "validation": {
+    "pure_saved_data_methods_passed": [
+      "test_mir_and_mpc_share_the_uniform_model_limits",
+      "test_absolute_send_drain_exit_chronology_covers_the_complete_stream",
+      "test_all_sent_cubics_have_continuous_analytic_states_and_extrema_within_scaled_limits"
+    ],
+    "exact_first16_targets_and_settled_states": true,
+    "packet_ack_chronology_passed": true,
+    "queue_admission_recomputed_from_prior_acks": true,
+    "complete_wire_and_reached_states_match_prepared_loopback": true,
+    "current_private_build_and_entry_match": true,
+    "postcheck_hashes_and_values_verified": true
+  },
+  "build": {
+    "entry_sha256": "590dce442b03eddd1e5fc5e18df79b2b78819c02b1eb53099906985b2dd642ce",
+    "helper": {
+      "inputs": {
+        "product_sha256": "b5c659645a4b270116634d7f71070702c146dbb77f8570334c22cc4964208876",
+        "provider_build_inputs": {
+          "schema": "microimpc-native-build-v1",
+          "sources": {
+            "experimental_bspline_provider.cpp": "801abc7618181a2fe12a0b917d9ee0b6db6518482dfac47c7fdc4a13a8a26976",
+            "experimental_bspline_provider.h": "a5223c103aaf078dd5c23f55bdfb0d93ca6eccda9fb6c18c27c81851b81e95d3",
+            "compare_bspline.cpp": "736675e387a300a5adfb8ed0f96a337e4f081b06543b25870720b153760a905f",
+            "shua_self_collision.cpp": "2d94b6b16b452e505a6b04254dd577ba915675f974fc125dc0d9cd713db16ddd",
+            "shua_self_collision.h": "17c77410c0ea95fc3580bff92c790051906bfa7ed71f702cd10800eab1c89233",
+            "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+            "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+            "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+            "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+            "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+            "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+            "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+            "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+            "self_pair_key.h": "1a09eb0b498a3d2c23a1e535e2307831d80d4a6b5112c1bb6199227ee7e4ad52",
+            "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+            "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+            "shua_sphere_bounds.h": "d6c4eda3b06faeb91c24ab16e1324d84da3b6cd31f0db76cc71f9df887bb8f8e",
+            "shua_sphere_query.cpp": "5cc4a642d0e1564974d5d1f09d23aadb34749290f59d7f09a6b7894a4216c402",
+            "fused_bspline_query.cpp": "b947d879828e69c019e5d6d98bb4524e920f20c9a7a496e5ac2663ea66e9a6db",
+            "fused_bspline_query.h": "fe3068baba5027e7dad9b5cfd0661fc639b4136d9dcb4e37059c77d70a43d3b5",
+            "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+            "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+            "fused_bspline_cell_cache.inc": "02f6da8d198f16a2437e6e21f3a35d632dfe9d605f7cc2185cd63b2fa3803c2d",
+            "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+            "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+            "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+            "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+            "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+            "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+            "query_batch_executor.h": "c2fea898884ff5c05882457d10bba53fc1927ee70ce90320e6acb8b602a4ae6f",
+            "owned_query_executor.h": "ce57da55e16e7d4fc7fa0b63c8d04e2d477c00612aba98de41b496a0092f1ce5",
+            "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+            "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+            "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+            "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+            "hpipm_replay_json.h": "b7dbdc5ba26b7a25743621d4cea40f5e06e23d8a7c6b7d28d36249e88ea805cb",
+            "hpipm_replay.cpp": "7cb9ec1984d5e2890625ed2216dcb49f38c43d717375a12f2ac4b3e375514cee",
+            "hpipm_replay_checks.cpp": "275d1fa1afc9dd4a6a3ca19245e53600111d11dc2c2a02a3410118fc17d0faca",
+            "pose_jacobian.h": "d2b79a36bc842a2e483a579e7a5c41fc0cabffe14ea0cf9d309aad65c40971c8",
+            "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+            "self_motion_certificate.h": "0aaf3119884751adcd4c78b151f5182d2cf8c2b09c8c6d55ee34f5c9ec82c68a",
+            "environment_motion_certificate.h": "b2cc8212327086e1f5bc100341f640e02b2516689bd272c7ca1bcf19d4b538a3",
+            "run_target_sequence.cpp": "cf61bd2a0cfc65ed93dbe5223e46b9516d83b3310acb7f143d567e2df12e2efa",
+            "target_sequence_config.h": "da06a8d6018a7ec95ed1f8ededf6bc4233b9ca3ae0c443889dd7d6c7634aee48",
+            "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+            "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+            "realtime_profile.h": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb",
+            "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51",
+            "offline_cycle_policy.h": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a",
+            "offline_cycle_policy_checks.cpp": "76a879fb51dcf6e9dbef66fdf676b4c124fd8d6c472677bb6ddddb40502a726a",
+            "robot_hardware_probe.cpp": "71ebc40b4e38d2beb0508982eace780eb71174b6e9f82fd15ad53b6261ec730a",
+            "pose_jacobian_checks.cpp": "591e66cc8942933ab4b67d209181f9cfa91aea9742858976cca0d07b235e45d0",
+            "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+            "sampling_density_checks.cpp": "28d433a0015a3ae99a7aa8951c05b5735b5e4216455f6ee2165743b035f0537a",
+            "realtime_profile_checks.cpp": "5343dbc330d495b5c7c88ccb32eedd4b054732767534a5204776bc1765ad4d7a",
+            "feedback_schedule.h": "f22270081bbed897627542d4c3d7180578157a142f7d995a81ba4d3939e86631",
+            "cpu_residency_checks.cpp": "7b9b10cb8a4ecc21966a56d5955b7fc5e235c75f635faf4560f62c6dd9ed7052",
+            "run_optimized_realtime.cpp": "0a8de95f6fec4bab39fb99b70b117b5c5dbcab0f06d17297fafb4fbfb6964f19",
+            "run_feedback_sequence.cpp": "5121b3a17ba961d2abe85c1c28395e675fd7a572eb875aeb487b9de37363808e",
+            "query_replay.cpp": "58e715bf19510f3cc4b864da05775baca68ce0ddec8fc46887a3f493cff1e156",
+            "prepare_bspline_fused.py": "30a5b7b385b7a877d47d3dc3ad1453f1c3be13e695f3d8ccea5512739210a9a7",
+            "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+            "CMakeLists.txt": "6d0d2e3c2458492a6d8caee547c7436906dc612615a5107ff1707058b5cc3897"
+          },
+          "public_headers": {
+            "microi_mpc/cbf/cbf_config.h": "36a4cf5bbf9428ca07136daa6bec7257903dc05405856de21012ba6a9b2e6ce4",
+            "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+            "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+            "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+            "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+            "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+            "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+            "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+            "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+            "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+            "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+            "microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+            "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+            "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+            "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+            "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+            "microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+            "microi_mpc/mpc/hpipm_solver.h": "66b2cf0b1e3cac81fa4c7d3dcd509ae9f7c1d852b2198d3541fad512a1ff3036",
+            "microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+            "microi_mpc/mpc/mpc_solver.h": "20fc398f66773a6b0c5cc901b44a01fa51a648bfd112f1cacceeb4a4d14836ed",
+            "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+            "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+            "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+            "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+            "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+            "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+            "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+            "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+            "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+            "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+            "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+            "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+            "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+            "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+            "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+            "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+            "microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+            "microi_mpc/runtime/microi_mpc_runtime.h": "3a93c73641740a535070c53e542db488a160430eecbe26db7660d23da3efa1da",
+            "microi_mpc/runtime/realtime_loop.h": "16f286bdfe4b6bf7e8e7db9dcf3f45b813542d1835f9977ec425ac61e766ad93",
+            "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+            "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+            "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+            "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+            "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+            "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+            "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+          },
+          "build": {
+            "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+            "CMAKE_CXX_COMPILER_ID": "GNU",
+            "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+            "CMAKE_BUILD_TYPE": "Release",
+            "CMAKE_CXX_FLAGS": "",
+            "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+            "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+          }
+        },
+        "archives": {
+          "/home/yjj/MicroiStream/build-deps/c12b-goal-handoff/product/native/libexperimental_bspline_provider.a": "2ac5ce95943ccd8aae38e5384030828827ae45f7b7885c26e38269de7b80aceb",
+          "/home/yjj/MicroiStream/build-deps/c12b-goal-handoff/product/native/external_bspline/libbspline_static.a": "0ee1753a1a7ab781b215000f20b6c079d9c2237315539c195694def8c241fd09",
+          "/home/yjj/MicroiStream/build-deps/c12b-goal-handoff/product/native/external_bspline/libbspline_shua.a": "4b8facdf6d9a44c9dd2f3673994a54b802024b63e1ad838164f22ba9216ec526"
+        },
+        "headers": {
+          "target_sequence_config.h": "da06a8d6018a7ec95ed1f8ededf6bc4233b9ca3ae0c443889dd7d6c7634aee48",
+          "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+          "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+          "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+          "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51"
+        },
+        "sources": {
+          "acked_queue_guard.h": "d7946e5d6bd63b35cc43109710482d0f29128596d76c036033f86101a0d196e4",
+          "playout_checks.cpp": "40f39c34d0a8f6e8a45443bc917619dcd769fb4226f060028db2d76c53a80fac",
+          "main.cpp": "4fe8c438432c3e16514c1d635c52532acaa670c5b22f18f04d63792ff607c709",
+          "acked_queue_checks.cpp": "a70f8e97bbcdd2d262b5747f255a47d6153fb2da190cc712d86a36289d941f61",
+          "stream_observer.h": "0509af0c250ef01dde6e218cc97e03c14e4a5c4d17791a2b6584fbc3ed7d6d81",
+          "CMakeLists.txt": "4651ec3a8a7cb63ca628e2005336aafdb61d1f85cba2e32f0f9a1bf843422484"
+        }
+      },
+      "binary_sha256": "f364dc1c30936bdcdac7650cd3d0f28b52cba5d00df28015012bad6939a4fa3f"
+    }
+  },
+  "evidence": {
+    "result.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/result.json",
+      "sha256": "6dfe7194079e438d9d33ea4b8eaa0274093efb16db78dd1ddb94bb61581231cc"
+    },
+    "native_result.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/native_result.json",
+      "sha256": "203660289ab96c81d6e905dff70868cf4450640fd59284b952d0d9d18cdcc7ea"
+    },
+    "session.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/session.json",
+      "sha256": "52ecf8475bdbe9e8deb85f3d81e0840a26d68806b14a4b0711eff95147566509"
+    },
+    "request.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/request.json",
+      "sha256": "b4a0786758006280c8a44a1aea1b1d92cc3d93833854aff245c5e0b501edb107"
+    },
+    "after_readonly.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/after_readonly.json",
+      "sha256": "e5b9fd01fa0f49dab26d0f737c40033714b5857c30f2f618b630084789d3ec56"
+    },
+    "launcher_result.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/launcher_result.json",
+      "sha256": "fe067bd06f65576d10afffdb6f2c2c70e6967349552e29d283a9236c4eb90b91"
+    },
+    "packet_timing.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/packet_timing.json",
+      "sha256": "b73d5d15a41c026a776d09f57e0dc49d2c60fd63b0e6156cb105b4ca5aee84df"
+    },
+    "lifecycle.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/lifecycle.json",
+      "sha256": "9a969b8d5c0a1f6eceda936c4d6a7008f007547099e4c825d9cc4905df30d406"
+    },
+    "startup_alarms.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/startup_alarms.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "build_identity.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/build_identity.json",
+      "sha256": "80801ef494884e748fdd1cf142c27bc7a481196d967f464c1f76f356d9c74306"
+    },
+    "command_1ms.csv": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/command_1ms.csv",
+      "sha256": "73396c0fbef1405813f53fe465d71708e9e6e76fe5ec1ec394033b15a27e8e85"
+    },
+    "preflight_result.json": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/preflight_result.json",
+      "sha256": "f20ca96d8c976e8316c5e5b3e0f6c4a25cbb39035b1b76c47e9821df9a0f4020"
+    }
+  },
+  "reset_evidence": {
+    "path": "example/python/output/c12b_reset/20261119_150529_357985/result.json",
+    "sha256": "98ba0ce40651d4b3520ee25a89051b7154b0000d77b2f5b2779c46b420ed9e58"
+  },
+  "prepared_loopback_evidence": {
+    "path": "build-deps/c12b-sixteen-goals/normal_mock/result.json",
+    "sha256": "520e64d1b88494b2f149bd15df027c961f17a89906f78895ef50b9faf25368bf"
+  },
+  "limitations": [
+    "Evidence covers these 16 targets and derivative limits only; target 17 was not executed.",
+    "Endpoint feedback is not an online feedback MPC or whole-path tracking measurement.",
+    "Virtual-obstacle convex-proxy audit is not real-obstacle collision validation.",
+    "Host ACK-based queue headroom is not cabinet playback telemetry or an underrun certificate.",
+    "No active alarms were observed at startup and postcheck; earlier velocity-0.7 failures remain historical evidence."
+  ]
+}

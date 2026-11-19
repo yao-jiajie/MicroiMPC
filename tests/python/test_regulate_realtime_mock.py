@@ -287,6 +287,47 @@ def test_segment_diagnostics_reach_python():
     assert loop.on_segment is False
 
 
+def test_sequential_goal_callbacks_observe_committed_state():
+    start = np.zeros(6)
+    stream = _batch_stream(start, start)
+    bus = mim.RecordingTransport()
+    runner = mim.RealtimeLoop()
+    loop = _batch_loop(segments=20, check_settle=True)
+    loop.settle_velocity_rad_s = 2e-4
+    loop.settle_acceleration_rad_s2 = 1e-3
+    loop.settle_cycles = 3
+    reached = []
+    loop.is_final_goal = lambda: len(reached) == 1
+
+    def accepted(diag):
+        np.testing.assert_allclose(stream.command_position()[:6], bus.sent_positions()[-1], atol=1e-12)
+        if diag.goal_settled:
+            reached.append(diag.seq)
+            if len(reached) == 1:
+                stream.update_target(start)
+
+    loop.on_segment = accepted
+    result = runner.run(stream, bus, loop)
+    assert result.settled and reached == [3, 6]
+    assert len(runner.diagnostics) == 6
+    assert runner.diagnostics[-1].cycle_ms >= runner.diagnostics[-1].ack_ms
+    assert result.max_cycle_ms >= result.max_work_ms
+
+
+def test_python_callback_failure_stops_the_cpp_loop():
+    stream = _batch_stream(np.zeros(6), np.zeros(6))
+    bus = mim.RecordingTransport()
+    loop = _batch_loop(segments=10, check_settle=False)
+
+    def failing(diag):
+        raise ValueError('test callback failure')
+
+    loop.on_segment = failing
+    with pytest.raises(RuntimeError, match='test callback failure'):
+        mim.RealtimeLoop().run(stream, bus, loop)
+    assert bus.stops >= 1
+
+
 def test_mir_plan_states_returns_mirs_own_derivatives():
     states = mim.mir_plan_states(
         [np.zeros(6).tolist(), (np.eye(6)[0] * 0.4).tolist()],

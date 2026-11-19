@@ -100,6 +100,12 @@
 - `TrajectorySegment`：空 `point_list`，`total_points=0`，`seq=0`，`last_fragment=0`，时间戳 0
 - 期望应答：`ACK`
 
+若数据包等待超时，迟到的 `ACK{seq}` 可能先于停止回复到达。客户端在一个总等待
+预算中消费最多 32 条编号 ACK，只以独立无编号 `ACK` 确认协议停止；缺少该回复仍失败。
+停止帧立即发送，其确认等待为 `max(ack_timeout_s,0.1 s)`，与正常数据 ACK 门槛分开，
+不会因迟到数据确认而重新计时；ACK 缓冲有 4096 字节上限。
+此变更不使已经超时的数据发送恢复，不证明机械臂物理停稳。
+
 ### 3.5 异常终止与安全排空（Drain）
 
 在正常任务结束或触发急停时，必须遵循严格的收尾握手时序：
@@ -134,6 +140,24 @@
 | getJoints | `rpc_motion_control_axis_group_getJointsFeedBack` | `Int32`（`data=1`） | `DoubleList`，**度为单位**。`getJointsFeedbackRad()` 在边界换成 rad |
 
 请求包装见 [`proto/agilebot/rpc/`](../proto/agilebot/rpc/)（本仓库精简子集）。完整 RPC 帧（hash 前缀等）以实现时对照 SDK `Controller._Controller__send_to_controller` 为准。
+
+使用 RPC 的握手顺序为：**先连接 TCP :5604，再调用 Enter，成功后才发送轨迹**；
+退出时在 TCP 仍连接期间调用 Exit，然后关闭 TCP，退出失败也关闭连接。
+这与归档 SDK 和厂家公开 SDK A-2.0.1.0 的 `RealTimeTrajectory` 一致。
+Enter 拒绝或响应异常时关闭 TCP，不发送轨迹。TCP 连接建立及 Enter 返回成功
+均不能替代首包 ACK 或实际执行确认。2026-11-17 修正此前相反的连接／退出顺序，
+并以严格本机 TCP+NNG 回环验证；实际 C12B 开发固件兼容性仍待保持测试，
+见 [C12B 首包断连记录](c12b_hardware_adaptation.md#2026-11-17-首个保持包断连及修正)。
+
+2026-11-18 C12B 开发固件在握手修正后的默认 16 点保持复测中仍重置首包连接。
+独立通讯测试提供显式 `sdk10` 保持诊断：10 点／包、线上点时间戳填零，与厂家公开
+Python 示例的报文字段用法相同，内部采样仍为 1 ms；拒绝用于微动。
+该对照不改变本库默认 16 点／16 ms 控制窗，当前没有实机通过结论。
+见 [复测与对照入口](c12b_hardware_adaptation.md#2026-11-18-握手修正后复测及-sdk-报文对照)。
+
+当前独立 C12B 通讯测试默认仅预填充两包，随后按每包采样时长发送，避免仅凭快速 ACK
+不断灌入队列。可显式选用 20～200 ms 诊断 ACK 等待并记录超过 20 ms 的次数；
+该诊断选项不更改产品实时配置，也不构成实时周期验证。
 
 ---
 
@@ -188,3 +212,21 @@
 | `proto/agilebot/rpc/*` | enter/exit/FIFO/subscribe 最小包装 |
 | `archive/code/JBT_realtime.py` | SDK 行为参考 |
 | `tests/python/test_regulate_realtime_mock.py` | 假控制柜端行为：ACK 节奏、FIFO、缓存空停 ACK |
+
+## 8. 可选的逐周期计算预算
+
+C++ `RealtimeLoopConfig::admit_work_budget` 默认为空，不改变既有时序。显式设置时，
+实时环在收齐启动 ACK 后，每个多点包计算前调用一次；调用方返回从回调结束起
+可用的剩余非 ACK 工作秒数。实时环把它转换为本轮绝对截止，并限制在最多两个
+播放窗内；同一截止覆盖 MIR 参考生成、预测 QP、几何验收和发送前检查。
+它不能与闭环专用的 `queued_work_cap_s` 同时使用，也不会自动估计或创造队列余量。
+
+调用方须自行维护已确认的播放时长，并在写包前再检查余量；候选仍须经过原有硬约束
+与几何检查。超过标称预算的周期继续计入 `overruns`，连续次数仍受
+`max_consecutive_overruns` 控制。只增加允许次数不能绕过预测求解器的本轮截止。
+这是合作式的计算截止与准入机制，不能中断任意系统调度或一次已进入的求解调用，
+不能作为网络最坏延迟或无欠载证明。
+
+当前独立 C12B 开环入口使用两包共 32 ms 预填、16 ms 标称工作窗，按成功 ACK 的
+主机时长估计选择本轮预算，并限制最多一次连续超时；它采用工程发送余量，未保留
+完整 ACK 超时。具体假设和验证范围见 [C12B 适配文档](c12b_hardware_adaptation.md)。

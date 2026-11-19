@@ -1,0 +1,4698 @@
+{
+  "schema": "microimpc.agilebot-hardware.v1",
+  "observed_unix_s": 1794896699.5360954,
+  "read_only": true,
+  "web_origin": "http://10.27.1.254:5613",
+  "controller_ip": "10.27.1.2",
+  "robot": {
+    "robotModel": "GBT-C12B",
+    "robotHardware": "V3",
+    "sn": "1111111111111111"
+  },
+  "cabinet": {
+    "model": "IRC-D6C",
+    "sn": "0000000000000001"
+  },
+  "axis_group": {
+    "group_id": 1,
+    "group_type": 0,
+    "model_name": "GBT-C12",
+    "axis_number": 6,
+    "axis_info_list": [
+      {
+        "axis_id": 1,
+        "axis_type": 0
+      },
+      {
+        "axis_id": 2,
+        "axis_type": 0
+      },
+      {
+        "axis_id": 3,
+        "axis_type": 0
+      },
+      {
+        "axis_id": 4,
+        "axis_type": 0
+      },
+      {
+        "axis_id": 5,
+        "axis_type": 0
+      },
+      {
+        "axis_id": 6,
+        "axis_type": 0
+      },
+      {
+        "axis_id": -1,
+        "axis_type": -1
+      },
+      {
+        "axis_id": -1,
+        "axis_type": -1
+      },
+      {
+        "axis_id": -1,
+        "axis_type": -1
+      }
+    ]
+  },
+  "controller_version": "0.0.0.20261103.Cobot-1eg-develop.a2f2e27d",
+  "web_version": "7.1.0.0(20260825.6cc479b9a)",
+  "general_version": "UNKNOWN (Version Incompatibility)",
+  "dh_source_units": [
+    "mm",
+    "mm",
+    "rad",
+    "rad"
+  ],
+  "dh": [
+    [
+      196.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      0.0,
+      612.5,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      560.5,
+      0.0,
+      0.0
+    ],
+    [
+      -166.8,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      130.8,
+      0.0,
+      1.5707963267948966,
+      0.0
+    ],
+    [
+      116.3,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "limits": {
+    "dof": 6,
+    "position_min": [
+      -6.283185307179,
+      -1.483529864195,
+      -2.87979326579,
+      -1.483529864195,
+      -6.283185307179,
+      -6.283185307179
+    ],
+    "position_max": [
+      6.283185307179,
+      4.625122517784,
+      2.87979326579,
+      4.625122517784,
+      6.283185307179,
+      6.283185307179
+    ],
+    "velocity_max": [
+      2.0943951023932,
+      2.0943951023932,
+      2.6179938779915,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+    ],
+    "acceleration_max": [
+      6.0,
+      6.0,
+      8.0,
+      10.0,
+      10.0,
+      10.0
+    ],
+    "jerk_max": [
+      60.0,
+      60.0,
+      80.0,
+      100.0,
+      100.0,
+      100.0
+    ]
+  },
+  "limit_units": {
+    "position": "rad",
+    "velocity": "rad/s",
+    "acceleration": "rad/s^2",
+    "jerk": "rad/s^3"
+  },
+  "raw_user_limits": {
+    "positive_list": [
+      {
+        "data": 359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": 264.99999999994424,
+        "unit": "deg"
+      },
+      {
+        "data": 164.9999999999631,
+        "unit": "deg"
+      },
+      {
+        "data": 264.99999999994424,
+        "unit": "deg"
+      },
+      {
+        "data": 359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": 359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      }
+    ],
+    "negative_list": [
+      {
+        "data": -359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": -84.99999999998968,
+        "unit": "deg"
+      },
+      {
+        "data": -164.9999999999631,
+        "unit": "deg"
+      },
+      {
+        "data": -84.99999999998968,
+        "unit": "deg"
+      },
+      {
+        "data": -359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": -359.9999999999664,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      }
+    ]
+  },
+  "raw_manufacturer_limits": {
+    "positive_list": [
+      {
+        "data": 360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": 265.00000000000153,
+        "unit": "deg"
+      },
+      {
+        "data": 165.00000000002044,
+        "unit": "deg"
+      },
+      {
+        "data": 265.00000000000153,
+        "unit": "deg"
+      },
+      {
+        "data": 360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": 360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      }
+    ],
+    "negative_list": [
+      {
+        "data": -360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": -85.00000000004697,
+        "unit": "deg"
+      },
+      {
+        "data": -165.00000000002044,
+        "unit": "deg"
+      },
+      {
+        "data": -85.00000000004697,
+        "unit": "deg"
+      },
+      {
+        "data": -360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": -360.00000000002376,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      },
+      {
+        "data": 0.0,
+        "unit": "deg"
+      }
+    ]
+  },
+  "parameters": [
+    {
+      "index": 0,
+      "name": "trajectory fifo size",
+      "type": 0,
+      "value": 200,
+      "value_bytes_hex": "c8000000"
+    },
+    {
+      "index": 1,
+      "name": "trajectory fifo limit size",
+      "type": 0,
+      "value": 100,
+      "value_bytes_hex": "64000000"
+    },
+    {
+      "index": 2,
+      "name": "max jerk num",
+      "type": 0,
+      "value": 2,
+      "value_bytes_hex": "02000000"
+    },
+    {
+      "index": 3,
+      "name": "inverse dynamics check",
+      "type": 2,
+      "value": true,
+      "value_bytes_hex": "01"
+    },
+    {
+      "index": 4,
+      "name": "adjust acc by vel",
+      "type": 2,
+      "value": false,
+      "value_bytes_hex": "00"
+    },
+    {
+      "index": 5,
+      "name": "robot_power_check",
+      "type": 2,
+      "value": true,
+      "value_bytes_hex": "01"
+    },
+    {
+      "index": 6,
+      "name": "axis1 - torque max",
+      "type": 1,
+      "value": 436.0,
+      "value_bytes_hex": "0000000000407b40"
+    },
+    {
+      "index": 7,
+      "name": "axis2 - torque max",
+      "type": 1,
+      "value": 436.0,
+      "value_bytes_hex": "0000000000407b40"
+    },
+    {
+      "index": 8,
+      "name": "axis3 - torque max",
+      "type": 1,
+      "value": 207.0,
+      "value_bytes_hex": "0000000000e06940"
+    },
+    {
+      "index": 9,
+      "name": "axis4 - torque max",
+      "type": 1,
+      "value": 66.0,
+      "value_bytes_hex": "0000000000805040"
+    },
+    {
+      "index": 10,
+      "name": "axis5 - torque max",
+      "type": 1,
+      "value": 66.0,
+      "value_bytes_hex": "0000000000805040"
+    },
+    {
+      "index": 11,
+      "name": "axis6 - torque max",
+      "type": 1,
+      "value": 66.0,
+      "value_bytes_hex": "0000000000805040"
+    },
+    {
+      "index": 12,
+      "name": "axis1 - omega max",
+      "type": 1,
+      "value": 2.0943951023932,
+      "value_bytes_hex": "70732d3852c10040"
+    },
+    {
+      "index": 13,
+      "name": "axis2 - omega max",
+      "type": 1,
+      "value": 2.0943951023932,
+      "value_bytes_hex": "70732d3852c10040"
+    },
+    {
+      "index": 14,
+      "name": "axis3 - omega max",
+      "type": 1,
+      "value": 2.6179938779915,
+      "value_bytes_hex": "4cd038c6a6f10440"
+    },
+    {
+      "index": 15,
+      "name": "axis4 - omega max",
+      "type": 1,
+      "value": 3.141592653589793,
+      "value_bytes_hex": "182d4454fb210940"
+    },
+    {
+      "index": 16,
+      "name": "axis5 - omega max",
+      "type": 1,
+      "value": 3.141592653589793,
+      "value_bytes_hex": "182d4454fb210940"
+    },
+    {
+      "index": 17,
+      "name": "axis6 - omega max",
+      "type": 1,
+      "value": 3.141592653589793,
+      "value_bytes_hex": "182d4454fb210940"
+    },
+    {
+      "index": 18,
+      "name": "axis1 - alpha max",
+      "type": 1,
+      "value": 6.0,
+      "value_bytes_hex": "0000000000001840"
+    },
+    {
+      "index": 19,
+      "name": "axis2 - alpha max",
+      "type": 1,
+      "value": 6.0,
+      "value_bytes_hex": "0000000000001840"
+    },
+    {
+      "index": 20,
+      "name": "axis3 - alpha max",
+      "type": 1,
+      "value": 8.0,
+      "value_bytes_hex": "0000000000002040"
+    },
+    {
+      "index": 21,
+      "name": "axis4 - alpha max",
+      "type": 1,
+      "value": 10.0,
+      "value_bytes_hex": "0000000000002440"
+    },
+    {
+      "index": 22,
+      "name": "axis5 - alpha max",
+      "type": 1,
+      "value": 10.0,
+      "value_bytes_hex": "0000000000002440"
+    },
+    {
+      "index": 23,
+      "name": "axis6 - alpha max",
+      "type": 1,
+      "value": 10.0,
+      "value_bytes_hex": "0000000000002440"
+    },
+    {
+      "index": 24,
+      "name": "axis1 - beta max acc",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 25,
+      "name": "axis2 - beta max acc",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 26,
+      "name": "axis3 - beta max acc",
+      "type": 1,
+      "value": 80.0,
+      "value_bytes_hex": "0000000000005440"
+    },
+    {
+      "index": 27,
+      "name": "axis4 - beta max acc",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 28,
+      "name": "axis5 - beta max acc",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 29,
+      "name": "axis6 - beta max acc",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 30,
+      "name": "axis1 - beta max running",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 31,
+      "name": "axis2 - beta max running",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 32,
+      "name": "axis3 - beta max running",
+      "type": 1,
+      "value": 80.0,
+      "value_bytes_hex": "0000000000005440"
+    },
+    {
+      "index": 33,
+      "name": "axis4 - beta max running",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 34,
+      "name": "axis5 - beta max running",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 35,
+      "name": "axis6 - beta max running",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 36,
+      "name": "axis1 - beta max dec",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 37,
+      "name": "axis2 - beta max dec",
+      "type": 1,
+      "value": 60.0,
+      "value_bytes_hex": "0000000000004e40"
+    },
+    {
+      "index": 38,
+      "name": "axis3 - beta max dec",
+      "type": 1,
+      "value": 80.0,
+      "value_bytes_hex": "0000000000005440"
+    },
+    {
+      "index": 39,
+      "name": "axis4 - beta max dec",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 40,
+      "name": "axis5 - beta max dec",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 41,
+      "name": "axis6 - beta max dec",
+      "type": 1,
+      "value": 100.0,
+      "value_bytes_hex": "0000000000005940"
+    },
+    {
+      "index": 42,
+      "name": "cart position vel max",
+      "type": 1,
+      "value": 3000.0,
+      "value_bytes_hex": "000000000070a740"
+    },
+    {
+      "index": 43,
+      "name": "cart position acc max",
+      "type": 1,
+      "value": 8000.0,
+      "value_bytes_hex": "000000000040bf40"
+    },
+    {
+      "index": 44,
+      "name": "cart position jerk max acc",
+      "type": 1,
+      "value": 80000.0,
+      "value_bytes_hex": "000000000088f340"
+    },
+    {
+      "index": 45,
+      "name": "cart position jerk max dec",
+      "type": 1,
+      "value": 80000.0,
+      "value_bytes_hex": "000000000088f340"
+    },
+    {
+      "index": 46,
+      "name": "cart position jerk max running",
+      "type": 1,
+      "value": 80000.0,
+      "value_bytes_hex": "000000000088f340"
+    },
+    {
+      "index": 47,
+      "name": "cart quaternion vel max",
+      "type": 1,
+      "value": 3.0,
+      "value_bytes_hex": "0000000000000840"
+    },
+    {
+      "index": 48,
+      "name": "cart quaternion acc max",
+      "type": 1,
+      "value": 30.0,
+      "value_bytes_hex": "0000000000003e40"
+    },
+    {
+      "index": 49,
+      "name": "cart quaternion jerk max acc",
+      "type": 1,
+      "value": 300.0,
+      "value_bytes_hex": "0000000000c07240"
+    },
+    {
+      "index": 50,
+      "name": "cart quaternion jerk max dec",
+      "type": 1,
+      "value": 300.0,
+      "value_bytes_hex": "0000000000c07240"
+    },
+    {
+      "index": 51,
+      "name": "cart quaternion jerk max running",
+      "type": 1,
+      "value": 300.0,
+      "value_bytes_hex": "0000000000c07240"
+    }
+  ],
+  "rpc_table": [
+    {
+      "path": "/rpc/controller/getUserOpMode",
+      "hash": 3077,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getRunningStatus",
+      "hash": 2739,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getInterpreterStatus",
+      "hash": 91267,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getRobotStatus",
+      "hash": 28547,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getCtrlStatus",
+      "hash": 59859,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getServoStatus",
+      "hash": 53523,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getSafetyAlarm",
+      "hash": 49165,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/callEstop",
+      "hash": 80192,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/callReset",
+      "hash": 90596,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/clearAlarm",
+      "hash": 63293,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/robotCall",
+      "hash": 84572,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/setUserOpMode",
+      "hash": 11989,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/shutdown",
+      "hash": 35230,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/setSystemTime",
+      "hash": 92101,
+      "request_type": "RequestMessageType.Uint64",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSystemTime",
+      "hash": 1013,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64List(count = 2)"
+    },
+    {
+      "path": "/rpc/controller/getVersion",
+      "hash": 37870,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/controller/getErrorCodeList",
+      "hash": 89924,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Uint64List(count = 64)"
+    },
+    {
+      "path": "/rpc/controller/isBackupAvailable",
+      "hash": 16053,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/backupDone",
+      "hash": 82917,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/isRestoreAvailable",
+      "hash": 51109,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/restoreDone",
+      "hash": 31221,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/setControllerIp",
+      "hash": 45200,
+      "request_type": "RequestMessageType.Int32List(count = 4) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getControllerIp",
+      "hash": 56464,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Uint64List(count = 4)"
+    },
+    {
+      "path": "/rpc/controller/setControllerMAC",
+      "hash": 97619,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/controller/getControllerMAC",
+      "hash": 77843,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/controller/setAutoUpdatePr",
+      "hash": 91474,
+      "request_type": "RequestMessageType.Int32List(count = 3) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getAutoUpdatePr",
+      "hash": 78162,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 2)"
+    },
+    {
+      "path": "/rpc/controller/setSpeedUpdateR",
+      "hash": 51122,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSpeedUpdateR",
+      "hash": 48050,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/setSignalOutput/UserOpManualMode",
+      "hash": 59941,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSignalOutput/UserOpManualMode",
+      "hash": 61797,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/setSignalOutput/UserOpLimitedMode",
+      "hash": 45701,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSignalOutput/UserOpLimitedMode",
+      "hash": 26245,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/setSignalOutput/UserOpAutoMode",
+      "hash": 99765,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSignalOutput/UserOpAutoMode",
+      "hash": 19381,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/setSignalOutput/TPOfflineMode",
+      "hash": 59333,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSignalOutput/TPOfflineMode",
+      "hash": 51461,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/PCSendHeartbeat",
+      "hash": 90612,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/setSoftOpMode",
+      "hash": 7397,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSoftOpMode",
+      "hash": 16245,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getOperationStatus",
+      "hash": 81891,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getCollisionDetectParam",
+      "hash": 29981,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_CollisionDetectList(count = 8)"
+    },
+    {
+      "path": "/rpc/controller/setCollisionDetectParam",
+      "hash": 35005,
+      "request_type": "RequestMessageType.Int32_CollisionDetectList(count = 8)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/addReferencePosition",
+      "hash": 8302,
+      "request_type": "RequestMessageType.ReferencePositionOutputInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/deleteReferencePosition",
+      "hash": 75822,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/updateReferencePosition",
+      "hash": 13166,
+      "request_type": "RequestMessageType.ReferencePositionOutputInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getReferencePositionOutputInfoById",
+      "hash": 28644,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ReferencePositionOutputInfo"
+    },
+    {
+      "path": "/rpc/controller/getAllValidReferencePositionOutputSummaryInfo",
+      "hash": 44975,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ReferencePositionOutputSummaryList(count = 10)"
+    },
+    {
+      "path": "/rpc/controller/addInterferencePreventionArea",
+      "hash": 82145,
+      "request_type": "RequestMessageType.InterferencePreventionAreaInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/deleteInterferencePreventionArea",
+      "hash": 42097,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/updateInterferencePreventionArea",
+      "hash": 61873,
+      "request_type": "RequestMessageType.InterferencePreventionAreaInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getInterferencePreventionAreaInfoById",
+      "hash": 40212,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_InterferencePreventionAreaInfo"
+    },
+    {
+      "path": "/rpc/controller/getAllValidInterferencePreventionAreaSummaryInfo",
+      "hash": 82591,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_InterferencePreventionAreaSummaryList(count = 10)"
+    },
+    {
+      "path": "/rpc/controller/debugController",
+      "hash": 62978,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/dragSet",
+      "hash": 84868,
+      "request_type": "RequestMessageType.DragSetInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getDragSet",
+      "hash": 2372,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DragSetInfo"
+    },
+    {
+      "path": "/rpc/controller/dragState",
+      "hash": 60773,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getAccruedSystemTime",
+      "hash": 59877,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64List(count=3)"
+    },
+    {
+      "path": "/rpc/controller/resetAccruedSystemTime",
+      "hash": 82581,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getBatteryPercent",
+      "hash": 73524,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint32"
+    },
+    {
+      "path": "/rpc/controller/resetBatteryPercent",
+      "hash": 78340,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/setDefaultProgram",
+      "hash": 72397,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getDefaultProgram",
+      "hash": 58829,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/controller/ignoreIMUModuleError",
+      "hash": 28194,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/poweroff",
+      "hash": 62790,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/poweroffByHardware",
+      "hash": 7573,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getPowerStatus",
+      "hash": 91715,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Int32"
+    },
+    {
+      "path": "/rpc/tool_volume/getToolVolumeList",
+      "hash": 84884,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ToolVolumeList"
+    },
+    {
+      "path": "/rpc/tool_volume/getToolVolumeByID",
+      "hash": 75588,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ToolVolumeInfo"
+    },
+    {
+      "path": "/rpc/tool_volume/modifyToolVolume",
+      "hash": 53253,
+      "request_type": "RequestMessageType.ToolVolumeInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getSafetyPlaneList",
+      "hash": 80596,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_SafetyPlaneList"
+    },
+    {
+      "path": "/rpc/controller/getSafetyPlaneByID",
+      "hash": 59300,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_SafetyPlaneInfo"
+    },
+    {
+      "path": "/rpc/controller/addSafetyPlane",
+      "hash": 8709,
+      "request_type": "RequestMessageType.SafetyPlaneInfo",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/modifySafetyPlane",
+      "hash": 56021,
+      "request_type": "RequestMessageType.SafetyPlaneInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/removeSafetyPlane",
+      "hash": 26533,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/safety_strategy/setReducedModeParam",
+      "hash": 42685,
+      "request_type": "RequestMessageType.DoubleList",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/safety_strategy/getReducedModeParam",
+      "hash": 33837,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList"
+    },
+    {
+      "path": "/rpc/safety_strategy/enterReducedMode",
+      "hash": 45061,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/safety_strategy/exitReducedMode",
+      "hash": 47381,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/safety_strategy/getSafetyMode",
+      "hash": 31893,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/safety_strategy/enterRecoveryMode",
+      "hash": 5301,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/addToolPosturelimitTf",
+      "hash": 41302,
+      "request_type": "RequestMessageType.ToolPosturelimit",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/deleteToolPosturelimitTf",
+      "hash": 23542,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/updateToolPosturelimit",
+      "hash": 25668,
+      "request_type": "RequestMessageType.ToolPosturelimit",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getToolPosturelimitByID",
+      "hash": 16884,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ToolPosturelimit"
+    },
+    {
+      "path": "/rpc/controller/getAllToolPosturelimitSummaryInfo",
+      "hash": 82159,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ToolPosturelimitSummaryList(count = 10)"
+    },
+    {
+      "path": "/rpc/controller/callPowerOn",
+      "hash": 23694,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getPowerOnStatus",
+      "hash": 87731,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/controller/getCabinet485Param",
+      "hash": 79869,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Rs485Info"
+    },
+    {
+      "path": "/rpc/controller/setCabinet485Param",
+      "hash": 74173,
+      "request_type": "RequestMessageType.Rs485Info",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/getCabinet485ParamConfig",
+      "hash": 97335,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Rs485Info"
+    },
+    {
+      "path": "/rpc/controller/setCabinet485ParamConfig",
+      "hash": 23287,
+      "request_type": "RequestMessageType.Rs485Info",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/appConnectState",
+      "hash": 92197,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/controller/ledLightSwitch",
+      "hash": 32824,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/addTopic",
+      "hash": 20707,
+      "request_type": "RequestMessageType.Topic",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/deleteTopic",
+      "hash": 17411,
+      "request_type": "RequestMessageType.Uint32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/addRegTopic",
+      "hash": 91043,
+      "request_type": "RequestMessageType.Topic",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/addIoTopic",
+      "hash": 22771,
+      "request_type": "RequestMessageType.Topic",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/deleteRegTopic",
+      "hash": 66387,
+      "request_type": "RequestMessageType.Uint32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/deleteIoTopic",
+      "hash": 56579,
+      "request_type": "RequestMessageType.Uint32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/addTrackingTopic",
+      "hash": 74883,
+      "request_type": "RequestMessageType.Topic",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/publish/deleteTrackingTopic",
+      "hash": 83987,
+      "request_type": "RequestMessageType.Uint32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tp_comm/getRpcTable",
+      "hash": 20389,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_RpcTable"
+    },
+    {
+      "path": "/rpc/tp_comm/getPublishTable",
+      "hash": 83877,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_PublishTable"
+    },
+    {
+      "path": "/rpc/tool_manager/addTool",
+      "hash": 41516,
+      "request_type": "RequestMessageType.ToolInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tool_manager/deleteTool",
+      "hash": 69196,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tool_manager/updateTool",
+      "hash": 51084,
+      "request_type": "RequestMessageType.ToolInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tool_manager/moveTool",
+      "hash": 34300,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tool_manager/getToolInfoById",
+      "hash": 40500,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ToolInfo"
+    },
+    {
+      "path": "/rpc/tool_manager/getAllValidToolSummaryInfo",
+      "hash": 69711,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ToolSummaryList"
+    },
+    {
+      "path": "/rpc/coordinate_manager/addUserCoord",
+      "hash": 92004,
+      "request_type": "RequestMessageType.UserCoordInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/coordinate_manager/deleteUserCoord",
+      "hash": 47860,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/coordinate_manager/updateUserCoord",
+      "hash": 60436,
+      "request_type": "RequestMessageType.UserCoordInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/coordinate_manager/moveUserCoord",
+      "hash": 57604,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/coordinate_manager/getUserCoordInfoById",
+      "hash": 17188,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_UserCoordInfo"
+    },
+    {
+      "path": "/rpc/coordinate_manager/getAllValidUserCoordSummaryInfo",
+      "hash": 99215,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_UserCoordSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/r/addReg",
+      "hash": 20471,
+      "request_type": "RequestMessageType.RRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/r/deleteReg",
+      "hash": 4855,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/r/updateReg",
+      "hash": 22359,
+      "request_type": "RequestMessageType.RRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/r/getReg",
+      "hash": 60087,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_RRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/r/moveReg",
+      "hash": 51319,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/r/getChangedList",
+      "hash": 43268,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/r/getValidList",
+      "hash": 36068,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/addReg",
+      "hash": 38887,
+      "request_type": "RequestMessageType.MrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/deleteReg",
+      "hash": 58839,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/updateReg",
+      "hash": 59831,
+      "request_type": "RequestMessageType.MrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/getReg",
+      "hash": 46343,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_MrRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/moveReg",
+      "hash": 88999,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/getChangedList",
+      "hash": 6004,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/getValidList",
+      "hash": 89332,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/addReg",
+      "hash": 90599,
+      "request_type": "RequestMessageType.SrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/deleteReg",
+      "hash": 47127,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/updateReg",
+      "hash": 72183,
+      "request_type": "RequestMessageType.SrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/getReg",
+      "hash": 98055,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_SrRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/moveReg",
+      "hash": 8487,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/getChangedList",
+      "hash": 18484,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/getValidList",
+      "hash": 38996,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/addReg",
+      "hash": 87271,
+      "request_type": "RequestMessageType.PrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/deleteReg",
+      "hash": 4247,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/updateReg",
+      "hash": 40695,
+      "request_type": "RequestMessageType.PrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/getReg",
+      "hash": 94727,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_PrRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/moveReg",
+      "hash": 55239,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/getChangedList",
+      "hash": 46164,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/getValidList",
+      "hash": 37716,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/addReg",
+      "hash": 93415,
+      "request_type": "RequestMessageType.HrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/deleteReg",
+      "hash": 15639,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/updateReg",
+      "hash": 52087,
+      "request_type": "RequestMessageType.HrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/getReg",
+      "hash": 871,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_HrRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/moveReg",
+      "hash": 84615,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/getChangedList",
+      "hash": 76148,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/getValidList",
+      "hash": 27476,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/addReg",
+      "hash": 90839,
+      "request_type": "RequestMessageType.SkRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/deleteReg",
+      "hash": 99095,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/updateReg",
+      "hash": 24151,
+      "request_type": "RequestMessageType.SkRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/getReg",
+      "hash": 98295,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_SkRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/moveReg",
+      "hash": 94407,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/getChangedList",
+      "hash": 19188,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/getValidList",
+      "hash": 39620,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/addReg",
+      "hash": 89831,
+      "request_type": "RequestMessageType.VrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/deleteReg",
+      "hash": 90007,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/updateReg",
+      "hash": 26455,
+      "request_type": "RequestMessageType.VrRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/getReg",
+      "hash": 97287,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_VrRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/moveReg",
+      "hash": 79815,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/getChangedList",
+      "hash": 52948,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/getValidList",
+      "hash": 40276,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/backupNvram",
+      "hash": 9437,
+      "request_type": "RequestMessageType.Int32List",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/restoreNvram",
+      "hash": 3869,
+      "request_type": "RequestMessageType.Int32List",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/addReg",
+      "hash": 87687,
+      "request_type": "RequestMessageType.PlRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/deleteReg",
+      "hash": 8183,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/updateReg",
+      "hash": 44631,
+      "request_type": "RequestMessageType.PlRegData",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/getReg",
+      "hash": 95143,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_PlRegData"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/moveReg",
+      "hash": 60871,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/getChangedList",
+      "hash": 5204,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/getValidList",
+      "hash": 38068,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_BaseRegSummaryList"
+    },
+    {
+      "path": "/rpc/palletizing/updatePalletizingParam",
+      "hash": 40077,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/palletizing/matchPathPattern",
+      "hash": 894,
+      "request_type": "RequestMessageType.Int32List(count = 4) ",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/palletizing/checkPathPattern",
+      "hash": 93166,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/motion_control/stop",
+      "hash": 7792,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/reset",
+      "hash": 7444,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doStepManualMove",
+      "hash": 34261,
+      "request_type": "RequestMessageType.Int32_Int32List(count = 9) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doContinuousManualMove",
+      "hash": 54261,
+      "request_type": "RequestMessageType.Int32_Int32List(count = 9) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointsFeedBack",
+      "hash": 57275,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9) "
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setUserSoftLimit",
+      "hash": 70820,
+      "request_type": "RequestMessageType.Int32_JointLimit ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getUserSoftLimit",
+      "hash": 51044,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimit"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getManuSoftLimit",
+      "hash": 49732,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimit "
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doGotoCartesianPointManualMove",
+      "hash": 68613,
+      "request_type": "RequestMessageType.Int32_UFTF_PoseAndPosture",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doGotoJointPointManualMove",
+      "hash": 32885,
+      "request_type": "RequestMessageType.Int32_DoubleList(count = 9) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doManualStop",
+      "hash": 43424,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/setGlobalVelRatio",
+      "hash": 1519,
+      "request_type": "RequestMessageType.Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/getGlobalVelRatio",
+      "hash": 87951,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/setGlobalAccRatio",
+      "hash": 10015,
+      "request_type": "RequestMessageType.Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/getGlobalAccRatio",
+      "hash": 93599,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getHardLimit",
+      "hash": 78740,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimit "
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getCoordinate",
+      "hash": 34197,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setCoordinate",
+      "hash": 43077,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getUserCoordId",
+      "hash": 23476,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setUserCoordId",
+      "hash": 23796,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getTool",
+      "hash": 79180,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setTool",
+      "hash": 88092,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/shiftCoordOfPose",
+      "hash": 25669,
+      "request_type": "RequestMessageType.DoubleList(count = 18)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/shiftToolOfPose",
+      "hash": 32085,
+      "request_type": "RequestMessageType.DoubleList(count = 18)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/isJointReachable",
+      "hash": 24037,
+      "request_type": "RequestMessageType.Int32_DoubleList(count = 9)",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/isPoseReachable",
+      "hash": 57941,
+      "request_type": "RequestMessageType.Int32_UFTF_PoseAndPosture",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/isLinearPathReachable",
+      "hash": 43557,
+      "request_type": "RequestMessageType.Int32List_PoseAndPostureList",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/convertCartToJoint",
+      "hash": 69588,
+      "request_type": "RequestMessageType.Int32_UFTF_PoseAndPosture",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/convertJointToCart",
+      "hash": 46804,
+      "request_type": "RequestMessageType.Int32List_DoubleList(Int32List_count = 3&DoubleList_count = 9)",
+      "response_type": "ResponseMessageType.Uint64_PoseAndPosture"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/ignoreLostZeroError",
+      "hash": 84306,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setSingleZeroPointOffset",
+      "hash": 74756,
+      "request_type": "RequestMessageType.Int32List_Double(count = 2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setAllZeroPointOffsets",
+      "hash": 71763,
+      "request_type": "RequestMessageType.Int32_DoubleList(count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAllZeroPointOffsets",
+      "hash": 74579,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAllZeroErrorMaskStatus",
+      "hash": 49539,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setSingleZeroPointStatus",
+      "hash": 69187,
+      "request_type": "RequestMessageType.Int32List(count = 3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAllZeroPointStatus",
+      "hash": 66291,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/calibrateAllZeroPointOffsets",
+      "hash": 72451,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/calibrateSingleZeroPointOffset",
+      "hash": 78292,
+      "request_type": "RequestMessageType.Int32List(count = 2)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/calibrateZeroPointOffsets",
+      "hash": 23267,
+      "request_type": "RequestMessageType.Int32_Int32List(count = 9)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/isReferencePointExist",
+      "hash": 54084,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/deleteReferencePoint",
+      "hash": 34628,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/saveReferencePoint",
+      "hash": 26436,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/fastCalibrateAllZeroPointOffsets",
+      "hash": 59667,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/fastCalibrateSingleZeroPointOffset",
+      "hash": 18260,
+      "request_type": "RequestMessageType.Int32List(count = 2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/fastCalibrateZeroPointOffsets",
+      "hash": 32451,
+      "request_type": "RequestMessageType.Int32_Int32List(count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/getAxisGroupInfoList",
+      "hash": 69460,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_AxisGroupInfoList(count = 8)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getUserSoftLimitWithUnit",
+      "hash": 36564,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimitWithUnit"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getManuSoftLimitWithUnit",
+      "hash": 74980,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimitWithUnit"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getHardLimitWithUnit",
+      "hash": 37556,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_JointLimitWithUnit"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setJointManualStep",
+      "hash": 99440,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointManualStep",
+      "hash": 27920,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(DoubleList_count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setCartesianManualStep",
+      "hash": 42016,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getCartesianManualStep",
+      "hash": 60096,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setOrientationManualStep",
+      "hash": 10560,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getOrientationManualStep",
+      "hash": 93472,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getFcpBasePose",
+      "hash": 5813,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getTcpCurrentPose",
+      "hash": 15173,
+      "request_type": "RequestMessageType.Int32List(count = 2)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/getPostureByJoint",
+      "hash": 60516,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 9)",
+      "response_type": "ResponseMessageType.Uint64_Posture"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getCurrentPayload",
+      "hash": 98484,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setCurrentPayload",
+      "hash": 82068,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/addPayload",
+      "hash": 96420,
+      "request_type": "RequestMessageType.PayloadInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/deletePayload",
+      "hash": 85892,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/updatePayload",
+      "hash": 94324,
+      "request_type": "RequestMessageType.PayloadInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/movePayload",
+      "hash": 27876,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getPayloadInfoById",
+      "hash": 68660,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_PayloadInfo"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAllValidPayloadSummaryInfo",
+      "hash": 68751,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_PayloadSummaryList"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setOfflineTrajectoryFile",
+      "hash": 70261,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/PrepareOfflineTrajectory",
+      "hash": 20969,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/moveOfflineTrajectory",
+      "hash": 50393,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/resetEncoderMultiTurnValue",
+      "hash": 46501,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getUsingCoord",
+      "hash": 23220,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getUsingTool",
+      "hash": 79356,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doOffsetMove",
+      "hash": 87589,
+      "request_type": "RequestMessageType.Int32_MoveDataList(count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setFineStandingTime",
+      "hash": 22741,
+      "request_type": "RequestMessageType.Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getFineStandingTime",
+      "hash": 31557,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setInstallAngle",
+      "hash": 10181,
+      "request_type": "RequestMessageType.DoubleList(DoubleList_count = 2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getInstallAngle",
+      "hash": 23493,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 2)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getInstallAngleIMU",
+      "hash": 80549,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 2)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setJointVelLimitSafeState",
+      "hash": 2869,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 6)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointVelLimitSafeState",
+      "hash": 11717,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setJointLimitSafeState",
+      "hash": 72229,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 6)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointLimitSafeState",
+      "hash": 54149,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setJointTorqueSafeState",
+      "hash": 6581,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 6)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointTorqueSafeState",
+      "hash": 17301,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setTcpVelLimitSafeState",
+      "hash": 91621,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getTcpVelLimitSafeState",
+      "hash": 99493,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setTcpForceLimitSafeState",
+      "hash": 47477,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getTcpForceLimitSafeState",
+      "hash": 56357,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setPowerLimitSafeState",
+      "hash": 16517,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getPowerLimitSafeState",
+      "hash": 98437,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setElbowVelLimitSafeState",
+      "hash": 93189,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getElbowVelLimitSafeState",
+      "hash": 2069,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setSafeConfigEnableStatus",
+      "hash": 83923,
+      "request_type": "RequestMessageType.Int32_Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getSafeConfigEnableStatus",
+      "hash": 75011,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/autoMove",
+      "hash": 66741,
+      "request_type": "RequestMessageType.MotionInstruction",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/enterTrajectoryControl",
+      "hash": 87244,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/exitTrajectory",
+      "hash": 26793,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/enableRTC",
+      "hash": 97091,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/disableRTC",
+      "hash": 74835,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setTrajectoryControlFifoSize",
+      "hash": 68341,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setSubscribeJointParams",
+      "hash": 21939,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setSafeLimitMode",
+      "hash": 9141,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getSafeLimitMode",
+      "hash": 27221,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 2)"
+    },
+    {
+      "path": "/rpc/motion_control/switchMotorOn",
+      "hash": 32862,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/switchMotorOff",
+      "hash": 77558,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/setGlobalAccRatioRange",
+      "hash": 78821,
+      "request_type": "RequestMessageType.DoubleList",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/getGlobalAccRatioRange",
+      "hash": 91813,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList"
+    },
+    {
+      "path": "/rpc/motion_control/getTrajectoryShapeEnable",
+      "hash": 821,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/setTrajectoryShapeEnabled",
+      "hash": 91652,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/convertCartToJointSimple",
+      "hash": 99253,
+      "request_type": "RequestMessageType.Int32List_DoubleList(Int32List_count = 4&DoubleList_count = 6)",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 6)"
+    },
+    {
+      "path": "/rpc/motion_control/axisThreeHorizontal",
+      "hash": 1932,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList"
+    },
+    {
+      "path": "/rpc/motion_control/interferenceCheckForPayloadIdentify",
+      "hash": 58217,
+      "request_type": "RequestMessageType.DoubleList(DoubleList_count = 2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/getPayloadIdentifyState",
+      "hash": 47333,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 2)"
+    },
+    {
+      "path": "/rpc/motion_control/startPayloadIdentify",
+      "hash": 85913,
+      "request_type": "RequestMessageType.Int32_DoubleList(DoubleList_count = 2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/payloadIdentifyResult",
+      "hash": 59076,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList"
+    },
+    {
+      "path": "/rpc/motion_control/payloadIdentifyStart",
+      "hash": 1172,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/payloadIdentifyDone",
+      "hash": 34885,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/terminatePayloadIdentify",
+      "hash": 98265,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setTfAlignParam",
+      "hash": 35277,
+      "request_type": "RequestMessageType.Int32_TfAlign",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getTfAlignParam",
+      "hash": 38349,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_TfAlign"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/doTfAligning",
+      "hash": 78839,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/stopTfAligning",
+      "hash": 42647,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/newTrajectoryBegin",
+      "hash": 67310,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/newTrajectoryFinish",
+      "hash": 95304,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/newTrajectorySave",
+      "hash": 93749,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/replicationTrajectoryUpdate",
+      "hash": 41941,
+      "request_type": "RequestMessageType.DoubleList(DoubleList_count = 3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/replicationTrajectoryDelete",
+      "hash": 79093,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/replicationTrajectoryStart",
+      "hash": 79684,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/replicationTrajectoryAbort",
+      "hash": 74436,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/outputTrajectoryBegin",
+      "hash": 89502,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/outputTrajectoryFinish",
+      "hash": 79192,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setPositionTrajectoryParams",
+      "hash": 94195,
+      "request_type": "RequestMessageType.PositionTrajectoryParams",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setEnableDynamicParam",
+      "hash": 39789,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getEnableDynamicParam",
+      "hash": 44909,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getJointSwitchConfig",
+      "hash": 8311,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_JointSwitchConfig"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setJointSwitchConfig",
+      "hash": 8119,
+      "request_type": "RequestMessageType.JointSwitchConfig",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/start",
+      "hash": 24916,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/launch",
+      "hash": 29400,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/forward",
+      "hash": 55668,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/backward",
+      "hash": 36468,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/jump",
+      "hash": 88368,
+      "request_type": "RequestMessageType.Int32_String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/pause",
+      "hash": 47701,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/resume",
+      "hash": 53077,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/abort",
+      "hash": 34548,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/xmlparse",
+      "hash": 9365,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/getInterpreterStatus",
+      "hash": 67395,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_InterpreterStatusList"
+    },
+    {
+      "path": "/rpc/interpreter/reload",
+      "hash": 18132,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/setLoopDelay",
+      "hash": 75657,
+      "request_type": "RequestMessageType.Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/getLoopDelay",
+      "hash": 92745,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/interpreter/setServiceUrl",
+      "hash": 96380,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/interpreter/getServiceUrl",
+      "hash": 5260,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/interpreter/execute",
+      "hash": 23957,
+      "request_type": "RequestMessageType.StringList(count = 32)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getDIByBit",
+      "hash": 20660,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setDIByBit",
+      "hash": 71508,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getDOByBit",
+      "hash": 77940,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setDOByBit",
+      "hash": 28788,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTDIByBit",
+      "hash": 15060,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setTDIByBit",
+      "hash": 4340,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTDOByBit",
+      "hash": 89428,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setTDOByBit",
+      "hash": 73012,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTAIByBit",
+      "hash": 46708,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/io_mapping/setTAIByBit",
+      "hash": 35988,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getRIByBit",
+      "hash": 1668,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setRIByBit",
+      "hash": 52516,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getROByBit",
+      "hash": 23508,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setROByBit",
+      "hash": 74356,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getUIByBit",
+      "hash": 43428,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setUIByBit",
+      "hash": 94276,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getUOByBit",
+      "hash": 708,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/getGIByBit",
+      "hash": 97876,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setGIByBit",
+      "hash": 48724,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getGOByBit",
+      "hash": 55156,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setGOByBits",
+      "hash": 89763,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/syncFileIoStatus",
+      "hash": 47731,
+      "request_type": "RequestMessageType.StringList(count = 32)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/syncFileIoMapping",
+      "hash": 49831,
+      "request_type": "RequestMessageType.StringList(count = 32)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/setDOByArray",
+      "hash": 3529,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getDOByArray",
+      "hash": 86441,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/io_mapping/setIOPluseByIOList",
+      "hash": 388,
+      "request_type": "RequestMessageType.IOPluseTrigger",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOMode",
+      "hash": 69605,
+      "request_type": "RequestMessageType.Int32List(count = 2)",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 3)"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOMode",
+      "hash": 49829,
+      "request_type": "RequestMessageType.Int32List(count = 3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOReuseMode",
+      "hash": 49941,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOReuseMode",
+      "hash": 63253,
+      "request_type": "RequestMessageType.Int32_Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIORs485Param",
+      "hash": 56045,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Rs485Info"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIORs485Param",
+      "hash": 5197,
+      "request_type": "RequestMessageType.Int32_Rs485Info",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getWristPowerConfig",
+      "hash": 1415,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setWristPowerConfig",
+      "hash": 10327,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getWristPowerEnable",
+      "hash": 7541,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setWristPowerEnable",
+      "hash": 16421,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getWristPowerVoltageConfig",
+      "hash": 48647,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 3)"
+    },
+    {
+      "path": "/rpc/io_mapping/setWristPowerVoltageConfig",
+      "hash": 49479,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOReusePower",
+      "hash": 13122,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOReusePower",
+      "hash": 95042,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOReuseModeConfig",
+      "hash": 67015,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 3)"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOReuseModeConfig",
+      "hash": 42119,
+      "request_type": "RequestMessageType.Int32_Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOReusePowerConfig",
+      "hash": 98551,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 3)"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOReusePowerConfig",
+      "hash": 16631,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIOModeConfig",
+      "hash": 47351,
+      "request_type": "RequestMessageType.Int32List(count = 2)",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 6)"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIOModeConfig",
+      "hash": 67127,
+      "request_type": "RequestMessageType.Int32List(count = 3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getTIORs485ParamConfig",
+      "hash": 89479,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Rs485Info"
+    },
+    {
+      "path": "/rpc/io_mapping/setTIORs485ParamConfig",
+      "hash": 2471,
+      "request_type": "RequestMessageType.Int32_Rs485Info",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getAIValue",
+      "hash": 69189,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/io_mapping/getAOValue",
+      "hash": 37861,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/io_mapping/setAOValue",
+      "hash": 57637,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getIOModeByGroup",
+      "hash": 97600,
+      "request_type": "RequestMessageType.Int32List(count=2)",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/io_mapping/setIOModeByGroup",
+      "hash": 86304,
+      "request_type": "RequestMessageType.Int32List(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/io_mapping/getIOModeByGroupConfig",
+      "hash": 27959,
+      "request_type": "RequestMessageType.Int32List(count=2)",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count=5)"
+    },
+    {
+      "path": "/rpc/io_mapping/setIOModeByGroupConfig",
+      "hash": 39255,
+      "request_type": "RequestMessageType.Int32List(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/device_manager/getDeviceList ",
+      "hash": 49632,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DeviceInfoList"
+    },
+    {
+      "path": "/rpc/device_manager/get_FRP8A_IoDeviceInfo",
+      "hash": 27567,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_IoDeviceInfo"
+    },
+    {
+      "path": "/rpc/device_manager/getModbusIoDeviceInfo",
+      "hash": 82463,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_IoDeviceInfo"
+    },
+    {
+      "path": "/rpc/device_manager/getIoDeviceInfoList",
+      "hash": 9380,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_IoDeviceInfoList"
+    },
+    {
+      "path": "/rpc/device_manager/getDeviceVersionList",
+      "hash": 62836,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DeviceVersionList"
+    },
+    {
+      "path": "/rpc/device_manager/getWristCategory",
+      "hash": 45801,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/program_launching/setMethod",
+      "hash": 70980,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/program_launching/getMethod",
+      "hash": 67908,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/program_launching/syncFileMacroConfig",
+      "hash": 92967,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/syncConfig",
+      "hash": 72055,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/setStartMode",
+      "hash": 54181,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getStartMode",
+      "hash": 16837,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/modbus/setServerEnableStatus",
+      "hash": 16435,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getServerEnableStatus",
+      "hash": 19507,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/modbus/setServerStartInfo",
+      "hash": 77839,
+      "request_type": "RequestMessageType.ModbusServerStartInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getServerStartInfo",
+      "hash": 6319,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusServerStartInfo"
+    },
+    {
+      "path": "/rpc/modbus/setServerAllFunctionAddrInfo",
+      "hash": 42175,
+      "request_type": "RequestMessageType.ModbusAllFucntionAddrInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getServerAllFunctionAddrInfo",
+      "hash": 24095,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusAllFucntionAddrInfo"
+    },
+    {
+      "path": "/rpc/modbus/getServerConfigParams",
+      "hash": 58083,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusServerConfigParams"
+    },
+    {
+      "path": "/rpc/modbus/openServer",
+      "hash": 67858,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/closeServer",
+      "hash": 17842,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getServerRunningStatus",
+      "hash": 2387,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/modbus/addClient",
+      "hash": 77380,
+      "request_type": "RequestMessageType.ModbusClientStartInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/deleteClient",
+      "hash": 85236,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/replaceClient",
+      "hash": 49908,
+      "request_type": "RequestMessageType.Int32_ModbusClientStartInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getClientIdList",
+      "hash": 18116,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List(count = 10)"
+    },
+    {
+      "path": "/rpc/modbus/setClientEnableStatus",
+      "hash": 10963,
+      "request_type": "RequestMessageType.Int32_Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getClientEnableStatus",
+      "hash": 99699,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/modbus/setClientAllFunctionAddrInfo",
+      "hash": 42191,
+      "request_type": "RequestMessageType.Int32_ModbusAllFucntionAddrInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getClientAllFunctionAddrInfo",
+      "hash": 4911,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ModbusAllFucntionAddrInfo"
+    },
+    {
+      "path": "/rpc/modbus/updateClientStartInfo",
+      "hash": 35967,
+      "request_type": "RequestMessageType.ModbusClientStartInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getClientStartInfo",
+      "hash": 2127,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ModbusClientStartInfo"
+    },
+    {
+      "path": "/rpc/modbus/getClientConfigParams",
+      "hash": 38963,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ModbusClientConfigParams"
+    },
+    {
+      "path": "/rpc/modbus/connectClient",
+      "hash": 83348,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/closeClient",
+      "hash": 27812,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/isClientConnected",
+      "hash": 12228,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/modbus/getConnectedClientList",
+      "hash": 7620,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/modbus/getClientCtrlStatus",
+      "hash": 94435,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/modbus/getClientSummaryStartInfoList",
+      "hash": 21860,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusClientSummaryStartInfoList"
+    },
+    {
+      "path": "/rpc/modbus/writeCoils",
+      "hash": 48515,
+      "request_type": "RequestMessageType.Int32_ModbusStatusInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/readCoils",
+      "hash": 42035,
+      "request_type": "RequestMessageType.Int32_ModbusFunctionAddrInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusStatusInfo"
+    },
+    {
+      "path": "/rpc/modbus/readDiscreteInputs",
+      "hash": 49251,
+      "request_type": "RequestMessageType.Int32_ModbusFunctionAddrInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusStatusInfo"
+    },
+    {
+      "path": "/rpc/modbus/writeHoldingRegs",
+      "hash": 35907,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/readHoldingRegs",
+      "hash": 13699,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/writeInputRegs",
+      "hash": 6019,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/readInputRegs",
+      "hash": 29379,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/writeServerInputRegs",
+      "hash": 13219,
+      "request_type": "RequestMessageType.Int32_ModbusRegInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/writeServerDiscreteInputs",
+      "hash": 12867,
+      "request_type": "RequestMessageType.Int32_ModbusStatusInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/getChannelList",
+      "hash": 80916,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_StringList"
+    },
+    {
+      "path": "/rpc/modbus/syncFileRegMapping",
+      "hash": 40935,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/addMaster",
+      "hash": 47666,
+      "request_type": "RequestMessageType.ModbusMasterInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/updateMasterInfo",
+      "hash": 61455,
+      "request_type": "RequestMessageType.ModbusMasterInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/deleteMaster",
+      "hash": 96130,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/startMaster",
+      "hash": 3282,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/stopMaster",
+      "hash": 5378,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/getMasterList",
+      "hash": 61652,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusMasterInfoSummaryList"
+    },
+    {
+      "path": "/rpc/modbus/master/addSlave",
+      "hash": 29829,
+      "request_type": "RequestMessageType.Int32_ModbusSlaveInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/updateSlaveInfo",
+      "hash": 22303,
+      "request_type": "RequestMessageType.Int32_ModbusSlaveInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/deleteSlave",
+      "hash": 92133,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/enableSlave",
+      "hash": 34805,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/disableSlave",
+      "hash": 28053,
+      "request_type": "RequestMessageType.Int32List(count = 2) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/getSlaveList",
+      "hash": 4932,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ModbusSlaveInfoSummaryList"
+    },
+    {
+      "path": "/rpc/modbus/master/getSlaveConnectList",
+      "hash": 64724,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ModbusSlaveConnInfoSummaryList"
+    },
+    {
+      "path": "/rpc/modbus/master/getRunningStatus",
+      "hash": 72147,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/modbus/master/readCoils",
+      "hash": 42771,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/master/writeCoils",
+      "hash": 37907,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/readDiscreteInputs",
+      "hash": 48131,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/master/readHoldingRegs",
+      "hash": 6659,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/master/writeHoldingRegs",
+      "hash": 76067,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/master/readInputRegs",
+      "hash": 57779,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/setSlaveInfo",
+      "hash": 42447,
+      "request_type": "RequestMessageType.ModbusSlaveInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/getSlaveInfo",
+      "hash": 25359,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_ModbusSlaveInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/enableSlave",
+      "hash": 72501,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/disableSlave",
+      "hash": 29909,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/getRunningStatus",
+      "hash": 7443,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/modbus/slave/readCoils",
+      "hash": 17427,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/writeCoils",
+      "hash": 49507,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/readDiscreteInputs",
+      "hash": 2115,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/writeDiscreteInputs",
+      "hash": 98195,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/readHoldingRegs",
+      "hash": 563,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/writeHoldingRegs",
+      "hash": 18739,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/modbus/slave/readInputRegs",
+      "hash": 16675,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/modbus/slave/writeInputRegs",
+      "hash": 87555,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getParamInfoList",
+      "hash": 61620,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_ParamInfoList(count = 256)"
+    },
+    {
+      "path": "/rpc/param_manager/setParamInfo",
+      "hash": 80191,
+      "request_type": "RequestMessageType.Int32_ParamInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/setDH",
+      "hash": 37864,
+      "request_type": "RequestMessageType.Int32_DHInfoList(count = 7) ",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getDH",
+      "hash": 21448,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DHInfoList(count = 7)"
+    },
+    {
+      "path": "/rpc/param_manager/setGearRatio",
+      "hash": 45471,
+      "request_type": "RequestMessageType.Int32_DoubleList(count = 8)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getGearRatio",
+      "hash": 71423,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 8)"
+    },
+    {
+      "path": "/rpc/param_manager/setCouplingCoeff",
+      "hash": 58054,
+      "request_type": "RequestMessageType.Int32_DoubleList(count = 64)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getCouplingCoeff",
+      "hash": 7206,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 64)"
+    },
+    {
+      "path": "/rpc/param_manager/setFineThreshold",
+      "hash": 79572,
+      "request_type": "RequestMessageType.Int32_Double",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getFineThreshold",
+      "hash": 61492,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Double"
+    },
+    {
+      "path": "/rpc/param_manager/setFineHoldingTime",
+      "hash": 80229,
+      "request_type": "RequestMessageType.Int32List(count=2)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/param_manager/getFineHoldingTime",
+      "hash": 42885,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/system_manager/moveInstall",
+      "hash": 89404,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/system_manager/moveFinish",
+      "hash": 90120,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/system_manager/restoreInstall",
+      "hash": 56508,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/system_manager/restoreFininsh",
+      "hash": 72936,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/DHGripper/readModbusHoldingRegister",
+      "hash": 81378,
+      "request_type": "RequestMessageType.Int32List(count=2)",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/DHGripper/writeModbusHoldingRegister",
+      "hash": 55634,
+      "request_type": "RequestMessageType.Int32List(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/readGripperHoldingRegister",
+      "hash": 88770,
+      "request_type": "RequestMessageType.Int32List(count=2)",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/DHGripper/writeGripperHoldingRegister",
+      "hash": 45650,
+      "request_type": "RequestMessageType.Int32List(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/setGripper",
+      "hash": 75538,
+      "request_type": "RequestMessageType.GripperInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/getGripper",
+      "hash": 57458,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_GripperInfo"
+    },
+    {
+      "path": "/rpc/DHGripper/getGripperList",
+      "hash": 69444,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_GripperInfoList"
+    },
+    {
+      "path": "/rpc/DHGripper/deleteGripper",
+      "hash": 7410,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/gripperActivate",
+      "hash": 96997,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/gripperMove",
+      "hash": 93397,
+      "request_type": "RequestMessageType.Int32_DoubleList(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/gripperRotate",
+      "hash": 18405,
+      "request_type": "RequestMessageType.Int32_DoubleList(count=3)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/DHGripper/gripperCheck",
+      "hash": 20539,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/DHGripper/getSupportedGrippers",
+      "hash": 60467,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_StringList"
+    },
+    {
+      "path": "/rpc/DHGripper/activeStatus",
+      "hash": 99875,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/DHGripper/moveFeedback",
+      "hash": 94715,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count=3)"
+    },
+    {
+      "path": "/rpc/DHGripper/rotateFeedback",
+      "hash": 66539,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count=3)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setFrictionCompensationEnable",
+      "hash": 66597,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getFricCompensationEnable",
+      "hash": 65445,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/resetFrictionCompensation",
+      "hash": 37070,
+      "request_type": "RequestMessageType.Int32List(count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/resetAxisTotalDistance",
+      "hash": 63893,
+      "request_type": "RequestMessageType.Int32List(count = 9)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAxisTotalDistance",
+      "hash": 97989,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/getAxisDistanceAfterFricCompensation",
+      "hash": 49438,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList(count = 9)"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/setCurrentJoint",
+      "hash": 27508,
+      "request_type": "RequestMessageType.DoubleList(DoubleList_count = 6)",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/getTrackingList",
+      "hash": 2788,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_TrackingSummary"
+    },
+    {
+      "path": "/rpc/tracking/add",
+      "hash": 22324,
+      "request_type": "RequestMessageType.Int32_TrackingParameter",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/delete",
+      "hash": 42693,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/getParam",
+      "hash": 51149,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_TrackingParameter"
+    },
+    {
+      "path": "/rpc/tracking/setParam",
+      "hash": 50957,
+      "request_type": "RequestMessageType.Int32_TrackingParameter",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/getLatestPulse",
+      "hash": 2853,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Uint64"
+    },
+    {
+      "path": "/rpc/tracking/getTriggerPulse",
+      "hash": 79445,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_Uint64"
+    },
+    {
+      "path": "/rpc/tracking/start",
+      "hash": 64116,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/stop",
+      "hash": 49760,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/checkLinkNextStation",
+      "hash": 33054,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/tracking/sendOneTrigger",
+      "hash": 22642,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/serial/setCommunicationParameter",
+      "hash": 85666,
+      "request_type": "RequestMessageType.SerialParam",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/serial/getCommunicationParameter",
+      "hash": 75858,
+      "request_type": "RequestMessageType.Int32List",
+      "response_type": "ResponseMessageType.Uint64_SerialParamList"
+    },
+    {
+      "path": "/rpc/serial/send",
+      "hash": 16148,
+      "request_type": "RequestMessageType.Int32_String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/serial/recv",
+      "hash": 11638,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_String"
+    },
+    {
+      "path": "/rpc/serial/getHoldingRegs",
+      "hash": 31603,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/serial/setHoldingRegs",
+      "hash": 31411,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/serial/getInputRegs",
+      "hash": 52131,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/serial/getCoils",
+      "hash": 91683,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/serial/setCoils",
+      "hash": 92387,
+      "request_type": "RequestMessageType.ModbusRegCompInfo",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/serial/getDiscreteInputs",
+      "hash": 18707,
+      "request_type": "RequestMessageType.ModbusAddrCompInfo",
+      "response_type": "ResponseMessageType.Uint64_ModbusRegCompInfo"
+    },
+    {
+      "path": "/rpc/reg_manager/r/updateValue",
+      "hash": 19541,
+      "request_type": "RequestMessageType.RRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/r/getValue",
+      "hash": 19925,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_RRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/updateValue",
+      "hash": 67173,
+      "request_type": "RequestMessageType.MrRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/mr/getValue",
+      "hash": 28773,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_MrRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/updateValue",
+      "hash": 70213,
+      "request_type": "RequestMessageType.SrRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sr/getValue",
+      "hash": 42757,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_SrRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/updateValue",
+      "hash": 70293,
+      "request_type": "RequestMessageType.PrRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/getValue",
+      "hash": 15077,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_PrRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/batchUpdateReg",
+      "hash": 47895,
+      "request_type": "RequestMessageType.PrRegDataList",
+      "response_type": "ResponseMessageType.Uint64_PrIdList"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/batchGetReg",
+      "hash": 77799,
+      "request_type": "RequestMessageType.PrIdList",
+      "response_type": "ResponseMessageType.Uint64_PrBatchGetRegResult"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/batchUpdateValue",
+      "hash": 64661,
+      "request_type": "RequestMessageType.PrRegValueList",
+      "response_type": "ResponseMessageType.Uint64_PrIdList"
+    },
+    {
+      "path": "/rpc/reg_manager/pr/batchGetValue",
+      "hash": 32197,
+      "request_type": "RequestMessageType.PrIdList",
+      "response_type": "ResponseMessageType.Uint64_PrBatchGetValueResult"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/updateValue",
+      "hash": 70421,
+      "request_type": "RequestMessageType.HrRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/hr/getValue",
+      "hash": 87941,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_HrRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/updateValue",
+      "hash": 38549,
+      "request_type": "RequestMessageType.SkRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/sk/getValue",
+      "hash": 36965,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_SkRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/updateValue",
+      "hash": 70133,
+      "request_type": "RequestMessageType.VrRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/vr/getValue",
+      "hash": 70437,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_VrRegValue"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/updateValue",
+      "hash": 42437,
+      "request_type": "RequestMessageType.PlRegValue",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/reg_manager/pl/getValue",
+      "hash": 56037,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64_PlRegValue"
+    },
+    {
+      "path": "/rpc/motion_control/backupNvram",
+      "hash": 90445,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/restoreNvram",
+      "hash": 50669,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/backupFeram",
+      "hash": 27597,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/restoreFeram",
+      "hash": 96013,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_control/axis_group/restoreTeachLimit",
+      "hash": 3956,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/setupDevice",
+      "hash": 75813,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/getDeviceState",
+      "hash": 22181,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/EtherCAT/enableDevice",
+      "hash": 27045,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/slaveEnable",
+      "hash": 10645,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/EtherCAT/setMode",
+      "hash": 15349,
+      "request_type": "RequestMessageType.Bool",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/getMode",
+      "hash": 24165,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Bool"
+    },
+    {
+      "path": "/rpc/EtherCAT/getEtherCATMode",
+      "hash": 19589,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/EtherCAT/setEtherCATMode",
+      "hash": 6277,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/setPointInterval",
+      "hash": 40572,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/EtherCAT/getPointInterval",
+      "hash": 58652,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32"
+    },
+    {
+      "path": "/rpc/profinet/setupDevice",
+      "hash": 6773,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/profinet/getDeviceState",
+      "hash": 35045,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/profinet/enableDevice",
+      "hash": 60149,
+      "request_type": "RequestMessageType.Int32",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/startRecording",
+      "hash": 14103,
+      "request_type": "RequestMessageType.StringList",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/stopRecording",
+      "hash": 99943,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/getStartPose",
+      "hash": 73589,
+      "request_type": "RequestMessageType.String",
+      "response_type": "ResponseMessageType.Uint64_UFTF_PoseAndPosture"
+    },
+    {
+      "path": "/rpc/motion_table/getMotionTableState",
+      "hash": 98933,
+      "request_type": "RequestMessageType.StringList",
+      "response_type": "ResponseMessageType.Uint64_Int32List"
+    },
+    {
+      "path": "/rpc/motion_table/setPathPlannerParameter",
+      "hash": 60834,
+      "request_type": "RequestMessageType.DoubleList",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/getPathPlannerParameter",
+      "hash": 68706,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64_DoubleList"
+    },
+    {
+      "path": "/rpc/motion_table/movePath",
+      "hash": 88712,
+      "request_type": "RequestMessageType.MotionTableInstruction",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/loadMotionTableData",
+      "hash": 3681,
+      "request_type": "RequestMessageType.Int32_String",
+      "response_type": "ResponseMessageType.Uint64"
+    },
+    {
+      "path": "/rpc/motion_table/unloadMotionTableData",
+      "hash": 42593,
+      "request_type": "RequestMessageType.Void",
+      "response_type": "ResponseMessageType.Uint64"
+    }
+  ],
+  "servo_status": 3,
+  "control_status": 2,
+  "robot_status": 0,
+  "operation_status": 1,
+  "raw_web_responses": [
+    {
+      "path": "/main_page/get_controller_model_info",
+      "request": null,
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "robotModel": "GBT-C12B",
+            "robotHardware": "V3",
+            "sn": "1111111111111111"
+          }
+        }
+      }
+    },
+    {
+      "path": "/main_page/get_application_model_info",
+      "request": null,
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "model": "IRC-D6C",
+            "sn": "0000000000000001"
+          }
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/motion_control/getAxisGroupInfoList",
+        "param": {}
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896757835,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "info_list": [
+                {
+                  "group_id": 1,
+                  "group_type": 0,
+                  "model_name": "GBT-C12",
+                  "axis_number": 6,
+                  "axis_info_list": [
+                    {
+                      "axis_id": 1,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": 2,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": 3,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": 4,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": 5,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": 6,
+                      "axis_type": 0
+                    },
+                    {
+                      "axis_id": -1,
+                      "axis_type": -1
+                    },
+                    {
+                      "axis_id": -1,
+                      "axis_type": -1
+                    },
+                    {
+                      "axis_id": -1,
+                      "axis_type": -1
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/param_manager/getDH",
+        "param": {
+          "data": {
+            "data": 1
+          }
+        }
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896757896,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "DH_Info": [
+                {
+                  "id": 0,
+                  "param": {
+                    "data": [
+                      196.0,
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 1,
+                  "param": {
+                    "data": [
+                      0.0,
+                      0.0,
+                      1.5707963267948966,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 2,
+                  "param": {
+                    "data": [
+                      0.0,
+                      612.5,
+                      0.0,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 3,
+                  "param": {
+                    "data": [
+                      0.0,
+                      560.5,
+                      0.0,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 4,
+                  "param": {
+                    "data": [
+                      -166.8,
+                      0.0,
+                      1.5707963267948966,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 5,
+                  "param": {
+                    "data": [
+                      130.8,
+                      0.0,
+                      1.5707963267948966,
+                      0.0
+                    ]
+                  }
+                },
+                {
+                  "id": 6,
+                  "param": {
+                    "data": [
+                      116.3,
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/limit",
+      "request": {
+        "cmd": "get_user_soft_limit_with_unit",
+        "param": {
+          "id": 1
+        }
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758080,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "positive_list": [
+                {
+                  "data": 359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": 264.99999999994424,
+                  "unit": "deg"
+                },
+                {
+                  "data": 164.9999999999631,
+                  "unit": "deg"
+                },
+                {
+                  "data": 264.99999999994424,
+                  "unit": "deg"
+                },
+                {
+                  "data": 359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": 359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                }
+              ],
+              "negative_list": [
+                {
+                  "data": -359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": -84.99999999998968,
+                  "unit": "deg"
+                },
+                {
+                  "data": -164.9999999999631,
+                  "unit": "deg"
+                },
+                {
+                  "data": -84.99999999998968,
+                  "unit": "deg"
+                },
+                {
+                  "data": -359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": -359.9999999999664,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/limit",
+      "request": {
+        "cmd": "get_manu_soft_limit_with_unit",
+        "param": {
+          "id": 1
+        }
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758162,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "positive_list": [
+                {
+                  "data": 360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": 265.00000000000153,
+                  "unit": "deg"
+                },
+                {
+                  "data": 165.00000000002044,
+                  "unit": "deg"
+                },
+                {
+                  "data": 265.00000000000153,
+                  "unit": "deg"
+                },
+                {
+                  "data": 360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": 360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                }
+              ],
+              "negative_list": [
+                {
+                  "data": -360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": -85.00000000004697,
+                  "unit": "deg"
+                },
+                {
+                  "data": -165.00000000002044,
+                  "unit": "deg"
+                },
+                {
+                  "data": -85.00000000004697,
+                  "unit": "deg"
+                },
+                {
+                  "data": -360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": -360.00000000002376,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                },
+                {
+                  "data": 0.0,
+                  "unit": "deg"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/main_page/get_controller_version",
+      "request": null,
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": "0.0.0.20261103.Cobot-1eg-develop.a2f2e27d"
+        }
+      }
+    },
+    {
+      "path": "/main_page/_get_tp_software_version",
+      "request": null,
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": "7.1.0.0(20260825.6cc479b9a)"
+        }
+      }
+    },
+    {
+      "path": "/main_page/get_general_version",
+      "request": null,
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": "UNKNOWN (Version Incompatibility)"
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/controller/getServoStatus",
+        "param": {}
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758388,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "data": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/controller/getCtrlStatus",
+        "param": {}
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758450,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "data": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/controller/getRobotStatus",
+        "param": {}
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758511,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "data": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/controller_rpc/",
+      "request": {
+        "cmd": "/rpc/controller/getOperationStatus",
+        "param": {}
+      },
+      "response": {
+        "statusCode": 1000,
+        "param": {
+          "result": {
+            "header": {
+              "time_stamp": 1794896758573,
+              "package_left": -1,
+              "error_code": 0
+            },
+            "property": {
+              "authority": "TP"
+            },
+            "error_code": {
+              "data": 0
+            },
+            "data": {
+              "data": 1
+            }
+          }
+        }
+      }
+    }
+  ]
+}

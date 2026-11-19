@@ -58,6 +58,13 @@ namespace microi_mpc::mpc
         /// Hessians, 0 forces classical, 1 requests square-root (requires PD).
         int hpipm_riccati_algorithm = -1;
 
+        /// Move a fraction [0,1) of each next-knot acceleration cost to its
+        /// preceding stage via exact dynamics. The objective on feasible
+        /// trajectories is unchanged; positive tracking weights can then
+        /// support square-root Riccati without adding a jerk penalty.
+        /// Experimental; zero preserves the original stage costs.
+        double hpipm_acceleration_cost_shift = 0;
+
         /// Native partial-condensing horizon; 0 or horizon keeps the full chain.
         /// Condensing preserves every original bound and geometric inequality.
         int hpipm_condensed_horizon = 0;
@@ -68,6 +75,17 @@ namespace microi_mpc::mpc
         /// -1 keeps the existing mode; 0 couples and 1 separates primal/dual
         /// step lengths. Experimental, with all acceptance checks retained.
         int hpipm_split_step = -1;
+        /// Optional checkpoint before the native IPM iteration cap. A complete
+        /// analytic/all-affine feasible, cost-nonincreasing jerk proposal can stop here; otherwise
+        /// native level-3 continuation consumes the remaining original cap.
+        /// Requires modern HPIPM, prediction recovery and no partial condensing.
+        /// All tolerances, objective and executable gates stay unchanged.
+        /// Cold restoration keeps its original solve. Zero disables.
+        int hpipm_primal_check_after = 0;
+        /// Repeat checkpoints after this many additional native iterations.
+        /// Zero keeps the original single-checkpoint continuation. The total
+        /// native iteration cap per QP is unchanged; requires a checkpoint.
+        int hpipm_primal_check_interval = 0;
         /// Opt-in SPEED factorization/refinement preset instead of BALANCE
         /// for collision QPs. Explicit iteration/residual/Riccati settings
         /// still apply; all physical and nonlinear output gates remain.
@@ -86,6 +104,28 @@ namespace microi_mpc::mpc
         /// Requires primal-feasible recovery; every original hard row and
         /// physical/nonlinear gate remains mandatory. Zero disables.
         int hpipm_primal_polish_iterations = 0;
+        /// Opt-in contiguous-column evaluation during bounded primal repair.
+        /// Complete scalar affine/physical scans still decide acceptance.
+        bool hpipm_column_repair_scan = false;
+        /// Use the original objective Hessian metric also for ordinary capped
+        /// tracking QPs. Cold restoration and geometry projection retain
+        /// their own metrics; singular/blocked directions fall back. Default
+        /// off; requires bounded primal repair and complete hard-row checks.
+        bool hpipm_capped_hessian_repair = false;
+        /// Reuse fixed three-state Riccati curvature for the unconstrained
+        /// row hint and H^-1 repair directions. Dense factors remain available
+        /// as a numerical fallback; every hard-row/physical gate is unchanged.
+        bool hpipm_riccati_metric = false;
+        /// Bounded repair of an infeasible current QP warm seed before native
+        /// initialization. A repaired seed is used only after complete target
+        /// row and analytic checks; it also supplies the checkpoint objective
+        /// bound. Requires a checkpoint and bounded primal recovery. Zero off.
+        int hpipm_seed_repair_iterations = 0;
+        /// Additional affine clearance inset in meters (0..1 mm). Experimental:
+        /// may reduce nonlinear relinearizations, but can make the QP infeasible.
+        /// Original geometry values, physical clearances and complete nonlinear
+        /// acceptance remain unchanged. Zero preserves the original QP rows.
+        double hpipm_geometry_backoff_m = 0;
         /// Fraction of the existing q/v/a inset available as numerical
         /// acceptance tolerance (0..1, default 0). Physical limits, jerk,
         /// trust regions and geometry gates remain unchanged. Requires

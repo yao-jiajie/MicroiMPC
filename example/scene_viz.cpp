@@ -636,6 +636,11 @@ namespace
             if (trace)
             {
                 trace->setNodeMask(0);
+                // Native point traces can share many parents. A hidden trace
+                // still participates in OSG's all-node setup traversals; detach
+                // it after installing our replacement, retaining handler refs.
+                const auto parents = trace->getParents();
+                for (auto* parent : parents) parent->removeChild(trace);
             }
         }
         for (size_t i = 0; i < lines.size(); ++i)
@@ -1556,8 +1561,10 @@ int main(int argc, char** argv)
             // the same geometry the CBF rows came from.
             std::vector<std::string> labels;
             const double worst = buildMarginLabels(query, path, file, cfg.safe_distance_m, per_point_info, labels);
-            std::printf("%s: %zu waypoints, worst h %+.1f mm (safe %.1f mm)\n", file.c_str(), path.size(),
-                        worst < 1e29 ? worst * 1000.0 : 0.0, cfg.safe_distance_m * 1000.0);
+            std::printf("%s: %zu waypoints", file.c_str(), path.size());
+            if (per_point_info && worst < 1e29)
+                std::printf(", worst h %+.1f mm (safe %.1f mm)", worst * 1000.0, cfg.safe_distance_m * 1000.0);
+            std::printf("\n");
             traces.push_back(makeTrace(path, dof));
             hud.push_back(std::move(labels));
 #if defined(MORA_HAS_OSG)

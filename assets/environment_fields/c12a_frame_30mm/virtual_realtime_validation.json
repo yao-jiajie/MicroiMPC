@@ -1,0 +1,357 @@
+{
+  "schema": "microimpc-virtual-realtime-validation-v1",
+  "date": "2026-11-11",
+  "scope": {
+    "execution_validation": "recording and localhost TCP only; no physical robot/controller was connected",
+    "obstacles": "static VIRTUAL cell in robot-base frame; no corresponding real obstacles nearby",
+    "hardware_support": "explicit C12A/Agilebot session, accepted command at rest, identity mapping and bare flange confirmations",
+    "timing": "finite observations; no WCET, full-workload 16 ms or physical commissioning claim"
+  },
+  "build": {
+    "identity_file": {
+      "file": "build-deps/optimized-realtime/build_identity.json",
+      "sha256": "94095c8e41db206327573198fe79b5e02b40efb447bccee4ecaa7b20e1572cbe"
+    },
+    "schema": "microimpc-optimized-realtime-build-v1",
+    "product_sources": {
+      "CMakeLists.txt": "83801e08fc27329ef2b9342b12b47e7e7898e4d14b570376a76c8e37f3af1f12",
+      "src/bindings.cpp": "4e5d2f3b3a02fa5511813b86b45f18215d2ceef17633c13fc0c7e2bced99a43d",
+      "src/cbf/cbf_constraint_builder.cpp": "ad6c32bf8f5b52a8b4a7be60a80092beb4383b477ac6a2e2c10fd8c4dbbda53e",
+      "src/cbf/cbf_row.cpp": "0982bd9bdcf3f5ed71ddb265f1196d115bfb3384e71cfb3b9b7d49ee06f5fae3",
+      "src/collision/collision_query.cpp": "3a9ddac75b45b41ab26066e2b120adf3d510af6df20d6af0dde8937a2b4f8ffb",
+      "src/collision/dynamic_obstacles.cpp": "29dc23b84242560f41ec54a6d297e2c07d3816ef9968e5a672639afd0784407a",
+      "src/collision/scene_loader.cpp": "c617712e7b2206d9477b7cfd6b84f6a84df4e6d98555ddb1224514d4a834b5ce",
+      "src/error.cpp": "a1042530a3c414e722d9044e06655ad8582900c0985ee3456cb1e06a8919ba8a",
+      "src/estimation/delay_estimate.cpp": "62035497ce3aeb11d8a1abbb2cd8d29d87e75181c2737fb73792bcef8fea2abf",
+      "src/estimation/state_estimator.cpp": "d11d94605dc86a59da548c32ac9251728688e34e4f1a8571fb1d66b51215875c",
+      "src/mpc/clarabel_solver.cpp": "9878dac2b4ad29c1c6e12c6a7cdf715bf85dd8975876eb9a7e545e71c6be4c33",
+      "src/mpc/hpipm_solver.cpp": "d703a86aa916afc09a070ab12b2b52f6aabd5dc56241b6645a66ed69a89f7b03",
+      "src/mpc/mpc_solver.cpp": "4310cc5b421645e173080d2fb5ac76a8db8cc15571fe4826e60a3836d1a446ce",
+      "src/mpc/osqp_solver.cpp": "debffa9c79674aef11c2b1308f1d0fb39ca5f9581745cd70d82ed2cde6e4bdd6",
+      "src/mpc/piqp_solver.cpp": "50af1be250ea9cc8733146a02ed0cf9037ce41d5e4d0a629453569120b259fac",
+      "src/planner/cell_planner_base.cpp": "ac2c95cf1ee4382768ef86d2f4a328ef9c6e5c79b29593d4b311fa0c58c0c935",
+      "src/planner/rrt_planner.cpp": "d3c76908077762750c77b739c0ad404564ae41cf4ca8a3496fa157e003ba3a6b",
+      "src/planner/rrt_walk.cpp": "713a0fd6adbfeca7abf34b622d5ec07b14c6c3fb0245e7738b845e156dcb3a41",
+      "src/planner/workspace_planner.cpp": "289c93250c251ec91ead204f0e5e8c6c874d6ac08d1043a33152c5694d1260d3",
+      "src/reference/mir_p2p.cpp": "ba9fd90b050f3cd5e1c4a11a82d61b364647cdfef8d853df553612eeef3aa1d4",
+      "src/reference/mir_realtime_source.cpp": "5945e99af2d9dca648b99d4e462eab2e6bed36c36b1fa0adbe42d9859d9664bb",
+      "src/reference/nominal_reference.cpp": "2ad8a337e1788f6072bbd04e2a9534c893b7fd89ec742ce2577f539733c1e37a",
+      "src/reference/nominal_source.cpp": "0c09894b715eeda94e8b65cb1a2be7183556c140ad3472a1928ca0189459a822",
+      "src/reference/reference_buffer.cpp": "8f20db6b7ce300246f5767ace3bb1a6954087fe65612855ddcaab34fc7329c59",
+      "src/reference/regulate_setpoint.cpp": "517449effc5116ac050760812009d8f1af2729edbdf4c9c77613bf89ce70270f",
+      "src/reference/target_reference.cpp": "a3acefd07066076553fd292658f4b7d029e9ac3886156604986af693096c09ba",
+      "src/reference/trajectory_csv.cpp": "ab42f4bf82c200ccbce6610af772754d383eaa27b1025bb569a4270773b2502e",
+      "src/robot_model/jbt_c12a_limits.cpp": "93f41006bda2bfd7649c4681ff34f1a52a6a22d77a1e53d39617170e70b60487",
+      "src/robot_model/joint_limit.cpp": "df01ae68df5c2135fc61f14a451f2c842b1a4b6b53880095551096dd740c023e",
+      "src/robot_model/robot_model_adapter.cpp": "11ab4472f103c2caa95b64811940b589ecbaaa74d891ef4ccdb7af17565f1180",
+      "src/runtime/microi_mpc.cpp": "27014aa5725662786d1d898d20a1cb68933ad3f6b0cdd4fa5c3127498356ff6e",
+      "src/runtime/prediction_geometry.cpp": "16ff0b5861b933222fc21b493b5740cd48b0dd0fb9ec52e6f0ba413dbf79ff24",
+      "src/runtime/realtime_loop.cpp": "7e7a75f48e39d669c426637da659382b462ef43f2c41e90d542f4b3b623a1942",
+      "src/safety/analytic_limits.cpp": "c49dc8dfeaedd93784b9ff822abce07d973495799f29be4937049ad53944ab4c",
+      "src/safety/safety_limiter.cpp": "da3b7eaf4c8c823686131b8f7ccb1e8fbf7086ff4b0d8d18e46029a5a7a051c4",
+      "src/transport/agilebot_client.cpp": "98f65ba885a00f91514f67f370ec9c10640c9faa45b637431afc8759c19cd5bd",
+      "src/transport/agilebot_codec.cpp": "8ee8bf142c7f561ae20602184538388a77ab74b19352b742842cfa156650828c",
+      "src/types.cpp": "53d6e9a5ea092af8c27efe0b2e417496979002439eef6ce241d4e6fd45096828",
+      "include/microi_mpc/cbf/cbf_config.h": "36a4cf5bbf9428ca07136daa6bec7257903dc05405856de21012ba6a9b2e6ce4",
+      "include/microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+      "include/microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+      "include/microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+      "include/microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+      "include/microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+      "include/microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+      "include/microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+      "include/microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+      "include/microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+      "include/microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+      "include/microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+      "include/microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+      "include/microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+      "include/microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+      "include/microi_mpc/mpc/hpipm_solver.h": "4384f61c41c51a1df47ffe8f8622a4a34eb316bbe48462626ac3fa429e38a2e4",
+      "include/microi_mpc/mpc/mpc_config.h": "dc2c957f1cbf9a5d59021dcf712f101a5a10fb150eba4bcae284a8940413a4c1",
+      "include/microi_mpc/mpc/mpc_solver.h": "4c4b7807ce181614bfa69af0373b1885621e7b577603a1c80eb978561b798d72",
+      "include/microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+      "include/microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+      "include/microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+      "include/microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+      "include/microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+      "include/microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+      "include/microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+      "include/microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+      "include/microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+      "include/microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+      "include/microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+      "include/microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+      "include/microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+      "include/microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+      "include/microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+      "include/microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+      "include/microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+      "include/microi_mpc/runtime/microi_mpc_runtime.h": "8b7fb44fd5ff88502c045dd3cfd6997f7aab2804493a82af86a866cc00472717",
+      "include/microi_mpc/runtime/realtime_loop.h": "69484239fed0ebe318c2d3005a85c2041a1c9295917af4f409f662bcb444d5e6",
+      "include/microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+      "include/microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+      "include/microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+      "include/microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+      "include/microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+      "include/microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+      "include/microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+    },
+    "native_build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "50da1e4e0f111f6718ef413017b1042effe90990b7830959331ed4a192a169e8",
+        "experimental_bspline_provider.h": "4872206ca591273ea92cfc961c11e75c9a9e08b09586e007cbf35a9631f64c66",
+        "compare_bspline.cpp": "6107097feb8f87b45751c03108eb9a040f94e0828e58d1ed97f1de15f233e514",
+        "shua_self_collision.cpp": "9a7ccbe3ead89e480770b97a833a7d1f6541eb5de68489ff34dd24ab26701550",
+        "shua_self_collision.h": "1e88d34fd266e13c2b8f61ce202f7d7d10e6924e137312f155039ab8ef78323c",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+        "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+        "shua_sphere_bounds.h": "ffc0f3535ca1202541e6d7f31a70fded0288f59a85351f97390d06bf8fee99c4",
+        "shua_sphere_query.cpp": "5aee6214a549e29f1152b009fec6e6b99055ed7bf2d9a898707f998a45f8cc78",
+        "fused_bspline_query.cpp": "9af7d5707c846343c7f9ca7b2da5467ed64980c9ef32063f1fa1dec5f606f36e",
+        "fused_bspline_query.h": "0c40eb3b2cc8c04a752e378375024b08d17e874f57d539c2193fbadf0dac2f83",
+        "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+        "query_batch_executor.h": "cd37e7963b9c8f3325a5862cbbec5a70f6c2d465dfd690b7ecd7c3893c6a99af",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "pose_jacobian.h": "85135866a3c92685a764195f32acc7c0dab43a316bcd4b5dffb04bfbcf48f0e4",
+        "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+        "run_target_sequence.cpp": "1351527851b445687a98323bdabe0bc08241851e2db7e30e6da11c5fa37086da",
+        "target_sequence_config.h": "98d5bf4abb4df4a34ba4b12d144bc4abf31b0b781b92e6870102e57359647613",
+        "run_optimized_realtime.cpp": "4bc5b4cc32a45d1b077d976ecb93f781ceb3721ffd7bb41f8675ef6dba1532ad",
+        "query_replay.cpp": "bd594f89e1f2539c4e527c852728396148c2b80b70c56e43e3cbd82660dc06be",
+        "prepare_bspline_fused.py": "c3e5f7d672a7276225e50dd086f7f2858c020f9a1aaea5c68a58d963993f6c4e",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "455bc458cbd087d7e2d3d2d4b7e73822d8338673ae75febc5b043e3b092a1686"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "36a4cf5bbf9428ca07136daa6bec7257903dc05405856de21012ba6a9b2e6ce4",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/hpipm_solver.h": "4384f61c41c51a1df47ffe8f8622a4a34eb316bbe48462626ac3fa429e38a2e4",
+        "microi_mpc/mpc/mpc_config.h": "dc2c957f1cbf9a5d59021dcf712f101a5a10fb150eba4bcae284a8940413a4c1",
+        "microi_mpc/mpc/mpc_solver.h": "4c4b7807ce181614bfa69af0373b1885621e7b577603a1c80eb978561b798d72",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "0828cb3ed1ab36b4460c6669d9f645c9657d103bc22fa145af252b3f155a6ba2",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "8b7fb44fd5ff88502c045dd3cfd6997f7aab2804493a82af86a866cc00472717",
+        "microi_mpc/runtime/realtime_loop.h": "69484239fed0ebe318c2d3005a85c2041a1c9295917af4f409f662bcb444d5e6",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    },
+    "native_sha256": "12155998a8093804c1da32d71d7925623089f3d117add42b0eb5cca5c493c228",
+    "product_sha256": "fd8a56893406109c00d22d527ddbe6406317f74b1f3067a50b63dc9422623bf2",
+    "python_module_sha256": "3cfa2b4d44b9fce3d1d18de4ea81e225b3b08786be8401d6396d051537ea203d"
+  },
+  "model_identity": {
+    "field_binding_sha256": "dbc700e303318154cfdd5842bc790a1f6eded7e65cedb13eb046df03d08634db",
+    "robot_urdf_sha256": "0298456b44510929474d60e67aed7af8a13226a0885e4bb6c63bd0fe109a218d",
+    "scene_sha256": "81c5d8a344ff04425ccaec5859b614d2e63a45c9c14d7e75759c591a73824077",
+    "sphere_model_sha256": "6f119900250a7fda2549935ed7c50574214f73c669400ace4773711977144c2c"
+  },
+  "tests": {
+    "cpp": {
+      "passed": 314,
+      "skipped": 0,
+      "xml": {
+        "file": "build-deps/optimized-realtime/cpp_tests.xml",
+        "sha256": "efa6d3dcf2ae03c2ca6c4f208dd4746e2dcf4ec75aa79e32e05e73193acddde6"
+      }
+    },
+    "python": {
+      "passed": 138,
+      "skipped": 1,
+      "xml": {
+        "file": "build-deps/optimized-realtime/python_tests.xml",
+        "sha256": "aa880c2cd1931decc8c1db7063c5c6c4de9411395642ef01ef4dde64594cbcf4"
+      },
+      "binding_import": "explicit matching artifact, bypassing older editable-install redirect"
+    },
+    "offline_scripts": {
+      "passed": 93,
+      "skipped_loopback_by_default": 8,
+      "log": {
+        "file": "build-deps/optimized-realtime/offline_tests.log",
+        "sha256": "015de046cb2014825ea04c4c9de52c2f85454d865dea298129f45c288d02eab4"
+      }
+    },
+    "loopback": {
+      "passed": 8,
+      "log": {
+        "file": "build-deps/optimized-realtime/wire_tests.log",
+        "sha256": "140656dab3e2a3b6504e4777c19f499e20be3f1d9d5464114191e9322dff0ae1"
+      },
+      "cases": [
+        "two targets, analytic cubics, final drain and post-run original virtual geometry audit",
+        "lost ACK: stop, no unacknowledged commit or retry",
+        "wrong ACK: stop, no retry",
+        "TCP disconnect: no unacknowledged commit",
+        "moving start: reject before TCP",
+        "stale accepted command: reject before TCP",
+        "model mismatch: reject before TCP",
+        "different solver profile: reject before TCP"
+      ]
+    }
+  },
+  "normal_loopback": {
+    "artifact": {
+      "file": "build-deps/optimized-realtime/wire_cases/normal.json",
+      "sha256": "3c8c852b88edb43ee155303163c58682d785534d4d97668228d81d07909e3602"
+    },
+    "cycles": 43,
+    "wire_samples": 720,
+    "targets_reached": [
+      0,
+      1
+    ],
+    "speed_scale": 0.1,
+    "max_work_without_ack_ms": 11.146516000000002,
+    "max_cycle_with_ack_ms": 16.087084,
+    "max_ack_wait_ms": 11.627426999999999,
+    "work_budget_misses": 0,
+    "queue_underflows": 0,
+    "maximum_queue_segments": 2,
+    "played_before_disconnect": true,
+    "original_geometry_audit": {
+      "minimum_environment_h_m": null,
+      "minimum_self_h_m": 0.01478561753212643,
+      "passed": true,
+      "samples": 720,
+      "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+    },
+    "null_environment_audit": "no environment row inside activation range; exact minimum environment clearance is not reported"
+  },
+  "fault_artifacts": {
+    "drop_ack": {
+      "file": "build-deps/optimized-realtime/wire_cases/drop_ack.json",
+      "sha256": "dc354c51ff011cf610a8915d5a6e06603e2eb5262905b805b455d92b9c9fd559"
+    },
+    "wrong_ack": {
+      "file": "build-deps/optimized-realtime/wire_cases/wrong_ack.json",
+      "sha256": "3fd972f83dacdaec92e39a522d7f8a21e6424ec5c19af43f540f54d603a34a65"
+    },
+    "disconnect": {
+      "file": "build-deps/optimized-realtime/wire_cases/disconnect.json",
+      "sha256": "78bc4810c6ff020692420a1ed70cf0586e3a5cc7abb900ae5e8adb65087c3ef1"
+    }
+  },
+  "public_recording_entry": {
+    "artifact": {
+      "file": "build-deps/optimized-realtime/recording/report.json",
+      "sha256": "4531326ea6f64fc4585a20ef1fb097750c91b89eb5e439db55ec4c3f5d97dfb5"
+    },
+    "all_reached": true,
+    "tcp_opened": false,
+    "cycles": 43,
+    "wire_samples": 720
+  },
+  "shared_configuration_offline_regression": {
+    "artifact": {
+      "file": "build-deps/optimized-realtime/offline_sequence/report.json",
+      "sha256": "8c6519ecbd57ce92f87b79b02ed5f434e23e9e51f0060dfa49c56f965eccfec2"
+    },
+    "targets": 17,
+    "cycles": 1869,
+    "all_reached": true,
+    "mean_compute_ms": 5.637138275013376,
+    "maximum_compute_ms": 17.812369,
+    "compute_cycles_over_16ms": 2,
+    "minimum_original_geometry_1ms_h_m": 0.001605931698649532,
+    "analytic_cubic_limit_audit_passed": true,
+    "original_geometry_1ms_audit_passed": true,
+    "q_v_a_jerk_target_pointwise_equal_to_frozen_run": true,
+    "reference": {
+      "file": "build-deps/n32-cg-polish-hessian/entry7/native_result.json",
+      "sha256": "c1eb20fb71941d3713520e54cb7412c0f1710bdce8ab3c656eb0fecdf36fbd18"
+    },
+    "interpretation": "functional regression passed; fresh-build offline run exceeds 16 ms and is not an end-to-end timing pass"
+  },
+  "reproduction": {
+    "build": "bash tools/build_optimized_realtime.sh",
+    "recording": "bash build-deps/run_microimpc.sh python3 tools/run_optimized_realtime.py --session tests/fixtures/virtual_realtime_session.json --output-dir build-deps/optimized-realtime/recording",
+    "tests": "docs/optimized_realtime.md gives the runtime-library environment and explicit test runner"
+  },
+  "validation_input_sha256": {
+    "tests/test_realtime_loop.cpp": "8cb541e6dade2dda16c4b149c803608cff4bd1126c7f59fde73f408e6ec2ae79",
+    "tests/python/test_regulate_realtime_mock.py": "4166440c2165aae7c73796790abc5afa01cd6e94dfd130949b59706f883fd0b1",
+    "tests/offline/test_optimized_realtime_wire.py": "20c4e062a595c50ebedff963406e5baf29b8b20e94b61bf8e8472b5266acc4c7",
+    "tests/offline/test_geometry_example_identity.py": "11e0db9c281eba7649b7bdc20a5db075332fa4b3cb45e38243f44390ede5770b",
+    "tools/test_optimized_realtime.py": "80ad76b7532054876a12fde6c52a5a22ca585db5945df866b7e4481189e48e69",
+    "tools/optimized_realtime_build.py": "a1b93233ac79ffd96503203e9f1bb2d38a7460b196cdfad2a4421cbf8190a1b1",
+    "tools/run_optimized_realtime.py": "d6d7284c4e2eca51f1b89bd3800220e037272b9ea05b9632664fc68a5996329d",
+    "tools/build_optimized_realtime.sh": "e18027fb627ff351467ecaef07340fd0ce441819c38358d0ec310cbf7fcc70a8",
+    "tools/mock_agilebot_controller.py": "46ecc2e3075253be4cb1e9957b764d34268ef1c7fb30ab8d7bcfd24ae21d8572",
+    "tools/geometry_example_identity.py": "0216ac0fd6bb509efc344c3efa37652bb1768c82af96f9f23034247ea71f2d3e",
+    "tools/run_optimized_sequence.py": "b4e9e01ad488e7208bc492092379aac73d461116eccaa39ec0ac9aca23661987",
+    "config/virtual_realtime_session.json.example": "a8eaa0ab3a97ad8f9321e06f4b480d13f6042fdc75c4977908cf2a24319c6d0e"
+  },
+  "completion_audit": {
+    "software_support_for_future_direct_connection_implemented": true,
+    "explicit_actual_command_and_model_session_required": true,
+    "virtual_obstacle_scope_preserved": true,
+    "recording_and_localhost_protocol_tests_passed": true,
+    "physical_robot_or_controller_used": false,
+    "full_workload_16ms_timing_verified": false,
+    "fresh_build_offline_overruns_retained": true,
+    "historical_frozen_prefixes_overwritten": false
+  }
+}

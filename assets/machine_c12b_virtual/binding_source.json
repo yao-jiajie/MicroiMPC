@@ -1,0 +1,18 @@
+{
+  "schema": "microimpc.c12b-static-scene-binding.v1",
+  "physical_scene_validated": false,
+  "source_scene": "assets/machine_2042522135246671872/config.json",
+  "source_scene_sha256": "81c5d8a344ff04425ccaec5859b614d2e63a45c9c14d7e75759c591a73824077",
+  "field_manifest": "assets/environment_fields/c12a_expanded/manifest.json",
+  "field_manifest_sha256": "2d95cf7fb90f65f5f6802c2e27888b6688e3693e6f1ff5427648a8a77e2b1b0c",
+  "scene_sha256": "d491d10344d8d3b4e7367ec714ae0438e1e2e45ab5e2b18869bd7595396d6e52",
+  "static_device_ids": [
+    "2042522942113320960",
+    "2042523052905861120",
+    "2042523149043503104",
+    "2042523338059812864",
+    "2052298570471575552"
+  ],
+  "robot_urdf_sha256": "6261d147da4b3391e4ea97456738f93ec530587b58dd9855a5ea19a3a60ed5eb",
+  "static_geometry_unchanged": true
+}

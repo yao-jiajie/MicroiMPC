@@ -1,0 +1,314 @@
+{
+  "schema": "microimpc.c12b-last-goal-velocity05-failure-analysis.v1",
+  "date": "2026-11-19",
+  "scope": "Saved first-16 hardware evidence compared with historical full-prefix failure and one bounded fresh-solver offline replay on current matching product",
+  "hardware_run_by": "operator (first 16 only)",
+  "agent_robot_connection_opened": false,
+  "agent_motion_sent": false,
+  "runtime_configuration_modified": false,
+  "hardware_send_defaults_modified": false,
+  "configuration": {
+    "velocity_scale": 0.5,
+    "acceleration_scale": 1.0,
+    "jerk_scale": 1.0,
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "environment_clearance_m": 0.03,
+    "self_clearance_m": 0.001,
+    "field_shift_m": 0.0001,
+    "geometry_tolerance_m": 1e-05,
+    "qp_iterations": 12,
+    "scp_iterations": 3,
+    "backtracking_steps": 3,
+    "trust_region_rad": 0.1,
+    "seed_tail_steps": 0,
+    "terminal_rest": false,
+    "reuse_feasible_seed": false
+  },
+  "start_equivalence": {
+    "first16_hardware": {
+      "path": "example/python/output/c12b_first_sixteen_goals/20261119_151200_548642/result.json",
+      "sha256": "6dfe7194079e438d9d33ea4b8eaa0274093efb16db78dd1ddb94bb61581231cc"
+    },
+    "historical_full_task": {
+      "path": "build-deps/c12b-all-goals/normal_mock/result.json",
+      "sha256": "898c69db8e11eeafc85de216279a2b3da5385aede121367399588d2ef3197f5b"
+    },
+    "initial_qva_exactly_same_as_reached_target16": true,
+    "first16_wire_qva_exact_match": true,
+    "optimization_request_matches_except_target_list_and_output_path": true,
+    "historical_product_sha256": "fab91731b22189bf33e8c39d21da10889e1506da516d40d5cef96716e5c6164f",
+    "current_product_sha256": "b5c659645a4b270116634d7f71070702c146dbb77f8570334c22cc4964208876",
+    "binary_identity_note": "Product added an explicit reset API since historical full-task run; the new bounded replay uses current prefix and a fresh solver."
+  },
+  "historical_full_task_failure": {
+    "committed_cycles": 1907,
+    "last_reached_target_index": 15,
+    "failed_packet_seq": 1909,
+    "committed_cycles_in_segment17": 9,
+    "failure": "computeStep: prediction geometry rejected: no geometry-validated candidate",
+    "work_ms": 18.830001999999997,
+    "admitted_work_ms": 32.0,
+    "headroom_ms": 44.24446675800098,
+    "qp_calls": 3,
+    "ipm_iterations": 36,
+    "failed_candidate_sent": false
+  },
+  "current_prefix_bounded_replay": {
+    "input": {
+      "path": "build-deps/c12b-last-goal-analysis/input.json",
+      "sha256": "dcd65b6e80172a475ead4a920a14cf91a203a4af1525c7e3af53a9807dd247a9"
+    },
+    "result": {
+      "path": "build-deps/c12b-last-goal-analysis/result.json",
+      "sha256": "06083d606ddacd8258da21ddaed28e130c1cabe6e8bdd9ad6bd65e5f778c38da"
+    },
+    "source": {
+      "path": "build-deps/c12b-last-goal-analysis/diagnose.cpp",
+      "sha256": "0dbcc14dff3fef6e121f0518eeaa0a7db5b601010e73fb2a8a796f35535726b3"
+    },
+    "build": {
+      "path": "build-deps/c12b-last-goal-analysis/CMakeLists.txt",
+      "sha256": "f5dc7ea78cad56747184905a514dadca235e570083f701b5b418b75133bf56c0"
+    },
+    "binary": {
+      "path": "build-deps/c12b-last-goal-analysis/build/diagnose",
+      "sha256": "cf626527448ab438578bbc0b2807fd21436ca311927cdeb4c69174af5a1cf179"
+    },
+    "maximum_cycles": 20,
+    "committed_cycles": 9,
+    "failure_attempt_one_based": 10,
+    "reached": false,
+    "failed_candidate_uncommitted": true,
+    "initial_qva": {
+      "a": [
+        3.376753824474443e-05,
+        1.2920315858866438e-05,
+        -5.270772815597902e-05,
+        6.938893903907228e-12,
+        0.00013375894575978764,
+        -8.640817922289656e-05
+      ],
+      "q": [
+        1.253575951261553,
+        0.9460167758313945,
+        -0.34945599607346295,
+        1.4148293789736106,
+        0.4061336193937077,
+        4.090874199957791
+      ],
+      "v": [
+        -7.334164872641047e-06,
+        -3.575899756858014e-06,
+        1.1147778429532185e-05,
+        -2.7755575615628914e-14,
+        -2.615173689754502e-05,
+        1.7633963622643023e-05
+      ]
+    },
+    "current_committed_minimum_mixed_margin_m": 0.020868915310441608,
+    "fresh_solver": true,
+    "query_rr_and_cpu_residency_disabled": true,
+    "wall_budget_s": 0,
+    "timing_scope": "Includes JSON instrumentation and distance/gradient readbacks; no performance or cabinet timing conclusion"
+  },
+  "failed_cycle_initial_prediction": {
+    "minimum_environment_margin_m": -0.004836052039564323,
+    "violated_logical_samples": [
+      {
+        "logical_sample_index": 31,
+        "future_time_s": 0.512,
+        "h_m": -0.004836052039564323
+      },
+      {
+        "logical_sample_index": 125,
+        "future_time_s": 0.5,
+        "h_m": -0.0010861363235806967
+      },
+      {
+        "logical_sample_index": 126,
+        "future_time_s": 0.504,
+        "h_m": -0.0023468144881420485
+      },
+      {
+        "logical_sample_index": 127,
+        "future_time_s": 0.508,
+        "h_m": -0.0036037492112556326
+      }
+    ],
+    "interpretation": "All initial violations lie in the newly appended final 16 ms segment after receding-horizon shifting; initialPrediction copies the shifted prior jerk sequence and appends zero jerk."
+  },
+  "candidate_iterations": [
+    {
+      "outer_iteration": 1,
+      "prediction_knot_one_based": 32,
+      "future_time_s": 0.512,
+      "witness": "sphere/228",
+      "source_link": "link3",
+      "anchor_h_m": -0.004836052039564323,
+      "linearized_h_at_proposal_m": 6.367912794291719e-11,
+      "actual_h_m": -0.00025614989974682116,
+      "environment_clearance_m": 0.029743850100253176,
+      "linearization_error_m": -0.0002561499634259491,
+      "maximum_joint_change_rad": 0.006692276416870313,
+      "self_clearance_margin_m": 0.020338143360143727,
+      "distance_gradient_maximum_absolute_fd_error_m_per_rad": 2.062051751572369e-09
+    },
+    {
+      "outer_iteration": 2,
+      "prediction_knot_one_based": 32,
+      "future_time_s": 0.512,
+      "witness": "sphere/228",
+      "source_link": "link3",
+      "anchor_h_m": -0.00025614989974682116,
+      "linearized_h_at_proposal_m": 1.7912751691011655e-10,
+      "actual_h_m": -0.0004954397991991708,
+      "environment_clearance_m": 0.029504560200800826,
+      "linearization_error_m": -0.0004954399783266878,
+      "maximum_joint_change_rad": 0.0030029347571449705,
+      "self_clearance_margin_m": 0.02033814332291097,
+      "distance_gradient_maximum_absolute_fd_error_m_per_rad": 1.933863069680797e-09
+    },
+    {
+      "outer_iteration": 3,
+      "prediction_knot_one_based": 32,
+      "future_time_s": 0.512,
+      "witness": "sphere/228",
+      "source_link": "link3",
+      "anchor_h_m": -0.0004954397991991708,
+      "linearized_h_at_proposal_m": 9.222058767674457e-10,
+      "actual_h_m": -0.0003472549318708132,
+      "environment_clearance_m": 0.029652745068129184,
+      "linearization_error_m": -0.00034725585407668994,
+      "maximum_joint_change_rad": 0.0033255347445968475,
+      "self_clearance_margin_m": 0.02033814333797432,
+      "distance_gradient_maximum_absolute_fd_error_m_per_rad": 1.9147584628953496e-09
+    }
+  ],
+  "geometry_findings": {
+    "witness_sphere": {
+      "id": 228,
+      "center_m": [
+        0.22599999999999998,
+        -0.0020000000000000018,
+        0.0
+      ],
+      "radius_m": 0.06156165807274083,
+      "raw_radius_m": 0.06146165807274083,
+      "source_piece": "assets/robot_models/agilebot_c12b_v3/collision/link3_015.STL",
+      "source_ball_index": 13828,
+      "asd_center_index": [
+        75,
+        30,
+        30
+      ],
+      "asd_grid_stride": 1
+    },
+    "source_link": "link3",
+    "all_three_worst_predictions_at_terminal_knot": true,
+    "same_sphere_already_present_in_each_linearization": true,
+    "self_collision_not_limiting_at_worst_environment_poses": true,
+    "maximum_gradient_fd_error_m_per_rad": 2.062051751572369e-09,
+    "fd_epsilon_rad": 1e-06,
+    "fd_scope": "Six central differences at each of the three candidate witness poses, against the declared provider model"
+  },
+  "algorithm_findings": [
+    "Initial seed geometry is infeasible at the appended terminal segment; no terminal-rest or feasible-tail extension is enabled.",
+    "The bounded backtracking branch requires anchor_violation == 0, so its configured three trials do not apply to this failed cycle.",
+    "The active terminal affine row is driven close to zero, but full nonlinear checks remain 0.256/0.495/0.347 mm below the 30 mm threshold.",
+    "All three QPs return candidates; no candidate passes full nonlinear clearance before the SCP budget is exhausted.",
+    "Additional required identities remain within existing row capacity; the worst sphere is already present, so a missed fourth environment row does not explain this failure.",
+    "Current commanded pose remains feasible; rejected future predicted poses were not committed or executed."
+  ],
+  "historical_parameter_diagnostics": [
+    {
+      "name": "scp6",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/scp6_result.json",
+        "sha256": "ae86e4437dc332d701260c77b95042f616b49f82cd1dd422a31f3e0ede736be9"
+      },
+      "reached": false,
+      "committed_cycles": 9,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=68.5175362131 model=3.51239302487 actual=83.7055719047 h=-9.01931788798e-05 model_h=6.4897783087e-13 box=0 step=0.00120408773917 trust=0.00249415105845"
+    },
+    {
+      "name": "scp10",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/scp10_result.json",
+        "sha256": "14e7d2920d0d64979dce67899942d8167fc89c59683247df4c348ebb2b1d92bd"
+      },
+      "reached": false,
+      "committed_cycles": 10,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=303.638266637 model=3.8514696464 actual=314.626571225 h=-0.000320775101578 model_h=5.9125700274e-14 box=0 step=0.000180070370191 trust=0.00252389312375"
+    },
+    {
+      "name": "trust03",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/trust03_result.json",
+        "sha256": "b5475054f6880cc2d50679b0e45ffb70227ab74686c51f33aef7357ff74b10c4"
+      },
+      "reached": false,
+      "committed_cycles": 14,
+      "failure": "prediction geometry rejected: no geometry-validated candidate"
+    },
+    {
+      "name": "trust05",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/trust05_result.json",
+        "sha256": "4b135fffd274384bfaedd0f478fbc188a7066a6ca00e0eaad15a6d98246ed7d7"
+      },
+      "reached": false,
+      "committed_cycles": 6,
+      "failure": "prediction geometry rejected: no geometry-validated candidate"
+    },
+    {
+      "name": "trust02",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/trust02_result.json",
+        "sha256": "ec7c8424d55350bd67195bbb37f0970cd455af0097f769de73a0cc5155749885"
+      },
+      "reached": false,
+      "committed_cycles": 9,
+      "failure": "prediction geometry rejected: no geometry-validated candidate"
+    },
+    {
+      "name": "backoff01",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/backoff01_result.json",
+        "sha256": "44cc0280107063f3087f3b0adaedbac75035241c3c4ac95453cb7c37949cc32c"
+      },
+      "reached": false,
+      "committed_cycles": 9,
+      "failure": "prediction geometry rejected: no geometry-validated candidate"
+    },
+    {
+      "name": "backoff05",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/backoff05_result.json",
+        "sha256": "958fb30de211dc60648bceab4357609b45f94f6549f6b901038bae3b3953ba64"
+      },
+      "reached": false,
+      "committed_cycles": 12,
+      "failure": "prediction geometry rejected: no geometry-validated candidate"
+    },
+    {
+      "name": "backoff1",
+      "source": {
+        "path": "build-deps/c12b-all-goals/diagnostic/backoff1_result.json",
+        "sha256": "13045de8137222a4df4e7a38b599631fa532921505706138c330462771609db8"
+      },
+      "reached": false,
+      "committed_cycles": 12,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=4.68314027583 model=4.67588301676 actual=68.9645673254 h=-7.42886843086e-05 model_h=0.00100000000038 box=6.93869809308e-12 step=0.00580797098579 trust=0.00580797166088"
+    }
+  ],
+  "evidence_limits": [
+    "This establishes local seed-tail feasibility and nonlinear linearization/restoration failure for the observed algorithm, not infeasibility of the nonlinear motion-planning problem.",
+    "A cold solver also fails in the isolated segment; inherited state from earlier targets is not the only cause.",
+    "Changing only velocity is not a uniform time stretch: MIR synchronization, reference samples, reachable states and active constraints change.",
+    "Gradient agreement is local at the three tested poses; it is not a global distance-field approximation or derivative certificate.",
+    "No current 17-target hardware run was performed; prior velocity-0.7 cabinet alarms are separate historical failures."
+  ],
+  "next_research_priority": "Keep velocity 0.5 and 30 mm clearance; evaluate a dynamically consistent, geometry-validated terminal extension and feasibility restoration for initially infeasible seeds before increasing generic iteration caps."
+}

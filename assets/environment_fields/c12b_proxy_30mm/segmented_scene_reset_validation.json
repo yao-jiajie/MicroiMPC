@@ -1,0 +1,156 @@
+{
+  "schema": "microimpc.c12b-segmented-scene-reset-validation.v1",
+  "date": "2026-11-19",
+  "passed": true,
+  "hardware_motion_executed": false,
+  "scope": "full offline recording from the failed hardware start; localhost prefix ACK-fault test; no full-length live stream or physical reset validation",
+  "original_failure": "J6 absolute displacement -239.147482 degrees exceeded the former single-leg 180-degree guard; zero packets sent",
+  "policy": {
+    "absolute_joint_coordinates": true,
+    "angle_wrapping": false,
+    "maximum_displacement_per_leg_deg": 180,
+    "rest_at_each_internal_goal": true,
+    "one_connection_and_wire_stream": true,
+    "all_legs_planned_before_tcp": true,
+    "maximum_total_duration_s": 60,
+    "sample_period_s": 0.001,
+    "packet_period_s": 0.016,
+    "ack_timeout_ms": 20,
+    "derivative_caps_deg": {
+      "velocity": 5,
+      "acceleration": 10,
+      "jerk": 50
+    },
+    "collision_checked": false,
+    "mpc_used": false
+  },
+  "result": {
+    "segments": [
+      {
+        "first_sample_index": 1008,
+        "goal_rad": [
+          1.9219671258819084,
+          0.606024810163913,
+          0.1555094596807809,
+          0.3223592679032538,
+          -0.5908485875624838,
+          1.5173154800271202
+        ],
+        "index": 0,
+        "last_sample_index": 25877,
+        "maximum_displacement_deg": 119.57374103725274,
+        "start_rad": [
+          1.608754251763817,
+          -0.14895037967217403,
+          1.2546689193615617,
+          -0.04922846419349237,
+          -0.024367175124967666,
+          3.60427096005424
+        ]
+      },
+      {
+        "first_sample_index": 25878,
+        "goal_rad": [
+          2.23518,
+          1.361,
+          -0.94365,
+          0.693947,
+          -1.15733,
+          -0.56964
+        ],
+        "index": 1,
+        "last_sample_index": 50747,
+        "maximum_displacement_deg": 119.57374103725277,
+        "start_rad": [
+          1.9219671258819084,
+          0.606024810163913,
+          0.1555094596807809,
+          0.3223592679032538,
+          -0.5908485875624838,
+          1.5173154800271202
+        ]
+      }
+    ],
+    "duration_s": 50.752,
+    "samples": 50752,
+    "packets": 3172,
+    "maximum_limit_ratio": 1.0,
+    "goal_matches_declared_scene_start": true,
+    "tcp_opened": false,
+    "unsegmented_trajectory_and_first_packet_byte_exact": true
+  },
+  "tests": {
+    "offline_reset_communication_entry_passed": 52,
+    "native_pacer_passed": 1,
+    "covers": [
+      "original failed start reconstruction",
+      "rest and analytic state continuity at internal join",
+      "1 ms q/v/a/j bounds and monotonic clock",
+      "total duration and model position limits rejected before TCP",
+      "large reset prefix ACK loss stops without retry",
+      "existing communication and successful-reset entry behavior"
+    ]
+  },
+  "build": {
+    "product_unchanged_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "communication_helper_sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/replay_failed_start/request.json",
+      "sha256": "82ba0310c9712101e6810b80332a842dba11dc76cf8858d228ea4e61cd79cf95"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/replay_failed_start/result.json",
+      "sha256": "71a2d650e3add66ef55d3011e7844d01f2c67eb7acabc95c76cfb9fc4e736128"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/replay_failed_start/command_1ms.csv",
+      "sha256": "55016eaa7b1132c3b0bd51e7e9f58a8d5ac7e6eef60b160636a6c2967d58d932"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/replay_failed_start/build_identity.json",
+      "sha256": "c64916665a48f3bdaa758b6adcf544a40c6cacb1f79efa2609eb0ed45ded7a10"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261119_171008_840678/request.json",
+      "sha256": "d4c8725419cdd6169beddb6ef90dd9cfc5ea0c8788308f96d51798398165a86f"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261119_171008_840678/result.json",
+      "sha256": "4b5e81bbd3a8ae85022695d2f4a1e37e64a444e891dddae73618e393c06f3e49"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/tests.log",
+      "sha256": "e49f6e781490d808d155a457de3353bd037afc62449a3e81cf35e8572d01453a"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/pacer_tests.log",
+      "sha256": "73fe88cd041addf0d644de77c567fd7ab2ff6421e53b48fcd0036672dc500438"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/baseline_single/command_1ms.csv",
+      "sha256": "2512e41e20d3b162664bc04fc9aaf12d2b8e0522c6d49637473d4daf51719d44"
+    },
+    {
+      "path": "build-deps/c12b-reset/segmented_20261119/single_after/command_1ms.csv",
+      "sha256": "2512e41e20d3b162664bc04fc9aaf12d2b8e0522c6d49637473d4daf51719d44"
+    },
+    {
+      "path": "build-deps/c12b-nonlinear-restoration/comm-native/identity.json",
+      "sha256": "c10fee6e51efc82d1258f1453d19c3eded83d772b7fd30905c957d3d588a4692"
+    },
+    {
+      "path": "example/python/c12b_reset.py",
+      "sha256": "de33e1bad0764fc386ffccb8a2f58f53391f316dac42df1fa4b3fce4060c8f36"
+    },
+    {
+      "path": "tools/agilebot_comm/main.cpp",
+      "sha256": "9f733a5638313230c4bd57620cfc4640f69d8a4be9761d0d9bfdd8643d2c9554"
+    },
+    {
+      "path": "tests/offline/test_c12b_reset.py",
+      "sha256": "1a2cb5e6b0e6597904fc80d864a2ab94c063cfa7a7c80e71b64b8066d70c75af"
+    }
+  ]
+}

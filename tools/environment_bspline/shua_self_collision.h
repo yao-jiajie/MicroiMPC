@@ -32,12 +32,14 @@ namespace microi_mpc::experiment
         const std::vector<Witness>& query(const std::array<mora::SE3, 7>&,
                                           const std::vector<Eigen::Vector3d>* moving_centers = nullptr);
         double minimum(const std::array<mora::SE3, 7>&,
-                         const std::vector<Eigen::Vector3d>* moving_centers = nullptr);
+                         const std::vector<Eigen::Vector3d>* moving_centers = nullptr,
+                         bool validation_bound = false);
         std::size_t pairCount() const noexcept { return pairs_.size(); }
         bool sharesGeometry() const noexcept { return shared_; }
         nlohmann::json pairInventory() const;
         std::uint64_t queries = 0, checks = 0, witness_changes = 0;
         std::uint64_t global_queries = 0;
+        std::uint64_t validation_bound_queries = 0, validation_bound_certificates = 0;
         std::uint64_t tree_refits = 0, group_batches = 0;
         double placement_seconds = 0, packing_seconds = 0, kernel_seconds = 0;
         SelfSphereBounds sphere_bounds;

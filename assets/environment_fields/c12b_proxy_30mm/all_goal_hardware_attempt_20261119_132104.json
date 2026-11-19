@@ -1,0 +1,287 @@
+{
+  "schema": "microimpc.c12b-all-goal-hardware-attempt.v1",
+  "date": "2026-11-19",
+  "run": "20261119_132104_668755",
+  "hardware_run_by": "operator",
+  "agent_actions": "Saved-log analysis and read-only event-history query only; no robot trajectory connection or safety parameter changes",
+  "passed": false,
+  "all_reached": false,
+  "physical_arrival_verified": false,
+  "motion_limit_scales": {
+    "acceleration": 1.0,
+    "jerk": 1.0,
+    "velocity": 0.7
+  },
+  "horizon": 32,
+  "prediction_horizon_s": 0.512,
+  "ordinary_environment_clearance_m": 0.03,
+  "exhaustion_relaxation_enabled": false,
+  "cycles_committed": 81,
+  "targets_reached": 0,
+  "active_target_name": "original_goal",
+  "prediction_seed_reset_count": 0,
+  "sent_packets": 84,
+  "acknowledged_packets": 83,
+  "first_failed_ack_seq": 83,
+  "first_failed_ack_wait_ms": 0.005607,
+  "maximum_work_ms": 12.989557000000001,
+  "nominal_work_overruns": 0,
+  "maximum_trace_ack_ms": 15.09058,
+  "failed_attempt": {
+    "constraint_refinements": 0,
+    "cycle_ms": 5.602322,
+    "geometry_batch_ms": 1.4035929999999945,
+    "ipm_calls": 1,
+    "ipm_iterations": 10,
+    "primal_polish_ms": 0.05386799999999958,
+    "qp_assembly_ms": 0.965486999999996,
+    "qp_calls": 1,
+    "qp_ipm_ms": 2.300747000000001,
+    "work_ms": 5.596376
+  },
+  "final_committed_state": {
+    "a": [
+      3.261034009695296,
+      0.13247246922251654,
+      0.02164936298201109,
+      -0.0047312780325492465,
+      0.010938682983713255,
+      0.001115320338689052
+    ],
+    "q": [
+      1.6447981559964224,
+      1.0087271831683349,
+      -1.351389004909726,
+      2.29093595546791,
+      1.0357698309227243,
+      -1.3777777853811397
+    ],
+    "v": [
+      -0.18757587586260005,
+      -1.4641565716749931,
+      -0.29751306039248193,
+      1.115040652919369,
+      1.5474022153787736,
+      -0.5571718883455729
+    ]
+  },
+  "send_headroom_host_estimate_ms": 65.76133832100017,
+  "ordered_controller_events": [
+    {
+      "code": "0001000400A9041D",
+      "description": "tcp vel out of safety limit",
+      "id": "5d54bd93-73ab-4a22-b409-e7561945e43e",
+      "index": "58",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2492"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logServo state is abnormal*",
+      "id": "95c343f3-650f-4679-b38c-c0d421247fee",
+      "index": "59",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000300D50328",
+      "description": "axis4_motor_collsion*",
+      "id": "86b59339-75ac-44f3-bf98-dfafb1a487be",
+      "index": "60",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Servo-4438"
+    },
+    {
+      "code": "0001000700D20156",
+      "description": "axis_2_vol_bus_low*",
+      "id": "3669d5c8-73b8-4abb-8049-ac8bd2a67178",
+      "index": "61",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Servo-4001"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController to CTRL_ANY_TO_ESTOP*",
+      "id": "0456b2fd-b6ec-43a8-9646-5d3df51c04b9",
+      "index": "62",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer from ANY_TO_ESTOP to ESTOP*",
+      "id": "1899849d-1ae3-4311-8832-1cf9efe499b0",
+      "index": "63",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000200AD0006",
+      "description": "UI triggers to reset*",
+      "id": "dc97b6c2-1a9a-45f1-9cf9-a413c1b7fa7e",
+      "index": "64",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Operation-2100"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer to ESTOP_TO_ENGAGED by callReset*",
+      "id": "7d790c0e-fd95-4053-b78a-060da0632da1",
+      "index": "65",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000700D70052",
+      "description": "allow_excitation_timeout*",
+      "id": "294a1e04-87b5-437f-b3cc-565c1105098b",
+      "index": "66",
+      "time": "2026-11-19 13:22:12",
+      "userCode": "Safety-4033"
+    },
+    {
+      "code": "0001000200AD0006",
+      "description": "UI triggers to reset*",
+      "id": "a7cfa9ff-4b70-4fc3-b6e2-c7fcfa588b59",
+      "index": "67",
+      "time": "2026-11-19 13:22:12",
+      "userCode": "Operation-2100"
+    },
+    {
+      "code": "0001000400A80021",
+      "description": "The resset interval time is too short.",
+      "id": "e7d31547-516c-4b21-8bc3-807cac623998",
+      "index": "68",
+      "time": "2026-11-19 13:22:12",
+      "userCode": "Operation-2537"
+    },
+    {
+      "code": "0000000100A80000",
+      "description": "Controller logController transfer from ESTOP_TO_ENGAGED to ESTOP for reset timeout 1s*",
+      "id": "0ba79ce0-07d5-43c8-9674-87d3ca48d531",
+      "index": "69",
+      "time": "2026-11-19 13:22:13",
+      "userCode": "Motion-2165"
+    },
+    {
+      "code": "0001000300C80007",
+      "description": "the safety board detects TP-ESTOP signal.*",
+      "id": "e3e83e36-f8b4-4f23-b90e-0d5351ce4054",
+      "index": "70",
+      "time": "2026-11-19 13:22:14",
+      "userCode": "Safety-2123"
+    },
+    {
+      "code": "2801000200D70166",
+      "description": "Not Defined",
+      "id": "d17b9eba-f069-4b75-87a9-93536a5b5deb",
+      "index": "71",
+      "time": "2026-11-19 13:22:41",
+      "userCode": "2801000200D70166"
+    }
+  ],
+  "postcheck_status_before": {
+    "control": 102,
+    "servo": 4,
+    "robot": 0
+  },
+  "postcheck_status_after": {
+    "control": 2,
+    "servo": 3,
+    "robot": 0
+  },
+  "active_alarms_after": [
+    {
+      "code": "0001000700D20156",
+      "description": "axis_2_vol_bus_low*",
+      "id": "3669d5c8-73b8-4abb-8049-ac8bd2a67178",
+      "index": "",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Servo-4001"
+    },
+    {
+      "code": "0001000300D50328",
+      "description": "axis4_motor_collsion*",
+      "id": "86b59339-75ac-44f3-bf98-dfafb1a487be",
+      "index": "",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Servo-4438"
+    },
+    {
+      "code": "0001000400A9041D",
+      "description": "tcp vel out of safety limit",
+      "id": "5d54bd93-73ab-4a22-b409-e7561945e43e",
+      "index": "",
+      "time": "2026-11-19 13:22:11",
+      "userCode": "Motion-2492"
+    }
+  ],
+  "comparison_with_previous_attempt": {
+    "run": "20261119_115705_194523",
+    "result": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/result.json",
+      "sha256": "6cf28ae35ed4ecab20afc6b71ee652fe2a29e0e9d321556e1734f9b1430e6c55"
+    },
+    "same_full_sent_1ms_command_prefix": true,
+    "same_committed_final_qva": true,
+    "same_failed_ack_seq": true,
+    "previous_sent_prefix": {
+      "path": "example/python/output/c12b_all_goals/20261119_115705_194523/command_1ms.csv",
+      "sha256": "b53093d942b9c6f61b647d6f3782bad15c731856aab8379f4da0a15c8b0ebced"
+    }
+  },
+  "interpretation": [
+    "This repeats the failed first-goal transition at the same packet and identical commanded states.",
+    "The first relevant controller history entry is Motion-2492: tcp vel out of safety limit, followed by abnormal servo state, axis4 motor collision, axis2 bus low and ESTOP.",
+    "Safety-2123 TP-ESTOP appears later in controller history; it does not explain the initial TCP-speed alarm.",
+    "The exact cabinet TCP threshold, mode-dependent safety policy and cause of the collision/undervoltage alarms have not been measured.",
+    "This is not host computation timeout or expiry of the 20 ms ACK wait. Host FIFO headroom remains only an estimate.",
+    "Current command limits are joint-space limits and do not model every cabinet TCP safety check.",
+    "The earlier offline exhaustion-to-29-mm experiment is not enabled in this hardware run.",
+    "The large printed feedback-minus-goal is relative to the unexecuted final task target, not a sudden joint step.",
+    "The unacknowledged last packet is not committed on the host; cabinet playback status remains unknown."
+  ],
+  "sources": {
+    "result.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/result.json",
+      "sha256": "8c47d7f95b6fa62cca13cd6957fb1af04a61204ef340eb528cb62730434445bb"
+    },
+    "after_readonly.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/after_readonly.json",
+      "sha256": "b36c7f2bd36d98f5cc4a5e5630f72d2f19b5c4ee2e7c965a3eb12e5da2f919f9"
+    },
+    "packet_timing.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/packet_timing.json",
+      "sha256": "e46b669a78ad49f6905357d808435cdd2ccb1c3b5577c7401ec71a7f9b8c09b2"
+    },
+    "lifecycle.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/lifecycle.json",
+      "sha256": "4d7b94c067a3e865dfa526e9dc3a20707e2ee05cfb355a890b2429bbbd2b8482"
+    },
+    "command_1ms.csv": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/command_1ms.csv",
+      "sha256": "b53093d942b9c6f61b647d6f3782bad15c731856aab8379f4da0a15c8b0ebced"
+    },
+    "request.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/request.json",
+      "sha256": "15feec52da37bbbbe01c5873d2dd31e58baf88ecae15a8a0eec00c01be0b456a"
+    },
+    "session.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/session.json",
+      "sha256": "605c2d016362d4e5a929c4f42d37f123a299561f2c8d70cfbb66df4d6af233f7"
+    },
+    "build_identity.json": {
+      "path": "example/python/output/c12b_all_goals/20261119_132104_668755/build_identity.json",
+      "sha256": "37af8070e014754eabc26e8fd997a444186c83e3ada3c90953b2c78e11e410f3"
+    }
+  },
+  "controller_history": {
+    "path": "build-deps/hardware-checks/c12b_all_goals_20261119/132104_review/event_history.json",
+    "sha256": "041b9b9ea58301a93582b231c0ed7bd4c32a4dc9e8d6790055a2ee6ba149167a"
+  },
+  "read_only_queries": {
+    "path": "build-deps/hardware-checks/c12b_all_goals_20261119/132104_review/history_raw_reads.json",
+    "sha256": "4ef6d57cac47bab1b09de01d95f6a68e1f30e7a5f399879f1f545a80e351f98e"
+  },
+  "next_step": "Read and verify manufacturer TCP safety settings and investigate axis4 collision detection/axis2 bus undervoltage before another hardware attempt; no automatic reset or safety-limit change."
+}

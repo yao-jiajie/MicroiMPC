@@ -1,0 +1,210 @@
+{
+  "schema": "microimpc.c12b-two-goal-hardware-preparation.v3",
+  "prepared": true,
+  "hardware_executed": false,
+  "physical_arrival_verified": false,
+  "mode": "original two-packet 32 ms startup; nominal 16 ms work; conditional isolated overrun",
+  "configuration": {
+    "group": "open_loop",
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "startup_hold_packets": 2,
+    "startup_trajectory_s": 0.032,
+    "fifo_capacity_rpc": false,
+    "nominal_work_ms": 16,
+    "maximum_work_ms": 32,
+    "consecutive_overruns_allowed": 1,
+    "ack_timeout_ms": 20,
+    "mir_limit_scale": 0.5,
+    "mpc_limit_scale": 0.5,
+    "qp_iterations": 12,
+    "scp_iterations": 3,
+    "environment_clearance_m": 0.03,
+    "self_clearance_m": 0.001,
+    "field_shift_m": 0.0001,
+    "query_parallelism": 7
+  },
+  "queue_scope": {
+    "telemetry": false,
+    "consumption_rate_upper_assumption": 1.001,
+    "clock_allowance_ms": 5,
+    "send_allowance_ms": 3,
+    "admission_overhead_ms": 0.5,
+    "full_ack_wait_reserved": false,
+    "policy": "remaining work = min(32 ms, ACKed host-time estimate - 3 ms - 0.5 ms), minimum 1 ms",
+    "limitation": "engineering assumptions; cooperative checks cannot preempt arbitrary QP/OS stalls or guarantee no underrun"
+  },
+  "target_file": {
+    "path": "example/python/c12b_targets.json",
+    "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+  },
+  "entry": {
+    "path": "example/python/c12b_first_goal.py",
+    "sha256": "1afb39834f264f1faa547b8099e12e9eced39d14347b9dd587850a6ecead46bf"
+  },
+  "native_build_identity": {
+    "path": "build-deps/c12b-first-goal/native/identity.json",
+    "sha256": "fc684028c0d060d020df29e06d3612ccb98e18997bd8fd6015ec908798790b27"
+  },
+  "product_prefix": "build-deps/c12b-opportunistic/product",
+  "product_sha256": "fab91731b22189bf33e8c39d21da10889e1506da516d40d5cef96716e5c6164f",
+  "observations": [
+    {
+      "kind": "normal",
+      "result": {
+        "path": "build-deps/c12b-opportunistic/normal_mock/result.json",
+        "sha256": "13230ea69975c1796c7b1e1aff43f3b3bfc210f7c783ebb3a6792d68b02666bb"
+      },
+      "session": {
+        "path": "build-deps/c12b-opportunistic/normal_mock/session.json",
+        "sha256": "138f5d03b35a5a29a8e7cd11230d67fe87008918e3396e6bd66444a2f6ac5fc0"
+      },
+      "request": {
+        "path": "build-deps/c12b-opportunistic/normal_mock/request.json",
+        "sha256": "8cb37e8dd33798c44c4e2aeee67008d814039c3c6b17577b23310ff9b59cbfa3"
+      },
+      "mock": {
+        "path": "build-deps/c12b-opportunistic/normal_mock/mock.json",
+        "sha256": "649cf0d4ee2f95ba450723b212f476e5eff3fe1f1b9805d8dbcd8e12e2f262ed"
+      },
+      "cycles": 443,
+      "packets": 445,
+      "samples": 7120,
+      "passed": true,
+      "failure": "",
+      "nominal_overruns": 0,
+      "maximum_work_ms": 13.091049,
+      "timing_scope": "normal sample"
+    },
+    {
+      "kind": "single",
+      "result": {
+        "path": "build-deps/c12b-opportunistic/single_mock/result.json",
+        "sha256": "a5882990f4d9c28d5e91273882568d98652100b74eb2a322f3be1f6132fef969"
+      },
+      "session": {
+        "path": "build-deps/c12b-opportunistic/single_mock/session.json",
+        "sha256": "c799a1af76ad5c0358755a5d5bf3c16e72f67ae3c05d5872cd196b257da8475c"
+      },
+      "request": {
+        "path": "build-deps/c12b-opportunistic/single_mock/request.json",
+        "sha256": "8cb37e8dd33798c44c4e2aeee67008d814039c3c6b17577b23310ff9b59cbfa3"
+      },
+      "mock": {
+        "path": "build-deps/c12b-opportunistic/single_mock/mock.json",
+        "sha256": "649cf0d4ee2f95ba450723b212f476e5eff3fe1f1b9805d8dbcd8e12e2f262ed"
+      },
+      "cycles": 443,
+      "packets": 445,
+      "samples": 7120,
+      "passed": true,
+      "failure": "",
+      "nominal_overruns": 1,
+      "maximum_work_ms": 22.318394,
+      "timing_scope": "artificial admission-delay fault fixture, not a performance sample"
+    },
+    {
+      "kind": "consecutive",
+      "result": {
+        "path": "build-deps/c12b-opportunistic/consecutive_mock/result.json",
+        "sha256": "469931ab3470b9875e4faaea90c7ed1bce905fee3a984cf229eaa1a33ab4e71f"
+      },
+      "session": {
+        "path": "build-deps/c12b-opportunistic/consecutive_mock/session.json",
+        "sha256": "6d3aa9de12629fe0d79a18f857dc0e62e13b7532e2581c6f353ebb905deeeedb"
+      },
+      "request": {
+        "path": "build-deps/c12b-opportunistic/consecutive_mock/request.json",
+        "sha256": "8cb37e8dd33798c44c4e2aeee67008d814039c3c6b17577b23310ff9b59cbfa3"
+      },
+      "mock": {
+        "path": "build-deps/c12b-opportunistic/consecutive_mock/mock.json",
+        "sha256": "dce0c8c72432bd687716ff54552986e7ac8c5d95722f674a1ea1ea735e0467d6"
+      },
+      "cycles": 20,
+      "packets": 22,
+      "samples": 352,
+      "passed": false,
+      "failure": "consecutive nominal work overruns exceeded",
+      "nominal_overruns": 2,
+      "maximum_work_ms": 23.058288,
+      "timing_scope": "artificial admission-delay fault fixture, not a performance sample"
+    },
+    {
+      "kind": "no_reserve",
+      "result": {
+        "path": "build-deps/c12b-opportunistic/no_reserve_mock/result.json",
+        "sha256": "05386d9ac7db7d8246063776def9c047e99acc4e4acf282b27f6a3d264473980"
+      },
+      "session": {
+        "path": "build-deps/c12b-opportunistic/no_reserve_mock/session.json",
+        "sha256": "42142a695fb857095297e15c86b7c5b58db540f70d765f64d95eb7b3f1933bb8"
+      },
+      "request": {
+        "path": "build-deps/c12b-opportunistic/no_reserve_mock/request.json",
+        "sha256": "8cb37e8dd33798c44c4e2aeee67008d814039c3c6b17577b23310ff9b59cbfa3"
+      },
+      "mock": {
+        "path": "build-deps/c12b-opportunistic/no_reserve_mock/mock.json",
+        "sha256": "b1187be4d5e88a5579705274d7d4d2e485c00e99162f50a3f7cec6941d54f239"
+      },
+      "cycles": 0,
+      "packets": 2,
+      "samples": 32,
+      "passed": false,
+      "failure": "work admission: invalid admitted work duration",
+      "nominal_overruns": 0,
+      "maximum_work_ms": null,
+      "timing_scope": "artificial admission-delay fault fixture, not a performance sample"
+    }
+  ],
+  "normal_single_wire_pointwise_equal": true,
+  "checks": {
+    "python_tests": 81,
+    "core_cpp_tests": 32,
+    "independent_cpp_tests": 2,
+    "regression_log": {
+      "path": "build-deps/c12b-opportunistic/regression.log",
+      "sha256": "ff88e7c5d7eeabe39fc5728958717d1810418337fda21d91b9cd5fa149821396"
+    },
+    "core_log": {
+      "path": "build-deps/c12b-opportunistic/core_loop_tests.log",
+      "sha256": "4075bd333d2a231a6896edc036470d4bae5f34073469b1dfda9dcf4bb401dda1"
+    },
+    "native_log": {
+      "path": "build-deps/c12b-opportunistic/ctest.log",
+      "sha256": "b2aaac18805760c7cbb0fac923e854ad6ce59436d2aabf04300ace6beb6f925b"
+    },
+    "second_goal_ack_loss": {
+      "path": "build-deps/c12b-opportunistic/fault_second_goal/result.json",
+      "sha256": "5f71aeaef148f262addbce9a9e18abbb8e42b206ba3c13eb517faebd9b18c7f5"
+    },
+    "sources": [
+      {
+        "path": "tests/offline/test_c12b_first_goal.py",
+        "sha256": "5ee3f10f7a44243626db3043d8055c207f6a5d99d501805b061532960c2ec280"
+      },
+      {
+        "path": "tests/offline/test_c12b_two_goals.py",
+        "sha256": "6939f2ed6848884d48bb926c54a607a89decc9aec1ca69a2deaa25ae7e535d38"
+      },
+      {
+        "path": "tests/offline/test_mock_compact_recording.py",
+        "sha256": "9e55e09ee4b0673651d4a3777ca2372cc227ac61906b7ac8c8c056a2d20044ab"
+      },
+      {
+        "path": "tests/test_realtime_loop.cpp",
+        "sha256": "18ac81096315a30e2979e65ed6257dc45f83f529e26a75f894dd5935e97c9514"
+      }
+    ]
+  },
+  "operator_command": "python3 example/python/c12b_first_goal.py --target-count 2 --horizon 32 --mode send",
+  "strict_override": "--strict-work-budget",
+  "required_start": "completed scene reset command and automatic fresh stationary-feedback crosscheck",
+  "final_check": "complete task, conservative play-out, mode exit, six stationary target observations, idle/enabled/no alarms",
+  "superseded_48ms_hardware_failure": {
+    "path": "example/python/output/c12b_first_two_goals/20261118_182608_308391/result.json",
+    "sha256": "3b7609683ab0629d6714deb36d55b697bb67c72a3a52a3e9a0db901bc38d6fd7"
+  }
+}

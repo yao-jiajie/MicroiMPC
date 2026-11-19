@@ -1558,6 +1558,11 @@ namespace microi_mpc::mpc
         impl_->rejected.reset();
     }
 
+    void MPCSolver::resetPredictionWarmStart() noexcept
+    {
+        if (impl_->hpipm) impl_->hpipm->resetPredictionWarmStart();
+    }
+
     Result<MpcOutput> MPCSolver::initialPrediction(const estimation::StateEstimator& estimator,
                                                    const reference::ReferenceBuffer& reference, size_t start)
     {

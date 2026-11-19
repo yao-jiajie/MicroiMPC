@@ -1,0 +1,1428 @@
+{
+  "schema": "microimpc.prediction-sampling-validation.v1",
+  "test_execution_complete": true,
+  "scope": "C12A static virtual scene,17 sequential goals,N32/512ms; offline and127.0.0.1 only; no physical robot",
+  "default_segment_samples": 4,
+  "hardware_dense_sampling_admitted": false,
+  "matrix_definition": {
+    "samples4": {
+      "runtime_profile": "low_latency",
+      "cpu_residency": true,
+      "self_motion_certificate": true,
+      "environment_motion_certificate": true,
+      "hpipm_column_repair_scan": true,
+      "hpipm_primal_check_after": 4,
+      "correction_projection_iterations": 16,
+      "query_workers": 4,
+      "capture_thread_scheduler": true,
+      "query_affinity_cpus": [
+        1,
+        2,
+        3,
+        7
+      ],
+      "query_realtime_priority": 1,
+      "segment_samples": 4
+    },
+    "samples8": {
+      "runtime_profile": "low_latency",
+      "cpu_residency": true,
+      "self_motion_certificate": true,
+      "environment_motion_certificate": true,
+      "hpipm_column_repair_scan": true,
+      "hpipm_primal_check_after": 4,
+      "correction_projection_iterations": 16,
+      "query_workers": 4,
+      "capture_thread_scheduler": true,
+      "query_affinity_cpus": [
+        1,
+        2,
+        3,
+        7
+      ],
+      "query_realtime_priority": 1,
+      "segment_samples": 8
+    },
+    "samples16": {
+      "runtime_profile": "low_latency",
+      "cpu_residency": true,
+      "self_motion_certificate": true,
+      "environment_motion_certificate": true,
+      "hpipm_column_repair_scan": true,
+      "hpipm_primal_check_after": 4,
+      "correction_projection_iterations": 16,
+      "query_workers": 4,
+      "capture_thread_scheduler": true,
+      "query_affinity_cpus": [
+        1,
+        2,
+        3,
+        7
+      ],
+      "query_realtime_priority": 1,
+      "segment_samples": 16
+    }
+  },
+  "execution_counts": {
+    "offline_runs": 9,
+    "localhost_runs": 9
+  },
+  "host_rt_bandwidth": {
+    "runtime_us": 950000,
+    "period_us": 1000000,
+    "scope": "read-only context; no kernel throttling events measured and no causal attribution"
+  },
+  "unchanged": {
+    "control_period_ms": 16,
+    "horizon": 32,
+    "horizon_ms": 512,
+    "jerk_variables": 192,
+    "environment_clearance_mm": 30,
+    "self_clearance_mm": 1,
+    "field_shift_mm": 0.1,
+    "query_lanes": 4,
+    "query_cpus": [
+      1,
+      2,
+      3,
+      7
+    ],
+    "query_policy": "RR1",
+    "extra_residency_threads": 4,
+    "send_points_per_packet": 16,
+    "send_sample_ms": 1,
+    "sender_non_ack_budget_ms": 16,
+    "ack_timeout_ms": 20
+  },
+  "offline": {
+    "4": {
+      "complete_runs": 3,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 5550,
+        "mean_ms": 5.310018309549565,
+        "p95_ms": 6.3901689500000005,
+        "p99_ms": 9.749214660000005,
+        "maximum_ms": 56.913773,
+        "over_16ms": 25
+      },
+      "maximum_including_failed_attempt_ms": 56.913773,
+      "attempts_over_16ms": 25,
+      "repeat_commands_identical": true,
+      "phase_means_ms": {
+        "geometry_batch_ms": 2.6293144423423445,
+        "qp_assembly_ms": 0.833140034234233,
+        "qp_ipm_ms": 0.9614486304504504
+      },
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/offline/samples4_0.json",
+          "sha256": "52c309aa206a348a1d44a131ed530670c7b22f5cf6fe739a640b93513865d242",
+          "repeat": 0,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1850,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1850,
+            "mean_ms": 5.256234958918923,
+            "p95_ms": 6.37597585,
+            "p99_ms": 9.661170599999997,
+            "maximum_ms": 54.816009,
+            "over_16ms": 8
+          },
+          "original_minimum_h_m": 0.002166857313432552,
+          "analytic_sample_count": 29601,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1850,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 41.863155412,
+            "residency_wall_seconds": 18.485603414,
+            "mean_additional_cores": 2.2646355909753586,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            257,
+            513
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples4_1.json",
+          "sha256": "eafb143e1411122c81e3e301ec77a41351c717e6061a625edf53b6977684c187",
+          "repeat": 1,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1850,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1850,
+            "mean_ms": 5.303122386486487,
+            "p95_ms": 6.45588015,
+            "p99_ms": 9.529179919999999,
+            "maximum_ms": 56.913773,
+            "over_16ms": 7
+          },
+          "original_minimum_h_m": 0.002166857313432552,
+          "analytic_sample_count": 29601,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1850,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 42.055359727,
+            "residency_wall_seconds": 18.768694079,
+            "mean_additional_cores": 2.2407184831285143,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            257,
+            513
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples4_2.json",
+          "sha256": "d0590043e4eb3d53a4996e229087c0a0882a1ba8363b360ca0bb2420a3fc73a7",
+          "repeat": 2,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1850,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1850,
+            "mean_ms": 5.3706975832432455,
+            "p95_ms": 6.354632949999999,
+            "p99_ms": 9.864590519999998,
+            "maximum_ms": 55.395668,
+            "over_16ms": 10
+          },
+          "original_minimum_h_m": 0.002166857313432552,
+          "analytic_sample_count": 29601,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1850,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 42.286690588,
+            "residency_wall_seconds": 18.741660596,
+            "mean_additional_cores": 2.256293692407661,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            257,
+            513
+          ]
+        }
+      ],
+      "scope": "unpaced computeStep; per-cycle original geometry/analytic audits excluded from timings but present between cycles; incomplete runs are prefixes only"
+    },
+    "8": {
+      "complete_runs": 3,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 5565,
+        "mean_ms": 9.81927646612761,
+        "p95_ms": 11.5018586,
+        "p99_ms": 35.01781915999194,
+        "maximum_ms": 59.543959,
+        "over_16ms": 90
+      },
+      "maximum_including_failed_attempt_ms": 59.543959,
+      "attempts_over_16ms": 90,
+      "repeat_commands_identical": true,
+      "phase_means_ms": {
+        "geometry_batch_ms": 5.345134617250666,
+        "qp_assembly_ms": 1.6913576743935292,
+        "qp_ipm_ms": 1.1980581006289308
+      },
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/offline/samples8_0.json",
+          "sha256": "9a9e253613618ce275d6aa5b23982c93880f92d5e15fc0f1d41954b77cb538b4",
+          "repeat": 0,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1855,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1855,
+            "mean_ms": 9.844580212937982,
+            "p95_ms": 11.4448332,
+            "p99_ms": 37.674504780000916,
+            "maximum_ms": 57.597125,
+            "over_16ms": 29
+          },
+          "original_minimum_h_m": 0.001961437571236853,
+          "analytic_sample_count": 29681,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1855,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 53.76691167199999,
+            "residency_wall_seconds": 27.318069202,
+            "mean_additional_cores": 1.9681812530170921,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            513,
+            1025
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples8_1.json",
+          "sha256": "adbffc93007920a6f96d7f1891aa556b73033a922c7fc53b18d5dd0965d687e6",
+          "repeat": 1,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1855,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1855,
+            "mean_ms": 9.762920077088937,
+            "p95_ms": 11.6058481,
+            "p99_ms": 19.85912260000001,
+            "maximum_ms": 59.173063,
+            "over_16ms": 30
+          },
+          "original_minimum_h_m": 0.001961437571236853,
+          "analytic_sample_count": 29681,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1855,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 53.613549487,
+            "residency_wall_seconds": 27.214601966,
+            "mean_additional_cores": 1.9700287938798804,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            513,
+            1025
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples8_2.json",
+          "sha256": "8db60791c7d8ea090dd24ecb9f5774e2aaedc0de3b26246ad71fb98dcec5bfa0",
+          "repeat": 2,
+          "all_reached": true,
+          "reached_targets": 17,
+          "failure": "",
+          "completed_cycles": 1855,
+          "failed_cycle": null,
+          "timing": {
+            "cycles": 1855,
+            "mean_ms": 9.850329108355798,
+            "p95_ms": 11.3989136,
+            "p99_ms": 53.05911758000002,
+            "maximum_ms": 59.543959,
+            "over_16ms": 31
+          },
+          "original_minimum_h_m": 0.001961437571236853,
+          "analytic_sample_count": 29681,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 1855,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 53.589975683999995,
+            "residency_wall_seconds": 27.148545465,
+            "mean_additional_cores": 1.9739538441603943,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            513,
+            1025
+          ]
+        }
+      ],
+      "scope": "unpaced computeStep; per-cycle original geometry/analytic audits excluded from timings but present between cycles; incomplete runs are prefixes only"
+    },
+    "16": {
+      "complete_runs": 0,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 2814,
+        "mean_ms": 19.14568248258705,
+        "p95_ms": 23.0822444,
+        "p99_ms": 64.36373266999996,
+        "maximum_ms": 78.93484,
+        "over_16ms": 2311
+      },
+      "maximum_including_failed_attempt_ms": 78.93484,
+      "attempts_over_16ms": 2314,
+      "repeat_commands_identical": true,
+      "phase_means_ms": {
+        "geometry_batch_ms": 11.025935889481179,
+        "qp_assembly_ms": 3.4620709349680183,
+        "qp_ipm_ms": 1.5899765742714962
+      },
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/offline/samples16_0.json",
+          "sha256": "b9c7b432511bd49aaa37ff52ffc00f7dda292fc52abf04ef3aa0876cfbc60ee4",
+          "repeat": 0,
+          "all_reached": false,
+          "reached_targets": 8,
+          "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+          "completed_cycles": 938,
+          "failed_cycle": {
+            "committed_state_unchanged": true,
+            "cycle": 938,
+            "elapsed_ms": 34.800066,
+            "error": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+            "geometry_batch_ms": 14.628233999999907,
+            "main_thread_cpu_ms": 34.782924000001714,
+            "qp_assembly_ms": 8.969367999999577,
+            "qp_calls": 3,
+            "qp_ipm_calls": 6,
+            "qp_ipm_ms": 5.542212999999947,
+            "target_index": 8
+          },
+          "timing": {
+            "cycles": 938,
+            "mean_ms": 18.98435522601281,
+            "p95_ms": 22.21040085,
+            "p99_ms": 60.303559799999995,
+            "maximum_ms": 69.781699,
+            "over_16ms": 773
+          },
+          "original_minimum_h_m": 0.0027591937054322405,
+          "analytic_sample_count": 15009,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 938,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 39.462330474,
+            "residency_wall_seconds": 22.847424557,
+            "mean_additional_cores": 1.7272113264035056,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            1025,
+            2049
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples16_1.json",
+          "sha256": "d9bff39c4fb01c12768a50e5e280ccda45aefe819e6d79649a3cbd17e3435be5",
+          "repeat": 1,
+          "all_reached": false,
+          "reached_targets": 8,
+          "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+          "completed_cycles": 938,
+          "failed_cycle": {
+            "committed_state_unchanged": true,
+            "cycle": 938,
+            "elapsed_ms": 34.958795,
+            "error": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+            "geometry_batch_ms": 14.53623699999973,
+            "main_thread_cpu_ms": 34.878358999996806,
+            "qp_assembly_ms": 9.259519000000182,
+            "qp_calls": 3,
+            "qp_ipm_calls": 6,
+            "qp_ipm_ms": 5.468964000000142,
+            "target_index": 8
+          },
+          "timing": {
+            "cycles": 938,
+            "mean_ms": 19.042527359275052,
+            "p95_ms": 22.68050775,
+            "p99_ms": 65.36255912,
+            "maximum_ms": 78.93484,
+            "over_16ms": 763
+          },
+          "original_minimum_h_m": 0.0027591937054322405,
+          "analytic_sample_count": 15009,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 938,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 39.445432164,
+            "residency_wall_seconds": 22.923583316,
+            "mean_additional_cores": 1.720735873630552,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            1025,
+            2049
+          ]
+        },
+        {
+          "path": "build-deps/sampling-density/offline/samples16_2.json",
+          "sha256": "4bca6d58ca3b36b270736363b1e059eb285451783ffe6f8222321da8bfdaf6b4",
+          "repeat": 2,
+          "all_reached": false,
+          "reached_targets": 8,
+          "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+          "completed_cycles": 938,
+          "failed_cycle": {
+            "committed_state_unchanged": true,
+            "cycle": 938,
+            "elapsed_ms": 35.751193,
+            "error": "prediction geometry rejected: prediction merit check rejected step: before=0.0392264041272 model=0.0396486091726 actual=0.0396486091726 h=2.66350872803e-07 model_h=2.43050766992e-07 box=0 step=0.000251482987218 trust=0.00028020011339",
+            "geometry_batch_ms": 14.99485799999789,
+            "main_thread_cpu_ms": 35.67295699999917,
+            "qp_assembly_ms": 8.890488999999889,
+            "qp_calls": 3,
+            "qp_ipm_calls": 6,
+            "qp_ipm_ms": 5.666625000000067,
+            "target_index": 8
+          },
+          "timing": {
+            "cycles": 938,
+            "mean_ms": 19.410164862473316,
+            "p95_ms": 24.6385386,
+            "p99_ms": 64.72447347,
+            "maximum_ms": 69.118074,
+            "over_16ms": 775
+          },
+          "original_minimum_h_m": 0.0027591937054322405,
+          "analytic_sample_count": 15009,
+          "physical_extrema": {
+            "passed": true,
+            "cycles": 938,
+            "dof": 6,
+            "comparison_tolerance": 1e-09,
+            "max_physical_violation": {
+              "q": 0.0,
+              "v": 0.0,
+              "a": 0.0,
+              "jerk": 0.0
+            },
+            "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 39.783046699,
+            "residency_wall_seconds": 23.179019944,
+            "mean_additional_cores": 1.7163386025429446,
+            "scope": "own auxiliary threads span offline loop and untimed per-cycle audits; excluded from measured computeStep work; joined after loop"
+          },
+          "geometry_queries_range": [
+            1025,
+            2049
+          ]
+        }
+      ],
+      "scope": "unpaced computeStep; per-cycle original geometry/analytic audits excluded from timings but present between cycles; incomplete runs are prefixes only"
+    }
+  },
+  "localhost": {
+    "4": {
+      "complete_runs": 3,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 5550,
+        "mean_ms": 5.131466643243243,
+        "p95_ms": 6.340340900000001,
+        "p99_ms": 8.856422080000005,
+        "maximum_ms": 11.691963999999999,
+        "over_16ms": 0
+      },
+      "maximum_including_failed_attempt_ms": 11.691963999999999,
+      "attempts_over_16ms": 0,
+      "maximum_ack_inclusive_completed_cycle_ms": 23.832639999999998,
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/mock_samples4/mock_0.json",
+          "sha256": "b503b41375dac61cc62b0563c5d3a38f0305411c175f29c9399ba1b2b63a45b7",
+          "passed": true,
+          "failure": "",
+          "completed_cycles": 1850,
+          "reached_targets": 17,
+          "maximum_recorded_work_ms": 11.391777,
+          "maximum_including_failed_attempt_ms": 11.391777,
+          "failed_attempt": null,
+          "failed_attempt_phases": null,
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 93.879009526,
+            "residency_wall_seconds": 29.760119765,
+            "mean_additional_cores": 3.1545239154718843,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 29632,
+            "maximum_propagation_residual": 2.863986825474285e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 1850,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.0021668573134323993,
+            "minimum_self_h_m": 0.010855175842222703,
+            "passed": true,
+            "samples": 29632,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 0,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": true,
+            "segments_received": 1852,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples4/mock_1.json",
+          "sha256": "0fdf41a49785461ced9f6f6729f026af863d0636e8e3d40197911b05132c5b96",
+          "passed": true,
+          "failure": "",
+          "completed_cycles": 1850,
+          "reached_targets": 17,
+          "maximum_recorded_work_ms": 11.301730000000003,
+          "maximum_including_failed_attempt_ms": 11.301730000000003,
+          "failed_attempt": null,
+          "failed_attempt_phases": null,
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 93.075210517,
+            "residency_wall_seconds": 29.753037618,
+            "mean_additional_cores": 3.1282590944828885,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 29632,
+            "maximum_propagation_residual": 2.863986825474285e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 1850,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.0021668573134323993,
+            "minimum_self_h_m": 0.010855175842222703,
+            "passed": true,
+            "samples": 29632,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 0,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": true,
+            "segments_received": 1852,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples4/mock_2.json",
+          "sha256": "fe175448d5cf890485753671243957d3458e656e50b8e8e76c075f8d5bfee8bf",
+          "passed": true,
+          "failure": "",
+          "completed_cycles": 1850,
+          "reached_targets": 17,
+          "maximum_recorded_work_ms": 11.691963999999999,
+          "maximum_including_failed_attempt_ms": 11.691963999999999,
+          "failed_attempt": null,
+          "failed_attempt_phases": null,
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 93.35348459400001,
+            "residency_wall_seconds": 29.752259368,
+            "mean_additional_cores": 3.1376939626442693,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 29632,
+            "maximum_propagation_residual": 2.863986825474285e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 1850,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.0021668573134323993,
+            "minimum_self_h_m": 0.010855175842222703,
+            "passed": true,
+            "samples": 29632,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 0,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": true,
+            "segments_received": 1852,
+            "segments_retained": 0,
+            "error": null
+          }
+        }
+      ],
+      "summary": {
+        "path": "build-deps/sampling-density/mock_samples4/summary.json",
+        "sha256": "4d91e7932e7903389aab1a27a0b892f8c7c67d19fa8996f5bbb6d0a84f7bd891"
+      },
+      "scope": "original16ms non-ACK work gate and20ms ACK timeout; failed attempts include stop/error handling, never a full-sequence maximum"
+    },
+    "8": {
+      "complete_runs": 0,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 390,
+        "mean_ms": 9.827364300000003,
+        "p95_ms": 11.221299849999998,
+        "p99_ms": 14.735506790000002,
+        "maximum_ms": 15.150365,
+        "over_16ms": 0
+      },
+      "maximum_including_failed_attempt_ms": 16.602209,
+      "attempts_over_16ms": 3,
+      "maximum_ack_inclusive_completed_cycle_ms": 18.952396999999998,
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/mock_samples8/mock_0.json",
+          "sha256": "aa8f4aa411fbe0bd746ea2ca723410d3f53e86b4fa5409021098e08acebef872",
+          "passed": false,
+          "failure": "computeStep: prediction deadline after QP",
+          "completed_cycles": 130,
+          "reached_targets": 1,
+          "maximum_recorded_work_ms": 14.717512000000001,
+          "maximum_including_failed_attempt_ms": 16.37916,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 16.37916,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 132,
+            "solve_ms": 16.246657000000003,
+            "work_ms": 16.37916
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 4.546966000000041,
+            "geometry_critical_cpu_ms": 4.536901999998122,
+            "geometry_critical_environment_ms": 2.2162930000000913,
+            "geometry_critical_self_ms": 1.8547739999997814,
+            "geometry_critical_wake_ms": 0.006011000000000211,
+            "qp_assembly_ms": 2.325388000000004,
+            "qp_full_fallbacks": 1,
+            "qp_ipm_calls": 4,
+            "qp_ipm_ms": 5.986797000000024,
+            "qp_metric_projections": 32,
+            "qp_primal_check_ms": 0.08570499999999903,
+            "qp_primal_checks": 2,
+            "qp_primal_continuations": 2,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 0,
+            "qp_primal_polish_ms": 2.0620210000000014,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 5.297062877,
+            "residency_wall_seconds": 2.219007719,
+            "mean_additional_cores": 2.3871313432776753,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 2112,
+            "maximum_propagation_residual": 1.5898345194585023e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 130,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.005567181677621859,
+            "minimum_self_h_m": 0.014638699602141949,
+            "passed": true,
+            "samples": 2112,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 132,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples8/mock_1.json",
+          "sha256": "78ec1ec695766956b72aced7c62b80672c925e8c101a4cffd3e8d249b9be1e9d",
+          "passed": false,
+          "failure": "computeStep: prediction deadline after QP",
+          "completed_cycles": 130,
+          "reached_targets": 1,
+          "maximum_recorded_work_ms": 15.150365,
+          "maximum_including_failed_attempt_ms": 16.602209,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 16.602209,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 132,
+            "solve_ms": 16.485016,
+            "work_ms": 16.602209
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 4.47356600000004,
+            "geometry_critical_cpu_ms": 4.457468000001796,
+            "geometry_critical_environment_ms": 2.1540849999998057,
+            "geometry_critical_self_ms": 1.8320219999999332,
+            "geometry_critical_wake_ms": 0.0068590000000001185,
+            "qp_assembly_ms": 2.6266899999999964,
+            "qp_full_fallbacks": 1,
+            "qp_ipm_calls": 4,
+            "qp_ipm_ms": 5.859835000000004,
+            "qp_metric_projections": 32,
+            "qp_primal_check_ms": 0.11477799999999938,
+            "qp_primal_checks": 2,
+            "qp_primal_continuations": 2,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 0,
+            "qp_primal_polish_ms": 1.9933320000000005,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 5.273366492,
+            "residency_wall_seconds": 2.2068553,
+            "mean_additional_cores": 2.389538857395861,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 2112,
+            "maximum_propagation_residual": 1.5898345194585023e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 130,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.005567181677621859,
+            "minimum_self_h_m": 0.014638699602141949,
+            "passed": true,
+            "samples": 2112,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 132,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples8/mock_2.json",
+          "sha256": "0ffdf7630f2d9d1046d42a2689b5c01d905930a3f47530e792f70a541dcbb127",
+          "passed": false,
+          "failure": "computeStep: prediction batch deadline",
+          "completed_cycles": 130,
+          "reached_targets": 1,
+          "maximum_recorded_work_ms": 14.958933000000002,
+          "maximum_including_failed_attempt_ms": 16.231586999999998,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 16.231586999999998,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 132,
+            "solve_ms": 16.122636,
+            "work_ms": 16.231586999999998
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 4.460009999999959,
+            "geometry_critical_cpu_ms": 4.437544999999932,
+            "geometry_critical_environment_ms": 2.167232999999935,
+            "geometry_critical_self_ms": 1.8118160000000216,
+            "geometry_critical_wake_ms": 0.013589999999999956,
+            "qp_assembly_ms": 2.4240819999999985,
+            "qp_full_fallbacks": 1,
+            "qp_ipm_calls": 4,
+            "qp_ipm_ms": 5.755608000000024,
+            "qp_metric_projections": 32,
+            "qp_primal_check_ms": 0.09063499999999891,
+            "qp_primal_checks": 2,
+            "qp_primal_continuations": 2,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 0,
+            "qp_primal_polish_ms": 1.9585640000000009,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 5.285268371,
+            "residency_wall_seconds": 2.210734015,
+            "mean_additional_cores": 2.3907301082532086,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 2112,
+            "maximum_propagation_residual": 1.5898345194585023e-12,
+            "physical": {
+              "passed": true,
+              "cycles": 130,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": 0.005567181677621859,
+            "minimum_self_h_m": 0.014638699602141949,
+            "passed": true,
+            "samples": 2112,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 132,
+            "segments_retained": 0,
+            "error": null
+          }
+        }
+      ],
+      "summary": {
+        "path": "build-deps/sampling-density/mock_samples8/summary.json",
+        "sha256": "b3ccd0eb229674f4de312f72bbc6165c00130aad66e9c78ba9682b30bc659fb9"
+      },
+      "scope": "original16ms non-ACK work gate and20ms ACK timeout; failed attempts include stop/error handling, never a full-sequence maximum"
+    },
+    "16": {
+      "complete_runs": 0,
+      "attempted_runs": 3,
+      "committed_cycle_timing": {
+        "cycles": 1,
+        "mean_ms": 15.822486999999999,
+        "p95_ms": 15.822486999999999,
+        "p99_ms": 15.822486999999999,
+        "maximum_ms": 15.822486999999999,
+        "over_16ms": 0
+      },
+      "maximum_including_failed_attempt_ms": 18.709613,
+      "attempts_over_16ms": 3,
+      "maximum_ack_inclusive_completed_cycle_ms": 16.137856,
+      "runs": [
+        {
+          "path": "build-deps/sampling-density/mock_samples16/mock_0.json",
+          "sha256": "bffd85c1c69f7eb6cbd981c09de8103b0017d503d3e282b1f34efb3b1960cb4f",
+          "passed": false,
+          "failure": "computeStep: prediction batch deadline",
+          "completed_cycles": 1,
+          "reached_targets": 0,
+          "maximum_recorded_work_ms": 15.822486999999999,
+          "maximum_including_failed_attempt_ms": 16.822135,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 16.822135,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 3,
+            "solve_ms": 16.697947000000003,
+            "work_ms": 16.822135
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 10.668126,
+            "geometry_critical_cpu_ms": 10.629149999999925,
+            "geometry_critical_environment_ms": 5.043367999999991,
+            "geometry_critical_self_ms": 3.830645000000004,
+            "geometry_critical_wake_ms": 0.01986299999999998,
+            "qp_assembly_ms": 2.550204000000001,
+            "qp_full_fallbacks": 0,
+            "qp_ipm_calls": 1,
+            "qp_ipm_ms": 0.9910700000000001,
+            "qp_metric_projections": 0,
+            "qp_primal_check_ms": 0.09389700000000001,
+            "qp_primal_checks": 1,
+            "qp_primal_continuations": 0,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 1,
+            "qp_primal_polish_ms": 0.07131299999999999,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 0.36862527700000003,
+            "residency_wall_seconds": 0.143196999,
+            "mean_additional_cores": 2.5742528095857655,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 48,
+            "maximum_propagation_residual": 0,
+            "physical": {
+              "passed": true,
+              "cycles": 1,
+              "dof": 6,
+              "comparison_tolerance": 1e-09,
+              "max_physical_violation": {
+                "q": 0.0,
+                "v": 0.0,
+                "a": 0.0,
+                "jerk": 0.0
+              },
+              "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": null,
+            "minimum_self_h_m": 0.014785617623904419,
+            "passed": true,
+            "samples": 48,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 3,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples16/mock_1.json",
+          "sha256": "825f262b7f34d22e041920cbfcc69ae12314e88e965b00a613c5aa608be7cbc5",
+          "passed": false,
+          "failure": "computeStep: prediction batch deadline",
+          "completed_cycles": 0,
+          "reached_targets": 0,
+          "maximum_recorded_work_ms": null,
+          "maximum_including_failed_attempt_ms": 16.421867,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 16.421867,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 2,
+            "solve_ms": 16.286709,
+            "work_ms": 16.421867
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 9.898971000000007,
+            "geometry_critical_cpu_ms": 9.861749999999645,
+            "geometry_critical_environment_ms": 4.642316999999998,
+            "geometry_critical_self_ms": 3.554420999999995,
+            "geometry_critical_wake_ms": 0.018428999999999997,
+            "qp_assembly_ms": 2.854025,
+            "qp_full_fallbacks": 0,
+            "qp_ipm_calls": 1,
+            "qp_ipm_ms": 0.7936690000000002,
+            "qp_metric_projections": 0,
+            "qp_primal_check_ms": 0.085986,
+            "qp_primal_checks": 1,
+            "qp_primal_continuations": 0,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 1,
+            "qp_primal_polish_ms": 0.055671,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 0.35754430400000003,
+            "residency_wall_seconds": 0.127454714,
+            "mean_additional_cores": 2.8052654372595436,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 32,
+            "maximum_propagation_residual": 0,
+            "physical": {
+              "passed": true,
+              "cycles": 0,
+              "scope": "startup hold only; no motion segment sent"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": null,
+            "minimum_self_h_m": 0.014786266493045902,
+            "passed": true,
+            "samples": 32,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 2,
+            "segments_retained": 0,
+            "error": null
+          }
+        },
+        {
+          "path": "build-deps/sampling-density/mock_samples16/mock_2.json",
+          "sha256": "67d9ef212a80a7d1286e5ff5acb4bc5e80dc72fdf66918c432e2ad6562999b92",
+          "passed": false,
+          "failure": "computeStep: prediction batch deadline",
+          "completed_cycles": 0,
+          "reached_targets": 0,
+          "maximum_recorded_work_ms": null,
+          "maximum_including_failed_attempt_ms": 18.709613,
+          "failed_attempt": {
+            "ack_ms": 0.0,
+            "callback_ms": 0.0,
+            "cycle_ms": 18.709613,
+            "fill_ms": 0.0,
+            "gate_ms": 0.0,
+            "goal_settled": false,
+            "last_fragment": false,
+            "limit_ratio": 0.0,
+            "points": 0,
+            "send_ms": 0.0,
+            "seq": 2,
+            "solve_ms": 18.573905000000003,
+            "work_ms": 18.709613
+          },
+          "failed_attempt_phases": {
+            "geometry_batch_ms": 11.42579199999999,
+            "geometry_critical_cpu_ms": 11.376130999999228,
+            "geometry_critical_environment_ms": 5.362024,
+            "geometry_critical_self_ms": 4.112923000000005,
+            "geometry_critical_wake_ms": 0.023230000000000008,
+            "qp_assembly_ms": 2.7546859999999995,
+            "qp_full_fallbacks": 0,
+            "qp_ipm_calls": 1,
+            "qp_ipm_ms": 0.9199549999999999,
+            "qp_metric_projections": 0,
+            "qp_primal_check_ms": 0.10874899999999998,
+            "qp_primal_checks": 1,
+            "qp_primal_continuations": 0,
+            "qp_primal_descent_rejections": 0,
+            "qp_primal_early_stops": 1,
+            "qp_primal_polish_ms": 0.066634,
+            "qp_primal_preserved_small_interior": 0,
+            "scope": "query/QP counter differences since the preceding on_segment callback"
+          },
+          "resource": {
+            "restored": true,
+            "joined": true,
+            "extra_cpu_seconds": 0.32925384700000004,
+            "residency_wall_seconds": 0.154650057,
+            "mean_additional_cores": 2.1290250607537766,
+            "scope": "own auxiliary threads; additional CPU cost, separate from control-cycle work; stopped before offline audit"
+          },
+          "wire_audit": {
+            "samples": 32,
+            "maximum_propagation_residual": 0,
+            "physical": {
+              "passed": true,
+              "cycles": 0,
+              "scope": "startup hold only; no motion segment sent"
+            }
+          },
+          "original_geometry": {
+            "minimum_environment_h_m": null,
+            "minimum_self_h_m": 0.014786266493045902,
+            "passed": true,
+            "samples": 32,
+            "scope": "post-run 1 ms samples against original VIRTUAL MORA geometry; outside cycle timing"
+          },
+          "mock": {
+            "stops": 1,
+            "queue_underflows": 0,
+            "max_queue": 2,
+            "played_before_disconnect": false,
+            "segments_received": 2,
+            "segments_retained": 0,
+            "error": null
+          }
+        }
+      ],
+      "summary": {
+        "path": "build-deps/sampling-density/mock_samples16/summary.json",
+        "sha256": "6b5d91e72a09e2fef3f0705be7a1f5acc6d1a0b4d9c00092d34898c5cbbb84e1"
+      },
+      "scope": "original16ms non-ACK work gate and20ms ACK timeout; failed attempts include stop/error handling, never a full-sequence maximum"
+    }
+  },
+  "public_preflights": [
+    {
+      "path": "build-deps/sampling-density/preflight8/result.json",
+      "sha256": "9e84065cbb6b3d0b0589c652c1ffc30668766126ff9d7ece6f99d89cbc5c2083"
+    },
+    {
+      "path": "build-deps/sampling-density/preflight16/result.json",
+      "sha256": "cb83561104edc6bd210b11f3eb8953fe90b0480efb905a584d5b2286247d08d8"
+    }
+  ],
+  "identity": {
+    "path": "build-deps/sampling-density/build_identity.json",
+    "sha256": "1b771150c48d269fde36fd2faeb8fea37416261f31f79a287081e09f30651cb3"
+  },
+  "product_origin": {
+    "path": "build-deps/sampling-density/product_origin.json",
+    "sha256": "e6b43dafa13cda1b9be83d4ae0e00e759b4a6d62cdb75cc6300dd90cc4fc51e3"
+  },
+  "offline_summary": {
+    "path": "build-deps/sampling-density/offline/summary.json",
+    "sha256": "b10317c19831829f6093cb2f9d2abcbb5cbe047328b29ea4b91b6a3882b7a6f0"
+  },
+  "matrix": {
+    "path": "build-deps/sampling-density/matrix.json",
+    "sha256": "b21f1e1fe1209850e3441e13b1215652271e56f2adaa7035c422c3004e532785"
+  },
+  "regressions": {
+    "sampling_checks.log": {
+      "path": "build-deps/sampling-density/sampling_checks.log",
+      "sha256": "c15f5f4fd8e9ead8842a22fa0377b7a13e048f54692c51223ce55def5e702618"
+    },
+    "profile_checks.log": {
+      "path": "build-deps/sampling-density/profile_checks.log",
+      "sha256": "7fe6251be8f000ae3fa984cc2fcefdaabe7f97bd6234c4db519a9cbb84395549"
+    },
+    "launcher_tests.log": {
+      "path": "build-deps/sampling-density/launcher_tests.log",
+      "sha256": "335119f00ef476caa698de2fb487ba71fac55198d6a9a640c303f3de890b27a0"
+    },
+    "metrics_tests.log": {
+      "path": "build-deps/sampling-density/metrics_tests.log",
+      "sha256": "0ad05b8c799ca6886a54d02df6ca04bfbba420afd4fd5b515a5c3f5c101310d3"
+    }
+  },
+  "native_check_binaries": {
+    "sampling_density_checks": {
+      "path": "build-deps/sampling-density/native/sampling_density_checks",
+      "sha256": "f5148c509ab345e86b5b10320ebf34f513f1c37711aad0286250f9b7e936c153"
+    },
+    "realtime_profile_checks": {
+      "path": "build-deps/sampling-density/native/realtime_profile_checks",
+      "sha256": "1129a1385913996bc105135d396a41f5e3065dcd779563b00e199bee9037d371"
+    }
+  },
+  "initial_fixture_failure_retained": {
+    "path": "build-deps/sampling-density/sampling_checks_initial_fixture_failure.log",
+    "sha256": "a159d676e12d56ce027f28ac7db5e51df291525a1cadc7e16ad9c3fc792da060"
+  },
+  "sources": {
+    "tools/audit_sampling_density.py": {
+      "path": "tools/audit_sampling_density.py",
+      "sha256": "819f3f29c6868fbbcd3499a41c19d0477d055951f3cbf598020b5e7b6098c784"
+    },
+    "tools/benchmark_virtual_latency.py": {
+      "path": "tools/benchmark_virtual_latency.py",
+      "sha256": "fd969353bdff28718e3ca9ce376e03063fdf27f8d704c171a1c120bbd734d865"
+    },
+    "tools/benchmark_virtual_realtime.py": {
+      "path": "tools/benchmark_virtual_realtime.py",
+      "sha256": "b180d9a81f6cdb84c064e26c8909fff8481b6788b56b791391b0452a248212bc"
+    },
+    "tools/run_optimized_sequence.py": {
+      "path": "tools/run_optimized_sequence.py",
+      "sha256": "dca5d9017e10d528c1d76cccb3d141c278f55bfb33c9474d7ec59ab3f0d0c98c"
+    },
+    "tools/run_optimized_realtime.py": {
+      "path": "tools/run_optimized_realtime.py",
+      "sha256": "ccecd40c8c2ddeec0c8c3e3b48f531e7783b0ffcb4c1ea6a4aae30ea7e58050a"
+    },
+    "tools/build_optimized_realtime.sh": {
+      "path": "tools/build_optimized_realtime.sh",
+      "sha256": "5df7848cdc6448cfb018f78020814d1a0276fb2c9defa8c17291a2a56838b164"
+    }
+  },
+  "limitations": [
+    "finite observations, not WCET",
+    "offline unpaced RR workload is different from paced ACK sender",
+    "failed sequences are prefixes, not full workload statistics",
+    "denser discrete samples are not continuous collision certification",
+    "original geometry audit is outside timing",
+    "no actual controller, visual servo or servo tracking measurement"
+  ]
+}

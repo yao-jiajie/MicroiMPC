@@ -13,13 +13,52 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from run_optimized_sequence import (analytic_positions, export_replay, load_targets, verify_segments,
                                     publish_replay, main, TARGETS, VIEWER, PRODUCT, HPIPM,
                                     selected_query_options, GEOMETRY_QUERY_OPTIONS, ENVIRONMENT_QUERY_OPTIONS,
-                                    RIGID_QUERY_OPTIONS, SELF_QUERY_OPTIONS, WORKING_SET_QP_PROFILE)
+                                    RIGID_QUERY_OPTIONS, SELF_QUERY_OPTIONS, WORKING_SET_QP_PROFILE,
+                                    OPENLOOP_RECOVERY_QP_PROFILE, OPENLOOP_LATENCY_QP_PROFILE, QP_PROFILES,
+                                    selected_execution_options, verify_execution_profile)
 from audit_target_sequence import validate_directions
 
 
 class OptimizedSequenceTest(unittest.TestCase):
+    def test_execution_profiles_preserve_problem_and_keep_residency_explicit(self):
+        self.assertEqual(selected_execution_options("legacy"), {})
+        for name in ("paced", "paced-rr1", "paced-rr1-residency"):
+            options = selected_execution_options(name)
+            self.assertEqual(options["offline_period_s"], .016)
+            self.assertEqual(options["original_audit_mode"], "deferred")
+            for key in ("safe_distance_m", "terminal_environment_clearance_m", "max_solver_iterations",
+                        "hpipm_seed_repair_iterations", "hpipm_primal_check_after", "segment_samples", "targets"):
+                self.assertNotIn(key, options)
+        self.assertFalse(selected_execution_options("paced-rr1")["cpu_residency"])
+        self.assertTrue(selected_execution_options("paced-rr1-residency")["cpu_residency"])
+
+    def test_paced_profile_rejects_native_ignoring_options_or_omitting_audit(self):
+        valid = {"trace": [{"completion_from_release_ms": 1.}],
+                 "offline_execution": {"release_period_s": .016, "original_audit_mode": "deferred"},
+                 "original_geometry_audit": {"complete": True, "passed": True, "sample_period_s": .001, "samples": 16},
+                 "query_realtime": {"effective_before_restore": True, "restore_errors": 0, "requested_priority": 1,
+                     "before_restore": [{"policy": 2, "priority": 1} for _ in range(7)],
+                     "after_restore": [{"policy": 0, "priority": 0} for _ in range(7)]},
+                 "cpu_residency": {"enabled": False}}
+        verify_execution_profile(valid, "paced-rr1")
+        for key in ("offline_execution", "original_geometry_audit", "query_realtime"):
+            bad = deepcopy(valid); bad.pop(key)
+            with self.subTest(key=key), self.assertRaises(ValueError): verify_execution_profile(bad, "paced-rr1")
+        bad = deepcopy(valid); bad["original_geometry_audit"]["samples"] = 15
+        with self.assertRaises(ValueError): verify_execution_profile(bad, "paced")
+        bad = deepcopy(valid); bad["query_realtime"]["before_restore"][0]["priority"] = 6
+        with self.assertRaises(ValueError): verify_execution_profile(bad, "paced-rr1")
+        with self.assertRaises(ValueError): verify_execution_profile(valid, "paced-rr1-residency")
+
+    def test_paced_profile_requires_the_measured_seven_lane_problem_before_build(self):
+        for profile in ("default", "feasible8"):
+            with self.subTest(profile=profile), patch.object(sys, "argv", ["sequence", "--qp-profile", profile,
+                    "--execution-profile", "paced"]), patch("run_optimized_sequence.ensure_native") as build:
+                with self.assertRaises(SystemExit): main()
+                build.assert_not_called()
+
     def test_feasible_profile_rejects_incompatible_derivatives_or_geometry_before_build(self):
-        for profile in ("feasible8","working_set8"):
+        for profile in ("feasible8","working_set8","openloop_recovery"):
             for extra in (("--fast-geometry-queries",),("--baseline-queries",),
                           ("--baseline-geometry-queries",),("--horizon","16")):
                 with self.subTest(profile=profile,extra=extra),patch.object(sys,"argv",["sequence","--qp-profile",profile,*extra]), \
@@ -37,6 +76,23 @@ class OptimizedSequenceTest(unittest.TestCase):
         self.assertEqual(selected["max_solver_iterations"],8)
         self.assertFalse(selected["pose_jacobians"])
         self.assertFalse(selected["relative_self_jacobians"])
+
+    def test_openloop_profile_matches_completed_benchmark_without_riccati(self):
+        from benchmark_openloop_transfer import VARIANTS
+        self.assertEqual(OPENLOOP_RECOVERY_QP_PROFILE,
+                         {**WORKING_SET_QP_PROFILE, **VARIANTS['seed4']})
+        self.assertNotIn('hpipm_riccati_metric', OPENLOOP_RECOVERY_QP_PROFILE)
+        self.assertNotIn('hpipm_primal_check_after', WORKING_SET_QP_PROFILE)
+        self.assertEqual(QP_PROFILES['default'], {})
+        self.assertEqual(OPENLOOP_LATENCY_QP_PROFILE,
+                         {**OPENLOOP_RECOVERY_QP_PROFILE, 'max_solver_iterations': 7})
+
+    def test_latency_qp_cap_requires_its_full_execution_profile_before_build(self):
+        for execution in ("legacy", "paced", "paced-rr1"):
+            with self.subTest(execution=execution), patch.object(sys, "argv", ["sequence", "--qp-profile",
+                    "openloop_latency7", "--execution-profile", execution]), patch("run_optimized_sequence.ensure_native") as build:
+                with self.assertRaises(SystemExit): main()
+                build.assert_not_called()
 
     def test_query_comparisons_disable_dependent_later_rounds(self):
         selected=selected_query_options(fast_geometry_queries=True)

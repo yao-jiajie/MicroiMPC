@@ -181,7 +181,32 @@ namespace microi_mpc
                                          "configure() needs a positive control period (control_period or mpc.dt)");
         }
 
+        if(config.feedback.mode!=estimation::FeedbackControlMode::kDisabled)
+        {
+            if(config.feedback.mode==estimation::FeedbackControlMode::kClosedLoop&&config.cbf.prediction.terminal_rest)
+                return Result<void>::failure(ErrorCode::kInvalidArgument,"feedback backend does not implement a hard terminal-rest constraint");
+            if(config.feedback.mode==estimation::FeedbackControlMode::kClosedLoop&&config.cbf.prediction.nonlinear_restoration_steps>0)
+                return Result<void>::failure(ErrorCode::kInvalidArgument,"feedback backend does not implement nonlinear geometric restoration");
+            const auto& f=config.feedback;
+            if(config.mpc.qp_backend!=mpc::QpBackend::kHpipm||!config.cbf.prediction.enabled||
+               config.reference_strategy!=reference::ReferenceStrategy::kMir||f.model_id.empty()||
+               !std::isfinite(f.time_constant_s)||f.time_constant_s<.001||f.time_constant_s>.2||
+               !std::isfinite(f.maximum_age_s)||f.maximum_age_s<=0||f.maximum_age_s>1||
+               !std::isfinite(f.maximum_bias_rad)||f.maximum_bias_rad<=0||
+               !std::isfinite(f.maximum_innovation_rad)||f.maximum_innovation_rad<=0||
+               !std::isfinite(f.position_noise_rad)||f.position_noise_rad<=0||
+               !std::isfinite(f.velocity_noise_rad_s)||f.velocity_noise_rad_s<=0||
+               !std::isfinite(f.bias_walk_rad_sqrt_s)||f.bias_walk_rad_sqrt_s<0||
+               !std::isfinite(f.position_uncertainty_rad)||f.position_uncertainty_rad<0||
+               !std::isfinite(f.geometry_margin_m)||f.geometry_margin_m<0||
+               f.maximum_qp_iterations<1||f.maximum_qp_iterations>200||f.qp_primal_check_after<0||
+               f.qp_primal_check_after>=f.maximum_qp_iterations||!std::isfinite(f.qp_geometry_row_scale)||
+               f.qp_geometry_row_scale<1||f.qp_geometry_row_scale>1e6||f.qp_seed_repair_budget<0||f.qp_seed_repair_budget>8||
+               f.qp_condensed_horizon<0||f.qp_condensed_horizon>config.mpc.horizon)
+                return Result<void>::failure(ErrorCode::kInvalidArgument,"feedback requires identified model, MIR, native HPIPM prediction and valid observer settings");
+        }
         config_ = config;
+        prediction_nonlinear_recovery_ = false;
         prediction_geometry_provider_.reset();
         prediction_geometry_validation_ = collision::PredictionGeometryValidation::kOriginal;
         if(query_)query_->enableFullGeometryStamps(false);
@@ -202,6 +227,35 @@ namespace microi_mpc
         safety_ = std::make_unique<safety::SafetyLimiter>(model_.jointLimit(), dt);
         mpc_.reset();
         rebuildMpc();
+        feedback_mpc_.reset();feedback_plan_.reset();servo_prediction_={};feedback_seed_refreshes_=0;
+        feedback_geometry_samples_.clear();feedback_trial_samples_.clear();feedback_best_samples_.clear();
+        feedback_prefix_samples_.clear();
+        if(config.feedback.mode==estimation::FeedbackControlMode::kClosedLoop)
+        {
+            feedback_mpc_=std::make_unique<mpc::FeedbackMpcSolver>(config_.mpc,model_.jointLimit(),config.feedback,
+                config.cbf.prediction.segment_samples,config.cbf.max_rows);
+            if(config.feedback.reuse_geometry_storage)
+            {
+                const std::size_t first_samples=std::max(config.cbf.prediction.segment_samples,
+                                                        config.feedback.execution_segment_samples);
+                const std::size_t samples = 2 * (static_cast<std::size_t>(config.mpc.horizon-1) *
+                                            config.cbf.prediction.segment_samples+first_samples);
+                // Each buffer can become a linearization destination on a
+                // later SCP iteration. Construct the full row capacity here,
+                // before streaming, to touch pages as well as reserve space.
+                for(auto* buffer : {&feedback_geometry_samples_, &feedback_trial_samples_, &feedback_best_samples_})
+                {
+                    if(buffer == &feedback_best_samples_ && !config.feedback.candidate_geometry_rows) continue;
+                    buffer->resize(samples);
+                    for(auto& sample : *buffer)
+                    {
+                        sample.geometry.rows.resize(config.cbf.max_rows);
+                        sample.geometry.rows.clear();
+                    }
+                }
+                feedback_prefix_samples_.reserve(503);
+            }
+        }
         cbf_builder_ = cbf::CbfConstraintBuilder(config.cbf, model_.jointLimit());
         cbf_rows_.clear();
         cbf_rows_.reserve(static_cast<size_t>(std::max(0, config.cbf.max_rows)));
@@ -217,7 +271,16 @@ namespace microi_mpc
             prediction_candidate_.resize(samples);
             prediction_correction_base_.resize(samples);
             for (auto* knots : {&prediction_anchors_, &prediction_candidate_, &prediction_correction_base_})
-                for (auto& knot : *knots) knot.rows.reserve(std::max(config.cbf.max_rows, config.collision.max_rows));
+                for (auto& knot : *knots)
+                {
+                    knot.rows.reserve(std::max(config.cbf.max_rows, config.collision.max_rows));
+                    // reserve() alone leaves untouched anonymous pages. The
+                    // first nonlinear correction used to fault these pages
+                    // during a timed cycle. Initialize the expected hard-row
+                    // storage now, retaining the larger query capacity.
+                    knot.rows.resize(std::max(0,config.cbf.max_rows));
+                    knot.rows.clear();
+                }
         }
         min_barrier_h_ = std::numeric_limits<double>::infinity();
         goal_status_ = Result<void>::success();
@@ -301,6 +364,7 @@ namespace microi_mpc
             return Result<void>::failure(ErrorCode::kInvalidArgument,
                                           "provider does not support scheduled environment clearance");
         prediction_geometry_provider_ = std::move(provider);
+        prediction_nonlinear_recovery_ = false;
         prediction_geometry_validation_ = prediction_geometry_provider_ ? validation
                                                                        : collision::PredictionGeometryValidation::kOriginal;
         if (query_) query_->enableFullGeometryStamps(prediction_geometry_provider_ &&
@@ -373,6 +437,8 @@ namespace microi_mpc
 
     void MicroiMPC::reset(const JointPosition& initial_command_rad)
     {
+        prediction_nonlinear_recovery_ = false;
+        feedback_plan_.reset();servo_prediction_={};feedback_seed_refreshes_=0;
         mir_diagnostics_ = {};
         estimator_.reset(initial_command_rad);
         audit_prediction_.reset();
@@ -816,6 +882,18 @@ namespace microi_mpc
 
     Result<void> MicroiMPC::warmupReference() { return refreshTargetReference(); }
 
+    Result<void> MicroiMPC::resetPredictionWarmStart()
+    {
+        if (!mpc_ || config_.mpc.qp_backend != mpc::QpBackend::kHpipm || !config_.cbf.prediction.enabled)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "prediction seed reset requires HPIPM prediction");
+        if (pending_step_)
+            return Result<void>::failure(ErrorCode::kInvalidArgument, "cannot reset prediction seed with a pending step");
+        mpc_->resetPredictionWarmStart();
+        prediction_nonlinear_recovery_ = false;
+        audit_prediction_.reset();
+        return Result<void>::success();
+    }
+
     Result<void> MicroiMPC::refreshTargetReference()
     {
         mir_diagnostics_ = {};
@@ -823,6 +901,8 @@ namespace microi_mpc
             return Result<void>::success();
         auto target = target_generator_->target();
         if (!target) return Result<void>::success();
+        if (target->sequence != applied_target_sequence_)
+            prediction_nonlinear_recovery_ = false;
         goal_ = target->position;
         has_goal_ = true;
         if (config_.reference_strategy == reference::ReferenceStrategy::kRegulate)
@@ -833,7 +913,16 @@ namespace microi_mpc
             return Result<void>::success();
         }
         const auto snapshot = commandSnapshot();
-        auto produced = target_generator_->reference(snapshot, *target);
+        auto compensated=*target;
+        if(config_.feedback.mode==estimation::FeedbackControlMode::kClosedLoop&&servo_prediction_.valid)
+            for(std::size_t j=0;j<model_.jointLimit().dof;++j)
+            {
+                compensated.position[j]-=servo_prediction_.bias[j];
+                if(compensated.position[j]<model_.jointLimit().position_min[j]||
+                   compensated.position[j]>model_.jointLimit().position_max[j])
+                    return Result<void>::failure(ErrorCode::kInfeasible,"feedback compensated target outside physical command limits");
+            }
+        auto produced = target_generator_->reference(snapshot, compensated);
         if (!produced) return Result<void>::failure(produced.code, produced.message);
         const auto& ref = produced.value;
         if (ref.window)
@@ -975,7 +1064,8 @@ namespace microi_mpc
         }
 
         auto mpc_out = config_.cbf.prediction.enabled
-                           ? computePredictionGeometry(reference_index, cycle_begin, wall_budget_s)
+                           ? (feedback_mpc_ ? computeFeedbackPredictionGeometry(reference_index,cycle_begin,wall_budget_s)
+                                            : computePredictionGeometry(reference_index, cycle_begin, wall_budget_s))
                            : mpc_->compute(estimator_, reference_, reference_index, cbf_rows_);
         if (!mpc_out)
         {
@@ -1078,6 +1168,9 @@ namespace microi_mpc
         out.seed_tail_restorations = mpc_out.value.seed_tail_restorations;
         out.working_set_updates = mpc_out.value.working_set_updates;
         out.geometry_backtracks = mpc_out.value.geometry_backtracks;
+        out.nonlinear_restorations = mpc_out.value.nonlinear_restorations;
+        out.nonlinear_recovery_active = mpc_out.value.nonlinear_recovery_active;
+        out.recovery_accepted_without_descent = mpc_out.value.recovery_accepted_without_descent;
         out.geometry_step_length = mpc_out.value.geometry_step_length;
         out.reused_feasible_seed = mpc_out.value.reused_feasible_seed;
         out.inset_bound_violation = mpc_out.value.inset_bound_violation;

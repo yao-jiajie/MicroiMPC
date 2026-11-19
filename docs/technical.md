@@ -189,7 +189,7 @@ config/                  scene.json + scene.local.json.example
 
 | 方法 | 说明 |
 | --- | --- |
-| `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF；dual 版本组合成单个 12 轴模型（命令轴 0-5 左臂、6-11 右臂） |
+| `loadRobotModel(urdf)` / `loadDualArmModel(urdf_a, urdf_b)` | 加载 MORA URDF 并导入实际模型的 q/v/a/j 限幅；dual 版本分别读取两臂并拼接。显式且轴数匹配的 `model().setJointLimit(...)` 覆盖保留。应在 `configure` 前加载模型并设置限幅 |
 | `configure(config)` | 建 MPC / Safety / Estimator，固定 CBF 行容量；`reference_strategy` 派生 QP 模式，内置 MIR 在控制线程同步生成，只有外部窗口使用 mailbox |
 | `loadScene(dir, options)` | 装载场景（开 CBF 时必做）；`controlled_arm_index` 选择本实例驱动的臂，其余臂作为碰撞几何；`drive_all_arms=true` 时本实例同时驱动全部臂，CBF 行给出各臂梯度块 |
 | `reset(q0_rad)` | 重置 command 历史；清 PSF 参考状态 |

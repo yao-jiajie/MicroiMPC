@@ -16,7 +16,7 @@ namespace
     }
     void check(bool all_cap, bool reuse_supports, bool seeded_selection, bool vector_supports, bool lazy_supports = false,
                bool prefetch_bounds = false, bool tiled = false,bool fast=false,bool affine=false,bool ordered=false,bool timing=true,
-               bool witness_seed=false,bool single_minimum_seed=false)
+               bool witness_seed=false,bool single_minimum_seed=false,bool cell_cache=false)
     {
         Policy policy(.01, .2, true);
         Box box{{-12, -12, -12}, {12, 12, 12}};
@@ -38,6 +38,8 @@ namespace
         if(affine)affine_bounds=experiment::buildAffineFieldBounds(tiled_data.data(),3,3,cap_tiles.data(),box,policy.cap,field.query_bounds().arithmetic_guard,policy.h);
         PrunedCache cache;
         experiment::FusedWorkspace workspace;
+        experiment::CellSupportCache supports_cache(32);
+        workspace.cell_supports = cell_cache ? &supports_cache : nullptr;
         workspace.affine=affine?&affine_bounds:nullptr;
         workspace.compact_keys=affine;workspace.ordered_minimum=ordered;workspace.detail_timing=timing;
         workspace.reuse_supports = reuse_supports;
@@ -159,6 +161,75 @@ namespace
             require(outside,"coarse pruning hid an invalid or outside-domain sphere");
             experiment::valueMinimum(field, {{0,0,0}}, {.01}, {0}, cache, &workspace);
         }
+        if (cell_cache) require(supports_cache.hits > 0 && supports_cache.misses > 0,
+                                "cell support cache was not exercised");
+    }
+    void checkCellCacheReplacement()
+    {
+        for (std::size_t invalid : {0U, 31U, 33U, 2048U})
+        {
+            bool rejected = false;
+            try { experiment::CellSupportCache bad(invalid); }
+            catch (const std::invalid_argument&) { rejected = true; }
+            require(rejected, "invalid cell cache capacity accepted");
+        }
+        Policy policy(.01, .2, true);
+        Box box{{-12,-12,-12},{12,12,12}};
+        Field first(policy, box, std::vector<double>(cells(box), .01));
+        Field second(policy, box, std::vector<double>(cells(box), .03));
+        first.prepare_query_bounds(1); second.prepare_query_bounds(1);
+        experiment::CellSupportCache supports(32);
+        experiment::FusedWorkspace work; work.cell_supports = &supports;
+        work.ordered_minimum = work.seeded_selection = true;
+        PrunedCache cache;
+        const std::vector<Point> points{{0,0,0},{.001,.001,.001}};
+        const std::vector<double> radii{.001,.001};
+        const std::vector<std::int64_t> ids{0,1};
+        for (const Field* field : {&first, &first, &second, &second, &first})
+        {
+            const auto value = experiment::valueMinimum(*field, points, radii, ids, cache, &work);
+            require(std::abs(value.clearance - (field->value(points[0]) - .001)) < 1e-12,
+                    "cell cache reused another field's coefficients");
+        }
+        require(supports.invalidations == 2, "cell cache did not bind unique field identity");
+        std::vector<double> tiles(cells(box), .01);
+        experiment::FusedWorkspace::TiledControls view{tiles.data(),3,3};
+        work.tiled = &view;
+        require(std::abs(experiment::valueMinimum(first, points, radii, ids, cache, &work).clearance -
+                         (first.value(points[0]) - .001)) < 1e-12, "tiled cell cache changed value");
+        require(supports.invalidations == 3, "cell cache did not invalidate a changed layout");
+        const auto before = supports.hits;
+        supports.resetStatistics();
+        require(before > 0 && supports.hits == 0, "cell cache counters did not reset");
+        experiment::valueMinimum(first, points, radii, ids, cache, &work);
+        require(supports.hits > 0, "counter reset discarded warm immutable coefficients");
+    }
+    void checkValidationBounds()
+    {
+        Policy policy(.01,.2,true);
+        Box box{{-12,-12,-12},{12,12,12}};
+        const std::vector<Point> points{{0,0,0},{.02,-.01,.03},{-.02,.01,0}};
+        const std::vector<std::int64_t> ids{0,1,2};
+        for(double coefficient:{-.01,.005,.03,.2})
+        {
+            Field field(policy,box,std::vector<double>(cells(box),coefficient));
+            field.prepare_query_bounds(1);
+            experiment::FusedWorkspace work;work.ordered_minimum=work.seeded_selection=true;
+            PrunedCache cache;
+            for(double radius:{.001,.005,.015,.03})
+            {
+                const std::vector<double> radii(points.size(),radius);
+                const auto exact=experiment::valueMinimum(field,points,radii,ids,cache,&work).clearance;
+                const double bounded=experiment::validationClearance(field,points,radii,ids,cache,work,1e-6);
+                require(bounded<=exact+1e-12,"environment certificate overestimated clearance");
+                require((bounded>=-1e-5)==(exact>=-1e-5),"environment certificate changed acceptance");
+                if(exact<=0)require(bounded==exact,"uncertain or unsafe geometry skipped exact reduction");
+            }
+            auto outside=points;outside[1]={2,0,0};bool rejected=false;
+            try {experiment::validationClearance(field,outside,std::vector<double>(3,.001),ids,cache,work,1e-6);}
+            catch(const std::exception&){rejected=true;}
+            require(rejected,"positive threshold hid an outside-domain sphere");
+        }
     }
     void checkTemporal()
     {
@@ -249,7 +320,11 @@ int main()
             check(cap,true,true,true,true,true,true,true,true,ordered,false,true);
         for(bool cap : {false,true})for(bool ordered : {false,true})
             check(cap,true,true,true,true,true,true,true,true,ordered,false,false,true);
+        for (bool cap : {false,true}) for (bool tiled : {false,true}) for (bool vector : {false,true})
+            check(cap,true,true,vector,true,false,tiled,true,false,true,false,true,false,true);
+        checkCellCacheReplacement();
         checkTemporal();
+        checkValidationBounds();
         std::exception_ptr errors[2];
         std::thread workers[2];
         for (int i = 0; i < 2; ++i)
@@ -258,7 +333,7 @@ int main()
                 {
                     try
                     {
-                        check(i != 0, i == 0, i == 0, i == 0, true, true, true);
+                        check(i != 0, i == 0, i == 0, i == 0, true, true, true,false,false,false,true,false,false,true);
                     }
                     catch (...)
                     {

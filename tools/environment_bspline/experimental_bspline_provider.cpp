@@ -1,4 +1,6 @@
 #include "experimental_bspline_provider.h"
+#include "self_pair_key.h"
+#include "caller_affinity.h"
 #include "pose_jacobian.h"
 #include "sphere_centers.h"
 
@@ -26,9 +28,13 @@
 #include "fused_bspline_query.h"
 #include "shua_self_collision.h"
 #include "query_batch_executor.h"
+#include "owned_query_executor.h"
 #include "query_thread_stats.h"
 #include "selection_buffer.h"
 #include "repeat_admission.h"
+#include "self_motion_certificate.h"
+#include "environment_motion_certificate.h"
+#include "prediction_sampling.h"
 
 namespace microi_mpc::experiment
 {
@@ -89,6 +95,7 @@ namespace microi_mpc::experiment
     struct BsplineProvider::Impl
     {
         Json manifest, tile_meta;
+        std::string robot_name;
         method05::Box bounds;
         method05::Point lower, upper;
         double h, shift, tolerance, guard;
@@ -115,6 +122,7 @@ namespace microi_mpc::experiment
         std::array<method05::PrunedCache, 7> group_cache;
         std::array<method05::experiment::FusedWorkspace, 7> fused_workspace;
         method05::experiment::FusedWorkspace global_workspace;
+        std::unique_ptr<method05::experiment::CellSupportCache> cell_supports;
         std::vector<std::array<method05::experiment::FusedWorkspace::TemporalCache, 7>> temporal_cache;
         std::size_t temporal_slot = 0;
         std::array<std::vector<std::size_t>, 7> order;
@@ -122,7 +130,11 @@ namespace microi_mpc::experiment
         double previous_safe = -1;
         bool filter, group_minima, reuse_kinematics, reuse_self_rows, use_shua, clearance_validation, fused_queries;
         bool candidate_linearization = false;
+        double candidate_rows_below_m = -1;
+        bool adaptive_candidate_linearization = false;
+        std::uint64_t adaptive_row_choices = 0;
         bool fixed_selection, self_cache_admission, prefix_jacobians, borrow_jacobians, inplace_rows;
+        bool compact_self_keys = false;
         bool prefix_ready = false;
         bool kinematics_only=false;
         bool batch_snapshot=false,snapshot_verified=false;
@@ -133,6 +145,13 @@ namespace microi_mpc::experiment
         SphereCenters vector_centers;
         bool vector_sphere_centers=false;
         bool relative_self_jacobians=false;
+        bool environment_validation_bound=false, self_validation_bound=false;
+        bool self_motion_certificate=false;
+        SelfMotionCertificate local_self_motion;
+        SelfMotionCertificate::Bodies self_motion_bodies;
+        bool environment_motion_certificate=false;
+        double field_gradient_bound=0;
+        EnvironmentMotionCertificate local_environment_motion;
         RepeatAdmission admission;
         std::unique_ptr<ShuaSelfCollision> shua_self;
         const collision::CollisionQuery* self_source = nullptr;
@@ -154,6 +173,8 @@ namespace microi_mpc::experiment
                           topk_gradients = 0, max_environment_rows = 0, max_self_rows = 0, self_cache_hits = 0,
                           self_cache_misses = 0, validations = 0;
             std::uint64_t self_cache_admissions = 0, self_cache_bypasses = 0, sdk_jacobian_calls = 0;
+            std::uint64_t self_motion_checks = 0, self_motion_hits = 0;
+            std::uint64_t environment_motion_checks=0,environment_motion_links=0;
             double fk = 0, selection = 0, spatial = 0, self = 0, total = 0;
             double last_environment_lower = INFINITY;
         } stats;
@@ -175,6 +196,16 @@ namespace microi_mpc::experiment
               inplace_rows(r.value("inplace_rows",false)),
               root(r.at("repo_root"))
         {
+            candidate_rows_below_m=r.value("candidate_rows_below_m",-1.0);
+            if(!std::isfinite(candidate_rows_below_m) ||
+               (candidate_rows_below_m!=-1 && (candidate_rows_below_m<0 || candidate_rows_below_m>.03)))
+                throw std::invalid_argument("candidate row threshold requires -1 (off) or 0..30 mm");
+            environment_validation_bound=r.value("environment_validation_bound",false);
+            self_validation_bound=r.value("self_validation_bound",false);
+            if(environment_validation_bound && !fused_queries)
+                throw std::invalid_argument("environment validation bound requires fused queries");
+            if(self_validation_bound && (!use_shua || !r.value("shua_sphere_bounds",false)))
+                throw std::invalid_argument("self validation bound requires SHUA sphere hierarchy");
             if (fixed_selection) required_scratch.reserve(3);
             if (self_cache_admission && (!reuse_self_rows || !use_shua))
                 throw std::invalid_argument("self cache admission requires SHUA and enabled exact self row cache");
@@ -191,9 +222,26 @@ namespace microi_mpc::experiment
             if(vector_sphere_centers && (!group_minima || !method05::Field::simd_available()))
                 throw std::invalid_argument("vector sphere centers require per-link groups and AVX2");
             if(pose_jacobians && (!kinematics_only || !prefix_jacobians))
-                throw std::invalid_argument("pose Jacobians require the private C12A pose/prefix configuration");
+                throw std::invalid_argument("pose Jacobians require the validated C12 pose/prefix configuration");
             if(kinematics_only && (!use_shua || !prefix_jacobians || !group_minima))
                 throw std::invalid_argument("kinematics-only geometry requires the declared SHUA prefix model");
+            self_motion_certificate=r.value("self_motion_certificate",false);
+            compact_self_keys = r.value("compact_self_keys", false);
+            if (compact_self_keys && !use_shua)
+                throw std::invalid_argument("compact self keys require the fixed C12 SHUA pair inventory");
+            environment_motion_certificate=r.value("environment_motion_certificate",false);
+            if(environment_motion_certificate && (!fused_queries || !group_minima || !kinematics_only))
+                throw std::invalid_argument("environment motion bounds require fused per-link static geometry");
+            if(self_motion_certificate && (!use_shua || !group_minima || !kinematics_only))
+                throw std::invalid_argument("self motion certificates require the static bare-C12 SHUA model");
+            const int cell_capacity = r.value("cell_support_cache", 0);
+            if (cell_capacity != 0)
+            {
+                if (!fused_queries || cell_capacity < 32 || cell_capacity > 1024 ||
+                    (cell_capacity & (cell_capacity - 1)))
+                    throw std::invalid_argument("cell support cache requires fused queries and a power of two in 32..1024");
+                cell_supports = std::make_unique<method05::experiment::CellSupportCache>(cell_capacity);
+            }
             if (prefix_jacobians)
                 for (auto& j:prefix_jac) j = mora::Jacobian::Zero(6,6);
             const bool affine=r.value("environment_affine_bounds",false);
@@ -202,6 +250,7 @@ namespace microi_mpc::experiment
             if(affine && (!fused_queries || !group_minima || !r.value("seeded_selection",false)))
                 throw std::invalid_argument("affine environment bounds require fused per-link seeded queries");
             for(auto& workspace:fused_workspace) {
+                workspace.cell_supports = cell_supports.get();
                 workspace.dense_evaluation=r.value("dense_field_evaluation",false);
                 workspace.vector_gradient=r.value("vector_field_gradient",false);
                 workspace.vector_weights=r.value("vector_field_weights",false);
@@ -216,6 +265,7 @@ namespace microi_mpc::experiment
                 workspace.prefetch_bounds=r.value("prefetch_bounds",false);
                 workspace.lazy_supports=r.value("lazy_supports",false);
             }
+            global_workspace.cell_supports = cell_supports.get();
             global_workspace.dense_evaluation=r.value("dense_field_evaluation",false);
             global_workspace.vector_gradient=r.value("vector_field_gradient",false);
             global_workspace.vector_weights=r.value("vector_field_weights",false);
@@ -256,6 +306,10 @@ namespace microi_mpc::experiment
                       meta.at("control_upper_exclusive").get<method05::Key>()};
             lower = manifest.at("query_lower_m").get<method05::Point>();
             upper = manifest.at("query_upper_m").get<method05::Point>();
+            if(self_motion_certificate)
+                for(int d=0;d<3;++d)
+                    if(!std::isfinite(lower[d]) || !std::isfinite(upper[d]) || lower[d]<-2 || upper[d]>2)
+                        throw std::invalid_argument("self motion bounds require the field domain within +/-2 m");
             nx = bounds.upper[0] - bounds.lower[0];
             ny = bounds.upper[1] - bounds.lower[1];
             field = shared ? shared->field
@@ -263,6 +317,18 @@ namespace microi_mpc::experiment
                                                                directory / "controls.float64.bin");
             const auto& b = field->prepare_query_bounds(1);
             guard = b.arithmetic_guard;
+            if(environment_motion_certificate)
+            {
+                double squared=0;
+                for(int d=0;d<3;++d)
+                {
+                    const double value=b.adjacent_difference[d]/h;
+                    if(!std::isfinite(value) || value<0)
+                        throw std::invalid_argument("nonfinite field coefficient gradient bound");
+                    squared+=value*value;
+                }
+                field_gradient_bound=std::sqrt(squared)*(1+1e-12)+1e-12;
+            }
             if(r.contains("tiled_controls"))
             {
                 if(!fused_queries || !r.value("vector_supports",false) || !method05::Field::simd_available())
@@ -318,6 +384,7 @@ namespace microi_mpc::experiment
                                      tile_meta.at("data_file").get<std::string>(),
                                  tx * ty * tz * 4);
             const auto model = read(std::filesystem::path(root) / manifest.at("sphere_model").get<std::string>());
+            robot_name = model.at("robot").get<std::string>();
             if (use_shua) shua_self = std::make_unique<ShuaSelfCollision>(model, r.value("shared_shua", true),
                                                                        r.value("shua_minimum_kernel",false),r.value("shua_paired_bounds",false),
                                                                        r.value("shua_scalar_refit",false),
@@ -357,6 +424,20 @@ namespace microi_mpc::experiment
                 fixed_base_spheres != manifest.at("fixed_base_spheres").get<std::size_t>())
                 throw std::runtime_error("sphere body inventory disagrees with the binding manifest");
             centers.resize(balls.size());
+            if(self_motion_certificate || environment_motion_certificate)
+                for(int link=1;link<7;++link)
+                {
+                    Eigen::Vector3d lo=Eigen::Vector3d::Constant(INFINITY),hi=-lo;
+                    for(const auto& ball:balls)if(ball.link==link)
+                    {
+                        lo=lo.cwiseMin(ball.center);hi=hi.cwiseMax(ball.center);
+                    }
+                    auto& body=self_motion_bodies[link];
+                    body.center=(lo+hi)/2;
+                    for(const auto& ball:balls)if(ball.link==link)
+                        body.radius=std::max(body.radius,(ball.center-body.center).norm());
+                    body.radius+=1e-12; // outward reserve for the center enclosure
+                }
             candidates.reserve(balls.size());
             query_points.resize(balls.size());
             augmented_radii.resize(balls.size());
@@ -419,7 +500,8 @@ namespace microi_mpc::experiment
 
 
         Result<int> selfRows(collision::CollisionQuery& query, const JointPosition& q,
-                             const std::array<mora::SE3, 7>& poses, std::vector<cbf::CbfRow>& rows)
+                             const std::array<mora::SE3, 7>& poses, std::vector<cbf::CbfRow>& rows,
+                             SelfMotionCertificate* motion_cache = nullptr)
         {
             const auto& c = query.config();
             if (self_source != &query || self_revision != query.geometryRevision() ||
@@ -456,6 +538,7 @@ namespace microi_mpc::experiment
                     return Result<int>::failure(ErrorCode::kModelError,
                                                 "SHUA link-pair count exceeds self row capacity");
                 const auto& witnesses = shua_self->query(poses, shua_self->sharesGeometry() ? &centers : nullptr);
+                if(motion_cache)motion_cache->remember(poses,witnesses,constants::kSelfCollisionSafeDistanceM);
                 std::array<mora::Jacobian, 7> jacobians;
                 std::array<const mora::Jacobian*,7> jacobian_views{};
                 std::array<bool, 7> valid{};
@@ -473,8 +556,7 @@ namespace microi_mpc::experiment
                     if(!inplace_rows)temporary.emplace();
                     auto& row=inplace_rows ? rows.emplace_back() : *temporary;
                     row.h = witness.distance - constants::kSelfCollisionSafeDistanceM;
-                    row.pair_key =
-                        "self/link" + std::to_string(witness.link_a) + "/link" + std::to_string(witness.link_b);
+                    row.pair_key = selfPairKey(witness.link_a, witness.link_b, compact_self_keys);
                     row.link_index = witness.link_b;
                     row.is_self_collision = true;
                     if(relative_self_jacobians)
@@ -531,13 +613,16 @@ namespace microi_mpc::experiment
 
         Result<void> verify(const collision::Scene& scene)
         {
-            if (scene.robots.size() != 1 || scene.robot->GetDOF() != 6 || !scene.flange_tools.empty() ||
+            if (scene.robots.size() != 1 || !scene.robot ||
+                (robot_name != "Agilebot_GBT_C12A" && robot_name != "Agilebot_GBT_C12B") ||
+                scene.robot->GetRobotName() != robot_name ||
+                scene.robot->GetDOF() != 6 || !scene.flange_tools.empty() ||
                 !scene.dynamic_devices.empty() || scene.drives_all_arms || scene.num_static_pieces != 56 ||
                 !scene.robot->GetBaseTransform().matrix().isApprox(Eigen::Matrix4d::Identity(), 1e-12) ||
                 !scene.robot->GetUserFrame().matrix().isApprox(Eigen::Matrix4d::Identity(), 1e-12))
                 return Result<void>::failure(
                     ErrorCode::kInvalidArgument,
-                    "sphere-field trial requires bare single C12A, identity frames and static snapshot");
+                    "sphere-field trial requires the matching bare C12A/C12B model, identity frames and static snapshot");
             if (verified_env != scene.env.get())
             {
                 objects.clear();
@@ -587,7 +672,9 @@ namespace microi_mpc::experiment
 
         Result<double> query(collision::CollisionQuery& original, const JointPosition& q, const JointPosition& radius,
                              std::vector<cbf::CbfRow>& rows, bool clearance_only = false,
-                             const std::vector<std::string>* required_pairs = nullptr, double clearance_reduction = 0)
+                             const std::vector<std::string>* required_pairs = nullptr, double clearance_reduction = 0,
+                             SelfMotionCertificate* shared_self_motion = nullptr,
+                             EnvironmentMotionCertificate* shared_environment_motion = nullptr)
         {
             if (!std::isfinite(clearance_reduction) || clearance_reduction < 0 ||
                 clearance_reduction > original.config().safe_distance_m)
@@ -662,7 +749,8 @@ namespace microi_mpc::experiment
                 body_high[link].setConstant(-INFINITY);
             }
             if(vector_sphere_centers)
-                outside=vector_centers.evaluate(poses,group_ids,centers,query_points,group_points,lower,upper,!clearance_only);
+                outside=vector_centers.evaluate(poses,group_ids,centers,query_points,group_points,lower,upper,
+                                                !clearance_only || environment_motion_certificate);
             else for (std::size_t i = 0; i < balls.size(); ++i)
             {
                 const auto& b = balls[i];
@@ -723,17 +811,67 @@ namespace microi_mpc::experiment
                 shua_self->initialize(original.scene());
                 if (shua_self->pairCount() > static_cast<std::size_t>(self_capacity))
                     return Result<double>::failure(ErrorCode::kModelError, "SHUA pair count exceeds capacity");
-                const double self_min = shua_self->minimum(poses, shua_self->sharesGeometry() ? &centers : nullptr) -
-                                        constants::kSelfCollisionSafeDistanceM;
+                std::optional<double> motion_lower;
+                if(self_motion_certificate)
+                {
+                    ++stats.self_motion_checks;
+                    auto& cache=shared_self_motion ? *shared_self_motion : local_self_motion;
+                    motion_lower=cache.lower(poses,self_motion_bodies);
+                }
+                // The extra positive reserve also separates this shortcut
+                // from FP32 witness changes near the existing numeric gate.
+                const bool motion_clear=motion_lower &&
+                    *motion_lower>2*ShuaSelfCollision::kDistanceGuardM+1e-6;
+                if(motion_clear)++stats.self_motion_hits;
+                const double self_min = motion_clear ? *motion_lower :
+                    shua_self->minimum(poses, shua_self->sharesGeometry() ? &centers : nullptr,
+                                       self_validation_bound) - constants::kSelfCollisionSafeDistanceM;
                 stats.self += seconds(self_begin);
                 const auto environment_begin = Clock::now();
-                const auto minimum = fused_queries
-                                         ? method05::experiment::valueMinimum(*field, query_points, augmented_radii,
-                                                                              ids, coarse_cache, &global_workspace)
-                                         : method05::minimum_pruned_fast(*field, query_points, augmented_radii, ids,
-                                                                         coarse_cache, true, true, false);
+                std::optional<std::array<double,7>> motion_environment;
+                if(environment_motion_certificate)
+                {
+                    ++stats.environment_motion_checks;
+                    auto& cache=shared_environment_motion ? *shared_environment_motion : local_environment_motion;
+                    motion_environment=cache.lower(poses,self_motion_bodies,field_gradient_bound,safe,1e-9+8*guard);
+                }
+                int clear_links=0;
+                if(motion_environment)
+                    for(int link=1;link<7;++link)clear_links+=(*motion_environment)[link]>2*tolerance+1e-6;
+                // Per-link dispatch is worthwhile only if most links can be
+                // bounded. Otherwise keep the original single global query.
+                const bool link_validation=clear_links>=3;
+                std::array<method05::Minimum,7> fresh_links;
+                std::array<bool,7> evaluated{};
+                double environment_min=INFINITY;
+                if(link_validation)
+                {
+                    for(int link=1;link<7;++link)
+                    {
+                        if((*motion_environment)[link]>2*tolerance+1e-6)
+                        {
+                            ++stats.environment_motion_links;
+                            environment_min=std::min(environment_min,(*motion_environment)[link]+guard);
+                        }
+                        else
+                        {
+                            fresh_links[link]=method05::experiment::valueMinimum(*field,group_points[link],group_radii[link],
+                                group_ids[link],group_cache[link],&fused_workspace[link]);
+                            evaluated[link]=true;
+                            environment_min=std::min(environment_min,fresh_links[link].clearance);
+                        }
+                    }
+                }
+                else environment_min = environment_validation_bound
+                    ? method05::experiment::validationClearance(*field,query_points,augmented_radii,ids,
+                                                               coarse_cache,global_workspace,guard+1e-6)
+                    : (fused_queries
+                        ? method05::experiment::valueMinimum(*field, query_points, augmented_radii,
+                                                            ids, coarse_cache, &global_workspace)
+                        : method05::minimum_pruned_fast(*field, query_points, augmented_radii, ids,
+                                                       coarse_cache, true, true, false)).clearance;
                 stats.considered += balls.size();
-                stats.last_environment_lower = minimum.clearance - guard;
+                stats.last_environment_lower = environment_min - guard;
                 // Only rejected candidates need identities. Keep the common
                 // feasible check as one complete global reduction, without J.
                 if (stats.last_environment_lower < -tolerance)
@@ -744,8 +882,9 @@ namespace microi_mpc::experiment
                                 group_points[link][i]=query_points[group_ids[link][i]];
                     for (int link = 1; link <= 6; ++link)
                     {
+                        if(link_validation && !evaluated[link])continue;
                         const auto witness =
-                            fused_queries
+                            evaluated[link] ? fresh_links[link] : fused_queries
                                 ? method05::experiment::valueMinimum(*field, group_points[link], group_radii[link],
                                                                      group_ids[link], group_cache[link],
                                                                      &fused_workspace[link])
@@ -766,7 +905,8 @@ namespace microi_mpc::experiment
             if (group_minima)
             {
                 const auto self_begin = Clock::now();
-                auto self = selfRows(original, q, poses, rows);
+                auto self = selfRows(original, q, poses, rows,
+                    self_motion_certificate ? (shared_self_motion ? shared_self_motion : &local_self_motion) : nullptr);
                 stats.self += seconds(self_begin);
                 if (!self) return Result<double>::failure(self.code, self.message);
                 if(!use_shua) canonicalSelfRows(rows);
@@ -778,6 +918,7 @@ namespace microi_mpc::experiment
                 double minimum = INFINITY;
                 for (const auto& row : rows) minimum = std::min(minimum, row.h);
                 stats.last_environment_lower = INFINITY;
+                std::array<double,7> environment_h{};
                 const auto selection = Clock::now();
                 for (int link = 1; link <= 6; ++link)
                 {
@@ -814,6 +955,7 @@ namespace microi_mpc::experiment
                     }
                     stats.considered += group_points[link].size();
                     stats.last_environment_lower = std::min(stats.last_environment_lower, closest.clearance - guard);
+                    environment_h[link]=closest.clearance-guard;
                     // Exact nearest-k selection: only a certified lower bound
                     // above the current kth evaluated value can omit a sphere.
                     const auto less = [&](const auto& a, const auto& b) {
@@ -927,6 +1069,11 @@ namespace microi_mpc::experiment
                 stats.max_environment_rows =
                     std::max(stats.max_environment_rows, static_cast<std::uint64_t>(6 * rows_per_link));
                 stats.selection += seconds(selection);
+                if(environment_motion_certificate)
+                {
+                    auto& cache=shared_environment_motion ? *shared_environment_motion : local_environment_motion;
+                    cache.remember(poses,environment_h,safe);
+                }
                 // Required rows may occupy every slot. The returned minimum
                 // still covers all spheres, including an unselected witness.
                 return Result<double>::success(std::min(minimum, stats.last_environment_lower));
@@ -1039,6 +1186,8 @@ namespace microi_mpc::experiment
             Impl::Stats before;
             QueryThreadStats usage_before,usage;
             Timing last;
+            std::vector<SelfMotionCertificate> owned_self_motion;
+            std::vector<EnvironmentMotionCertificate> owned_environment_motion;
         };
         Json request;
         int count, chunk_size;
@@ -1046,12 +1195,38 @@ namespace microi_mpc::experiment
         std::vector<int> worker_cpus;
         std::vector<std::unique_ptr<Worker>> workers;
         std::unique_ptr<QueryBatchExecutor> executor;
+        const std::function<void(std::size_t)>* stage_task=nullptr;
+        struct OwnedInput
+        {
+            JointPosition anchor{}, maximum_deviation{};
+            std::vector<std::string> required;
+            bool clearance_only = false;
+            double reduction = 0;
+            std::size_t sample = 0;
+            std::uint64_t epoch = 0;
+            Clock::time_point published;
+        };
+        struct OwnedOutput
+        {
+            Result<double> result;
+            std::vector<cbf::CbfRow> rows;
+            Timing timing;
+            double finished = 0;
+            int lane = -1;
+        };
+        std::unique_ptr<OwnedQueryExecutor<OwnedInput,OwnedOutput>> owned_executor;
+        std::uint64_t hedged_queries = 0, batches_with_pending_callbacks = 0;
+        std::uint64_t owned_epoch = 0;
         const std::vector<collision::PredictionGeometryRequest>* jobs = nullptr;
         std::vector<Result<double>>* outputs = nullptr;
         std::vector<Result<double>> output_storage;
+        std::vector<SelfMotionCertificate> self_motion_slots;
+        std::vector<EnvironmentMotionCertificate> environment_motion_slots;
         double batch_wall = 0, finish_spread = 0;
         Clock::time_point batch_started;
         std::uint64_t batches = 0;
+        std::uint64_t initializations = 0;
+        std::uint64_t spin_completions=0,parked_batches=0;
         Timing timing;
         std::ofstream capture;
         std::size_t captured_batches = 0;
@@ -1069,6 +1244,10 @@ namespace microi_mpc::experiment
                 throw std::invalid_argument("task completion requires dynamic query scheduling");
             if (caller_participates && (!dynamic_schedule || !task_completion || r.value("pin_query_workers", false)))
                 throw std::invalid_argument("caller queries require dynamic completion and unpinned workers");
+            const int hedge_us = r.value("query_hedge_us",0);
+            if (hedge_us && (hedge_us < 50 || hedge_us > 5000 || count < 2 || !caller_participates ||
+                             !r.value("kinematics_only",false) || r.value("self_backend",std::string("shua")) != "shua"))
+                throw std::invalid_argument("owned query hedging requires 50..5000 us and the static SHUA caller pool");
             if (r.value("pin_query_workers", false))
             {
                 cpu_set_t available;
@@ -1080,6 +1259,8 @@ namespace microi_mpc::experiment
                 if (worker_cpus.size() != static_cast<std::size_t>(count))
                     throw std::invalid_argument("pinning requires one permitted CPU per query worker");
             }
+            if(r.contains("query_affinity_cpus"))
+                worker_cpus=requestedQueryCpus(r);
             output_storage.reserve(4096);
             if (r.contains("capture_query_batches"))
             {
@@ -1088,10 +1269,21 @@ namespace microi_mpc::experiment
                 capture.write("MPCQRY01", 8);
             }
         }
-        ~Pool() { if (executor) executor->stop(); }
+        ~Pool() { if (executor) executor->stop(); if (owned_executor) owned_executor->stop(); }
         void initialize(const Impl& shared, const collision::CollisionQuery::Config& config)
         {
-            if (executor) return;
+            if (executor || owned_executor) return;
+            if(request.value("self_motion_certificate",false))
+            {
+                // A logical sample is assigned to one task per synchronous
+                // batch. Slots survive worker reassignment; no slot is read or
+                // written by two tasks concurrently. Larger unusual batches
+                // simply use the worker-local conservative cache instead.
+                const auto slots=predictionMotionCacheSlots(request);
+                self_motion_slots.resize(slots);
+            }
+            if(request.value("environment_motion_certificate",false))
+                environment_motion_slots.resize(predictionMotionCacheSlots(request));
             workers.clear();
             collision::SceneLoaderOptions options;
             options.load_flange_tools = false;
@@ -1103,11 +1295,69 @@ namespace microi_mpc::experiment
                 auto loaded = worker->query.initialize(std::move(scene.value), config);
                 if (!loaded) throw std::runtime_error(loaded.message);
                 worker->geometry = std::make_unique<Impl>(request, shared.filter, &shared);
+                if (request.value("query_hedge_us",0))
+                {
+                    const auto slots = predictionMotionCacheSlots(request);
+                    if (shared.self_motion_certificate) worker->owned_self_motion.resize(slots);
+                    if (shared.environment_motion_certificate) worker->owned_environment_motion.resize(slots);
+                }
                 workers.push_back(std::move(worker));
             }
+            if (request.value("query_hedge_us",0))
+            {
+                using Executor = OwnedQueryExecutor<OwnedInput,OwnedOutput>;
+                typename Executor::Callbacks c;
+                c.start = [this](int) {if(request.value("query_realtime_priority",0))pthread_setname_np(pthread_self(),"mmpc_geo");};
+                const int row_capacity = request.at("bspline_row_capacity");
+                if (row_capacity < 1 || row_capacity > 4096) throw std::invalid_argument("invalid owned query row capacity");
+                c.prepare = [row_capacity](OwnedInput& in,OwnedOutput& out)
+                {in.required.reserve(row_capacity);out.rows.reserve(row_capacity);};
+                c.configure = [this](int lane,std::thread::native_handle_type thread)
+                {
+                    if (worker_cpus.empty()) return;
+                    cpu_set_t mask;CPU_ZERO(&mask);CPU_SET(worker_cpus[lane],&mask);
+                    if (pthread_setaffinity_np(thread,sizeof(mask),&mask)) throw std::runtime_error("cannot pin owned query worker");
+                };
+                c.task = [this](int lane,const OwnedInput& in,OwnedOutput& out)
+                {
+                    auto& w = *workers[lane];
+                    const auto begin = Clock::now();
+                    const double cpu_begin = thread_timing ? threadCpuSeconds() : 0;
+                    const auto before = w.geometry->stats;
+                    const auto original_before = w.query.queryCounts().full_scene;
+                    // Duplicate queries may write only worker-local caches.
+                    w.geometry->batch_snapshot = true;
+                    if (w.last_epoch != in.epoch)
+                    {w.geometry->snapshot_verified=false;w.last_epoch=in.epoch;}
+                    w.geometry->temporal_slot = in.sample;
+                    out.result = w.geometry->query(w.query,in.anchor,in.maximum_deviation,out.rows,
+                        in.clearance_only,&in.required,in.reduction,
+                        in.sample < w.owned_self_motion.size() ? &w.owned_self_motion[in.sample] : nullptr,
+                        in.sample < w.owned_environment_motion.size() ? &w.owned_environment_motion[in.sample] : nullptr);
+                    if (w.query.queryCounts().full_scene != original_before)
+                        throw std::runtime_error("owned worker queried original environment");
+                    out.timing = {};
+                    out.timing.critical_work = seconds(begin);
+                    out.timing.critical_cpu = thread_timing ? threadCpuSeconds()-cpu_begin : 0;
+                    out.timing.critical_fk = w.geometry->stats.fk-before.fk;
+                    out.timing.critical_environment = w.geometry->stats.selection-before.selection;
+                    out.timing.critical_self = w.geometry->stats.self-before.self;
+                    out.finished = seconds(in.published);out.lane = lane;
+                    w.geometry->stats.total += out.timing.critical_work;
+                    w.work_seconds += out.timing.critical_work;
+                    w.last.critical_cpu += out.timing.critical_cpu;
+                    ++w.completed_jobs;
+                };
+                const auto capacity = predictionMotionCacheSlots(request);
+                owned_executor = std::make_unique<Executor>(count,capacity,request.at("query_hedge_us"),std::move(c));
+                ++initializations;
+                return;
+            }
             QueryBatchExecutor::Callbacks callbacks;
+            callbacks.start = [this](int) {if(request.value("query_realtime_priority",0))pthread_setname_np(pthread_self(),"mmpc_geo");};
             callbacks.enter = [this](int lane, std::uint64_t epoch)
             {
+                if(stage_task) return;
                 auto& w = *workers[lane];
                 w.geometry->batch_snapshot=request.value("batch_snapshot_check",false);
                 w.geometry->snapshot_verified=false;
@@ -1122,6 +1372,7 @@ namespace microi_mpc::experiment
             };
             callbacks.task = [this](int lane, std::size_t i)
             {
+                if(stage_task) {(*stage_task)(i);return;}
                 auto& w = *workers[lane];
                 const auto begin = Clock::now();
                 try
@@ -1132,7 +1383,9 @@ namespace microi_mpc::experiment
                     w.geometry->temporal_slot = i;
                     (*outputs)[i] = w.geometry->query(w.query, item.anchor, item.maximum_deviation, *item.rows,
                                                      item.clearance_only, item.required_pairs,
-                                                     item.environment_clearance_reduction_m);
+                                                     item.environment_clearance_reduction_m,
+                                                     i<self_motion_slots.size() ? &self_motion_slots[i] : nullptr,
+                                                     i<environment_motion_slots.size() ? &environment_motion_slots[i] : nullptr);
                     if (w.query.queryCounts().full_scene != before)
                         throw std::runtime_error("worker queried original environment");
                 }
@@ -1145,6 +1398,7 @@ namespace microi_mpc::experiment
             };
             callbacks.leave = [this](int lane, std::uint64_t)
             {
+                if(stage_task) return;
                 auto& w = *workers[lane];
                 w.geometry->batch_snapshot=false;
                 w.last_finish_seconds = seconds(batch_started);
@@ -1168,7 +1422,10 @@ namespace microi_mpc::experiment
                     throw std::runtime_error("cannot pin geometry worker");
             };
             executor = std::make_unique<QueryBatchExecutor>(count,chunk_size,dynamic_schedule,task_completion,
-                                                            std::move(callbacks),caller_participates);
+                                                            std::move(callbacks),caller_participates,
+                                                            request.value("query_wait_spin_us",0),
+                                                            request.value("query_worker_spin_us",0));
+            ++initializations;
         }
     };
     BsplineProvider::BsplineProvider(const Json& r, bool filter)
@@ -1176,6 +1433,16 @@ namespace microi_mpc::experiment
     {
     }
     BsplineProvider::~BsplineProvider() = default;
+    void BsplineProvider::runStageTasks(std::size_t count,const std::function<void(std::size_t)>& task)
+    {
+        if(!task || !count || count>std::size_t(pool_->request.value("horizon",32)+1) ||
+           !pool_->executor || pool_->owned_executor || pool_->jobs || pool_->stage_task)
+            throw std::runtime_error("feedback stage executor requires an initialized idle synchronous query pool");
+        pool_->stage_task=&task;
+        struct Clear {Pool& pool;~Clear(){pool.stage_task=nullptr;}} clear{*pool_};
+        pool_->executor->run(count);
+    }
+
     Result<double> BsplineProvider::queryWithClearance(collision::CollisionQuery& original,
                                                      const collision::PredictionGeometryRequest& request)
     {
@@ -1187,6 +1454,10 @@ namespace microi_mpc::experiment
             auto result = impl_->query(original, request.anchor, request.maximum_deviation, *request.rows,
                                       request.clearance_only, request.required_pairs,
                                       request.environment_clearance_reduction_m);
+            // A stationary horizon can use only this serial entry throughout
+            // prepareStep(). Create the declared batch resources here too,
+            // before a later moving target enters the timed control loop.
+            if (result && pool_->count > 1) pool_->initialize(*impl_, original.config());
             impl_->stats.total += seconds(started);
             return result;
         }
@@ -1198,7 +1469,10 @@ namespace microi_mpc::experiment
     bool BsplineProvider::usesBatchQueries() const noexcept { return true; }
     bool BsplineProvider::supportsClearanceQueries() const noexcept
     {
-        return impl_->use_shua && impl_->clearance_validation && !impl_->candidate_linearization;
+        if(impl_->use_shua && impl_->clearance_validation && !impl_->candidate_linearization &&
+           impl_->adaptive_candidate_linearization)++impl_->adaptive_row_choices;
+        return impl_->use_shua && impl_->clearance_validation && !impl_->candidate_linearization &&
+               !impl_->adaptive_candidate_linearization;
     }
     void BsplineProvider::setCandidateLinearization(bool enabled) noexcept
     {
@@ -1225,6 +1499,15 @@ namespace microi_mpc::experiment
     {
         using Out = Result<std::vector<double>>;
         const auto start = Clock::now();
+        // Only the master updates this preference, after a complete ordered
+        // full-row batch. Distances/gradients are never reused at another pose.
+        const auto remember_minimum = [&](const std::vector<double>& minima)
+        {
+            if(impl_->candidate_rows_below_m<0 || requests.empty() || minima.empty() ||
+               std::any_of(requests.begin(),requests.end(),[](const auto& r){return r.clearance_only;}))return;
+            impl_->adaptive_candidate_linearization=
+                *std::min_element(minima.begin(),minima.end())<=impl_->candidate_rows_below_m;
+        };
         // Explicit offline instrumentation only. Captured runs must never be
         // used as runtime latency evidence; replay timing excludes this I/O.
         if (pool_->capture.is_open())
@@ -1243,7 +1526,18 @@ namespace microi_mpc::experiment
             pool_->capture.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
             if (!pool_->capture) return Out::failure(ErrorCode::kModelError, "offline query capture write failed");
         }
-        if (pool_->count == 1 || requests.size() < 2) return PredictionGeometryProvider::queryBatch(original, requests);
+        // A realtime profile must create every named worker during warmup,
+        // even when pose deduplication leaves only one stationary request.
+        // Otherwise later nonstationary queries would create unscheduled lanes.
+        if (pool_->count == 1 || requests.empty() ||
+            (requests.size() < 2 && !pool_->request.value("query_realtime_priority",0) &&
+             !(pool_->request.contains("feedback_control") &&
+               pool_->request.at("feedback_control").value("qp_parallel_rows",false))))
+        {
+            auto result=PredictionGeometryProvider::queryBatch(original,requests);
+            if(result)remember_minimum(result.value);
+            return result;
+        }
         try
         {
             auto valid = impl_->verify(original.scene());
@@ -1257,6 +1551,55 @@ namespace microi_mpc::experiment
                 config.max_rows_per_group != saved.max_rows_per_group)
                 return Out::failure(ErrorCode::kModelError,
                                     "collision configuration changed after pool initialization");
+            if (pool_->owned_executor)
+            {
+                auto& caller = *pool_->workers.back();
+                const double caller_work = caller.work_seconds, caller_cpu = caller.last.critical_cpu;
+                const auto caller_jobs = caller.completed_jobs;
+                std::vector<double> minima(requests.size());
+                std::optional<Result<double>> error;
+                std::array<double,8> lane_finish{};
+                std::array<Timing,8> lane_timing{};
+                const auto epoch = ++pool_->owned_epoch;
+                const auto report = pool_->owned_executor->run(requests.size(),
+                    [&](std::size_t i,Pool::OwnedInput& in)
+                    {
+                        const auto& r = requests[i];
+                        if (!r.rows) throw std::invalid_argument("null owned row destination");
+                        in.anchor=r.anchor;in.maximum_deviation=r.maximum_deviation;in.clearance_only=r.clearance_only;
+                        in.reduction=r.environment_clearance_reduction_m;in.sample=i;in.published=start;
+                        in.epoch=epoch;
+                        if (r.required_pairs) in.required=*r.required_pairs; else in.required.clear();
+                    },
+                    [&](std::size_t i,Pool::OwnedOutput& out)
+                    {
+                        requests[i].rows->swap(out.rows);minima[i]=out.result.value;
+                        if (!out.result && !error) error=out.result;
+                        auto& timing = lane_timing[out.lane];
+                        timing.critical_work += out.timing.critical_work;
+                        timing.critical_cpu += out.timing.critical_cpu;
+                        timing.critical_fk += out.timing.critical_fk;
+                        timing.critical_environment += out.timing.critical_environment;
+                        timing.critical_self += out.timing.critical_self;
+                        lane_finish[out.lane] = std::max(lane_finish[out.lane],out.finished);
+                    });
+                const auto critical_lane = std::max_element(lane_finish.begin(),lane_finish.end())-lane_finish.begin();
+                const auto& critical = lane_timing[critical_lane];
+                pool_->hedged_queries += report.hedges;
+                pool_->batches_with_pending_callbacks += report.still_active > 0;
+                pool_->timing.critical_fk += critical.critical_fk;
+                pool_->timing.critical_environment += critical.critical_environment;
+                pool_->timing.critical_self += critical.critical_self;
+                pool_->timing.critical_cpu += critical.critical_cpu;
+                pool_->timing.critical_work += critical.critical_work;
+                pool_->timing.caller_work += caller.work_seconds-caller_work;
+                pool_->timing.caller_cpu += caller.last.critical_cpu-caller_cpu;
+                pool_->timing.caller_jobs += caller.completed_jobs-caller_jobs;
+                pool_->batch_wall += seconds(start);++pool_->batches;
+                if (error) return Out::failure(error->code,error->message);
+                remember_minimum(minima);
+                return Out::success(std::move(minima));
+            }
             auto& outputs = pool_->output_storage;
             outputs.resize(requests.size());
             pool_->jobs = &requests;
@@ -1268,6 +1611,8 @@ namespace microi_mpc::experiment
             } clear{*pool_};
             pool_->batch_started = Clock::now();
             const auto dispatched = pool_->executor->run(requests.size());
+            pool_->spin_completions+=dispatched.spin_completed;
+            pool_->parked_batches+=dispatched.parked;
             pool_->timing.skipped_workers += pool_->count-dispatched.admitted_workers;
             double first = INFINITY, last = 0;
             const Pool::Worker* critical = nullptr;
@@ -1317,6 +1662,7 @@ namespace microi_mpc::experiment
                 if (!output) return Out::failure(output.code, output.message);
                 minima.push_back(output.value);
             }
+            remember_minimum(minima);
             return Out::success(std::move(minima));
         }
         catch (const std::exception& e)
@@ -1326,6 +1672,7 @@ namespace microi_mpc::experiment
     }
     collision::CollisionQuery::QueryCounts BsplineProvider::workerQueryCounts() const
     {
+        if (pool_->owned_executor) pool_->owned_executor->drain();
         collision::CollisionQuery::QueryCounts result;
         for (const auto& worker : pool_->workers)
         {
@@ -1376,15 +1723,26 @@ namespace microi_mpc::experiment
     }
     Json BsplineProvider::statistics() const
     {
+        if (pool_->owned_executor) pool_->owned_executor->drain();
         auto s = impl_->stats;
         std::uint64_t shua_queries = 0, shua_checks = 0, witness_changes = 0, global_queries = 0, tree_refits = 0,
                       group_batches = 0, sphere_node_tests=0;
         std::uint64_t world_node_updates=0;
+        std::uint64_t self_bound_queries=0,self_bound_certificates=0,environment_bound_queries=0,environment_bound_certificates=0;
         double placement_time = 0, packing_time = 0, search_time = 0;
         std::uint64_t temporal_queries = 0, temporal_bounds = 0;
+        std::uint64_t cell_hits = 0, cell_misses = 0, cell_stores = 0, cell_invalidations = 0;
         double field_bounds=0,field_supports=0,field_values=0,field_gradients=0,field_seed=0,field_candidates=0;
         const auto accumulate_temporal = [&](const Impl& implementation)
         {
+            if (implementation.cell_supports)
+            {
+                const auto& c = *implementation.cell_supports;
+                cell_hits += c.hits; cell_misses += c.misses; cell_stores += c.stores;
+                cell_invalidations += c.invalidations;
+            }
+            environment_bound_queries+=implementation.global_workspace.validation_bound_queries;
+            environment_bound_certificates+=implementation.global_workspace.validation_bound_certificates;
             const auto add_field=[&](const method05::PrunedCache& cache){const auto& t=cache.statistics;
                 field_bounds+=t.bound_seconds;field_supports+=t.support_seconds;field_values+=t.value_seconds;
                 field_gradients+=t.gradient_seconds;field_seed+=t.seed_seconds;field_candidates+=t.candidate_filter_seconds;};
@@ -1405,6 +1763,8 @@ namespace microi_mpc::experiment
             if (!implementation.shua_self) return;
             shua_queries += implementation.shua_self->queries;
             global_queries += implementation.shua_self->global_queries;
+            self_bound_queries+=implementation.shua_self->validation_bound_queries;
+            self_bound_certificates+=implementation.shua_self->validation_bound_certificates;
             tree_refits += implementation.shua_self->tree_refits;
             group_batches += implementation.shua_self->group_batches;
             placement_time += implementation.shua_self->placement_seconds;
@@ -1453,6 +1813,10 @@ namespace microi_mpc::experiment
             s.self_cache_misses += t.self_cache_misses;
             s.self_cache_admissions += t.self_cache_admissions;
             s.self_cache_bypasses += t.self_cache_bypasses;
+            s.self_motion_checks += t.self_motion_checks;
+            s.self_motion_hits += t.self_motion_hits;
+            s.environment_motion_checks+=t.environment_motion_checks;
+            s.environment_motion_links+=t.environment_motion_links;
             s.sdk_jacobian_calls += t.sdk_jacobian_calls;
             s.fk += t.fk;
             s.selection += t.selection;
@@ -1474,11 +1838,21 @@ namespace microi_mpc::experiment
         gradients += s.topk_gradients;
         const auto worker_counts = workerQueryCounts();
         return {{"pose_queries", s.queries},
+                {"query_hedge_us", pool_->request.value("query_hedge_us",0)},
+                {"hedged_queries", pool_->hedged_queries},
+                {"batches_with_pending_callbacks", pool_->batches_with_pending_callbacks},
+                {"query_callback_scope",pool_->owned_executor ? "owned batch inputs; first complete per-pose result; late duplicate drained at diagnostics/destruction" : "all admitted callbacks complete before return"},
+                {"critical_query_timing_scope",pool_->owned_executor ? "sum of winning tasks on last-publishing lane; caller timing includes its losing duplicates; detailed totals include drained callbacks" : "whole last-finishing admitted lane"},
                 {"clearance_only_queries", s.validations},
                 {"clearance_validation", impl_->clearance_validation},
+                {"candidate_rows_below_m",impl_->candidate_rows_below_m},
+                {"adaptive_candidate_row_choices",impl_->adaptive_row_choices},
                 {"fused_queries", impl_->fused_queries},
                 {"fixed_query_selection", impl_->fixed_selection},
                 {"reuse_supports", impl_->fused_workspace.front().reuse_supports},
+                {"cell_support_cache", impl_->cell_supports ? impl_->cell_supports->capacity() : 0},
+                {"cell_support_hits", cell_hits}, {"cell_support_misses", cell_misses},
+                {"cell_support_stores", cell_stores}, {"cell_support_invalidations", cell_invalidations},
                 {"seeded_selection", impl_->fused_workspace.front().seeded_selection},
                 {"vector_supports", impl_->fused_workspace.front().vector_supports},
                 {"prefetch_bounds", impl_->fused_workspace.front().prefetch_bounds},
@@ -1489,10 +1863,26 @@ namespace microi_mpc::experiment
                 {"support_reuses", support_reuses},
                 {"shua_global_queries", global_queries},
                 {"self_backend", impl_->use_shua ? "shua" : "mora"},
+                {"compact_self_keys", impl_->compact_self_keys},
                 {"self_constraint_representation",
                  impl_->use_shua ? "one_minimum_per_enabled_link_pair" : "mora_convex_contacts"},
                 {"self_pair_inventory", self_pairs},
                 {"shua_pair_queries", shua_queries},
+                {"self_validation_bound",impl_->self_validation_bound},
+                {"self_validation_bound_queries",self_bound_queries},
+                {"self_validation_bound_certificates",self_bound_certificates},
+                {"self_motion_certificate",impl_->self_motion_certificate},
+                {"self_motion_slots",pool_->self_motion_slots.size()},
+                {"self_motion_checks",s.self_motion_checks},
+                {"self_motion_hits",s.self_motion_hits},
+                {"environment_motion_certificate",impl_->environment_motion_certificate},
+                {"environment_motion_slots",pool_->environment_motion_slots.size()},
+                {"environment_motion_checks",s.environment_motion_checks},
+                {"environment_motion_links",s.environment_motion_links},
+                {"field_gradient_bound",impl_->field_gradient_bound},
+                {"environment_validation_bound",impl_->environment_validation_bound},
+                {"environment_validation_bound_queries",environment_bound_queries},
+                {"environment_validation_bound_certificates",environment_bound_certificates},
                 {"shua_sphere_checks", shua_checks},
                 {"shua_witness_changes", witness_changes},
                 {"shua_tree_refits", tree_refits},
@@ -1551,10 +1941,20 @@ namespace microi_mpc::experiment
                 {"constraint_representation", impl_->group_minima ? "per_link_nearest_k" : "per_sphere_affine_rows"},
                 {"rows_per_link", impl_->rows_per_link},
                 {"query_workers", pool_->count},
+                {"initialized_query_workers", pool_->workers.size()},
+                {"query_pool_initializations", pool_->initializations},
                 {"query_chunk_size", pool_->chunk_size},
                 {"query_dynamic_schedule", pool_->dynamic_schedule},
                 {"query_task_completion", pool_->task_completion},
                 {"query_caller_participates", pool_->caller_participates},
+                {"query_affinity_cpus",pool_->worker_cpus},
+                {"query_wait_spin_us",pool_->request.value("query_wait_spin_us",0)},
+                {"query_worker_spin_us",pool_->request.value("query_worker_spin_us",0)},
+                {"query_spin_completions",pool_->spin_completions},
+                {"query_parked_batches",pool_->parked_batches},
+                {"validation_clearance_kind",impl_->environment_validation_bound || impl_->self_validation_bound ||
+                    impl_->self_motion_certificate || impl_->environment_motion_certificate
+                    ? "conservative_lower_bound_or_complete_minimum" : "complete_minimum"},
                 {"caller_jobs", pool_->timing.caller_jobs},
                 {"caller_work_seconds", pool_->timing.caller_work},
                 {"caller_cpu_seconds", pool_->timing.caller_cpu},
@@ -1602,12 +2002,17 @@ namespace microi_mpc::experiment
     }
     void BsplineProvider::resetStatistics()
     {
+        if (pool_->owned_executor) pool_->owned_executor->drain();
+        impl_->adaptive_row_choices=0;
+        pool_->hedged_queries = pool_->batches_with_pending_callbacks = 0;
         const auto reset_self = [](Impl& implementation)
         {
-
+            if (implementation.cell_supports) implementation.cell_supports->resetStatistics();
+            implementation.global_workspace.validation_bound_queries=implementation.global_workspace.validation_bound_certificates=0;
             for (auto& slot : implementation.temporal_cache)
                 for (auto& cache : slot) cache.queries = cache.improved_bounds = 0;
             if (!implementation.shua_self) return;
+            implementation.shua_self->validation_bound_queries=implementation.shua_self->validation_bound_certificates=0;
             implementation.shua_self->sphere_bounds.checks=implementation.shua_self->sphere_bounds.node_tests=0;
             implementation.shua_self->sphere_bounds.world_node_updates=0;
             implementation.shua_self->queries = implementation.shua_self->checks =
@@ -1622,6 +2027,7 @@ namespace microi_mpc::experiment
         for (auto& cache : impl_->group_cache) cache.statistics = {};
         pool_->batch_wall = 0;
         pool_->batches = 0;
+        pool_->spin_completions=pool_->parked_batches=0;
         pool_->finish_spread = 0;
         pool_->timing = {};
         for (auto& worker : pool_->workers)

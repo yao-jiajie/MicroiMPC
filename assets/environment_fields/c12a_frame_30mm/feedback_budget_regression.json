@@ -1,0 +1,256 @@
+{
+  "schema": "microimpc.feedback-budget-regression.v1",
+  "scope": "current matching build; virtual/synthetic software checks only",
+  "passed": true,
+  "verifier": {
+    "path": "build-deps/feedback-fast/validation/verify_round70.py",
+    "sha256": "4ebd4183f5d4b6c57516c18bdabcc21fe641bd23b69a1d0fb0167ac5c39bb2d6"
+  },
+  "build": {
+    "path": "build-deps/feedback-fast/build_identity.json",
+    "sha256": "6649d2daf6f7141bf7138d13fd36b44aaf72e2daf614aa311076961a556ae857"
+  },
+  "cpp": {
+    "passed": 385,
+    "log": {
+      "path": "build-deps/feedback-fast/validation/cpp_detail_r70.log",
+      "sha256": "d8bf7ad6f65b1119c5e85a62342e32e90c340be0698eb5b84bfeb5babedb2211"
+    }
+  },
+  "python": {
+    "passed": 42,
+    "subtests": 24,
+    "log": {
+      "path": "build-deps/feedback-fast/python-r70.log",
+      "sha256": "2a318711ed26cbeec7e382291da57523fd924d6366bf912df060d520f3370203"
+    }
+  },
+  "guards": {
+    "passed": 29,
+    "summary": {
+      "path": "build-deps/feedback-fast/validation/guards-r70/summary.json",
+      "sha256": "c1c9e8817288fa806b6b84060681ad37a04cfdad379c3a411e1591889474811d"
+    }
+  },
+  "disabled_observe_command_equivalence_cases": 4,
+  "full17_timing_audit": {
+    "path": "assets/environment_fields/c12a_frame_30mm/feedback_budget_validation.json",
+    "sha256": "f35e6090ba683656c046009606f624172106789cd640efc9a292fc6352a389d4"
+  },
+  "offline": {
+    "summary": {
+      "path": "build-deps/feedback-fast/validation/offline-r70/summary.json",
+      "sha256": "af2954263fcd0c924b0dc7956a65c6ef9c4ebeb2a85aa773b04b0e11f74fe992"
+    },
+    "cases": [
+      {
+        "case": "ideal",
+        "mode": "disabled",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/ideal_disabled_0/result.json",
+          "sha256": "f450354fd49150ba0e46ff01f040df316e9ab897e75d56dd92c5ebe24c05a741"
+        }
+      },
+      {
+        "case": "ideal",
+        "mode": "observe",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/ideal_observe_0/result.json",
+          "sha256": "28e0a234fbf74219e571620d40df09fef1e0f064713ada15ff39b692ffec9ef0"
+        }
+      },
+      {
+        "case": "ideal",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/ideal_closed_loop_0/result.json",
+          "sha256": "4a73391884f3b9239f5d54f7b4415267f68047fbf79db9c0cf7a959a07572c9c"
+        }
+      },
+      {
+        "case": "bias",
+        "mode": "disabled",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/bias_disabled_0/result.json",
+          "sha256": "50f905cf9c62e4c3face4ba35a108f1c4907d22f7ddc09cc8a0e583f02900e68"
+        }
+      },
+      {
+        "case": "bias",
+        "mode": "observe",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/bias_observe_0/result.json",
+          "sha256": "2f81c5e6ee8aa93020da9f7a47c6f2d731bc6a20331d0f84f097e9d6169d4033"
+        }
+      },
+      {
+        "case": "bias",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/bias_closed_loop_0/result.json",
+          "sha256": "f47b69707d3b7b7530c54d443e190db332d37f0de6070e51ea70a363fdf192b9"
+        }
+      },
+      {
+        "case": "lag",
+        "mode": "disabled",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/lag_disabled_0/result.json",
+          "sha256": "aba52c3a4dc53e1976d32d746238e6acf738ce75ea37921c5cbabf212c800f7d"
+        }
+      },
+      {
+        "case": "lag",
+        "mode": "observe",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/lag_observe_0/result.json",
+          "sha256": "3c0723808d9a608d35263da71a8f4b743825a66418a51d2d7cb150f97f8ca710"
+        }
+      },
+      {
+        "case": "lag",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/lag_closed_loop_0/result.json",
+          "sha256": "ab3adfe367a1e43827cdda847ba43c590ee7e1005824464c02fc38aecb8ba356"
+        }
+      },
+      {
+        "case": "noise",
+        "mode": "disabled",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/noise_disabled_0/result.json",
+          "sha256": "a75389525da05f121a4d7c68abc2c8fd1a16a209f5d6effa7bb32c5307c5f096"
+        }
+      },
+      {
+        "case": "noise",
+        "mode": "observe",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/noise_observe_0/result.json",
+          "sha256": "5cf038a43d1ba770bf94bca905461cf028abf2ed0c0042e1d9e8e3b2f5e5c570"
+        }
+      },
+      {
+        "case": "noise",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/offline-r70/noise_closed_loop_0/result.json",
+          "sha256": "0bc4ef186013caa689c3826b15782c4896e3721afb1435e293ebef7b4ed9cba4"
+        }
+      }
+    ]
+  },
+  "faults": {
+    "summary": {
+      "path": "build-deps/feedback-fast/validation/faults-r70/summary.json",
+      "sha256": "f02c8843c544e4422e5dce975a26406582a40fc554984a4805d859c7ca80d561"
+    },
+    "cases": [
+      {
+        "case": "drop",
+        "mode": "closed_loop",
+        "all_reached": false,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/drop_closed_loop_0/result.json",
+          "sha256": "3b70359ff1ac067668b948f5f9022f5c4b750a6801afcb8c41c1587613d07176"
+        }
+      },
+      {
+        "case": "drop_some",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/drop_some_closed_loop_0/result.json",
+          "sha256": "b0a0c9ee203fc5f8c9666b116724fb3955e4713da952cacf95c904e7693bea2b"
+        }
+      },
+      {
+        "case": "freeze",
+        "mode": "closed_loop",
+        "all_reached": false,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/freeze_closed_loop_0/result.json",
+          "sha256": "03c41128e60de3a8d1ffc8b2e61dba4a5d2b2d69c5bea2110d328e429fe61c6c"
+        }
+      },
+      {
+        "case": "clock_jump",
+        "mode": "closed_loop",
+        "all_reached": false,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/clock_jump_closed_loop_0/result.json",
+          "sha256": "d614294e4381fe1c8cf1e9d2b977862c016e75f3da3cc2e6b1c046c206afd13a"
+        }
+      },
+      {
+        "case": "duplicates",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/duplicates_closed_loop_0/result.json",
+          "sha256": "ff62abbe14a252a9432ca1a9e33e7367a12f76d8a0f10c485a8d0917ee90cb67"
+        }
+      },
+      {
+        "case": "reorder",
+        "mode": "closed_loop",
+        "all_reached": true,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/reorder_closed_loop_0/result.json",
+          "sha256": "eae8c9e03049700d7139b6117c3d7f7fca2ff1c160ee0d8ad155099a5b169e1d"
+        }
+      },
+      {
+        "case": "malformed",
+        "mode": "closed_loop",
+        "all_reached": false,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/malformed_closed_loop_0/result.json",
+          "sha256": "6cdd2df26094e842b470cd750921a8bc84317aa8de5b8219182660ea1f051dbd"
+        }
+      },
+      {
+        "case": "ack_drop",
+        "mode": "closed_loop",
+        "all_reached": false,
+        "expected_behavior_passed": true,
+        "result": {
+          "path": "build-deps/feedback-fast/validation/faults-r70/ack_drop_closed_loop_0/result.json",
+          "sha256": "ed7f05784022d6adc75aef0b4fcb54785449f13c55c51a773bdff75b96db6287"
+        }
+      }
+    ]
+  }
+}

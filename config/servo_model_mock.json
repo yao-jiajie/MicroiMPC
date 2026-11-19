@@ -1,0 +1,18 @@
+{
+  "schema": "microimpc.servo-model.v1",
+  "model_id": "mock-first-order-8ms-v3",
+  "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+  "time_constant_s": 0.008,
+  "input_delay_s": 0.0,
+  "maximum_age_s": 0.050,
+  "maximum_bias_rad": 0.025,
+  "maximum_innovation_rad": 0.050,
+  "position_noise_rad": 0.00005,
+  "velocity_noise_rad_s": 0.0001,
+  "bias_walk_rad_sqrt_s": 0.000001,
+  "position_uncertainty_rad": 0.0005,
+  "geometry_margin_m": 0.0,
+  "maximum_qp_iterations": 40,
+  "maximum_scp_iterations": 6,
+  "maximum_backtracking_steps": 4
+}

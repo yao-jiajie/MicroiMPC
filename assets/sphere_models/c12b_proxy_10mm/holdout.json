@@ -1,0 +1,373 @@
+{
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "passed": true,
+  "seed": 20261102,
+  "fitting_seed": 20261031,
+  "probe_count": 521730,
+  "pieces": [
+    {
+      "body": "base_link",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/base_link_001.STL",
+      "probe_count": 15173,
+      "maximum_gap_m": -0.0005394707952712796,
+      "worst_point_m": [
+        -0.0019937660545110703,
+        -0.09849999845027924,
+        0.021586664021015167
+      ]
+    },
+    {
+      "body": "base_link",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/base_link_005.STL",
+      "probe_count": 15179,
+      "maximum_gap_m": -0.0008031058730949038,
+      "worst_point_m": [
+        0.03563123568892479,
+        -0.09179175645112991,
+        0.0
+      ]
+    },
+    {
+      "body": "base_link",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/base_link_007.STL",
+      "probe_count": 16166,
+      "maximum_gap_m": -0.00020948970538315487,
+      "worst_point_m": [
+        0.08355000615119934,
+        -0.04521501064300537,
+        0.0
+      ]
+    },
+    {
+      "body": "link1",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link1_000.STL",
+      "probe_count": 17999,
+      "maximum_gap_m": -0.0003177706851194284,
+      "worst_point_m": [
+        -0.05510886965901239,
+        -0.051926483500545205,
+        0.06561195786155011
+      ]
+    },
+    {
+      "body": "link1",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link1_007.STL",
+      "probe_count": 15584,
+      "maximum_gap_m": -0.0001800918384766599,
+      "worst_point_m": [
+        0.07246046027044929,
+        0.005125552708991151,
+        -0.10179120008481349
+      ]
+    },
+    {
+      "body": "link1",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link1_008.STL",
+      "probe_count": 15599,
+      "maximum_gap_m": -0.0003463343501026034,
+      "worst_point_m": [
+        0.037180274294507494,
+        -0.06510462091725687,
+        -0.06823605476603416
+      ]
+    },
+    {
+      "body": "link1",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link1_009.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0027873376159935903,
+      "worst_point_m": [
+        -0.020968715368747018,
+        0.07185922285533689,
+        -0.09076823432160293
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_000.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0025681976445839395,
+      "worst_point_m": [
+        0.04560229517647296,
+        -0.05925068940987643,
+        0.09200000017881393
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_001.STL",
+      "probe_count": 17978,
+      "maximum_gap_m": -0.0004247844585477112,
+      "worst_point_m": [
+        0.0029509799348969258,
+        -0.0762076703819073,
+        -0.06472047527726486
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_010.STL",
+      "probe_count": 15650,
+      "maximum_gap_m": -0.0004128230797701034,
+      "worst_point_m": [
+        0.0432829613993511,
+        -0.058387287704476896,
+        0.10159025239433905
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_012.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0065777442351207804,
+      "worst_point_m": [
+        0.09899894893169403,
+        0.0005220790044404566,
+        -0.07499819993972778
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_013.STL",
+      "probe_count": 15725,
+      "maximum_gap_m": -0.0005724774553303273,
+      "worst_point_m": [
+        0.015002186241490264,
+        -0.07450931737009997,
+        0.07359053276249702
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_018.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.004081668845422229,
+      "worst_point_m": [
+        0.534500002861023,
+        -0.05900004133582115,
+        0.0
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_019.STL",
+      "probe_count": 15380,
+      "maximum_gap_m": -0.00021778570994537838,
+      "worst_point_m": [
+        0.40475895517618726,
+        0.044399241272366594,
+        0.04576984140926482
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_020.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.003038792818085832,
+      "worst_point_m": [
+        0.55746266923868,
+        0.02082724781194876,
+        0.07274700509929626
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_021.STL",
+      "probe_count": 15584,
+      "maximum_gap_m": -0.00023278057724457346,
+      "worst_point_m": [
+        0.6416244647232338,
+        -0.0034979531476895566,
+        0.08399999886751175
+      ]
+    },
+    {
+      "body": "link2",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link2_022.STL",
+      "probe_count": 16781,
+      "maximum_gap_m": -0.00018734339563593327,
+      "worst_point_m": [
+        0.5757856934903892,
+        -0.0557467308813202,
+        0.05066553178609456
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_000.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0038890323787573178,
+      "worst_point_m": [
+        0.07199893891811371,
+        0.051312778145074844,
+        0.030120406299829483
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_001.STL",
+      "probe_count": 17861,
+      "maximum_gap_m": -0.0003295622553932051,
+      "worst_point_m": [
+        0.02640586532652378,
+        0.05276098474860191,
+        -0.0689999982714653
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_014.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.007374754813850887,
+      "worst_point_m": [
+        0.4884999394416809,
+        -3.699999950868005e-08,
+        -0.04399999976158142
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_015.STL",
+      "probe_count": 15350,
+      "maximum_gap_m": -0.0003802766914863809,
+      "worst_point_m": [
+        0.35400518187408175,
+        -0.04192190630111464,
+        0.027489214995407033
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_016.STL",
+      "probe_count": 15584,
+      "maximum_gap_m": -0.00021466588122088376,
+      "worst_point_m": [
+        0.529332943658545,
+        -0.029239773064070912,
+        -0.0725326990752696
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_018.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.003559937847880758,
+      "worst_point_m": [
+        0.6005952954292297,
+        0.020429525524377823,
+        -0.06400000303983688
+      ]
+    },
+    {
+      "body": "link3",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link3_019.STL",
+      "probe_count": 16862,
+      "maximum_gap_m": -0.00030384688682980054,
+      "worst_point_m": [
+        0.5446553673627506,
+        0.04521459903308966,
+        -0.02989489792272868
+      ]
+    },
+    {
+      "body": "link4",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link4_000.STL",
+      "probe_count": 15584,
+      "maximum_gap_m": -0.0002752970913747349,
+      "worst_point_m": [
+        0.029882315158113012,
+        -0.0737999975681305,
+        -0.03002554401562746
+      ]
+    },
+    {
+      "body": "link4",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link4_001.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0015720053036835935,
+      "worst_point_m": [
+        0.031819798052310944,
+        -0.06499999761581421,
+        -0.03181980550289154
+      ]
+    },
+    {
+      "body": "link4",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link4_002.STL",
+      "probe_count": 16874,
+      "maximum_gap_m": -0.0003033687439635488,
+      "worst_point_m": [
+        0.005118752829730511,
+        0.07108983397483826,
+        -0.04183225706219673
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link5_001.STL",
+      "probe_count": 15584,
+      "maximum_gap_m": -0.00018761211587766877,
+      "worst_point_m": [
+        -0.030140845921957062,
+        -0.0735547126152668,
+        0.030425503772846828
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link5_002.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.001398853783771501,
+      "worst_point_m": [
+        -0.03181980922818184,
+        -0.05799999460577965,
+        0.03181980550289154
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link5_003.STL",
+      "probe_count": 15677,
+      "maximum_gap_m": -0.0002854072874222645,
+      "worst_point_m": [
+        0.04086644574999809,
+        0.01883968524634838,
+        -0.06300000101327896
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link5_004.STL",
+      "probe_count": 16454,
+      "maximum_gap_m": -0.00024243314892340162,
+      "worst_point_m": [
+        0.026256399520067433,
+        0.07066162155159442,
+        0.033328376647156335
+      ]
+    },
+    {
+      "body": "link5",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link5_021.STL",
+      "probe_count": 15236,
+      "maximum_gap_m": -0.0022979060531849727,
+      "worst_point_m": [
+        0.028563048965399813,
+        0.06399701612580397,
+        0.03462921114750944
+      ]
+    },
+    {
+      "body": "link6",
+      "source": "assets/robot_models/agilebot_c12b_v3/collision/link6_000.STL",
+      "probe_count": 15506,
+      "maximum_gap_m": -0.00014235855653910168,
+      "worst_point_m": [
+        0.01677853800356388,
+        -0.04175500571727753,
+        -0.048500001430511475
+      ]
+    }
+  ],
+  "scope": "holdout probes; full-volume box validation is a separate mandatory check"
+}

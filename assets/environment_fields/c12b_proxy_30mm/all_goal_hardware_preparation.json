@@ -1,0 +1,361 @@
+{
+  "schema": "microimpc.c12b-all-goal-preparation.v2",
+  "date": "2026-11-19",
+  "scope": "17 original joint targets; open-loop local MPC; virtual static obstacles; hardware launched only by operator",
+  "hardware_ready": true,
+  "operator_mode_send_enabled": true,
+  "hardware_execution_performed": false,
+  "robot_transport_opened": false,
+  "physical_arrival_verified": false,
+  "task": {
+    "path": "example/python/c12b_targets.json",
+    "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+  },
+  "target_order": [
+    "original_goal",
+    "left_upper_outside",
+    "left_upper_inside",
+    "left_lower_outside",
+    "left_lower_inside",
+    "left_back_outside",
+    "left_back_inside",
+    "right_upper_outside",
+    "right_upper_inside",
+    "left_front_outside",
+    "left_front_inside",
+    "right_front_outside",
+    "right_front_inside",
+    "right_lower_outside",
+    "right_lower_inside",
+    "right_back_outside",
+    "right_back_inside"
+  ],
+  "current_configuration": {
+    "motion_limit_scales": {
+      "velocity": 0.7,
+      "acceleration": 1.0,
+      "jerk": 1.0
+    },
+    "mir_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.7
+    },
+    "mpc_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.7
+    },
+    "legacy_uniform_scale": null,
+    "joint_limits": {
+      "a_max": [
+        6.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        10.0
+      ],
+      "jerk_max": [
+        60.0,
+        60.0,
+        80.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "v_max": [
+        1.46607657167524,
+        1.46607657167524,
+        1.83259571459405,
+        2.199114857512855,
+        2.199114857512855,
+        2.199114857512855
+      ]
+    },
+    "asset_preflight_scale": 1.0,
+    "asset_preflight_scope": "uniform model/asset check; actual MIR/MPC bounds are checked by this adapter",
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "control_period_s": 0.016,
+    "maximum_qp_iterations": 12,
+    "maximum_scp_iterations": 3,
+    "maximum_backtracking_steps": 4,
+    "prediction_seed_reset_before_target_indices": [
+      16
+    ],
+    "prediction_seed_reset_scope": "Task-specific, once after successful ACK/commit before final target; command q/v/a unchanged; other goals retain warm starts",
+    "startup_hold_segments": 2,
+    "nominal_work_ms": 16,
+    "maximum_opportunistic_work_ms": 32,
+    "ack_timeout_ms": 20,
+    "environment_clearance_m": 0.03,
+    "environment_candidate_acceptance": "Original 30 mm with existing 0.01 mm numerical allowance; strict >29 mm experiment not adopted",
+    "self_clearance_m": 0.001,
+    "field_shift_m": 0.0001,
+    "geometry_parallelism": 7,
+    "query_realtime_priority": 1,
+    "query_affinity_cpus": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "cpu_residency_enabled": true,
+    "reference": "MIR direct, regenerated every cycle from committed command q/v/a",
+    "feedback_control": "disabled",
+    "global_planner": false,
+    "fifo_size_rpc_requested": false,
+    "max_duration_s": 60,
+    "queue_budget_policy": {
+      "ack_wait_reserved": false,
+      "acknowledged_samples": 28832,
+      "admission_overhead_ms": 0.5,
+      "clock_allowance_ms": 5.0,
+      "consumption_rate_upper_assumption": 1.001,
+      "enabled": true,
+      "nominal_work_budget_ms": 16,
+      "policy": "per_cycle_headroom",
+      "scope": "host lower estimate; no cabinet playback telemetry or clock-rate validation",
+      "send_ack_reserve_ms": null,
+      "send_allowance_ms": 3.0,
+      "startup_hold_segments": 2,
+      "work_cap_ms": 32.0
+    }
+  },
+  "build": {
+    "prefix": "build-deps/c12b-goal-handoff/product",
+    "product_identity": {
+      "path": "build-deps/c12b-goal-handoff/product/build_identity.json",
+      "sha256": "e1b216f676581fd6e85f301ebc6d86dc95c2579015232e1ddc6025a93db944b4"
+    },
+    "product_sha256": "b5c659645a4b270116634d7f71070702c146dbb77f8570334c22cc4964208876",
+    "native_identity": {
+      "path": "build-deps/c12b-first-goal/native/identity.json",
+      "sha256": "41b890e5fdbba09cbec236ea08f9b6e1bf0cb19fd931031010e3c523f6d9fd1f"
+    },
+    "helper_binary_sha256": "9611722b7ad94221d1f8ee85ccc875d145b3facce5b2b9e37602d5c5aa34c36a",
+    "entry": {
+      "path": "example/python/c12b_first_goal.py",
+      "sha256": "37a3f66ce70031d32645035afd143fd91cae5b598d3d21e271e0b22177804c6d"
+    },
+    "full_run_entry_sha256": "95497d3badbba6176070bcaae20e5fb54884ef3907e8050d4a3e54b282e9e8d8",
+    "readiness_flag_only_change": {
+      "path": "build-deps/c12b-all-goals/hardware_gate_change.json",
+      "sha256": "335dfcde48f5cdc90cb324ae63546bfd2a9fa4ae821a1021cc8b18dd93509466"
+    },
+    "full_run_entry_before_open": {
+      "path": "build-deps/c12b-all-goals/entry_before_hardware_ready.py",
+      "sha256": "95497d3badbba6176070bcaae20e5fb54884ef3907e8050d4a3e54b282e9e8d8"
+    },
+    "source_and_binary_identity_checked": true
+  },
+  "endpoint_validation": {
+    "files": {
+      "result.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_validated/result.json",
+        "sha256": "fbceca7f63923254527ec7883ae87fdb22a6207f3c52ce8d0e7597bf97fbad54"
+      },
+      "build_identity.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_validated/build_identity.json",
+        "sha256": "41b890e5fdbba09cbec236ea08f9b6e1bf0cb19fd931031010e3c523f6d9fd1f"
+      },
+      "request.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_validated/request.json",
+        "sha256": "fe588081ffcc1f8cceed2830c6a1bc37d6644b763c48c85e11eadf9a79b7c6e0"
+      },
+      "session.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_validated/session.json",
+        "sha256": "6b55dbc0e5cabffd46771689c4035877396b8768d51bcade3cb15ea6169c7974"
+      }
+    },
+    "prepared": true,
+    "endpoint_count": 17,
+    "tcp_connection_attempted": false
+  },
+  "full_stream_loopback": {
+    "files": {
+      "result.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/result.json",
+        "sha256": "23d080784cf12eae8ae55041857e13f4887ba8e78d3c93caead97124b6344927"
+      },
+      "native_result.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/native_result.json",
+        "sha256": "0660b5abc6e2f0c4137bce416063c58c4ca8580dcbbc421491d34c6fa21c279e"
+      },
+      "mock.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/mock.json",
+        "sha256": "2dfb4d973dd5fa54b1d8d8523c6153fe9f93b5095e41d48ce377dae48aa8c99d"
+      },
+      "build_identity.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/build_identity.json",
+        "sha256": "406ec64041ede5742d0ec077081df9db97c72dcb8352b1e3786966d605bb2634"
+      },
+      "request.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/request.json",
+        "sha256": "fe588081ffcc1f8cceed2830c6a1bc37d6644b763c48c85e11eadf9a79b7c6e0"
+      },
+      "session.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/session.json",
+        "sha256": "6b55dbc0e5cabffd46771689c4035877396b8768d51bcade3cb15ea6169c7974"
+      },
+      "preflight_result.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/preflight_result.json",
+        "sha256": "54000807905c7b6be55f011c2095d65668dc9633fff962f4ad2fa28b69dd97e3"
+      },
+      "command_1ms.csv": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/command_1ms.csv",
+        "sha256": "d13ef763fc72dcc9de01eee6970a910bff3fdf277bc5628dc829cfd2ad1a5edb"
+      },
+      "packet_timing.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/packet_timing.json",
+        "sha256": "4aafa9d735a76b6e4a79bc91814c19601919fa0c9e62ef598d4a7064d432c87b"
+      },
+      "lifecycle.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_mock/lifecycle.json",
+        "sha256": "4d945ad0ab5055c47ea41030877e941423cd849437bdbc341975f716e695d0f4"
+      }
+    },
+    "passed": true,
+    "all_reached": true,
+    "target_count": 17,
+    "cycles": 1801,
+    "packets": 1803,
+    "samples": 28848,
+    "command_duration_s": 28.848,
+    "mean_work_ms": 5.576886445863402,
+    "realtime_result": {
+      "max_ack_ms": 14.171356,
+      "max_cycle_ms": 19.010737,
+      "max_limit_ratio": 0.9999999999999987,
+      "max_work_ms": 15.608869,
+      "overruns": 0
+    },
+    "playout": {
+      "passed": true,
+      "performed": true,
+      "policy": "last successful final send + whole sent duration + 250 ms",
+      "required": true,
+      "scope": "conservative host-time estimate; no cabinet playback telemetry",
+      "wait_after_last_send_s": 29.098,
+      "waited_s": 29.069938502
+    },
+    "original_geometry_audit": {
+      "environment_activation_distance_m": 0.06,
+      "minimum_environment_h_m": 0.0021533575110400313,
+      "minimum_self_h_m": null,
+      "passed": true,
+      "performed": true,
+      "samples": 28848,
+      "scope": "1 ms original convex-proxy queries; null minimum means no pair within the activation distance",
+      "self_activation_distance_m": 0.02
+    },
+    "queue_gap_count": 0,
+    "mock_fifo_size": 5,
+    "protocol_stops": 0,
+    "played_before_disconnect": true,
+    "physical_arrival_verified": false,
+    "prediction_seed_resets": 1,
+    "first_sixteen_targets_match_velocity07_baseline": true
+  },
+  "last_target_ack_fault": {
+    "files": {
+      "result.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_fault/result.json",
+        "sha256": "61774f8ed0653f4d40a263e9b311463bde418701f3d6af819583b93d3ece03c9"
+      },
+      "fault_observation.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_fault/fault_observation.json",
+        "sha256": "d27f848ccfc8438f7d34731481dd7ae925df1de4c9cf7d406a17c29c4bafdbfa"
+      },
+      "packet_timing.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_fault/packet_timing.json",
+        "sha256": "fd347b370bda731166e0513fae911c771e8b2ce18d327be4d3398fed7f9e1514"
+      },
+      "lifecycle.json": {
+        "path": "build-deps/c12b-all-goals/velocity07_last_handoff_fault/lifecycle.json",
+        "sha256": "be457997fe9ef64a907f3233c50a980ef4c079ae0d0dc251e798f7388e4754a2"
+      }
+    },
+    "fault_seq": 1705,
+    "received_packets": 1706,
+    "acknowledged_packets": 1705,
+    "protocol_stops": 1,
+    "failed_packet_committed": false,
+    "held_state_matches_sixteenth_reached_command": true,
+    "scope": "loopback host rollback; no physical stop certification"
+  },
+  "checks": {
+    "python_sequence_and_fault": {
+      "passed": 40,
+      "log": {
+        "path": "build-deps/c12b-all-goals-velocity07-regression.log",
+        "sha256": "282b7fe6fe87711d3dd26d8957ecbee62f5ad14df3ba1c2aaac3b8a03d5d3283"
+      }
+    },
+    "python_after_open_entry": {
+      "passed": 22,
+      "log": {
+        "path": "build-deps/c12b-goal-handoff-enabled-entry-tests.log",
+        "sha256": "2961674da9526279a314f15c4287c7a5a149298d65297ad709ff238b6b52ae2d"
+      }
+    },
+    "core_prediction_reset": {
+      "passed": 2,
+      "log": {
+        "path": "build-deps/c12b-goal-handoff-unit-tests.log",
+        "sha256": "f8099c9b4f5c789693581e052d95cd1bf2eb0f0474c63c269401777cad15ef64"
+      }
+    },
+    "native_playout_and_queue": {
+      "passed": 2,
+      "log": {
+        "path": "build-deps/c12b-goal-handoff-native-tests.log",
+        "sha256": "d28fc8b2d584e61d574a60ee4619c8f41b5da7a4014ead19eafcd3e2fa5b4299"
+      }
+    }
+  },
+  "prior_six_goal_hardware_evidence": {
+    "result": {
+      "path": "example/python/output/c12b_first_six_goals/20261119_103052_153748/result.json",
+      "sha256": "d941a3a9ebdda950491b50731688694ce45a0d4cea78854e8710763715bf059a"
+    },
+    "postcheck": {
+      "path": "example/python/output/c12b_first_six_goals/20261119_103052_153748/after_readonly.json",
+      "sha256": "47f05254a7be2005af32736879964a89d66286f0a72800a5d57d6caf84186d65"
+    },
+    "passed": true,
+    "physical_arrival_verified": true,
+    "scope": "Six goals, velocity 0.5; not 17 goals or velocity 0.7"
+  },
+  "historical_diagnostics": {
+    "velocity05_full_stream": {
+      "path": "build-deps/c12b-all-goals/normal_mock/result.json",
+      "sha256": "898c69db8e11eeafc85de216279a2b3da5385aede121367399588d2ef3197f5b"
+    },
+    "velocity07_without_handoff": {
+      "path": "build-deps/c12b-all-goals/velocity07_mock/result.json",
+      "sha256": "e934c8b770b0ada4fb4b3028e77580ee2dc93ade3f3e58727a067f52dae71360"
+    },
+    "last_transition_velocity07_from_old_velocity05_state": {
+      "path": "assets/environment_fields/c12b_proxy_30mm/last_transition_velocity07_validation.json",
+      "sha256": "7b2308d5654c7b7965031a35a120e97dc721c1e1270c7eeb227d3fc6a40448b6"
+    },
+    "scope": "Historical failed full streams and isolated checks; not current readiness evidence"
+  },
+  "operator_commands": [
+    "python3 example/python/c12b_reset.py --mode send",
+    "python3 example/python/c12b_first_goal.py --target-count 17 --horizon 32 --mode send"
+  ],
+  "limitations": [
+    "No 17-target hardware motion or physical arrival verification has been performed in this round.",
+    "Loopback timing is a finite host observation, not cabinet latency or WCET.",
+    "Virtual obstacles and robot convex proxies do not validate real obstacle avoidance.",
+    "Queue reserve is a host estimate based only on successful ACKs, not cabinet telemetry or an underrun certificate.",
+    "Original-geometry 1 ms audit is sampled, not continuous collision certification or recursive feasibility.",
+    "The final-target warm-start reset is task-specific and does not prove general local-planner arrival."
+  ]
+}

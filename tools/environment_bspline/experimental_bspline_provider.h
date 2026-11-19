@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <microi_mpc/collision/prediction_geometry_provider.h>
 
@@ -32,8 +33,9 @@ namespace microi_mpc::experiment
         Result<std::vector<double>> queryBatch(collision::CollisionQuery&,
             const std::vector<collision::PredictionGeometryRequest>&) override;
         collision::CollisionQuery::QueryCounts workerQueryCounts() const;
-        // Numeric snapshots are read only after a synchronous batch completes.
-        // They avoid JSON construction or cache traversal in per-cycle timing.
+        // Per-cycle snapshots contain only published counters. Owned-query
+        // mode drains remaining duplicate callbacks before detailed JSON or
+        // cache traversal, outside the cycle measurement.
         struct Timing
         {
             double batch_wall = 0, finish_spread = 0;
@@ -45,6 +47,9 @@ namespace microi_mpc::experiment
             std::uint64_t minor_faults = 0, major_faults = 0, voluntary_switches = 0, involuntary_switches = 0;
         };
         Timing timing() const noexcept;
+        // Reuse this pool only between completed geometry batches. Every
+        // stage callback is joined before return, including on failure.
+        void runStageTasks(std::size_t,const std::function<void(std::size_t)>&);
         nlohmann::json statistics() const;
         void resetStatistics();
         const std::vector<Eigen::Vector3d>& centers() const;

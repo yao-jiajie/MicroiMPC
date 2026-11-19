@@ -1,0 +1,167 @@
+{
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "sphere_count": 335,
+  "reference": "per-link union of URDF-declared convex-piece vertex hulls",
+  "maximum_link_outward_upper_m": 0.009999750698595487,
+  "maximum_link_outward_witness_m": 0.009999000000000043,
+  "maximum_link_inward_numerical_upper_m": 0.0,
+  "formal_interval_certificate": false,
+  "inward_evidence": "hash-matched full-volume adaptive convex-box validation",
+  "validation_report_sha256": "340fd8f0166863bc4ae9171193663bc1467f1312b796342c01e5fc45ce6f62f1",
+  "bodies": [
+    {
+      "body": "base_link",
+      "sphere_count": 70,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999000000000015,
+      "outward_witness_distance_m": 0.009999,
+      "outward_upper_method": "source-convex inscribed-ball bound",
+      "witness": {
+        "sphere_id": 9,
+        "point_in_link_m": [
+          -0.08803324408846794,
+          0.05700839145378893,
+          0.021707551754249578
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.07966279018412423,
+          0.051539693193703884,
+          0.021801582469443633
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link1",
+      "sphere_count": 62,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999750698595487,
+      "outward_witness_distance_m": 0.009999000000000017,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 112,
+        "point_in_link_m": [
+          0.08499901148390168,
+          0.06600000285139618,
+          -0.0020000050619130893
+        ],
+        "closest_reference_point_in_link_m": [
+          0.07500001148390184,
+          0.06600000193165362,
+          -0.002000003429149122
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link2",
+      "sphere_count": 75,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999040000000008,
+      "outward_witness_distance_m": 0.009999000000000043,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 196,
+        "point_in_link_m": [
+          0.6691248277762119,
+          0.04211291707224853,
+          -0.01052952003157105
+        ],
+        "closest_reference_point_in_link_m": [
+          0.661147032006336,
+          0.03608912982376239,
+          -0.010750343126212172
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link3",
+      "sphere_count": 52,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.009999040000000008,
+      "outward_witness_distance_m": 0.009999000000000017,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 240,
+        "point_in_link_m": [
+          0.5572012084414864,
+          -0.05608012529901136,
+          0.011104804839946763
+        ],
+        "closest_reference_point_in_link_m": [
+          0.5573488625371091,
+          -0.046083585016271376,
+          0.011270278836704489
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link4",
+      "sphere_count": 29,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.00999904,
+      "outward_witness_distance_m": 0.009999000000000008,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 263,
+        "point_in_link_m": [
+          -0.032,
+          0.010000000000000009,
+          0.07299900101327897
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.03199999999999999,
+          0.010000000000000037,
+          0.06300000101327896
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link5",
+      "sphere_count": 27,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.00999904,
+      "outward_witness_distance_m": 0.009999000000000011,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 295,
+        "point_in_link_m": [
+          -0.055117368053803885,
+          0.011581993436201726,
+          -0.04953968038540398
+        ],
+        "closest_reference_point_in_link_m": [
+          -0.04516364912786735,
+          0.010900829474544023,
+          -0.048876735289040935
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    },
+    {
+      "body": "link6",
+      "sphere_count": 20,
+      "outward_budget_m": 0.01,
+      "outward_analytic_upper_m": 0.00999904,
+      "outward_witness_distance_m": 0.009999000000000006,
+      "outward_upper_method": "complete-ball convex-union bound",
+      "witness": {
+        "sphere_id": 331,
+        "point_in_link_m": [
+          0.024804734854133405,
+          0.028790989953188968,
+          0.007204656966032834
+        ],
+        "closest_reference_point_in_link_m": [
+          0.022160347956991157,
+          0.025374724787324172,
+          -0.0018129009769316203
+        ]
+      },
+      "inward_numerical_upper_m": 0.0
+    }
+  ]
+}

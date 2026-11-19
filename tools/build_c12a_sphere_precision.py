@@ -378,7 +378,9 @@ def validate_precision(model_path: Path) -> dict:
             [s["id"] for s in all_spheres] != list(range(len(all_spheres)))):
         raise ValueError("sphere count or stable IDs mismatch")
     source_xml = ET.parse(urdf).getroot()
-    exported = ET.parse(model_path.parent / "c12a_spheres.urdf").getroot()
+    exported = ET.parse(model_path.parent / model.get("sphere_urdf", "c12a_spheres.urdf")).getroot()
+    if source_xml.get("name") != model["robot"] or exported.get("name") != model["robot"] + "_offline_spheres":
+        raise ValueError("sphere asset robot identity differs from source URDF")
     def structure(element):
         return element.tag, element.attrib, [structure(child) for child in element]
     if [structure(j) for j in source_xml.findall("joint")] != [structure(j) for j in exported.findall("joint")]:
@@ -388,9 +390,15 @@ def validate_precision(model_path: Path) -> dict:
     if len(csv_rows) != len(all_spheres):
         raise ValueError("CSV sphere count mismatch")
     reports = []
+    ball_outward_checks = []
     upper = 0.
     for body, original in zip(model["bodies"], expected):
         outward_cap = body_outward_budget(settings, body["id"])
+        union_policy = body.get("radius_policy") == "per_link_convex_union"
+        if body.get("radius_policy") not in (None, "per_link_convex_union") or (union_policy and model["robot"] != "Agilebot_GBT_C12B"):
+            raise ValueError("unsupported link radius policy")
+        if union_policy:
+            from c12b_union_outward import ball_outward_upper
         if ([{k: p[k] for k in ("path", "sha256", "T_body_mesh")} for p in body["pieces"]] !=
                 original["pieces"]):
             raise ValueError("source piece inventory mismatch")
@@ -418,10 +426,17 @@ def validate_precision(model_path: Path) -> dict:
             source_piece = next(p for p in body["pieces"] if p["path"] == sphere["source_piece"])
             validate_grid_center(sphere, source_piece)
             depth = float(source_clearance(values[None, :3], ref)[0])
-            expected_radius = depth + outward_cap - settings["numeric_reserve_m"]
-            if abs(sphere["radius_m"] - expected_radius) > 1e-12:
-                raise ValueError("sphere radius violates the convex-source outward policy")
-            outward = sphere["radius_m"] - depth
+            if union_policy:
+                check = ball_outward_upper(values[:3], sphere["radius_m"], refs, outward_cap)
+                if not check["passed"]:
+                    raise ValueError(f"whole-ball outward bound failed for {body['id']} sphere {sphere['id']}")
+                ball_outward_checks.append({"body": body["id"], "sphere_id": sphere["id"], **check})
+                outward = check["upper_m"]
+            else:
+                expected_radius = depth + outward_cap - settings["numeric_reserve_m"]
+                if abs(sphere["radius_m"] - expected_radius) > 1e-12:
+                    raise ValueError("sphere radius violates the convex-source outward policy")
+                outward = sphere["radius_m"] - depth
             if outward > outward_cap:
                 raise ValueError(f"sphere exceeds outward budget for {body['id']}")
             upper = max(upper, outward)
@@ -429,7 +444,7 @@ def validate_precision(model_path: Path) -> dict:
         reports.extend(checked)
     frame_error = 0.
     for q in ([0.] * 6, PARK, [.3, -.4, .8, -.2, .6, .5], [-1., .7, -1.2, .6, -.3, 1.]):
-        first, second = link_poses(urdf, q), link_poses(model_path.parent / "c12a_spheres.urdf", q)
+        first, second = link_poses(urdf, q), link_poses(model_path.parent / model.get("sphere_urdf", "c12a_spheres.urdf"), q)
         if set(first) != set(second):
             raise ValueError("exported link inventory mismatch")
         frame_error = max(frame_error, max(float(np.max(np.abs(first[k] - second[k]))) for k in first))
@@ -441,9 +456,10 @@ def validate_precision(model_path: Path) -> dict:
             "independent_probe_count": sum(r["independent_probe_count"] for r in reports),
             "maximum_outward_upper_m": upper, "inward_numerical_upper_m": 0.,
             "maximum_outward_by_body_m": {b["id"]: body_outward_budget(settings, b["id"]) for b in expected},
+            "ball_outward_checks": ball_outward_checks,
             "maximum_fk_matrix_difference": frame_error, "formal_interval_certificate": False,
             "checks": ["source and scene identities", "JSON/CSV/URDF equality", "unchanged joint chain",
-                       "ASD grid center replay", "source-convex outward bounds", "independent probes",
+                       "ASD grid center replay", "complete-ball convex-union outward bounds" if ball_outward_checks else "source-convex outward bounds", "independent probes",
                        "full-volume adaptive box cover"]}
 
 
@@ -471,6 +487,12 @@ def audit_precision(model_path: Path) -> dict:
                                center + sphere["radius_m"] * normal))
         candidates.sort(key=lambda row: (-row[0], row[1]))
         upper, lower, witness = candidates[0][0], -math.inf, None
+        union_policy = body.get("radius_policy") == "per_link_convex_union"
+        if union_policy:
+            checks = [r for r in validation["ball_outward_checks"] if r["body"] == body["id"]]
+            if {r["sphere_id"] for r in checks} != {s["id"] for s in body["spheres"]}:
+                raise ValueError("whole-ball outward inventory mismatch")
+            upper = max(r["upper_m"] for r in checks)
         for bound, sphere_id, point in candidates:
             if bound < lower - 1e-12:
                 break
@@ -488,6 +510,7 @@ def audit_precision(model_path: Path) -> dict:
             raise ValueError(f"outward audit exceeds budget for {body['id']}")
         rows.append({"body": body["id"], "sphere_count": len(body["spheres"]), "outward_budget_m": cap,
                      "outward_analytic_upper_m": upper, "outward_witness_distance_m": lower,
+                     "outward_upper_method": "complete-ball convex-union bound" if union_policy else "source-convex inscribed-ball bound",
                      "witness": witness, "inward_numerical_upper_m": 0.})
     return {"model_sha256": digest(model_path), "sphere_count": model["sphere_count"],
             "reference": "per-link union of URDF-declared convex-piece vertex hulls",

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -32,14 +33,17 @@ namespace microi_mpc::experiment
         {
             std::uint64_t epoch = 0;
             std::size_t admitted_workers = 0;
+            bool spin_completed=false, parked=false;
         };
         QueryBatchExecutor(int workers, int chunk, bool dynamic, bool completion, Callbacks callbacks,
-                           bool caller = false)
-            : workers_(workers), chunk_(chunk), dynamic_(dynamic), completion_(completion),
+                           bool caller = false, int wait_spin_us = 0, int worker_spin_us = 0)
+            : workers_(workers), chunk_(chunk), wait_spin_us_(wait_spin_us), worker_spin_us_(worker_spin_us),
+              dynamic_(dynamic), completion_(completion),
               caller_(caller), callbacks_(std::move(callbacks))
         {
             if (workers < 1 || chunk < 1 || !callbacks_.task || (completion && !dynamic) ||
-                (caller && (!dynamic || !completion)))
+                (caller && (!dynamic || !completion)) || wait_spin_us<0 || wait_spin_us>2000 ||
+                worker_spin_us<0 || worker_spin_us>5000)
                 throw std::invalid_argument("invalid query executor configuration");
             try
             {
@@ -56,7 +60,11 @@ namespace microi_mpc::experiment
         QueryBatchExecutor& operator=(const QueryBatchExecutor&) = delete;
         void stop()
         {
-            { std::lock_guard<std::mutex> lock(mutex_); stopping_ = true; }
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                stopping_ = true;
+                stop_requested_.store(true,std::memory_order_release);
+            }
             wake_.notify_all();
             for (auto& thread:threads_) if (thread.joinable()) thread.join();
         }
@@ -70,7 +78,9 @@ namespace microi_mpc::experiment
             completed_ = active_ = arrived_ = admitted_ = 0;
             error_ = nullptr;
             open_ = true;
+            ready_.store(false,std::memory_order_relaxed);
             ++epoch_;
+            published_epoch_.store(epoch_,std::memory_order_release);
             // Reserve the caller's first block before waking the background
             // lanes. Total parallelism still equals workers_, not workers_+1.
             if (caller_)
@@ -86,10 +96,29 @@ namespace microi_mpc::experiment
             }
             else
                 wake_.notify_all();
+            bool spin_completed=false;
+            if(wait_spin_us_ && !ready_.load(std::memory_order_acquire))
+            {
+                lock.unlock();
+                const auto end=std::chrono::steady_clock::now()+std::chrono::microseconds(wait_spin_us_);
+                std::size_t iteration=0;
+                while(!ready_.load(std::memory_order_acquire))
+                {
+#if defined(__x86_64__) || defined(__i386__)
+                    __asm__ __volatile__("pause");
+#else
+                    std::atomic_signal_fence(std::memory_order_acq_rel);
+#endif
+                    if((++iteration&63)==0 && std::chrono::steady_clock::now()>=end)break;
+                }
+                spin_completed=ready_.load(std::memory_order_acquire);
+                lock.lock();
+            }
+            const bool parked=!ready_.load(std::memory_order_acquire);
             done_.wait(lock,[&] { return completed_ == size_ && active_ == 0 &&
                                         (completion_ || arrived_ == std::size_t(workers_)); });
             open_ = false;
-            const Report result{epoch_,admitted_};
+            const Report result{epoch_,admitted_,spin_completed,parked};
             auto error = error_;
             lock.unlock();
             if (error) std::rethrow_exception(error);
@@ -97,10 +126,13 @@ namespace microi_mpc::experiment
         }
 
        private:
-        int workers_,chunk_;
+        int workers_,chunk_,wait_spin_us_,worker_spin_us_;
         bool dynamic_,completion_,caller_,stopping_ = false,open_ = false;
         Callbacks callbacks_;
         alignas(64) std::atomic<std::size_t> next_{0};
+        alignas(64) std::atomic<bool> ready_{false};
+        alignas(64) std::atomic<std::uint64_t> published_epoch_{0};
+        std::atomic<bool> stop_requested_{false};
         alignas(64) std::mutex mutex_;
         std::condition_variable wake_,done_;
         std::vector<std::thread> threads_;
@@ -130,7 +162,11 @@ namespace microi_mpc::experiment
             --active_;
             ++arrived_;
             if (completed_ == size_ && active_ == 0 &&
-                (completion_ || arrived_ == std::size_t(workers_))) done_.notify_one();
+                (completion_ || arrived_ == std::size_t(workers_)))
+            {
+                ready_.store(true,std::memory_order_release);
+                done_.notify_one();
+            }
         }
         void worker(int lane)
         {
@@ -138,6 +174,25 @@ namespace microi_mpc::experiment
             std::uint64_t observed = 0;
             for (;;)
             {
+                // Retention only polls publication. Batch-buffer admission and
+                // lifetime ownership still require the original mutex below.
+                // Never spin before the first dispatch; stop interrupts a spin.
+                if(worker_spin_us_ && observed &&
+                   published_epoch_.load(std::memory_order_acquire)==observed)
+                {
+                    const auto end=std::chrono::steady_clock::now()+std::chrono::microseconds(worker_spin_us_);
+                    std::size_t iteration=0;
+                    while(published_epoch_.load(std::memory_order_acquire)==observed &&
+                          !stop_requested_.load(std::memory_order_acquire))
+                    {
+#if defined(__x86_64__) || defined(__i386__)
+                        __asm__ __volatile__("pause");
+#else
+                        std::atomic_signal_fence(std::memory_order_acq_rel);
+#endif
+                        if((++iteration&63)==0 && std::chrono::steady_clock::now()>=end)break;
+                    }
+                }
                 std::unique_lock<std::mutex> lock(mutex_);
                 wake_.wait(lock,[&] { return stopping_ || epoch_ != observed; });
                 if (stopping_) return;

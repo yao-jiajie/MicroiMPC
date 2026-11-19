@@ -1,0 +1,670 @@
+{
+  "schema": "microimpc.c12b-exhaustion-environment-acceptance.v1",
+  "date": "2026-11-19",
+  "scope": "Bounded offline last transition right_back_outside -> right_back_inside; recorded velocity-0.5 full-task 16th reached command q/v/a; fresh solver",
+  "passed": false,
+  "mechanism_checks_passed": true,
+  "adopted_for_hardware": false,
+  "robot_transport_opened": false,
+  "hardware_execution_performed": false,
+  "defaults_modified": false,
+  "policy": {
+    "ordinary_qp_and_geometry_environment_m": 0.03,
+    "initial_command_environment_m": 0.03,
+    "exhaustion_environment_strict_floor_m": 0.029,
+    "exhaustion_query_threshold_m": 0.029010001,
+    "effective_strict_floor_m": 0.029000001,
+    "global_geometry_tolerance_m": 1e-05,
+    "self_clearance_m": 0.001,
+    "velocity_scale": 0.5,
+    "acceleration_scale": 1.0,
+    "jerk_scale": 1.0,
+    "horizon": 32,
+    "prediction_horizon_s": 0.512,
+    "qp_iterations": 12,
+    "scp_iterations": 3,
+    "backtracking_steps": 3,
+    "cycles_limit": 250,
+    "wall_budget_s": 0.0,
+    "trigger": "Only after all three ordinary SCP attempts and strict candidate checks; no prior accepted plan; last QP succeeds; no early error/deadline",
+    "last_candidate_variant": "Recheck only the final ordinary candidate, then apply the original merit and all remaining gates",
+    "stored_candidate_variant": "After exhaustion, freshly recheck each retained per-iteration QP candidate; original per-candidate merit baseline; choose lowest objective among passing candidates; retain its numerical prediction",
+    "unchanged_checks": "QP affine rows, analytic limits, merit formula, current-command geometry and reference strategy unchanged"
+  },
+  "variants": [
+    {
+      "name": "baseline30",
+      "result": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/baseline30_result.json",
+        "sha256": "e3af04702e5af698a27e3e2ee981dff114b336d60f7b20051ec8b9b4c909cae3"
+      },
+      "input": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/baseline30_input.json",
+        "sha256": "cbdd1117abbd58c41ac25af5ea9e135802c6436717fcaa3fdb1beb0480e825b1"
+      },
+      "reached": false,
+      "committed_cycles": 9,
+      "command_duration_s": 0.14400000000000002,
+      "failure": "prediction geometry rejected: no geometry-validated candidate",
+      "failed_cycle": 9,
+      "failed_candidate_uncommitted": true,
+      "fallback_attempts": 0,
+      "fallback_accepted": 0,
+      "fallback_details": [],
+      "last_candidate_queries": {
+        "cycle": 9,
+        "observations": [
+          {
+            "environment_clearance_m": 0.029743850100253176,
+            "iteration": 1,
+            "minimum_returned_h_m": -0.00025614989974682116,
+            "pair": "sphere/228",
+            "pose": [
+              1.4786611681033213,
+              0.5806446633247018,
+              0.3353583058259385,
+              0.7849995662783658,
+              0.21881858034197008,
+              3.879357360085763
+            ],
+            "relaxed": false,
+            "self_h_m": 0.020338143360143727
+          },
+          {
+            "environment_clearance_m": 0.029504560200800826,
+            "iteration": 2,
+            "minimum_returned_h_m": -0.0004954397991991708,
+            "pair": "sphere/228",
+            "pose": [
+              1.4816641028604662,
+              0.579584042026708,
+              0.33535852221350965,
+              0.7849995794724444,
+              0.21881858060758394,
+              3.879357360391172
+            ],
+            "relaxed": false,
+            "self_h_m": 0.02033814332291097
+          },
+          {
+            "environment_clearance_m": 0.029652745068129184,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.0003472549318708132,
+            "pair": "sphere/228",
+            "pose": [
+              1.4783385681158694,
+              0.5806614884391428,
+              0.3353582302923173,
+              0.7849995702353734,
+              0.21881858178957428,
+              3.8793573617504697
+            ],
+            "relaxed": false,
+            "self_h_m": 0.02033814333797432
+          }
+        ],
+        "outer_iterations": 3,
+        "strict_candidate_checks": 3
+      },
+      "current_minimum_h_at_30mm_m": 0.020868915310441608,
+      "command_checks": {
+        "analytic_command_continuity": true,
+        "continuous_time_physical_limits": true,
+        "maximum_limit_ratio": 0.999999999025116,
+        "maximum_endpoint_reconstruction_error": 3.3155700407405675e-12,
+        "accepted_segments": 9
+      }
+    },
+    {
+      "name": "exhaustion29",
+      "result": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/exhaustion29_result.json",
+        "sha256": "09052d182d9fa8412ea6ab9af48db70dafcdcaad9a798e1be96f2e80c77a6656"
+      },
+      "input": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/exhaustion29_input.json",
+        "sha256": "755619dfc78ebaeb4e6362c4cf7045a94f640e0518bbf84d0ddcdca3a3437c66"
+      },
+      "reached": false,
+      "committed_cycles": 12,
+      "command_duration_s": 0.192,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=4.58294664349 model=4.55914720635 actual=4764.89498817 h=-0.00477033584097 model_h=3.64386679992e-12 box=0 step=0.0117496002525 trust=0.1",
+      "failed_cycle": 12,
+      "failed_candidate_uncommitted": true,
+      "fallback_attempts": 3,
+      "fallback_accepted": 2,
+      "fallback_details": [
+        {
+          "accepted": true,
+          "actual_gain": 485.44087874637455,
+          "cycle": 9,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 485.44087874637455,
+          "relaxed_h_m": 0.0006427440681291921,
+          "source_iteration": 3,
+          "strict_h_m": -0.0003472549318708132
+        },
+        {
+          "accepted": true,
+          "actual_gain": 3284.6510309699247,
+          "cycle": 10,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3284.6510309699247,
+          "relaxed_h_m": 0.0006845574157191228,
+          "source_iteration": 3,
+          "strict_h_m": -0.00030544158428088246
+        },
+        {
+          "accepted": false,
+          "actual_gain": -4760.312041530028,
+          "cycle": 12,
+          "geometry_pass": false,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": false,
+          "predicted_gain": 0.023799437134391255,
+          "relaxed_h_m": -0.0037803368409671575,
+          "source_iteration": 3,
+          "strict_h_m": -0.004770335840967163
+        }
+      ],
+      "last_candidate_queries": {
+        "cycle": 12,
+        "observations": [
+          {
+            "environment_clearance_m": 0.029712379605316037,
+            "iteration": 1,
+            "minimum_returned_h_m": -0.00028762039468395976,
+            "pair": "sphere/228",
+            "pose": [
+              1.4773242242396334,
+              0.5668467262685817,
+              0.3876134680776656,
+              0.7390647561513971,
+              0.2063013990431243,
+              3.8651355267887957
+            ],
+            "relaxed": false,
+            "self_h_m": 0.01997977397492637
+          },
+          {
+            "environment_clearance_m": 0.026476018974047978,
+            "iteration": 2,
+            "minimum_returned_h_m": -0.003523981025952019,
+            "pair": "sphere/228",
+            "pose": [
+              1.485045880145108,
+              0.5624813509128954,
+              0.3823912880496053,
+              0.743662192496425,
+              0.20755323164248154,
+              3.8665577362580352
+            ],
+            "relaxed": false,
+            "self_h_m": 0.02002658433221408
+          },
+          {
+            "environment_clearance_m": 0.025229664159032834,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.004770335840967163,
+            "pair": "sphere/228",
+            "pose": [
+              1.4685539762063802,
+              0.5652866782496876,
+              0.3980538908487797,
+              0.7298696157674568,
+              0.20379769328303024,
+              3.8622910612097154
+            ],
+            "relaxed": false,
+            "self_h_m": 0.019887839810055073
+          },
+          {
+            "environment_clearance_m": 0.025229664159032834,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.0037803368409671575,
+            "pair": "sphere/228",
+            "pose": [
+              1.4685539762063802,
+              0.5652866782496876,
+              0.3980538908487797,
+              0.7298696157674568,
+              0.20379769328303024,
+              3.8622910612097154
+            ],
+            "relaxed": true,
+            "self_h_m": 0.019887839810055073
+          }
+        ],
+        "outer_iterations": 3,
+        "strict_candidate_checks": 3
+      },
+      "current_minimum_h_at_30mm_m": 0.021176454383517566,
+      "command_checks": {
+        "analytic_command_continuity": true,
+        "continuous_time_physical_limits": true,
+        "maximum_limit_ratio": 0.999999999025116,
+        "maximum_endpoint_reconstruction_error": 3.3155700407405675e-12,
+        "accepted_segments": 12
+      }
+    },
+    {
+      "name": "exhaustion_pool29",
+      "result": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/exhaustion_pool29_result.json",
+        "sha256": "932c21feae3d9fce978fa2ba98567f96de2a5efa21b2341efa3034ca00c2cdba"
+      },
+      "input": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/exhaustion_pool29_input.json",
+        "sha256": "5a02e554af56b985c1b4085854d892d8bcb8380d21aa2f00c7e7e03a3ae9b8c8"
+      },
+      "reached": false,
+      "committed_cycles": 12,
+      "command_duration_s": 0.192,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=1036.14637339 model=4.48968610583 actual=4675.52802287 h=-0.00468103833676 model_h=8.74210568126e-11 box=0 step=0.00835294140581 trust=0.1",
+      "failed_cycle": 12,
+      "failed_candidate_uncommitted": true,
+      "fallback_attempts": 11,
+      "fallback_accepted": 3,
+      "fallback_details": [
+        {
+          "accepted": false,
+          "actual_gain": 6651.502221978633,
+          "cycle": 9,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 6651.502221978633,
+          "relaxed_h_m": 0.0007338491002531841,
+          "source_iteration": 1,
+          "strict_h_m": -0.00025614989974682116
+        },
+        {
+          "accepted": false,
+          "actual_gain": 6651.502558386923,
+          "cycle": 9,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 6651.502558386923,
+          "relaxed_h_m": 0.0004945592008008345,
+          "source_iteration": 2,
+          "strict_h_m": -0.0004954397991991708
+        },
+        {
+          "accepted": true,
+          "actual_gain": 485.44087874637455,
+          "cycle": 9,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 485.44087874637455,
+          "relaxed_h_m": 0.0006427440681291921,
+          "source_iteration": 3,
+          "strict_h_m": -0.0003472549318708132
+        },
+        {
+          "accepted": true,
+          "actual_gain": 3284.653813187017,
+          "cycle": 10,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3284.653813187017,
+          "relaxed_h_m": 0.0005626868140962779,
+          "source_iteration": 1,
+          "strict_h_m": -0.00042731218590372737
+        },
+        {
+          "accepted": false,
+          "actual_gain": 1657.9734827358077,
+          "cycle": 10,
+          "geometry_pass": false,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3284.6628475593698,
+          "relaxed_h_m": -0.0016366893648235622,
+          "source_iteration": 2,
+          "strict_h_m": -0.0026266883648235675
+        },
+        {
+          "accepted": false,
+          "actual_gain": 3284.6510309699247,
+          "cycle": 10,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3284.6510309699247,
+          "relaxed_h_m": 0.000684557415722162,
+          "source_iteration": 3,
+          "strict_h_m": -0.0003054415842778432
+        },
+        {
+          "accepted": false,
+          "actual_gain": 3302.3676288940233,
+          "cycle": 11,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3302.3676288940233,
+          "relaxed_h_m": 0.0007647788531798624,
+          "source_iteration": 1,
+          "strict_h_m": -0.00022522014682014284
+        },
+        {
+          "accepted": false,
+          "actual_gain": 798.970614151076,
+          "cycle": 11,
+          "geometry_pass": false,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3302.3884693105424,
+          "relaxed_h_m": -0.0025134178551594662,
+          "source_iteration": 2,
+          "strict_h_m": -0.0035034168551594715
+        },
+        {
+          "accepted": true,
+          "actual_gain": 3302.3685841804854,
+          "cycle": 11,
+          "geometry_pass": true,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": true,
+          "predicted_gain": 3302.3685841804854,
+          "relaxed_h_m": 3.910324410645067e-05,
+          "source_iteration": 3,
+          "strict_h_m": -0.0009508957558935547
+        },
+        {
+          "accepted": false,
+          "actual_gain": -3018.808063744957,
+          "cycle": 12,
+          "geometry_pass": false,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": false,
+          "predicted_gain": 1031.5929096376228,
+          "relaxed_h_m": -0.00406040097338258,
+          "source_iteration": 2,
+          "strict_h_m": -0.005050399973382585
+        },
+        {
+          "accepted": false,
+          "actual_gain": -2649.382649472612,
+          "cycle": 12,
+          "geometry_pass": false,
+          "iteration": 3,
+          "maximum_iterations": 3,
+          "merit_pass": false,
+          "predicted_gain": 1031.656687288589,
+          "relaxed_h_m": -0.0036910393367612006,
+          "source_iteration": 3,
+          "strict_h_m": -0.004681038336761206
+        }
+      ],
+      "last_candidate_queries": {
+        "cycle": 12,
+        "observations": [
+          {
+            "environment_clearance_m": 0.026530119460166014,
+            "iteration": 1,
+            "minimum_returned_h_m": -0.003469880539833983,
+            "pair": "sphere/228",
+            "pose": [
+              1.4821350704979488,
+              0.5629536944046951,
+              0.3823895106068876,
+              0.7436622933998758,
+              0.20755323159701006,
+              3.866557736205211
+            ],
+            "relaxed": false,
+            "self_h_m": 0.020026585132467776
+          },
+          {
+            "environment_clearance_m": 0.024949600026617412,
+            "iteration": 2,
+            "minimum_returned_h_m": -0.005050399973382585,
+            "pair": "sphere/228",
+            "pose": [
+              1.4683103584097952,
+              0.5648714020739607,
+              0.39805387077078486,
+              0.7298697141219985,
+              0.2037976932602791,
+              3.8622910611830195
+            ],
+            "relaxed": false,
+            "self_h_m": 0.01988784055344395
+          },
+          {
+            "environment_clearance_m": 0.02531896166323879,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.004681038336761206,
+            "pair": "sphere/228",
+            "pose": [
+              1.480847200223643,
+              0.5572869742867699,
+              0.398055551735964,
+              0.7298697295637672,
+              0.20379769533612946,
+              3.8622910635700864
+            ],
+            "relaxed": false,
+            "self_h_m": 0.019887840687837225
+          },
+          {
+            "environment_clearance_m": 0.024949600026617412,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.00406040097338258,
+            "pair": "sphere/228",
+            "pose": [
+              1.4683103584097952,
+              0.5648714020739607,
+              0.39805387077078486,
+              0.7298697141219985,
+              0.2037976932602791,
+              3.8622910611830195
+            ],
+            "relaxed": true,
+            "self_h_m": 0.01988784055344395
+          },
+          {
+            "environment_clearance_m": 0.02531896166323879,
+            "iteration": 3,
+            "minimum_returned_h_m": -0.0036910393367612006,
+            "pair": "sphere/228",
+            "pose": [
+              1.480847200223643,
+              0.5572869742867699,
+              0.398055551735964,
+              0.7298697295637672,
+              0.20379769533612946,
+              3.8622910635700864
+            ],
+            "relaxed": true,
+            "self_h_m": 0.019887840687837225
+          }
+        ],
+        "outer_iterations": 3,
+        "strict_candidate_checks": 3
+      },
+      "current_minimum_h_at_30mm_m": 0.021176454767735834,
+      "command_checks": {
+        "analytic_command_continuity": true,
+        "continuous_time_physical_limits": true,
+        "maximum_limit_ratio": 0.999999999025116,
+        "maximum_endpoint_reconstruction_error": 3.426897654534855e-12,
+        "accepted_segments": 12
+      }
+    }
+  ],
+  "identical_prefix_to_strict_baseline": true,
+  "checks": {
+    "passed": 18,
+    "cases": [
+      {
+        "name": "strict_ok",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_strict_ok_result.json"
+      },
+      {
+        "name": "late_accept",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_late_accept_result.json"
+      },
+      {
+        "name": "at_29",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_at_29_result.json"
+      },
+      {
+        "name": "below_29",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_below_29_result.json"
+      },
+      {
+        "name": "self_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_self_bad_result.json"
+      },
+      {
+        "name": "query_error",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_query_error_result.json"
+      },
+      {
+        "name": "initial_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_initial_bad_result.json"
+      },
+      {
+        "name": "affine_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_affine_bad_result.json"
+      },
+      {
+        "name": "deadline",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_deadline_result.json"
+      },
+      {
+        "name": "pool_strict_ok",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_strict_ok_result.json"
+      },
+      {
+        "name": "pool_late_accept",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_late_accept_result.json"
+      },
+      {
+        "name": "pool_at_29",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_at_29_result.json"
+      },
+      {
+        "name": "pool_below_29",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_below_29_result.json"
+      },
+      {
+        "name": "pool_self_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_self_bad_result.json"
+      },
+      {
+        "name": "pool_query_error",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_query_error_result.json"
+      },
+      {
+        "name": "pool_initial_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_initial_bad_result.json"
+      },
+      {
+        "name": "pool_affine_bad",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_affine_bad_result.json"
+      },
+      {
+        "name": "pool_deadline",
+        "passed": true,
+        "result": "build-deps/c12b-all-goals/velocity05_exhaustion29/check_pool_deadline_result.json"
+      }
+    ],
+    "log": {
+      "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/checks.log",
+      "sha256": "b7fec679ee5aae8634e91c038af23ac350ef1e0ce5608e7a23f2e57e6fd92cb5"
+    }
+  },
+  "build": {
+    "identity": {
+      "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/build_identity.json",
+      "sha256": "a9f2d1ef73bc09dc667be8de18be33bf0407a53fef7ef1e98c9b3df16b7d572d"
+    },
+    "diagnostic_binary": {
+      "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/build/diagnose",
+      "sha256": "2e1ae45c4626d880479e299b623113200bf707b2a6a507f493d3ca308c20fb03"
+    },
+    "sources": {
+      "build_overlay.py": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/build_overlay.py",
+        "sha256": "4f5c252117ac0edd68c5534fe4351575f83e88254991ed780ddc42feb3ab5d69"
+      },
+      "exhaustion_probe.h": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/exhaustion_probe.h",
+        "sha256": "d12987b2e30c8b3b7b1a4941e6a31cd30def81cc2656aec1dcc2f1263662afaf"
+      },
+      "prediction_geometry_exhaustion.cpp": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/prediction_geometry_exhaustion.cpp",
+        "sha256": "7f545e32af67e025befcf2c2bb8569266e9b9e556ed1a0354071455e091976dc"
+      },
+      "prediction_geometry_exhaustion.diff": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/prediction_geometry_exhaustion.diff",
+        "sha256": "5f9d69edbb27a91d5c5c7eaacd7f9fe60e4d3341e7e0c566afb041158a1fc0e7"
+      },
+      "diagnose.cpp": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/diagnose.cpp",
+        "sha256": "bdbca300c696e508b6014c8fe7e6092705eaaa66138b6ab5b63a6d98e2c156d3"
+      },
+      "CMakeLists.txt": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/CMakeLists.txt",
+        "sha256": "4929333c94c3746268ffdcad6a29f816ac1daccedc4e2c1b49b143466ea0f440"
+      },
+      "run_checks.py": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/run_checks.py",
+        "sha256": "49589763ee3fa3140a4f2fb4b7094f7f85c0b91c2776f992de89be8d2a0935d5"
+      },
+      "seal_results.py": {
+        "path": "build-deps/c12b-all-goals/velocity05_exhaustion29/seal_results.py",
+        "sha256": "8a554acbcfd8612607a0c707b4a58b76937f6299e6bb7e2d985b4ee041a0917a"
+      }
+    },
+    "public_headers_changed": false,
+    "frozen_hardware_product_unchanged": true
+  },
+  "limitations": [
+    "Feasibility diagnosis only; no 16/32 ms admission, TCP/ACK or real robot execution.",
+    "Approximate sphere/B-spline/SHUA geometry, not a physical collision certificate.",
+    "No full-task original-geometry audit is implied by partial accepted prefixes.",
+    "Relaxing predicted candidate clearance does not lower the next cycle initial-command threshold.",
+    "Final-candidate and stored-candidate variants differ; report their outcomes separately."
+  ]
+}

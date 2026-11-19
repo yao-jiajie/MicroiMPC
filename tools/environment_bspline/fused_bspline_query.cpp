@@ -89,4 +89,17 @@ namespace method05::experiment
         Dispatch dispatch(request);
         return minimum_pruned_fast(f, p, radii, ids, cache, true, true, work && work->compact_keys);
     }
+    double validationClearance(const Field& f, const std::vector<Point>& p, const std::vector<double>& radii,
+                              const std::vector<std::int64_t>& ids, PrunedCache& cache, FusedWorkspace& work,
+                              double threshold)
+    {
+        if(!std::isfinite(threshold) || threshold<0)throw std::invalid_argument("invalid validation clearance threshold");
+        detail::Request request;
+        NearestResult result; const std::vector<std::size_t> required;
+        request.workspace=&work;request.validation_threshold=threshold;
+        if(work.ordered_minimum){request.count=1;request.result=&result;request.required=&required;}
+        ++work.validation_bound_queries;
+        Dispatch dispatch(request);
+        return minimum_pruned_fast(f,p,radii,ids,cache,true,true,work.compact_keys).clearance;
+    }
 }  // namespace method05::experiment

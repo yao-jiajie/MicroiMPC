@@ -1,0 +1,618 @@
+{
+  "schema": "microimpc.feedback-budget-research.v1",
+  "scope": "all rounds retained separately; no pooled timing across different effective configurations/builds",
+  "stages": [
+    {
+      "name": "r65-queued24",
+      "selected": false,
+      "summary": {
+        "path": "build-deps/feedback-fast/r65-queued24/summary.json",
+        "sha256": "cf0109354241046ddbce23e6bca3d389503a894e76ebadc835fbceb062562288"
+      },
+      "binary_sha256": "2f17540e8958d7b8d7ca0356113624cf90cbc2d3122a0ee07d7f3bdcd061e2f3",
+      "build_archive": {
+        "build_identity": {
+          "sha256": "322d9ab02b03d622932c8b4eb5b6af31826c3856c97e4effaff5900ad554a38f",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/322d9ab02b03d622932c8b4eb5b6af31826c3856c97e4effaff5900ad554a38f.json"
+        },
+        "native_build_inputs": {
+          "sha256": "6617693248f17d3e47686ea24b21a75dde035aef94196e12f27ed14423c3ea20",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/6617693248f17d3e47686ea24b21a75dde035aef94196e12f27ed14423c3ea20.json"
+        }
+      },
+      "model": {
+        "schema": "microimpc.servo-model.v1",
+        "model_id": "mock-first-order-8ms-v3",
+        "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+        "time_constant_s": 0.008,
+        "input_delay_s": 0.0,
+        "maximum_age_s": 0.05,
+        "maximum_bias_rad": 0.025,
+        "maximum_innovation_rad": 0.05,
+        "position_noise_rad": 5e-05,
+        "velocity_noise_rad_s": 0.0001,
+        "bias_walk_rad_sqrt_s": 1e-06,
+        "position_uncertainty_rad": 0.0005,
+        "geometry_margin_m": 0.0,
+        "maximum_qp_iterations": 40,
+        "maximum_scp_iterations": 6,
+        "maximum_backtracking_steps": 4,
+        "qp_lqr_seed": true,
+        "qp_warm_start": true,
+        "qp_primal_check_after": 2,
+        "deduplicate_geometry": true,
+        "qp_reuse_rows": false,
+        "qp_mask_redundant_sides": true,
+        "qp_geometry_row_scale": 100.0,
+        "qp_factored_geometry": true,
+        "extend_terminal_jerk": true,
+        "refresh_stationary_seed": true,
+        "reuse_geometry_storage": true,
+        "qp_feasibility_proposals": true,
+        "qp_joint_row_repair": true,
+        "qp_slack_initialization": 3,
+        "execution_segment_samples": 16,
+        "qp_tail_clearance_guard_m": 0.0001,
+        "qp_seed_repair_budget": 8,
+        "qp_riccati_metric": true,
+        "qp_parallel_rows": true
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "cycles": 1977,
+          "all_reached": true,
+          "failure": "",
+          "work": {
+            "cycles": 1977,
+            "mean_ms": 6.683680326251901,
+            "p95_ms": 8.632099999999998,
+            "p99_ms": 9.47637444,
+            "maximum_ms": 17.721677,
+            "over_16ms": 2
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 39506,
+            "minimum_h_m": 0.0025343979573941022,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r65-queued24/full17_closed_loop_0/result.json",
+          "result_sha256": "3e1d43a9039daeb3bc4da5834495f62115920185b63d1838e47afe7bee88b804"
+        },
+        {
+          "repeat": 1,
+          "cycles": 1070,
+          "all_reached": false,
+          "failure": "computeStep: feedback geometry deadline before query iteration=3 trial=0 affine_trial_rejections=6 last_affine_rejection=feedback full affine scan stage=31 row=81 violation=2.56878e-05 unit=m qtrace=[{i=-1,t=-1,rows=0,h=2.880892085e-05,k=0,dt=0,actual=1,before=nan,after=nan,row_min_key=}{i=-1,t=-1,rows=1,h=2.889432528e-06,k=31,dt=0.016,actual=0,before=nan,after=nan,row_min_key=sphere/573}{i=0,t=0,rows=0,h=5.509280946e-05,k=31,dt=0.004,actual=1,before=13.95796517,after=14.4065307,row_min_key=}{i=0,t=1,rows=0,h=6.612037701e-05,k=15,dt=0.008,actual=0,before=13.95796517,after=14.17120036,row_min_key=}{i=0,t=2,rows=0,h=2.192536682e-05,k=14,dt=0.008,actual=1,before=13.95796517,after=14.06182087,row_min_key=}{i=0,t=3,rows=0,h=5.185084981e-05,k=17,dt=0.012,actual=0,before=13.95796517,after=14.00920255,row_min_key=}{i=1,t=0,rows=0,h=2.74302693e-05,k=7,dt=0.004,actual=1,before=13.95796517,after=14.17800308,row_min_key=}{i=1,t=1,rows=0,h=3.296271022e-05,k=8,dt=0.008,actual=1,before=13.95796517,after=14.06610169,row_min_key=}{i=1,t=2,rows=0,h=2.754188376e-05,k=24,dt=0.016,actual=1,before=13.95796517,after=14.01156282,row_min_key=}{i=2,t=0,rows=0,h=3.044507943e-05,k=8,dt=0.012,actual=0,before=13.95796517,after=14.04423646,row_min_key=}{i=2,t=1,rows=0,h=2.269755138e-05,k=29,dt=0.004,actual=0,before=13.95796517,after=14.00082562,row_min_key=}]",
+          "work": {
+            "cycles": 1071,
+            "mean_ms": 6.901600294117651,
+            "p95_ms": 8.8023275,
+            "p99_ms": 10.256018399999997,
+            "maximum_ms": 21.829057,
+            "over_16ms": 2
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 21772,
+            "minimum_h_m": 0.004306101690133887,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r65-queued24/full17_closed_loop_1/result.json",
+          "result_sha256": "7a3331518ad19e5a94a9ed10a76c0ff50e796f6a2be0528020567e383262dfec"
+        }
+      ]
+    },
+    {
+      "name": "r65-no-tail-reserve",
+      "selected": false,
+      "summary": {
+        "path": "build-deps/feedback-fast/r65-no-tail-reserve/summary.json",
+        "sha256": "af10bc5523d8c2978cc4edee94624bb89e5eed1ec02f88a346007bafe1aa033b"
+      },
+      "binary_sha256": "2f17540e8958d7b8d7ca0356113624cf90cbc2d3122a0ee07d7f3bdcd061e2f3",
+      "build_archive": {
+        "build_identity": {
+          "sha256": "322d9ab02b03d622932c8b4eb5b6af31826c3856c97e4effaff5900ad554a38f",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/322d9ab02b03d622932c8b4eb5b6af31826c3856c97e4effaff5900ad554a38f.json"
+        },
+        "native_build_inputs": {
+          "sha256": "6617693248f17d3e47686ea24b21a75dde035aef94196e12f27ed14423c3ea20",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/6617693248f17d3e47686ea24b21a75dde035aef94196e12f27ed14423c3ea20.json"
+        }
+      },
+      "model": {
+        "schema": "microimpc.servo-model.v1",
+        "model_id": "mock-first-order-8ms-v3",
+        "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+        "time_constant_s": 0.008,
+        "input_delay_s": 0.0,
+        "maximum_age_s": 0.05,
+        "maximum_bias_rad": 0.025,
+        "maximum_innovation_rad": 0.05,
+        "position_noise_rad": 5e-05,
+        "velocity_noise_rad_s": 0.0001,
+        "bias_walk_rad_sqrt_s": 1e-06,
+        "position_uncertainty_rad": 0.0005,
+        "geometry_margin_m": 0.0,
+        "maximum_qp_iterations": 40,
+        "maximum_scp_iterations": 6,
+        "maximum_backtracking_steps": 4,
+        "qp_lqr_seed": true,
+        "qp_warm_start": true,
+        "qp_primal_check_after": 2,
+        "deduplicate_geometry": true,
+        "qp_reuse_rows": false,
+        "qp_mask_redundant_sides": true,
+        "qp_geometry_row_scale": 100.0,
+        "qp_factored_geometry": true,
+        "extend_terminal_jerk": true,
+        "refresh_stationary_seed": true,
+        "reuse_geometry_storage": true,
+        "qp_feasibility_proposals": true,
+        "qp_joint_row_repair": true,
+        "qp_slack_initialization": 3,
+        "execution_segment_samples": 16,
+        "qp_tail_clearance_guard_m": 0,
+        "qp_seed_repair_budget": 8,
+        "qp_riccati_metric": true,
+        "qp_parallel_rows": true
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "cycles": 602,
+          "all_reached": false,
+          "failure": "computeStep: feedback affine dynamics-reachable row infeasible stage=0 row=448 gap=5.88678e-06",
+          "work": {
+            "cycles": 603,
+            "mean_ms": 6.898335752902159,
+            "p95_ms": 8.6326507,
+            "p99_ms": 9.60097884,
+            "maximum_ms": 16.682589999999998,
+            "over_16ms": 1
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 12016,
+            "minimum_h_m": 0.004225990587151465,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r65-no-tail-reserve/full17_closed_loop_0/result.json",
+          "result_sha256": "9a51130d56d01adc5a428e3e1287efc6bc608db34098cc78d62af0f506218938"
+        },
+        {
+          "repeat": 1,
+          "cycles": 612,
+          "all_reached": false,
+          "failure": "computeStep: feedback affine dynamics-reachable row infeasible stage=0 row=49 gap=1.44382e-05",
+          "work": {
+            "cycles": 613,
+            "mean_ms": 6.9311630293637805,
+            "p95_ms": 8.6281672,
+            "p99_ms": 9.40971732,
+            "maximum_ms": 10.147648,
+            "over_16ms": 0
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 12216,
+            "minimum_h_m": 0.004354361691571225,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r65-no-tail-reserve/full17_closed_loop_1/result.json",
+          "result_sha256": "553ddce12848392743c05076d15f2f2f706689675b69435427cfa711cfb3015d"
+        }
+      ]
+    },
+    {
+      "name": "r66-consistent-reserve",
+      "selected": false,
+      "summary": {
+        "path": "build-deps/feedback-fast/r66-consistent-reserve/summary.json",
+        "sha256": "258e99b10ab6ecd46c3af6c4cf2f2dab5871386f1839a41e70678e517fb2ba97"
+      },
+      "binary_sha256": "1b4546724ce015264cf912372a13a9e55b36188169ea5abefa2cc63a15e65023",
+      "build_archive": {
+        "build_identity": {
+          "sha256": "12c6f3021ee2683f883176bd083d646f319fd4f331aece45fee302a7705a6464",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/12c6f3021ee2683f883176bd083d646f319fd4f331aece45fee302a7705a6464.json"
+        },
+        "native_build_inputs": {
+          "sha256": "91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97.json"
+        }
+      },
+      "model": {
+        "schema": "microimpc.servo-model.v1",
+        "model_id": "mock-first-order-8ms-v3",
+        "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+        "time_constant_s": 0.008,
+        "input_delay_s": 0.0,
+        "maximum_age_s": 0.05,
+        "maximum_bias_rad": 0.025,
+        "maximum_innovation_rad": 0.05,
+        "position_noise_rad": 5e-05,
+        "velocity_noise_rad_s": 0.0001,
+        "bias_walk_rad_sqrt_s": 1e-06,
+        "position_uncertainty_rad": 0.0005,
+        "geometry_margin_m": 0.0,
+        "maximum_qp_iterations": 40,
+        "maximum_scp_iterations": 6,
+        "maximum_backtracking_steps": 4,
+        "qp_lqr_seed": true,
+        "qp_warm_start": true,
+        "qp_primal_check_after": 2,
+        "deduplicate_geometry": true,
+        "qp_reuse_rows": false,
+        "qp_mask_redundant_sides": true,
+        "qp_geometry_row_scale": 100.0,
+        "qp_factored_geometry": true,
+        "extend_terminal_jerk": true,
+        "refresh_stationary_seed": true,
+        "reuse_geometry_storage": true,
+        "qp_feasibility_proposals": true,
+        "qp_joint_row_repair": true,
+        "qp_slack_initialization": 3,
+        "execution_segment_samples": 16,
+        "qp_tail_clearance_guard_m": 0.0001,
+        "qp_seed_repair_budget": 8,
+        "qp_riccati_metric": true,
+        "qp_parallel_rows": true,
+        "merit_tail_clearance_reserve": true
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "cycles": 170,
+          "all_reached": false,
+          "failure": "computeStep: feedback deadline after candidate acceptance",
+          "work": {
+            "cycles": 171,
+            "mean_ms": 7.185496362573096,
+            "p95_ms": 9.653402999999999,
+            "p99_ms": 15.140055400000065,
+            "maximum_ms": 20.601854,
+            "over_16ms": 2
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 4005,
+            "minimum_h_m": 0.0074453393648699975,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r66-consistent-reserve/full17_closed_loop_0/result.json",
+          "result_sha256": "f6606f55a6b789ebb8f93ae143cac6bc88ea611c531a1099cea9ec4c7c891a18"
+        },
+        {
+          "repeat": 1,
+          "cycles": 160,
+          "all_reached": false,
+          "failure": "computeStep: feedback geometry deadline before query iteration=3 trial=0 affine_trial_rejections=0 last_affine_rejection= qtrace=[{i=-1,t=-1,rows=0,h=0.0003209220938,merit_h=0.0003209220938,k=0,dt=0,actual=1,before=nan,after=nan,row_min_key=}{i=-1,t=-1,rows=1,h=0.0001062752384,merit_h=6.275238376e-06,k=30,dt=0.004,actual=1,before=nan,after=nan,row_min_key=sphere/600}{i=0,t=0,rows=0,h=3.633177414e-05,merit_h=-6.366822586e-05,k=11,dt=0.008,actual=1,before=16.56382706,after=22.90776369,row_min_key=}{i=0,t=1,rows=0,h=8.259666835e-05,merit_h=-1.740333165e-05,k=28,dt=0.008,actual=1,before=16.56382706,after=18.28480867,row_min_key=}{i=0,t=2,rows=0,h=4.18743806e-05,merit_h=-5.81256194e-05,k=14,dt=0.004,actual=0,before=16.56382706,after=22.36473608,row_min_key=}{i=0,t=3,rows=0,h=2.533182357e-05,merit_h=-7.466817643e-05,k=19,dt=0.004,actual=0,before=16.56382706,after=24.02432395,row_min_key=}{i=0,t=4,rows=0,h=2.887671778e-05,merit_h=-7.112328222e-05,k=30,dt=0.004,actual=0,before=16.56382706,after=23.67287133,row_min_key=}{i=1,t=0,rows=0,h=4.149558215e-05,merit_h=-5.850441785e-05,k=27,dt=0.012,actual=0,before=16.56382706,after=22.3785978,row_min_key=}{i=1,t=1,rows=0,h=2.214301862e-05,merit_h=-7.785698138e-05,k=28,dt=0.012,actual=0,before=16.56382706,after=24.3308351,row_min_key=}{i=1,t=2,rows=0,h=2.408694438e-05,merit_h=-7.591305562e-05,k=21,dt=0.012,actual=1,before=16.56382706,after=24.14557393,row_min_key=}{i=1,t=3,rows=0,h=2.489896327e-05,merit_h=-7.510103673e-05,k=29,dt=0.008,actual=0,before=16.56382706,after=24.06909797,row_min_key=}{i=1,t=4,rows=0,h=3.933639872e-05,merit_h=-6.066360128e-05,k=30,dt=0.008,actual=1,before=16.56382706,after=22.62775745,row_min_key=}{i=2,t=0,rows=0,h=2.321336392e-05,merit_h=-7.678663608e-05,k=24,dt=0.016,actual=0,before=16.56382706,after=24.23014979,row_min_key=}{i=2,t=1,rows=0,h=2.502139862e-05,merit_h=-7.497860138e-05,k=29,dt=0.012,actual=1,before=16.56382706,after=24.05548407,row_min_key=}{i=2,t=2,rows=0,h=3.177011775e-05,merit_h=-6.822988225e-05,k=29,dt=0.016,actual=1,before=16.56382706,after=23.38370555,row_min_key=}{i=2,t=3,rows=0,h=4.78988609e-05,merit_h=-5.21011391e-05,k=30,dt=0.004,actual=1,before=16.56382706,after=21.77238406,row_min_key=}{i=2,t=4,rows=0,h=7.704567607e-05,merit_h=-2.295432393e-05,k=30,dt=0.004,actual=1,before=16.56382706,after=18.85848048,row_min_key=}]",
+          "work": {
+            "cycles": 161,
+            "mean_ms": 7.45923061490683,
+            "p95_ms": 9.638716000000002,
+            "p99_ms": 16.50285440000002,
+            "maximum_ms": 22.966365,
+            "over_16ms": 2
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 3705,
+            "minimum_h_m": 0.006896564322207123,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r66-consistent-reserve/full17_closed_loop_1/result.json",
+          "result_sha256": "5a90a016de3051ea0638bd1404c712d62a28d22d539744e702e6e793ec25cf19"
+        },
+        {
+          "repeat": 2,
+          "cycles": 178,
+          "all_reached": false,
+          "failure": "computeStep: sphere center outside audited B-spline query domain",
+          "work": {
+            "cycles": 179,
+            "mean_ms": 7.202923865921781,
+            "p95_ms": 9.951797,
+            "p99_ms": 10.740385539999998,
+            "maximum_ms": 15.559062999999998,
+            "over_16ms": 0
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 4147,
+            "minimum_h_m": 0.007504879125202285,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r66-consistent-reserve/full17_closed_loop_2/result.json",
+          "result_sha256": "13fb9ba49a39a0fa439b2b4397e60ca43a7cd97592f62ef506e6462c70994441"
+        }
+      ]
+    },
+    {
+      "name": "r68-reserve-restoration",
+      "selected": false,
+      "summary": {
+        "path": "build-deps/feedback-fast/r68-reserve-restoration/summary.json",
+        "sha256": "213f2e8ed121abcf1c1df12b44dca87adfc71622e5c4b399524723bb4931e272"
+      },
+      "binary_sha256": "1b4546724ce015264cf912372a13a9e55b36188169ea5abefa2cc63a15e65023",
+      "build_archive": {
+        "build_identity": {
+          "sha256": "e0b90eb4997ee9a4576d7f5d13b1a98ac149fc26bceae35547f1ea2e14a2273c",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/e0b90eb4997ee9a4576d7f5d13b1a98ac149fc26bceae35547f1ea2e14a2273c.json"
+        },
+        "native_build_inputs": {
+          "sha256": "91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97.json"
+        }
+      },
+      "model": {
+        "schema": "microimpc.servo-model.v1",
+        "model_id": "mock-first-order-8ms-v3",
+        "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+        "time_constant_s": 0.008,
+        "input_delay_s": 0.0,
+        "maximum_age_s": 0.05,
+        "maximum_bias_rad": 0.025,
+        "maximum_innovation_rad": 0.05,
+        "position_noise_rad": 5e-05,
+        "velocity_noise_rad_s": 0.0001,
+        "bias_walk_rad_sqrt_s": 1e-06,
+        "position_uncertainty_rad": 0.0005,
+        "geometry_margin_m": 0.0,
+        "maximum_qp_iterations": 40,
+        "maximum_scp_iterations": 6,
+        "maximum_backtracking_steps": 4,
+        "qp_lqr_seed": true,
+        "qp_warm_start": true,
+        "qp_primal_check_after": 2,
+        "deduplicate_geometry": true,
+        "qp_reuse_rows": false,
+        "qp_mask_redundant_sides": true,
+        "qp_geometry_row_scale": 100.0,
+        "qp_factored_geometry": true,
+        "extend_terminal_jerk": true,
+        "refresh_stationary_seed": true,
+        "reuse_geometry_storage": true,
+        "qp_feasibility_proposals": true,
+        "qp_joint_row_repair": true,
+        "qp_slack_initialization": 3,
+        "execution_segment_samples": 16,
+        "qp_tail_clearance_guard_m": 0.0001,
+        "qp_seed_repair_budget": 8,
+        "qp_riccati_metric": true,
+        "qp_parallel_rows": true,
+        "merit_tail_clearance_reserve": true
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "cycles": 370,
+          "all_reached": false,
+          "failure": "computeStep: feedback geometry deadline before query iteration=3 trial=0 affine_trial_rejections=0 last_affine_rejection= qtrace=[{i=-1,t=-1,rows=0,h=0.0002205362152,merit_h=0.0002205362152,k=0,dt=0,actual=1,before=nan,after=nan,row_min_key=}{i=-1,t=-1,rows=1,h=9.928296817e-05,merit_h=-7.170318338e-07,k=29,dt=0.004,actual=0,before=nan,after=nan,row_min_key=sphere/598}{i=0,t=0,rows=0,h=3.134711609e-05,merit_h=-6.865288391e-05,k=23,dt=0.008,actual=0,before=36.1823197,after=36.73406191,row_min_key=}{i=0,t=1,rows=0,h=5.279436542e-05,merit_h=-4.720563458e-05,k=31,dt=0.016,actual=1,before=36.1823197,after=36.45527053,row_min_key=}{i=0,t=2,rows=0,h=3.194948838e-05,merit_h=-6.805051162e-05,k=31,dt=0.008,actual=0,before=36.1823197,after=36.31806505,row_min_key=}{i=0,t=3,rows=0,h=2.362240783e-05,merit_h=-7.637759217e-05,k=26,dt=0.016,actual=0,before=36.1823197,after=36.25000986,row_min_key=}{i=0,t=4,rows=0,h=3.822171477e-05,merit_h=-6.177828523e-05,k=28,dt=0.004,actual=1,before=36.1823197,after=36.21611915,row_min_key=}{i=1,t=0,rows=0,h=0.0001441586266,merit_h=4.415862662e-05,k=25,dt=0.008,actual=0,before=36.1823197,after=36.55600984,row_min_key=}{i=1,t=1,rows=0,h=5.765078883e-05,merit_h=-4.234921117e-05,k=26,dt=0.016,actual=1,before=36.1823197,after=36.36851159,row_min_key=}{i=1,t=2,rows=0,h=2.958929168e-05,merit_h=-7.041070832e-05,k=10,dt=0.004,actual=1,before=36.1823197,after=36.27525235,row_min_key=}{i=1,t=3,rows=0,h=2.146781958e-05,merit_h=-7.853218042e-05,k=14,dt=0.016,actual=1,before=36.1823197,after=36.2287452,row_min_key=}{i=1,t=4,rows=0,h=2.144063391e-05,merit_h=-7.855936609e-05,k=29,dt=0.008,actual=0,before=36.1823197,after=36.20552225,row_min_key=}{i=2,t=0,rows=0,h=5.244464956e-05,merit_h=-4.755535044e-05,k=31,dt=0.012,actual=0,before=36.1823197,after=36.34808976,row_min_key=}{i=2,t=1,rows=0,h=2.22675819e-05,merit_h=-7.77324181e-05,k=27,dt=0.004,actual=0,before=36.1823197,after=36.26504179,row_min_key=}{i=2,t=2,rows=0,h=2.405651734e-05,merit_h=-7.594348266e-05,k=15,dt=0.016,actual=0,before=36.1823197,after=36.22364001,row_min_key=}{i=2,t=3,rows=0,h=2.287522437e-05,merit_h=-7.712477563e-05,k=13,dt=0.008,actual=1,before=36.1823197,after=36.20296968,row_min_key=}{i=2,t=4,rows=0,h=2.355814089e-05,merit_h=-7.644185911e-05,k=29,dt=0.008,actual=0,before=36.1823197,after=36.19264214,row_min_key=}]",
+          "work": {
+            "cycles": 371,
+            "mean_ms": 6.715788374663079,
+            "p95_ms": 8.632773499999999,
+            "p99_ms": 9.879199000000002,
+            "maximum_ms": 22.913823999999998,
+            "over_16ms": 2
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 7723,
+            "minimum_h_m": 0.006104356591383413,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r68-reserve-restoration/full17_closed_loop_0/result.json",
+          "result_sha256": "7ac245a0d0baa5b542f695a7730a76f4a00852c307392873fb10a874cf0f9dd3"
+        },
+        {
+          "repeat": 1,
+          "cycles": 1972,
+          "all_reached": true,
+          "failure": "",
+          "work": {
+            "cycles": 1972,
+            "mean_ms": 6.653196248478702,
+            "p95_ms": 8.587467999999996,
+            "p99_ms": 9.733903999999999,
+            "maximum_ms": 12.068016,
+            "over_16ms": 0
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 39083,
+            "minimum_h_m": 0.002081441928933135,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r68-reserve-restoration/full17_closed_loop_1/result.json",
+          "result_sha256": "89e64299045cecb2790cd9b87189529461591afc91b33fd373bee41e4c1d5e7d"
+        }
+      ]
+    },
+    {
+      "name": "r70-restoration-quality",
+      "selected": true,
+      "summary": {
+        "path": "build-deps/feedback-fast/r70-restoration-quality/summary.json",
+        "sha256": "91b326cc0383f1d91514b84a347a7a428eb8dc9baaa1ac697699dd2bb272c58b"
+      },
+      "binary_sha256": "1b4546724ce015264cf912372a13a9e55b36188169ea5abefa2cc63a15e65023",
+      "build_archive": {
+        "build_identity": {
+          "sha256": "6649d2daf6f7141bf7138d13fd36b44aaf72e2daf614aa311076961a556ae857",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/6649d2daf6f7141bf7138d13fd36b44aaf72e2daf614aa311076961a556ae857.json"
+        },
+        "native_build_inputs": {
+          "sha256": "91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97",
+          "snapshot": "/home/yjj/MicroiStream/build-deps/feedback-fast/validation/build_snapshots/91377b7b12f4656b1b485e8105c517bae4f7035d953af0a67fd53ec3ef88fd97.json"
+        }
+      },
+      "model": {
+        "schema": "microimpc.servo-model.v1",
+        "model_id": "mock-first-order-8ms-v3",
+        "identification_scope": "synthetic model for feedback tests; not an identified physical C12A",
+        "time_constant_s": 0.008,
+        "input_delay_s": 0.0,
+        "maximum_age_s": 0.05,
+        "maximum_bias_rad": 0.025,
+        "maximum_innovation_rad": 0.05,
+        "position_noise_rad": 5e-05,
+        "velocity_noise_rad_s": 0.0001,
+        "bias_walk_rad_sqrt_s": 1e-06,
+        "position_uncertainty_rad": 0.0005,
+        "geometry_margin_m": 0.0,
+        "maximum_qp_iterations": 40,
+        "maximum_scp_iterations": 6,
+        "maximum_backtracking_steps": 4,
+        "qp_lqr_seed": true,
+        "qp_warm_start": true,
+        "qp_primal_check_after": 2,
+        "deduplicate_geometry": true,
+        "qp_reuse_rows": false,
+        "qp_mask_redundant_sides": true,
+        "qp_geometry_row_scale": 100.0,
+        "qp_factored_geometry": true,
+        "extend_terminal_jerk": true,
+        "refresh_stationary_seed": true,
+        "reuse_geometry_storage": true,
+        "qp_feasibility_proposals": true,
+        "qp_joint_row_repair": true,
+        "qp_slack_initialization": 3,
+        "execution_segment_samples": 16,
+        "qp_tail_clearance_guard_m": 0.0001,
+        "qp_seed_repair_budget": 8,
+        "qp_riccati_metric": true,
+        "qp_parallel_rows": true,
+        "merit_tail_clearance_reserve": true
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "cycles": 2002,
+          "all_reached": true,
+          "failure": "",
+          "work": {
+            "cycles": 2002,
+            "mean_ms": 6.735345646853133,
+            "p95_ms": 9.031116799999996,
+            "p99_ms": 10.22873053,
+            "maximum_ms": 15.782483000000001,
+            "over_16ms": 0
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 39637,
+            "minimum_h_m": 0.002087586063560215,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r70-restoration-quality/full17_closed_loop_0/result.json",
+          "result_sha256": "3092fd35325330b86690538e8804cd4ee49b22ba04dfbe87be4627f6f0940b02"
+        },
+        {
+          "repeat": 1,
+          "cycles": 1960,
+          "all_reached": true,
+          "failure": "",
+          "work": {
+            "cycles": 1960,
+            "mean_ms": 6.7862756382653115,
+            "p95_ms": 9.019279650000001,
+            "p99_ms": 10.431382820000005,
+            "maximum_ms": 12.817806999999998,
+            "over_16ms": 0
+          },
+          "queue_continuity": {
+            "gap_count": 0,
+            "maximum_gap_ms": 0.0,
+            "total_gap_ms": 0.0,
+            "events": [],
+            "scope": "every positive playback gap between admitted segments, including sub-4-ms gaps; initial start/final drain excluded"
+          },
+          "actual_geometry": {
+            "samples": 38817,
+            "minimum_h_m": 0.0020705839293411257,
+            "passed": true,
+            "scope": "post-run 1 ms simulated actual states, original static VIRTUAL MORA geometry"
+          },
+          "result": "/home/yjj/MicroiStream/build-deps/feedback-fast/r70-restoration-quality/full17_closed_loop_1/result.json",
+          "result_sha256": "bcd2b693785bb2fe4b77a26ac1d1595fdc8fd60db97983e1dcc31238ddd5aa20"
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,13 @@
 #include "microi_mpc/runtime/realtime_loop.h"
+#include "feedback_receiver.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "microi_mpc/estimation/delay_estimate.h"
@@ -220,15 +223,19 @@ namespace microi_mpc
 
         Result<void> sendSegmentAndAck(transport::RealtimeTransport& transport,
                                        const std::vector<transport::RealtimeCommand>& points, bool wait_ack,
-                                       std::vector<transport::RealtimeCommand>* sent)
+                                       std::vector<transport::RealtimeCommand>* sent, double* send_ms,
+                                       double* ack_ms)
         {
             if (points.empty())
             {
                 return Result<void>::failure(ErrorCode::kInvalidArgument, "empty TrajectorySegment");
             }
-            if (auto st = transport.sendSegment(points); !st)
+            const auto send_start = Clock::now();
+            auto written = transport.sendSegment(points);
+            *send_ms = elapsedMs(send_start);
+            if (!written)
             {
-                return st;
+                return written;
             }
             if (sent != nullptr)
             {
@@ -238,7 +245,10 @@ namespace microi_mpc
             {
                 return Result<void>::success();
             }
-            return transport.waitAck(points.front().seq);
+            const auto ack_start = Clock::now();
+            auto acknowledged = transport.waitAck(points.front().seq);
+            *ack_ms = elapsedMs(ack_start);
+            return acknowledged;
         }
 
         Result<void> faultStop(transport::RealtimeTransport& transport, const char* why)
@@ -255,12 +265,13 @@ namespace microi_mpc
     Result<RealtimeLoopResult> RealtimeLoop::run(MicroiMPC& stream, transport::RealtimeTransport& transport,
                                                  const RealtimeLoopConfig& config)
     {
+        failed_attempt_.reset();
         if (!stream.isConfigured())
         {
             return Result<RealtimeLoopResult>::failure(ErrorCode::kSessionNotReady,
                                                        "configure() before RealtimeLoop::run()");
         }
-        if (config.period_s <= 0.0)
+        if (!std::isfinite(config.period_s) || config.period_s <= 0.0)
         {
             return Result<RealtimeLoopResult>::failure(
                 ErrorCode::kInvalidArgument, "period_s must be > 0 (got " + std::to_string(config.period_s) + ")");
@@ -296,6 +307,15 @@ namespace microi_mpc
                 ErrorCode::kInvalidArgument,
                 "startup_hold_segments must be >= 1 (got " + std::to_string(config.startup_hold_segments) + ")");
         }
+        if (!std::isfinite(config.max_duration_s) || config.max_duration_s <= 0 ||
+            !std::isfinite(config.segment_wall_budget_s) || config.segment_wall_budget_s < 0 ||
+            !std::isfinite(config.queued_work_cap_s) || config.queued_work_cap_s < 0 ||
+            !std::isfinite(config.settle_rad) || config.settle_rad <= 0 ||
+            !std::isfinite(config.settle_velocity_rad_s) || config.settle_velocity_rad_s < 0 ||
+            std::isnan(config.settle_acceleration_rad_s2) || config.settle_acceleration_rad_s2 <= 0 ||
+            config.settle_cycles < 1)
+            return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,
+                                                       "invalid duration, budget or settling thresholds");
 
         const int n = config.points_per_segment;
         const bool batch = n > 1;
@@ -305,23 +325,67 @@ namespace microi_mpc
             return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,
                                                        "send segment period must match the MPC control period");
         const double work_budget_s = (config.segment_wall_budget_s > 0.0) ? config.segment_wall_budget_s : segment_dt;
+        const bool queued_budget = config.queued_work_cap_s > 0;
+        const bool caller_budget = static_cast<bool>(config.admit_work_budget);
+        if (caller_budget && (!batch || !config.handshake_hold || config.startup_hold_segments < 2 ||
+                queued_budget || !stream.config().cbf.prediction.enabled))
+            return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,
+                "caller work admission requires predictive batches, two startup holds and no feedback queue cap");
+        if (queued_budget && (!batch || !config.handshake_hold || !config.use_feedback ||
+                config.startup_hold_segments < 2 ||
+                stream.config().feedback.mode != estimation::FeedbackControlMode::kClosedLoop ||
+                !stream.config().cbf.prediction.enabled ||
+                config.queued_work_cap_s < work_budget_s || config.queued_work_cap_s > 2 * segment_dt))
+            return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,
+                "queued work cap requires closed-loop prediction, ACKed startup holds and a cap in [nominal, two windows]");
         const bool gate = batch && config.verify_micro_trajectory;
         const bool gate_cbf = gate && stream.cbfEnabled() && config.cbf_check_stride > 0;
 
         stop_.store(false);
         sent_.clear();
+        diagnostics_.clear();
 
         RealtimeLoopResult out;
         out.final_command_rad = stream.estimator().commandPosition();
         std::uint32_t seq = 0;
+        if (config.handshake_hold)
+        {
+            const auto initial = snapshotCommand(stream);
+            const auto valid = safety::checkAnalyticState(stream.model().jointLimit(), initial.q, initial.v, initial.a, {});
+            if (!valid.valid || jointMaxAbsValue(initial.v) > 1e-12 || jointMaxAbsValue(initial.a) > 1e-12)
+                return Result<RealtimeLoopResult>::failure(ErrorCode::kSessionNotReady,
+                    "startup hold requires a finite in-limit command at rest");
+        }
         if (auto ready = stream.warmupReference(); !ready)
             return Result<RealtimeLoopResult>::failure(ready.code, ready.message);
 
         if (config.before_send)
         {
-            config.before_send();
+            try { config.before_send(); }
+            catch (const std::exception& e)
+            {
+                return Result<RealtimeLoopResult>::failure(ErrorCode::kSessionNotReady,
+                                                           std::string("before_send: ") + e.what());
+            }
         }
 
+        std::unique_ptr<detail::FeedbackSession> feedback;
+        if(stream.config().feedback.mode!=estimation::FeedbackControlMode::kDisabled)
+        {
+            if(!config.use_feedback||!batch||!config.handshake_hold)
+                return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,"feedback control requires feedback, batch packets and startup holds");
+            if(config.feedback_receiver_cpu < -1 || config.feedback_receiver_cpu >= 1024)
+                return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,"invalid feedback receiver CPU");
+            if(config.feedback_receiver_realtime_priority!=0 && config.feedback_receiver_realtime_priority!=1 &&
+               config.feedback_receiver_realtime_priority!=7)
+                return Result<RealtimeLoopResult>::failure(ErrorCode::kInvalidArgument,"feedback receiver priority must be 0 or 1 or 7");
+            feedback=std::make_unique<detail::FeedbackSession>(stream,transport,config.feedback_receiver_cpu,
+                                                             config.feedback_receiver_realtime_priority,
+                                                             config.feedback_receiver_setup);
+            if(auto ready=feedback->startupResult(); !ready)
+                return Result<RealtimeLoopResult>::failure(ready.code,ready.message);
+            feedback->markOrigin();
+        }
         if (config.handshake_hold)
         {
             std::vector<std::vector<transport::RealtimeCommand>> startup;
@@ -350,13 +414,27 @@ namespace microi_mpc
                     static_cast<void>(transport.sendStop());
                     return Result<RealtimeLoopResult>::failure(st.code, "startup hold ACK: " + st.message);
                 }
+                if(feedback)
+                {
+                    const double begin=hold.front().seq==0?0:hold.front().time_from_start_s-sample_dt;
+                    auto recorded=feedback->append({begin,
+                        hold.back().time_from_start_s-begin,out.final_command_rad,{},{},{}});
+                    if(!recorded)return Result<RealtimeLoopResult>::failure(recorded.code,recorded.message);
+                }
             }
+        }
+        if(feedback)
+        {
+            auto ready=feedback->prepare(true);
+            if(!ready){static_cast<void>(transport.sendStop());return Result<RealtimeLoopResult>::failure(ready.code,ready.message);}
         }
 
         const auto t0 = Clock::now();
         double elapsed = 0.0;
         int consecutive_overruns = 0;
         int consecutive_unconverged = 0;
+        int settled_cycles = 0;
+        JointPosition settling_goal = stream.goal();
         while (true)
         {
             if (cancelled(config, stop_))
@@ -376,9 +454,62 @@ namespace microi_mpc
 
             const auto cycle_start = Clock::now();
             SegmentDiagnostics diag;
+            diag.seq = seq;
+            diag.nominal_work_budget_ms = 1000 * work_budget_s;
+            double cycle_work_budget_s = work_budget_s;
+            diag.effective_work_budget_ms = 1000 * cycle_work_budget_s;
             double ack_ms = 0.0;
+            struct AttemptTrace
+            {
+                std::optional<SegmentDiagnostics>& failed;
+                SegmentDiagnostics& diag;
+                double& ack_ms;
+                Clock::time_point begin;
+                bool published = false;
+                ~AttemptTrace()
+                {
+                    if (published) return;
+                    diag.cycle_ms = elapsedMs(begin);
+                    diag.ack_ms = ack_ms;
+                    diag.work_ms = std::max(0.0, diag.cycle_ms - ack_ms);
+                    failed.emplace(std::move(diag));
+                }
+            } attempt{failed_attempt_, diag, ack_ms, cycle_start};
 
-            if (config.use_feedback)
+            if (caller_budget)
+            {
+                Result<double> admitted;
+                try { admitted = config.admit_work_budget(); }
+                catch (const std::exception& e)
+                { auto st=faultStop(transport,e.what());return Result<RealtimeLoopResult>::failure(st.code,"work admission: "+st.message); }
+                if (!admitted || !std::isfinite(admitted.value) || admitted.value <= 0 || admitted.value > 2*segment_dt)
+                {
+                    auto st=faultStop(transport,admitted?"invalid admitted work duration":admitted.message.c_str());
+                    return Result<RealtimeLoopResult>::failure(st.code,"work admission: "+st.message);
+                }
+                cycle_work_budget_s=std::min(2*segment_dt,elapsedMs(cycle_start)*.001+admitted.value);
+                diag.effective_work_budget_ms=1000*cycle_work_budget_s;
+            }
+
+            if(feedback)
+            {
+                auto observed=feedback->prepare(false);
+                if(!observed){auto st=faultStop(transport,observed.message.c_str());return Result<RealtimeLoopResult>::failure(st.code,st.message);}
+                const auto& state=stream.servoPrediction();
+                diag.feedback_version=state.version;diag.feedback_age_ms=1000*state.age_s;
+                diag.feedback_prefix_ms=1000*(state.tail_time_s-state.measurement_time_s);
+                diag.feedback_bias=state.bias;diag.feedback_position=state.position;
+                if (queued_budget)
+                {
+                    const auto budget_time = Clock::now();
+                    const double headroom = feedback->confirmedQueueHeadroom(budget_time);
+                    diag.confirmed_queue_headroom_ms = 1000 * headroom;
+                    cycle_work_budget_s = detail::queuedWorkBudget(work_budget_s, config.queued_work_cap_s,
+                        std::chrono::duration<double>(budget_time - cycle_start).count(), headroom);
+                    diag.effective_work_budget_ms = 1000 * cycle_work_budget_s;
+                }
+            }
+            else if (config.use_feedback)
             {
                 transport::JointFeedback fb;
                 auto polled = transport.pollFeedback(fb);
@@ -399,7 +530,7 @@ namespace microi_mpc
             const auto solve_start = Clock::now();
             // Includes synchronous MIR generation in the segment work budget.
             const bool predictive_geometry = stream.config().cbf.prediction.enabled;
-            const double remaining_budget_s = work_budget_s - elapsedMs(cycle_start) / 1000.0;
+            const double remaining_budget_s = cycle_work_budget_s - elapsedMs(cycle_start) / 1000.0;
             if (predictive_geometry && remaining_budget_s <= 0.0)
             {
                 auto st = faultStop(transport, "prediction work budget exhausted before prepare");
@@ -417,6 +548,9 @@ namespace microi_mpc
             diag.solver_converged = step.value.solver_converged;
             diag.reference_policy = step.value.reference_policy;
             diag.active_cbf = step.value.active_cbf;
+            diag.nonlinear_restorations = step.value.nonlinear_restorations;
+            diag.nonlinear_recovery_active = step.value.nonlinear_recovery_active;
+            diag.recovery_accepted_without_descent = step.value.recovery_accepted_without_descent;
             diag.opposing_rows = step.value.opposing_rows;
             if (diag.opposing_rows)
             {
@@ -507,10 +641,37 @@ namespace microi_mpc
                                     !(stream.config().reference_strategy ==
                                           reference::ReferenceStrategy::kExternalWindow &&
                                       step.value.reference_policy == ReferencePolicy::kPSF);
-            const bool settled = config.check_settle && point_goal &&
-                                 nearGoal(points.back().position, stream.goal(), config.settle_rad) &&
-                                 nearRest(points.back().velocity, 2.0 * config.settle_rad / segment_dt);
-            const bool last_fragment = batch && settled;
+            if (jointMaxAbsDiff(settling_goal, stream.goal()) > 0)
+            {
+                settling_goal = stream.goal();
+                settled_cycles = 0;
+            }
+            const double settle_velocity = config.settle_velocity_rad_s > 0 ? config.settle_velocity_rad_s
+                                                                 : 2.0 * config.settle_rad / segment_dt;
+            auto command_goal=stream.goal();
+            if(stream.config().feedback.mode==estimation::FeedbackControlMode::kClosedLoop)
+                for(std::size_t j=0;j<stream.model().jointLimit().dof;++j)command_goal[j]-=stream.servoPrediction().bias[j];
+            const bool at_rest_goal = config.check_settle && point_goal &&
+                                 nearGoal(points.back().position, command_goal, config.settle_rad) &&
+                                 nearRest(points.back().velocity, settle_velocity) &&
+                                 nearRest(points.back().acceleration, config.settle_acceleration_rad_s2) &&
+                                 (!feedback||stream.config().feedback.mode==estimation::FeedbackControlMode::kObserve||
+                                  (feedback->fresh()&&feedback->actualAtGoal(stream.goal(),config.settle_rad,settle_velocity)));
+            settled_cycles = at_rest_goal ? settled_cycles + 1 : 0;
+            const bool settled = at_rest_goal && settled_cycles >= config.settle_cycles;
+            bool final_goal = true;
+            if (settled && config.is_final_goal)
+            {
+                try { final_goal = config.is_final_goal(); }
+                catch (const std::exception& e)
+                {
+                    auto st = faultStop(transport, e.what());
+                    return Result<RealtimeLoopResult>::failure(st.code, "goal query: " + st.message);
+                }
+            }
+            const bool finished = settled && final_goal;
+            const bool last_fragment = batch && finished;
+            diag.goal_settled = settled;
             // Stall marker: far from the goal but the window commands neither
             // motion nor acceleration. A jerk-limited ramp always starts with
             // a nonzero acceleration, so this only fires when the QP is
@@ -526,18 +687,33 @@ namespace microi_mpc
             }
             stampSegment(&points, seq, n, sample_dt, last_fragment);
 
-            if (predictive_geometry && elapsedMs(cycle_start) > work_budget_s * 1000.0)
+            if (predictive_geometry && elapsedMs(cycle_start) > cycle_work_budget_s * 1000.0)
             {
                 auto st = faultStop(transport, "prediction work budget exhausted before send");
                 return Result<RealtimeLoopResult>::failure(st.code, st.message);
             }
-            const auto ack_start = Clock::now();
-            if (auto st = sendSegmentAndAck(transport, points, !last_fragment, &sent_); !st)
+            if(feedback)
+            {
+                auto valid=feedback->validatePrepared();
+                if(!valid){auto st=faultStop(transport,valid.message.c_str());return Result<RealtimeLoopResult>::failure(st.code,st.message);}
+                if(predictive_geometry&&elapsedMs(cycle_start)>cycle_work_budget_s*1000.0)
+                {auto st=faultStop(transport,"feedback validation exhausted work budget before send");
+                    return Result<RealtimeLoopResult>::failure(st.code,st.message);}
+                if (queued_budget)
+                {
+                    diag.queue_headroom_before_send_ms = 1000 * feedback->confirmedQueueHeadroom();
+                    if (diag.queue_headroom_before_send_ms <= 1000 * detail::kQueuedSendReserveSeconds)
+                    {
+                        auto st = faultStop(transport, "confirmed playback headroom exhausted before send");
+                        return Result<RealtimeLoopResult>::failure(st.code, st.message);
+                    }
+                }
+            }
+            if (auto st = sendSegmentAndAck(transport, points, !last_fragment, &sent_, &diag.send_ms, &ack_ms); !st)
             {
                 static_cast<void>(transport.sendStop());
                 return Result<RealtimeLoopResult>::failure(st.code, "send/ACK: " + st.message);
             }
-            ack_ms = elapsedMs(ack_start);
 
             ++seq;
             ++out.steps;
@@ -549,6 +725,12 @@ namespace microi_mpc
             {
                 static_cast<void>(transport.sendStop());
                 return Result<RealtimeLoopResult>::failure(committed.code, committed.message);
+            }
+            if(feedback)
+            {
+                auto recorded=feedback->append({points.front().time_from_start_s-sample_dt,points.size()*sample_dt,
+                    before.q,before.v,before.a,step.value.jerk});
+                if(!recorded){static_cast<void>(transport.sendStop());return Result<RealtimeLoopResult>::failure(recorded.code,recorded.message);}
             }
 
             const double cycle_ms = elapsedMs(cycle_start);
@@ -562,13 +744,47 @@ namespace microi_mpc
             diag.ack_ms = ack_ms;
             diag.work_ms = std::max(0.0, cycle_ms - ack_ms);
             out.max_ack_ms = std::max(out.max_ack_ms, diag.ack_ms);
-            out.max_work_ms = std::max(out.max_work_ms, diag.work_ms);
             if (config.on_segment)
             {
-                config.on_segment(diag);
+                const auto callback_start = Clock::now();
+                try { config.on_segment(diag); }
+                catch (const std::exception& e)
+                {
+                    auto st = faultStop(transport, e.what());
+                    return Result<RealtimeLoopResult>::failure(st.code, "on_segment: " + st.message);
+                }
+                diag.callback_ms = elapsedMs(callback_start);
+            }
+            diag.cycle_ms = elapsedMs(cycle_start);
+            diag.work_ms = std::max(0.0, diag.cycle_ms - ack_ms);
+            diagnostics_.push_back(diag);
+            attempt.published = true;
+            out.max_work_ms = std::max(out.max_work_ms, diag.work_ms);
+            out.max_cycle_ms = std::max(out.max_cycle_ms, diag.cycle_ms);
+            out.max_callback_ms = std::max(out.max_callback_ms, diag.callback_ms);
+            if (settled && !finished) settled_cycles = 0;
+
+            if ((queued_budget && diag.work_ms > config.queued_work_cap_s * 1000) ||
+                (caller_budget && diag.work_ms > 2*segment_dt*1000))
+            {
+                auto st = faultStop(transport, "queued work cap exceeded including send/commit/callback");
+                return Result<RealtimeLoopResult>::failure(st.code, st.message);
             }
 
-            if (settled)
+            if (batch && diag.work_ms > work_budget_s * 1000.0)
+            {
+                ++out.overruns;
+                ++consecutive_overruns;
+                if (consecutive_overruns > config.max_consecutive_overruns)
+                {
+                    auto st = faultStop(transport, (queued_budget || caller_budget) ? "consecutive nominal work overruns exceeded" :
+                        "segment work budget exceeded; queue would starve");
+                    return Result<RealtimeLoopResult>::failure(st.code, st.message);
+                }
+            }
+            else if (batch) consecutive_overruns = 0;
+
+            if (finished)
             {
                 if (!batch)
                 {
@@ -590,6 +806,14 @@ namespace microi_mpc
                         const auto drain_start = Clock::now();
                         while (true)
                         {
+                            if(feedback)
+                            {
+                                auto refreshed=feedback->prepare(false);
+                                if(!refreshed||feedback->latestTime()>=last_sample_time-.5*sample_dt||
+                                   std::chrono::duration<double>(Clock::now()-drain_start).count()>=config.drain_after_last_s)break;
+                                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                                continue;
+                            }
                             transport::JointFeedback fb;
                             auto polled = transport.pollFeedback(fb);
                             if (polled && polled.value &&
@@ -625,22 +849,6 @@ namespace microi_mpc
 
             if (batch)
             {
-                // The ACK paces the loop; what has to fit in a play window is
-                // the work around it, or the cabinet queue starves.
-                if (diag.work_ms > work_budget_s * 1000.0)
-                {
-                    ++out.overruns;
-                    ++consecutive_overruns;
-                    if (consecutive_overruns > config.max_consecutive_overruns)
-                    {
-                        auto st = faultStop(transport, "segment work budget exceeded; queue would starve");
-                        return Result<RealtimeLoopResult>::failure(st.code, st.message);
-                    }
-                }
-                else
-                {
-                    consecutive_overruns = 0;
-                }
                 elapsed += segment_dt;
             }
             else if (config.sleep)

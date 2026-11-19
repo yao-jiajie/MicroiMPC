@@ -28,11 +28,14 @@ set(_native_sources experimental_bspline_provider.cpp experimental_bspline_provi
     shua_self_collision.cpp shua_self_collision.h shua_group_query.cpp shua_group_query.h shua_minimum_query.cpp
     shua_refit_policy.h prepare_shua_refit.py
     shua_bvh_builder.h prepare_shua_model.py
-    shua_rounding.h affine_field_bounds.h affine_field_bounds.cpp
+    shua_rounding.h self_pair_key.h affine_field_bounds.h affine_field_bounds.cpp
     shua_sphere_bounds.h shua_sphere_query.cpp
-    fused_bspline_query.cpp fused_bspline_query.h fused_bspline_finish.inc fused_bspline_support.inc fused_bspline_bounds.inc fused_bspline_tiled.inc fused_bspline_dense.inc fused_bspline_gradient.inc fused_bspline_weights.inc fused_bspline_direct_bounds.inc
-    query_batch_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h hpipm_initialization_variants.h pose_jacobian.h sphere_centers.h
-    run_target_sequence.cpp query_replay.cpp
+    fused_bspline_query.cpp fused_bspline_query.h fused_bspline_finish.inc fused_bspline_support.inc fused_bspline_cell_cache.inc fused_bspline_bounds.inc fused_bspline_tiled.inc fused_bspline_dense.inc fused_bspline_gradient.inc fused_bspline_weights.inc fused_bspline_direct_bounds.inc
+    query_batch_executor.h owned_query_executor.h query_thread_stats.h selection_buffer.h repeat_admission.h hpipm_initialization_variants.h hpipm_replay_json.h hpipm_replay.cpp hpipm_replay_checks.cpp pose_jacobian.h sphere_centers.h self_motion_certificate.h environment_motion_certificate.h
+    run_target_sequence.cpp target_sequence_config.h caller_affinity.h query_realtime.h realtime_profile.h cpu_residency.h
+    offline_cycle_policy.h offline_cycle_policy_checks.cpp robot_hardware_probe.cpp pose_jacobian_checks.cpp
+    prediction_sampling.h sampling_density_checks.cpp
+    realtime_profile_checks.cpp feedback_schedule.h cpu_residency_checks.cpp run_optimized_realtime.cpp run_feedback_sequence.cpp query_replay.cpp
     prepare_bspline_fused.py prepare_shua_groups.py CMakeLists.txt)
 set(_native_identity "{\n  \"schema\": \"microimpc-native-build-v1\",\n  \"sources\": {")
 set(_native_separator "")
@@ -61,6 +64,20 @@ string(APPEND _native_identity "\n  }\n}\n")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/build_inputs.json" "${_native_identity}")
 add_executable(query_executor_checks query_executor_checks.cpp)
 target_link_libraries(query_executor_checks PRIVATE Threads::Threads)
+add_executable(owned_query_executor_checks owned_query_executor_checks.cpp)
+target_link_libraries(owned_query_executor_checks PRIVATE Threads::Threads)
+add_executable(self_motion_certificate_checks self_motion_certificate_checks.cpp)
+target_link_libraries(self_motion_certificate_checks PRIVATE Eigen3::Eigen)
+add_executable(caller_affinity_checks caller_affinity_checks.cpp)
+target_link_libraries(caller_affinity_checks PRIVATE nlohmann_json::nlohmann_json)
+add_executable(realtime_profile_checks realtime_profile_checks.cpp)
+target_link_libraries(realtime_profile_checks PRIVATE nlohmann_json::nlohmann_json)
+add_executable(cpu_residency_checks cpu_residency_checks.cpp)
+target_link_libraries(cpu_residency_checks PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+add_executable(offline_cycle_policy_checks offline_cycle_policy_checks.cpp)
+target_link_libraries(offline_cycle_policy_checks PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+add_executable(sampling_density_checks sampling_density_checks.cpp)
+target_link_libraries(sampling_density_checks PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
 add_executable(selection_buffer_checks selection_buffer_checks.cpp)
 add_executable(kinematics_pose_checks kinematics_pose_checks.cpp)
 target_link_libraries(kinematics_pose_checks PRIVATE microi_mpc::microi_mpc_shared)
@@ -70,8 +87,12 @@ add_executable(pose_jacobian_checks pose_jacobian_checks.cpp)
 target_link_libraries(pose_jacobian_checks PRIVATE microi_mpc::microi_mpc_shared bspline_static)
 add_executable(hpipm_replay hpipm_replay.cpp)
 target_link_libraries(hpipm_replay PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
+add_executable(hpipm_replay_checks hpipm_replay_checks.cpp)
+target_link_libraries(hpipm_replay_checks PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
 add_executable(export_static_environment export_static_environment.cpp)
 target_link_libraries(export_static_environment PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
+add_executable(robot_hardware_probe robot_hardware_probe.cpp)
+target_link_libraries(robot_hardware_probe PRIVATE microi_mpc::microi_mpc_shared nlohmann_json::nlohmann_json)
 set(MICROI_MPC_DISTANCE_QUERY_PROJECT "/home/yjj/distance-query-method-comparison" CACHE PATH
     "External, unmodified distance-query comparison project")
 set(BUILD_TESTING OFF CACHE BOOL "External kernel checks are separate" FORCE)
@@ -148,6 +169,12 @@ add_executable(compare_bspline compare_bspline.cpp)
 target_link_libraries(compare_bspline PRIVATE experimental_bspline_provider)
 add_executable(run_target_sequence run_target_sequence.cpp)
 target_link_libraries(run_target_sequence PRIVATE experimental_bspline_provider)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+target_link_libraries(robot_hardware_probe PRIVATE OpenSSL::Crypto)
+add_executable(run_optimized_realtime run_optimized_realtime.cpp)
+target_link_libraries(run_optimized_realtime PRIVATE experimental_bspline_provider OpenSSL::Crypto)
+add_executable(run_feedback_sequence run_feedback_sequence.cpp)
+target_link_libraries(run_feedback_sequence PRIVATE experimental_bspline_provider)
 add_executable(query_replay query_replay.cpp)
 target_link_libraries(query_replay PRIVATE experimental_bspline_provider)
 add_executable(shua_self_probe shua_self_probe.cpp)

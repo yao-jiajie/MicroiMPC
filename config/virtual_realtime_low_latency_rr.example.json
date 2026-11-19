@@ -1,0 +1,11 @@
+{
+  "self_motion_certificate": true,
+  "environment_motion_certificate": true,
+  "hpipm_column_repair_scan": true,
+  "hpipm_primal_check_after": 4,
+  "correction_projection_iterations": 16,
+  "query_workers": 4,
+  "capture_thread_scheduler": true,
+  "query_affinity_cpus": [1, 2, 3, 7],
+  "query_realtime_priority": 1
+}

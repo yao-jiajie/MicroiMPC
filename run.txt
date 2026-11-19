@@ -1,0 +1,7 @@
+# 复位
+cd /home/yjj/MicroiStream
+python3 example/python/c12b_reset.py --mode send
+
+# 首目标
+cd /home/yjj/MicroiStream
+python3 example/python/c12b_first_goal.py --mode send

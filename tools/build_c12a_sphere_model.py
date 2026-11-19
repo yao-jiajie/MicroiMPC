@@ -172,12 +172,12 @@ def inventory(scene: Path) -> tuple[list[dict], Path, dict]:
     config = read_json(scene / "config.json")
     arms = config["devices"]["robot_arm"]
     if len(arms) != 1:
-        raise ValueError("this offline asset builder requires the single C12A scene")
+        raise ValueError("this offline asset builder requires one bare six-axis arm")
     arm = arms[0]
     arm_urdf = scene / ("device_" + arm["id"]) / arm["file_property"]["path"].lstrip("/")
     arm_xml = ET.parse(arm_urdf).getroot()
-    if arm_xml.get("name") != "Agilebot_GBT_C12A":
-        raise ValueError("input robot must be Agilebot_GBT_C12A")
+    if arm_xml.get("name") not in ("Agilebot_GBT_C12A", "Agilebot_GBT_C12B"):
+        raise ValueError("input robot must be the supported Agilebot C12A or C12B model")
     bodies = []
     for link in arm_xml.findall("link"):
         pieces = []
@@ -198,7 +198,7 @@ def inventory(scene: Path) -> tuple[list[dict], Path, dict]:
                            "urdf": arm_urdf.relative_to(REPO).as_posix(), "urdf_sha256": digest(arm_urdf),
                            "pieces": pieces})
     if [b["id"] for b in bodies if b["kind"] == "arm"] != ["base_link"] + [f"link{i}" for i in range(1, 7)]:
-        raise ValueError("the C12A model must contain all seven collision links")
+        raise ValueError("the model must contain all seven collision links")
     return bodies, arm_urdf, {"scene": (scene / "config.json").relative_to(REPO).as_posix(),
                               "scene_sha256": digest(scene / "config.json")}
 
@@ -226,7 +226,7 @@ def worker(args) -> None:
 
 def exported_urdf(model, source: Path, destination: Path) -> None:
     root = ET.parse(source).getroot()
-    root.set("name", "Agilebot_GBT_C12A_offline_spheres")
+    root.set("name", model["robot"] + "_offline_spheres")
     for mesh in root.findall(".//visual/geometry/mesh"):
         mesh.set("filename", os.path.relpath(source.parent / mesh.attrib["filename"], destination.parent))
     links = {link.attrib["name"]: link for link in root.findall("link")}
@@ -336,7 +336,7 @@ def write_model(model: dict, output: Path) -> None:
         for body in model["bodies"]:
             for ball in body["spheres"]:
                 writer.writerow([ball["id"], body["id"], *ball["center_m"], ball["radius_m"], ball["raw_radius_m"]])
-    exported_urdf(model, REPO / model["arm_urdf"], output / "c12a_spheres.urdf")
+    exported_urdf(model, REPO / model["arm_urdf"], output / model.get("sphere_urdf", "c12a_spheres.urdf"))
 
 
 def validate(model_path: Path) -> dict:
@@ -355,7 +355,7 @@ def validate(model_path: Path) -> dict:
     if [b["id"] for b in model["bodies"]] != [b["id"] for b in expected_bodies]:
         raise ValueError("missing or unexpected robot body")
     folder = model_path.parent
-    exported = ET.parse(folder / "c12a_spheres.urdf").getroot()
+    exported = ET.parse(folder / model.get("sphere_urdf", "c12a_spheres.urdf")).getroot()
     source = ET.parse(source_urdf).getroot()
     # Sphere replacement must preserve the original joint chain.
     if [ET.tostring(j) for j in exported.findall("joint")] != [ET.tostring(j) for j in source.findall("joint")]:

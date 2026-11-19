@@ -1,0 +1,1301 @@
+{
+  "schema": "microimpc.c12b-latency-migration.v1",
+  "scope": "static virtual CNC, C12B proxy 335 spheres, command-only computeStep, no robot transport",
+  "selected": {
+    "qp_profile": "working_set8",
+    "execution_profile": "paced-rr1-residency",
+    "query_workers": 7,
+    "query_caller_participates": true,
+    "realtime_priority": 1,
+    "cpu_residency": true,
+    "max_solver_iterations": 8,
+    "primal_check_after": 0,
+    "seed_repair_iterations": 0
+  },
+  "unchanged": "C12B model/335 balls/limits/17 targets/MIR direct/N32/512ms/4N sampling/30mm env/1mm self/0.1mm field shift/all gates",
+  "build_identity": {
+    "schema": "microimpc-optimized-realtime-build-v1",
+    "product_sources": {
+      "CMakeLists.txt": "5a30373578f8d5c189878a9287d2c83703eee5a3eb577585f72bf1979f611225",
+      "src/bindings.cpp": "4dd7fafbf3fe7facee1dccfe3608f26b851c24d3f9217504e35f2a27a5b74dde",
+      "src/cbf/cbf_constraint_builder.cpp": "ad6c32bf8f5b52a8b4a7be60a80092beb4383b477ac6a2e2c10fd8c4dbbda53e",
+      "src/cbf/cbf_row.cpp": "0982bd9bdcf3f5ed71ddb265f1196d115bfb3384e71cfb3b9b7d49ee06f5fae3",
+      "src/collision/collision_query.cpp": "3a9ddac75b45b41ab26066e2b120adf3d510af6df20d6af0dde8937a2b4f8ffb",
+      "src/collision/dynamic_obstacles.cpp": "29dc23b84242560f41ec54a6d297e2c07d3816ef9968e5a672639afd0784407a",
+      "src/collision/scene_loader.cpp": "c617712e7b2206d9477b7cfd6b84f6a84df4e6d98555ddb1224514d4a834b5ce",
+      "src/error.cpp": "a1042530a3c414e722d9044e06655ad8582900c0985ee3456cb1e06a8919ba8a",
+      "src/estimation/delay_estimate.cpp": "62035497ce3aeb11d8a1abbb2cd8d29d87e75181c2737fb73792bcef8fea2abf",
+      "src/estimation/servo_feedback.cpp": "895d4eecb931c38e6042384e9055025267213cf9012c990a642aa8181be645f8",
+      "src/estimation/state_estimator.cpp": "d11d94605dc86a59da548c32ac9251728688e34e4f1a8571fb1d66b51215875c",
+      "src/mpc/clarabel_solver.cpp": "9878dac2b4ad29c1c6e12c6a7cdf715bf85dd8975876eb9a7e545e71c6be4c33",
+      "src/mpc/feedback_mpc_solver.cpp": "68d4501466a316d533c8f0324a4221fc9b99bd8c8aca4c11c14667855f72659d",
+      "src/mpc/hpipm_solver.cpp": "2bf768eaf71806c173d51f4d9055e6695d762daa73e185b8c812b491f7060aec",
+      "src/mpc/mpc_solver.cpp": "4310cc5b421645e173080d2fb5ac76a8db8cc15571fe4826e60a3836d1a446ce",
+      "src/mpc/osqp_solver.cpp": "debffa9c79674aef11c2b1308f1d0fb39ca5f9581745cd70d82ed2cde6e4bdd6",
+      "src/mpc/piqp_solver.cpp": "50af1be250ea9cc8733146a02ed0cf9037ce41d5e4d0a629453569120b259fac",
+      "src/planner/cell_planner_base.cpp": "ac2c95cf1ee4382768ef86d2f4a328ef9c6e5c79b29593d4b311fa0c58c0c935",
+      "src/planner/rrt_planner.cpp": "d3c76908077762750c77b739c0ad404564ae41cf4ca8a3496fa157e003ba3a6b",
+      "src/planner/rrt_walk.cpp": "713a0fd6adbfeca7abf34b622d5ec07b14c6c3fb0245e7738b845e156dcb3a41",
+      "src/planner/workspace_planner.cpp": "289c93250c251ec91ead204f0e5e8c6c874d6ac08d1043a33152c5694d1260d3",
+      "src/reference/mir_p2p.cpp": "ba9fd90b050f3cd5e1c4a11a82d61b364647cdfef8d853df553612eeef3aa1d4",
+      "src/reference/mir_realtime_source.cpp": "5945e99af2d9dca648b99d4e462eab2e6bed36c36b1fa0adbe42d9859d9664bb",
+      "src/reference/nominal_reference.cpp": "2ad8a337e1788f6072bbd04e2a9534c893b7fd89ec742ce2577f539733c1e37a",
+      "src/reference/nominal_source.cpp": "0c09894b715eeda94e8b65cb1a2be7183556c140ad3472a1928ca0189459a822",
+      "src/reference/reference_buffer.cpp": "8f20db6b7ce300246f5767ace3bb1a6954087fe65612855ddcaab34fc7329c59",
+      "src/reference/regulate_setpoint.cpp": "517449effc5116ac050760812009d8f1af2729edbdf4c9c77613bf89ce70270f",
+      "src/reference/target_reference.cpp": "a3acefd07066076553fd292658f4b7d029e9ac3886156604986af693096c09ba",
+      "src/reference/trajectory_csv.cpp": "ab42f4bf82c200ccbce6610af772754d383eaa27b1025bb569a4270773b2502e",
+      "src/robot_model/jbt_c12a_limits.cpp": "93f41006bda2bfd7649c4681ff34f1a52a6a22d77a1e53d39617170e70b60487",
+      "src/robot_model/joint_limit.cpp": "df01ae68df5c2135fc61f14a451f2c842b1a4b6b53880095551096dd740c023e",
+      "src/robot_model/robot_model_adapter.cpp": "0d99df4fd7f746f517c37e643f2e68c467dfaef95f2340818772aa716b549a1b",
+      "src/runtime/feedback_prediction.cpp": "720f62c75dddfa4a945b6b39b6df2ee87a6cc8d73b5ee110cbfaebc94c4c8e00",
+      "src/runtime/microi_mpc.cpp": "6d64fb79d0af075e06bfa0d08378f69f6e65f507fc1500cab2bf65a5ce3eb2ab",
+      "src/runtime/prediction_geometry.cpp": "22b8b4a99fe417b5f1121618f8ac5b8b61e1b39ffb7c82b0c8a2edeeebd48970",
+      "src/runtime/realtime_loop.cpp": "c55693f0685a47af8ecff98677f6787a89aa8dfb3ed741d633f4002063e520af",
+      "src/safety/analytic_limits.cpp": "c49dc8dfeaedd93784b9ff822abce07d973495799f29be4937049ad53944ab4c",
+      "src/safety/safety_limiter.cpp": "da3b7eaf4c8c823686131b8f7ccb1e8fbf7086ff4b0d8d18e46029a5a7a051c4",
+      "src/transport/agilebot_client.cpp": "98f65ba885a00f91514f67f370ec9c10640c9faa45b637431afc8759c19cd5bd",
+      "src/transport/agilebot_codec.cpp": "8ee8bf142c7f561ae20602184538388a77ab74b19352b742842cfa156650828c",
+      "src/types.cpp": "53d6e9a5ea092af8c27efe0b2e417496979002439eef6ce241d4e6fd45096828",
+      "src/mpc/feedback_lqr.h": "d4ed8d1a83b7f0798d8d49d4a1b6b96fce6ab53873c2f06e8a2b6964c8c35c6f",
+      "src/mpc/feedback_row_pack.h": "2432b859ad0deb16296abb20748c0469273af0a07c2729ca76dc45400819eca6",
+      "src/runtime/feedback_receiver.h": "0de29391c708ab2dd375cbc73d0519c175f32d491d5c199497700eacf749514e",
+      "src/runtime/feedback_seed.h": "de3927d71a34a51c391b219ccb6525d9dbd50593be4201cb8f4d9985102c05bd",
+      "src/runtime/queued_work_budget.h": "f9efbe46e3378d816b1318d03a0087bc896be3d87500d81efede3540c11246d0",
+      "include/microi_mpc/cbf/cbf_config.h": "36a4cf5bbf9428ca07136daa6bec7257903dc05405856de21012ba6a9b2e6ce4",
+      "include/microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+      "include/microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+      "include/microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+      "include/microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+      "include/microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+      "include/microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+      "include/microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+      "include/microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+      "include/microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+      "include/microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+      "include/microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+      "include/microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+      "include/microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+      "include/microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+      "include/microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+      "include/microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+      "include/microi_mpc/mpc/hpipm_solver.h": "246837714335ee5da1e357db52b0d93a405806e9fb11b8543b4dea2af6bb2b7d",
+      "include/microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+      "include/microi_mpc/mpc/mpc_solver.h": "4c4b7807ce181614bfa69af0373b1885621e7b577603a1c80eb978561b798d72",
+      "include/microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+      "include/microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+      "include/microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+      "include/microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+      "include/microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+      "include/microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+      "include/microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+      "include/microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+      "include/microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+      "include/microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+      "include/microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+      "include/microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+      "include/microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+      "include/microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+      "include/microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+      "include/microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+      "include/microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+      "include/microi_mpc/runtime/microi_mpc_runtime.h": "c0596ed58fe925a26226c2145c73924303a803419adea34161ac98aa5ae26d4c",
+      "include/microi_mpc/runtime/realtime_loop.h": "c7791da3275e246ccf1defa366ce00ea72772cbfa513d222d568a85956fb799c",
+      "include/microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+      "include/microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+      "include/microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+      "include/microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+      "include/microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+      "include/microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+      "include/microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+    },
+    "entry_sources": {
+      "tools/run_optimized_realtime.py": "e3303c3c7f1f62c4e4f0b413e939ecfb47052d05dd2a53d7115f98ea738081b4",
+      "tools/agilebot_hardware.py": "56402ba53825390688d0670098b61afb39a7000c75df31161bcd771e2991591c",
+      "tools/agilebot_model_check.py": "084fcda4017c044023cec6e22e482abf855672a548c929a4a6435c615745f1db",
+      "config/virtual_realtime_low_latency_native.json": "d3b16dffc722e42f2a2e9f2e649d508bee8aeae95d39876c1030ddc2dd23b183"
+    },
+    "native_build_inputs": {
+      "schema": "microimpc-native-build-v1",
+      "sources": {
+        "experimental_bspline_provider.cpp": "801abc7618181a2fe12a0b917d9ee0b6db6518482dfac47c7fdc4a13a8a26976",
+        "experimental_bspline_provider.h": "a5223c103aaf078dd5c23f55bdfb0d93ca6eccda9fb6c18c27c81851b81e95d3",
+        "compare_bspline.cpp": "736675e387a300a5adfb8ed0f96a337e4f081b06543b25870720b153760a905f",
+        "shua_self_collision.cpp": "2d94b6b16b452e505a6b04254dd577ba915675f974fc125dc0d9cd713db16ddd",
+        "shua_self_collision.h": "17c77410c0ea95fc3580bff92c790051906bfa7ed71f702cd10800eab1c89233",
+        "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+        "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+        "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+        "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+        "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+        "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+        "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+        "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+        "self_pair_key.h": "1a09eb0b498a3d2c23a1e535e2307831d80d4a6b5112c1bb6199227ee7e4ad52",
+        "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+        "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+        "shua_sphere_bounds.h": "d6c4eda3b06faeb91c24ab16e1324d84da3b6cd31f0db76cc71f9df887bb8f8e",
+        "shua_sphere_query.cpp": "5cc4a642d0e1564974d5d1f09d23aadb34749290f59d7f09a6b7894a4216c402",
+        "fused_bspline_query.cpp": "b947d879828e69c019e5d6d98bb4524e920f20c9a7a496e5ac2663ea66e9a6db",
+        "fused_bspline_query.h": "fe3068baba5027e7dad9b5cfd0661fc639b4136d9dcb4e37059c77d70a43d3b5",
+        "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+        "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+        "fused_bspline_cell_cache.inc": "02f6da8d198f16a2437e6e21f3a35d632dfe9d605f7cc2185cd63b2fa3803c2d",
+        "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+        "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+        "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+        "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+        "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+        "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+        "query_batch_executor.h": "c2fea898884ff5c05882457d10bba53fc1927ee70ce90320e6acb8b602a4ae6f",
+        "owned_query_executor.h": "ce57da55e16e7d4fc7fa0b63c8d04e2d477c00612aba98de41b496a0092f1ce5",
+        "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+        "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+        "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+        "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+        "hpipm_replay_json.h": "b7dbdc5ba26b7a25743621d4cea40f5e06e23d8a7c6b7d28d36249e88ea805cb",
+        "hpipm_replay.cpp": "7cb9ec1984d5e2890625ed2216dcb49f38c43d717375a12f2ac4b3e375514cee",
+        "hpipm_replay_checks.cpp": "275d1fa1afc9dd4a6a3ca19245e53600111d11dc2c2a02a3410118fc17d0faca",
+        "pose_jacobian.h": "d2b79a36bc842a2e483a579e7a5c41fc0cabffe14ea0cf9d309aad65c40971c8",
+        "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+        "self_motion_certificate.h": "0aaf3119884751adcd4c78b151f5182d2cf8c2b09c8c6d55ee34f5c9ec82c68a",
+        "environment_motion_certificate.h": "b2cc8212327086e1f5bc100341f640e02b2516689bd272c7ca1bcf19d4b538a3",
+        "run_target_sequence.cpp": "cf61bd2a0cfc65ed93dbe5223e46b9516d83b3310acb7f143d567e2df12e2efa",
+        "target_sequence_config.h": "da06a8d6018a7ec95ed1f8ededf6bc4233b9ca3ae0c443889dd7d6c7634aee48",
+        "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+        "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+        "realtime_profile.h": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb",
+        "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51",
+        "offline_cycle_policy.h": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a",
+        "offline_cycle_policy_checks.cpp": "76a879fb51dcf6e9dbef66fdf676b4c124fd8d6c472677bb6ddddb40502a726a",
+        "robot_hardware_probe.cpp": "71ebc40b4e38d2beb0508982eace780eb71174b6e9f82fd15ad53b6261ec730a",
+        "pose_jacobian_checks.cpp": "591e66cc8942933ab4b67d209181f9cfa91aea9742858976cca0d07b235e45d0",
+        "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+        "sampling_density_checks.cpp": "28d433a0015a3ae99a7aa8951c05b5735b5e4216455f6ee2165743b035f0537a",
+        "realtime_profile_checks.cpp": "5343dbc330d495b5c7c88ccb32eedd4b054732767534a5204776bc1765ad4d7a",
+        "feedback_schedule.h": "f22270081bbed897627542d4c3d7180578157a142f7d995a81ba4d3939e86631",
+        "cpu_residency_checks.cpp": "7b9b10cb8a4ecc21966a56d5955b7fc5e235c75f635faf4560f62c6dd9ed7052",
+        "run_optimized_realtime.cpp": "0a8de95f6fec4bab39fb99b70b117b5c5dbcab0f06d17297fafb4fbfb6964f19",
+        "run_feedback_sequence.cpp": "5121b3a17ba961d2abe85c1c28395e675fd7a572eb875aeb487b9de37363808e",
+        "query_replay.cpp": "58e715bf19510f3cc4b864da05775baca68ce0ddec8fc46887a3f493cff1e156",
+        "prepare_bspline_fused.py": "30a5b7b385b7a877d47d3dc3ad1453f1c3be13e695f3d8ccea5512739210a9a7",
+        "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+        "CMakeLists.txt": "6d0d2e3c2458492a6d8caee547c7436906dc612615a5107ff1707058b5cc3897"
+      },
+      "public_headers": {
+        "microi_mpc/cbf/cbf_config.h": "36a4cf5bbf9428ca07136daa6bec7257903dc05405856de21012ba6a9b2e6ce4",
+        "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+        "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+        "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+        "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+        "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+        "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+        "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+        "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+        "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+        "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+        "microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+        "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+        "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+        "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+        "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+        "microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+        "microi_mpc/mpc/hpipm_solver.h": "246837714335ee5da1e357db52b0d93a405806e9fb11b8543b4dea2af6bb2b7d",
+        "microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+        "microi_mpc/mpc/mpc_solver.h": "4c4b7807ce181614bfa69af0373b1885621e7b577603a1c80eb978561b798d72",
+        "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+        "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+        "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+        "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+        "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+        "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+        "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+        "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+        "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+        "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+        "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+        "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+        "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+        "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+        "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+        "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+        "microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+        "microi_mpc/runtime/microi_mpc_runtime.h": "c0596ed58fe925a26226c2145c73924303a803419adea34161ac98aa5ae26d4c",
+        "microi_mpc/runtime/realtime_loop.h": "c7791da3275e246ccf1defa366ce00ea72772cbfa513d222d568a85956fb799c",
+        "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+        "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+        "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+        "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+        "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+        "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+        "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+      },
+      "build": {
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_COMPILER_ID": "GNU",
+        "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+      }
+    },
+    "native_sha256": "7fe2e9733d02510af15a59988285d88ce9eec04a446d20a09c0664bcf2ed6ffb",
+    "product_sha256": "2ef245d7f7839d6c14df778544448acd37aa5dd6e460975d2d9dbe7a7316c02c",
+    "python_module_sha256": "ceb1fd141dc9f4f25b304d67f46cc9e0dadbb95882c69ab6c521f6a3633218ee",
+    "hardware_probe_sha256": "2c5475b0de1801984c4db9a020ed2fb6d27ca9103d7d60bacd1241538ce6d43c",
+    "residency_helper": {
+      "binary_sha256": "92f8d9a99ebd3a7377f196af9778e1dd533be6e4cba538c9b9a7fe636ee5c806",
+      "source_sha256": "fa590b5af7775ef224f4f6a153aab5b881bd381c8a071d157029b36654f6a8e3"
+    }
+  },
+  "native_sha256": "5cacf2b85f2502e361b93088f7501ba763e8bdf36787f069b33b0a0ce65ff0bc",
+  "targets_sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e",
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "manifest_sha256": "799685507bba319d27eeff029e9806045263239b4c44055d60acde746ebabaef",
+  "paired": {
+    "baseline": {
+      "cycles": 8800,
+      "mean_ms": 6.615114265909091,
+      "p95_ms": 10.911575,
+      "p99_ms": 15.478565,
+      "max_ms": 23.449108,
+      "over_16ms": 70,
+      "rounds": 5,
+      "completion_deadline_misses": 77
+    },
+    "scheduler": {
+      "cycles": 8800,
+      "mean_ms": 4.827762160113636,
+      "p95_ms": 6.110192,
+      "p99_ms": 7.41481,
+      "max_ms": 13.411407,
+      "over_16ms": 0,
+      "rounds": 5,
+      "completion_deadline_misses": 0
+    }
+  },
+  "paired_runs": [
+    {
+      "variant": "baseline",
+      "repeat": 1,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 6.6905318,
+        "p95_ms": 11.958392,
+        "p99_ms": 16.423476,
+        "max_ms": 19.396205,
+        "over_16ms": 21
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 24,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_01/native_result.json",
+      "result_sha256": "6f9bc6ee02e23457d03c164a9ab7f0f80b16e6f478eee32b3bbdc53834dd49ee",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_01/request.json",
+      "request_sha256": "18d29405cfa2272ec19f936d3bf798fef943f28f59eaad3cd1f2b63c4e36fdc5",
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 6.6905318,
+          "p95_ms": 11.958392,
+          "p99_ms": 16.423476,
+          "max_ms": 19.396205,
+          "over_16ms": 21
+        },
+        "completion_deadline_misses": 24
+      }
+    },
+    {
+      "variant": "scheduler",
+      "repeat": 1,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 4.724781007386364,
+        "p95_ms": 5.917354,
+        "p99_ms": 7.065242,
+        "max_ms": 12.437526,
+        "over_16ms": 0
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 0,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_01/native_result.json",
+      "result_sha256": "a08cec555c5dd20e712692c74a1eb8ee57562d59e2d0fee087ff04c0a333a15b",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_01/request.json",
+      "request_sha256": "b654dcce48da0d4476f3110de56017503dd16ed9fe8b73d95b0bb9fa0e0eb2cc",
+      "mean_additional_cores": 5.9100682416828185,
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 4.724781007386364,
+          "p95_ms": 5.917354,
+          "p99_ms": 7.065242,
+          "max_ms": 12.437526,
+          "over_16ms": 0
+        },
+        "completion_deadline_misses": 0
+      }
+    },
+    {
+      "variant": "scheduler",
+      "repeat": 2,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 4.8995915471590905,
+        "p95_ms": 6.185837,
+        "p99_ms": 7.427239,
+        "max_ms": 13.411407,
+        "over_16ms": 0
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 0,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_02/native_result.json",
+      "result_sha256": "9ec0fc7b9e0128658169ce63a557e174630522d301cb4be2c5fbce6bae83122a",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_02/request.json",
+      "request_sha256": "1cd2dda3b2cab0a89761278739d2be5e8942d3791872912825789110c25c810e",
+      "mean_additional_cores": 5.876492484028912,
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 4.8995915471590905,
+          "p95_ms": 6.185837,
+          "p99_ms": 7.427239,
+          "max_ms": 13.411407,
+          "over_16ms": 0
+        },
+        "completion_deadline_misses": 0
+      }
+    },
+    {
+      "variant": "baseline",
+      "repeat": 2,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 6.345681034659091,
+        "p95_ms": 11.154676,
+        "p99_ms": 15.347136,
+        "max_ms": 19.751913,
+        "over_16ms": 12
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 12,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_02/native_result.json",
+      "result_sha256": "2a3287ace3e0659518e74d30e28cdaf7d1ccc449240959e73d7f47f17154ac30",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_02/request.json",
+      "request_sha256": "003beb2c365436726219671df66f9de5fbf7a47cb407c4765747f8fdeab84eb0",
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 6.345681034659091,
+          "p95_ms": 11.154676,
+          "p99_ms": 15.347136,
+          "max_ms": 19.751913,
+          "over_16ms": 12
+        },
+        "completion_deadline_misses": 12
+      }
+    },
+    {
+      "variant": "baseline",
+      "repeat": 3,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 6.770639629545455,
+        "p95_ms": 11.106735,
+        "p99_ms": 15.588041,
+        "max_ms": 23.449108,
+        "over_16ms": 14
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 15,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_03/native_result.json",
+      "result_sha256": "37d1c939f0de279f7743fcb2c6b13b0f98b15ffba3efbbacec13c53902e40775",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_03/request.json",
+      "request_sha256": "c0d66bc191567b13ed8f6e71aa604d04852f3d7f1503e0fde74114da25dbe884",
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 6.770639629545455,
+          "p95_ms": 11.106735,
+          "p99_ms": 15.588041,
+          "max_ms": 23.449108,
+          "over_16ms": 14
+        },
+        "completion_deadline_misses": 15
+      }
+    },
+    {
+      "variant": "scheduler",
+      "repeat": 3,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 4.881971294886363,
+        "p95_ms": 6.24827,
+        "p99_ms": 7.331849,
+        "max_ms": 12.571402,
+        "over_16ms": 0
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 0,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_03/native_result.json",
+      "result_sha256": "8999b600b125fd73490126e12c86db1ab5a4282aba7e7798b1be7f235f5578b9",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_03/request.json",
+      "request_sha256": "b24c965342d2f30f954695f101df739b0259c7bb4ee9cf608974e4d6c4e10a06",
+      "mean_additional_cores": 5.896346548411572,
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 4.881971294886363,
+          "p95_ms": 6.24827,
+          "p99_ms": 7.331849,
+          "max_ms": 12.571402,
+          "over_16ms": 0
+        },
+        "completion_deadline_misses": 0
+      }
+    },
+    {
+      "variant": "scheduler",
+      "repeat": 4,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 4.792299492613636,
+        "p95_ms": 6.051008,
+        "p99_ms": 7.713692,
+        "max_ms": 12.439233,
+        "over_16ms": 0
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 0,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_04/native_result.json",
+      "result_sha256": "a5ed4b986e6c0b28a62517ce045a19a54b2f04f2a96d402b4a1918bec459c05f",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_04/request.json",
+      "request_sha256": "10659f13a388922bc37390d32fbffbadbde9e1fab794ef478c01b3d063184ff8",
+      "mean_additional_cores": 5.904580941075893,
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 4.792299492613636,
+          "p95_ms": 6.051008,
+          "p99_ms": 7.713692,
+          "max_ms": 12.439233,
+          "over_16ms": 0
+        },
+        "completion_deadline_misses": 0
+      }
+    },
+    {
+      "variant": "baseline",
+      "repeat": 4,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 6.687503855113636,
+        "p95_ms": 10.005228,
+        "p99_ms": 15.716396,
+        "max_ms": 19.700749,
+        "over_16ms": 15
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 18,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_04/native_result.json",
+      "result_sha256": "827e2def8bff3f005afbf2101408202d558bf114a1b731ff58a8350983865d01",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_04/request.json",
+      "request_sha256": "62e99ca0698cd2d5b1a20652291d5896e1e08a2184a70687b08110ddb64957eb",
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 6.687503855113636,
+          "p95_ms": 10.005228,
+          "p99_ms": 15.716396,
+          "max_ms": 19.700749,
+          "over_16ms": 15
+        },
+        "completion_deadline_misses": 18
+      }
+    },
+    {
+      "variant": "baseline",
+      "repeat": 5,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 6.581215010227273,
+        "p95_ms": 9.978752,
+        "p99_ms": 14.320077,
+        "max_ms": 17.853939,
+        "over_16ms": 8
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 8,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_05/native_result.json",
+      "result_sha256": "7186298b0e81dc3cfdb98377d13a571cfa523ffffdc49ae14e356d100ab4e6e4",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_baseline_05/request.json",
+      "request_sha256": "7ec63bd47e3788b9f1eda01cfd8d70d53bf8cd7e8478f903839626f013956142",
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 6.581215010227273,
+          "p95_ms": 9.978752,
+          "p99_ms": 14.320077,
+          "max_ms": 17.853939,
+          "over_16ms": 8
+        },
+        "completion_deadline_misses": 8
+      }
+    },
+    {
+      "variant": "scheduler",
+      "repeat": 5,
+      "all_reached": true,
+      "returncode": 0,
+      "cycles": 1760,
+      "failure": "",
+      "timing": {
+        "count": 1760,
+        "mean_ms": 4.8401674585227275,
+        "p95_ms": 6.081129,
+        "p99_ms": 7.62962,
+        "max_ms": 13.107863,
+        "over_16ms": 0
+      },
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "completion_deadline_misses": 0,
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_05/native_result.json",
+      "result_sha256": "2447604ec5653cafa7990546e5270b82dc0ca54deee057c739df103e0837e82c",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/paired_scheduler_05/request.json",
+      "request_sha256": "31436752a67c99b2cf6f9358b68b45215203cc64e21b3753958d8362caf79659",
+      "mean_additional_cores": 5.870720713874481,
+      "independent_audit": {
+        "physical_limits": {
+          "passed": true,
+          "cycles": 1760,
+          "dof": 6,
+          "comparison_tolerance": 1e-09,
+          "max_physical_violation": {
+            "q": 0.0,
+            "v": 0.0,
+            "a": 0.0,
+            "jerk": 0.0
+          },
+          "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+        },
+        "commands_identical_to_baseline": true,
+        "original_geometry_audit": {
+          "complete": true,
+          "mode": "deferred",
+          "passed": true,
+          "sample_period_s": 0.001,
+          "samples": 28160,
+          "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+        },
+        "timing": {
+          "cycles": 1760,
+          "mean_ms": 4.8401674585227275,
+          "p95_ms": 6.081129,
+          "p99_ms": 7.62962,
+          "max_ms": 13.107863,
+          "over_16ms": 0
+        },
+        "completion_deadline_misses": 0
+      }
+    }
+  ],
+  "paired_reduction_percent": {
+    "mean_ms": 27.019217415586482,
+    "p99_ms": 52.096269906157325,
+    "max_ms": 42.806323379123846
+  },
+  "mean_additional_logical_cpus": 5.891641863936365,
+  "all_completed_selected_observations": {
+    "cycles": 12320,
+    "mean_ms": 4.796177461607143,
+    "p95_ms": 6.082954,
+    "p99_ms": 7.331849,
+    "max_ms": 13.411407,
+    "over_16ms": 0,
+    "rounds": 7
+  },
+  "official_entry": {
+    "report": "/home/yjj/MicroiStream/example/python/output/c12b_openloop_accelerated/report.json",
+    "report_sha256": "7e9c4b61f90bcb3f12e6c5a73572a83996c83f5f8d96ceafebfc54b472281ff3",
+    "audit": {
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "commands_identical_to_baseline": true,
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "timing": {
+        "cycles": 1760,
+        "mean_ms": 4.767160436363636,
+        "p95_ms": 6.006655,
+        "p99_ms": 7.226705,
+        "max_ms": 12.729298,
+        "over_16ms": 0
+      },
+      "completion_deadline_misses": 0
+    }
+  },
+  "initial_selected_probe": {
+    "report": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/scheduler_01/report.json",
+    "report_sha256": "ab6baa6e4becce043bccea2f308519075f7fc639e8b99b4c18112a03e852989a",
+    "audit": {
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1760,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "commands_identical_to_baseline": true,
+      "original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 28160,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      },
+      "timing": {
+        "cycles": 1760,
+        "mean_ms": 4.667270994318182,
+        "p95_ms": 5.987869,
+        "p99_ms": 7.090029,
+        "max_ms": 12.417492,
+        "over_16ms": 0
+      },
+      "completion_deadline_misses": 0
+    }
+  },
+  "rejected_qp_profiles": [
+    {
+      "case": "candidate_01",
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/candidate_01/native_result.json",
+      "result_sha256": "421565e778323201e685e49e3892d619c0f9fcef0783a736734c3c787e90eac8",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/candidate_01/request.json",
+      "request_sha256": "66141dd9ae165e5663ad4581f7463c123c2d2c91698c0f000398ee833fe8f216",
+      "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[5.528510e-03,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.1 initial_h=0.0154202310527",
+      "committed_cycles": 676,
+      "failed_cycle": {
+        "committed_state_unchanged": true,
+        "cycle": 676,
+        "elapsed_ms": 14.824707,
+        "error": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[5.528510e-03,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.1 initial_h=0.0154202310527",
+        "geometry_batch_ms": 1.1749840000000455,
+        "main_thread_cpu_ms": 14.784855999999902,
+        "qp_assembly_ms": 2.093658000000005,
+        "qp_calls": 2,
+        "qp_ipm_calls": 7,
+        "qp_ipm_ms": 5.787169000000063,
+        "release_lateness_ms": 0.006163,
+        "target_index": 5
+      },
+      "all_attempt_timing": {
+        "cycles": 677,
+        "mean_ms": 4.568393558345643,
+        "p95_ms": 5.639713,
+        "p99_ms": 6.71024,
+        "max_ms": 14.824707,
+        "over_16ms": 0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 676,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "committed_prefix_original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 10816,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      }
+    },
+    {
+      "case": "recovery8_01",
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/recovery8_01/native_result.json",
+      "result_sha256": "e8ab8825d71b85c0204e9b435850eda890ad0566b04328a2aaa0624b937a2032",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/recovery8_01/request.json",
+      "request_sha256": "49a23293fd1a7b7c518e39bbe9cf2474a12f7da6db523118b4c7410b9c15db30",
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=3.9905737817 model=3.99086370114 actual=3.99086370114 h=7.73309230013e-09 model_h=2.00000100021e-11 box=0 step=0.000169166376538 trust=0.1",
+      "committed_cycles": 151,
+      "failed_cycle": {
+        "committed_state_unchanged": true,
+        "cycle": 151,
+        "elapsed_ms": 5.700784,
+        "error": "prediction geometry rejected: prediction merit check rejected step: before=3.9905737817 model=3.99086370114 actual=3.99086370114 h=7.73309230013e-09 model_h=2.00000100021e-11 box=0 step=0.000169166376538 trust=0.1",
+        "geometry_batch_ms": 1.4675399999999894,
+        "main_thread_cpu_ms": 5.682658000000007,
+        "qp_assembly_ms": 1.1605089999999905,
+        "qp_calls": 1,
+        "qp_ipm_calls": 3,
+        "qp_ipm_ms": 2.0315499999999815,
+        "release_lateness_ms": 0.005898,
+        "target_index": 1
+      },
+      "all_attempt_timing": {
+        "cycles": 152,
+        "mean_ms": 4.965062131578947,
+        "p95_ms": 6.057189,
+        "p99_ms": 10.944565,
+        "max_ms": 10.946745,
+        "over_16ms": 0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 151,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "committed_prefix_original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 2416,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      }
+    },
+    {
+      "case": "diagnostics_checkpoints8_01",
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/diagnostics_checkpoints8_01/native_result.json",
+      "result_sha256": "acb989880ed3f236f1d1d8bd46ab2747592c842f552b9a7b04a613e5e67c2c1d",
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/diagnostics_checkpoints8_01/request.json",
+      "request_sha256": "6a289fcecce8c8e99eb735881c6ab6d50b19491558303df9e16a31538075d522",
+      "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[1.385199e-01,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.1 initial_h=0.0148311297554",
+      "committed_cycles": 677,
+      "failed_cycle": {
+        "committed_state_unchanged": true,
+        "cycle": 677,
+        "elapsed_ms": 15.323236,
+        "error": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[1.385199e-01,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.1 initial_h=0.0148311297554",
+        "geometry_batch_ms": 1.1242550000000184,
+        "main_thread_cpu_ms": 15.275538000000033,
+        "qp_assembly_ms": 1.9997099999999364,
+        "qp_calls": 2,
+        "qp_ipm_calls": 7,
+        "qp_ipm_ms": 6.507820999999922,
+        "release_lateness_ms": 0.005708,
+        "target_index": 5
+      },
+      "all_attempt_timing": {
+        "cycles": 678,
+        "mean_ms": 4.352748191740413,
+        "p95_ms": 5.260118,
+        "p99_ms": 10.194608,
+        "max_ms": 15.323236,
+        "over_16ms": 0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 677,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "committed_prefix_original_geometry_audit": {
+        "complete": true,
+        "mode": "deferred",
+        "passed": true,
+        "sample_period_s": 0.001,
+        "samples": 10832,
+        "scope": "all committed analytic cubics against original static geometry; outside computeStep timing"
+      }
+    }
+  ],
+  "seed_only_configuration_rejected": "seed repair requires a primal checkpoint; no control cycles or performance sample",
+  "seed_only_rejection_log": {
+    "path": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/diagnostics_seed8_01/run.log",
+    "sha256": "a28de4dda906b68c0631dfb4c67342bdce450b042dda3f7576113c378856e9b6"
+  },
+  "benchmark_script": "/home/yjj/MicroiStream/build-deps/c12b-hardware/latency-migration/measure.py",
+  "benchmark_script_sha256": "13a7f6d653462c30187fca01b579de36dac3e5945577ec4a349a7757b08d2124",
+  "entry_source": {
+    "path": "example/python/c12b_openloop.py",
+    "sha256": "8fd4adf8e51a3d18aa162e346b6ec75cf28cccef9f040f90aa751fcbe9992fff"
+  },
+  "validation_checks": {
+    "python_tests_passed": 32,
+    "python_test_log_sha256": "1b7443e689e13899cc946ad0919d8eac5863b70906624550bc5a5fb52ab9cf7d",
+    "default_replay_passed": true,
+    "default_replay_log_sha256": "4833ceb54b9330b1af49a75194d12a5bbd7517cbaab2527dae7a20ed8abc55ae"
+  },
+  "finalizer_sha256": "67a6e19dbe6754aa477ce69e7a49f6e3d7cd7f33776a946f2aebfb07734481a0",
+  "evidence_limits": "finite offline measurements; scheduling residency consumes additional CPU; not WCET, hardware latency or physical collision certification"
+}

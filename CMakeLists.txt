@@ -315,6 +315,7 @@ set(MICROI_MPC_SOURCES
     src/robot_model/jbt_c12a_limits.cpp
     src/robot_model/joint_limit.cpp
     src/estimation/state_estimator.cpp
+    src/estimation/servo_feedback.cpp
     src/estimation/delay_estimate.cpp
     src/reference/reference_buffer.cpp
     src/reference/mir_p2p.cpp
@@ -329,12 +330,14 @@ set(MICROI_MPC_SOURCES
     src/mpc/clarabel_solver.cpp
     src/mpc/piqp_solver.cpp
     src/mpc/hpipm_solver.cpp
+    src/mpc/feedback_mpc_solver.cpp
     src/cbf/cbf_constraint_builder.cpp
     src/cbf/cbf_row.cpp
     src/safety/safety_limiter.cpp
     src/safety/analytic_limits.cpp
     src/runtime/microi_mpc.cpp
     src/runtime/prediction_geometry.cpp
+    src/runtime/feedback_prediction.cpp
     src/collision/scene_loader.cpp
     src/collision/collision_query.cpp
     src/collision/dynamic_obstacles.cpp

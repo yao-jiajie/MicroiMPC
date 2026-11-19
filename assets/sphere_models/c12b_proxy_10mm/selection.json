@@ -1,0 +1,56 @@
+{
+  "model_sha256": "7bb34d00b2f3722285f8c42512d5fd47e232fb3ccdea5c95e23a244f38e3ee53",
+  "bodies": [
+    {
+      "body": "base_link",
+      "candidate_count": 11759,
+      "input_count": 70,
+      "sphere_count": 70,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link1",
+      "candidate_count": 19523,
+      "input_count": 194,
+      "sphere_count": 62,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link2",
+      "candidate_count": 59293,
+      "input_count": 358,
+      "sphere_count": 75,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link3",
+      "candidate_count": 28706,
+      "input_count": 146,
+      "sphere_count": 52,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link4",
+      "candidate_count": 5378,
+      "input_count": 55,
+      "sphere_count": 29,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link5",
+      "candidate_count": 5552,
+      "input_count": 79,
+      "sphere_count": 27,
+      "independent_link_fit": true
+    },
+    {
+      "body": "link6",
+      "candidate_count": 1409,
+      "input_count": 21,
+      "sphere_count": 20,
+      "independent_link_fit": true
+    }
+  ],
+  "input_sphere_count": 923,
+  "output_sphere_count": 335
+}

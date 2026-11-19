@@ -39,3 +39,4 @@ example/python/output/
 /output/
 *.png
 *.jpg
+/config/virtual_realtime.local.json

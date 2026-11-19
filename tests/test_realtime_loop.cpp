@@ -2,12 +2,15 @@
 
 #include <chrono>
 #include <cmath>
+#include <stdexcept>
+#include <thread>
 #include <vector>
 
 #include "microi_mpc/robot_model/jbt_c12a_limits.h"
 #include "microi_mpc/runtime/microi_mpc_runtime.h"
 #include "microi_mpc/runtime/realtime_loop.h"
 #include "microi_mpc/transport/recording_transport.h"
+#include "../src/runtime/feedback_receiver.h"
 
 using microi_mpc::ErrorCode;
 using microi_mpc::JointPosition;
@@ -17,6 +20,82 @@ using microi_mpc::RealtimeLoop;
 using microi_mpc::RealtimeLoopConfig;
 using microi_mpc::SegmentDiagnostics;
 using microi_mpc::transport::RecordingTransport;
+
+TEST(FeedbackReceiver, StartupAuthorizationFailureAndExceptionAreJoinedBeforeUse)
+{
+    for(int priority:{1,7}) for(bool throwing : {false,true})
+    {
+        MicroiMPC stream;
+        RecordingTransport transport;
+        int calls=0;
+        const auto caller=std::this_thread::get_id();
+        bool on_receiver=false;
+        microi_mpc::detail::FeedbackSession session(stream,transport,-1,priority,[&]() -> microi_mpc::Result<void>
+        {
+            ++calls; on_receiver=std::this_thread::get_id()!=caller;
+            if(throwing) throw std::runtime_error("test startup authorization exception");
+            return microi_mpc::Result<void>::failure(ErrorCode::kSessionNotReady,"test startup authorization rejection");
+        });
+        const auto result=session.startupResult();
+        EXPECT_FALSE(result); EXPECT_EQ(calls,1); EXPECT_TRUE(on_receiver);
+        EXPECT_NE(result.message.find("test startup authorization"),std::string::npos);
+    }
+}
+
+TEST(FeedbackReceiver, OrdinaryStartupDoesNotRequestRealtimeAuthorization)
+{
+    MicroiMPC stream;
+    RecordingTransport transport;
+    bool requested=false;
+    microi_mpc::detail::FeedbackSession session(stream,transport,-1,0,[&]
+    {requested=true; return microi_mpc::Result<void>::failure(ErrorCode::kSessionNotReady,"unexpected authorization");});
+    EXPECT_TRUE(session.startupResult()); EXPECT_FALSE(requested);
+}
+
+TEST(FeedbackReceiver, QueueCreditUsesOnlyRecordedTailAndConservativeClock)
+{
+    MicroiMPC stream;
+    RecordingTransport transport;
+    microi_mpc::detail::FeedbackSession session(stream,transport);
+    ASSERT_TRUE(session.startupResult());
+    session.markOrigin();
+    EXPECT_LE(session.confirmedQueueHeadroom(), -.005);
+    ASSERT_TRUE(session.append({0, .031, {}, {}, {}, {}}));
+    const auto first = session.confirmedQueueHeadroom();
+    EXPECT_LE(first, .026);
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    EXPECT_LT(session.confirmedQueueHeadroom(), first);
+}
+
+TEST(RealtimeLoop, QueuedBudgetIsCappedAndShrinksWithConfirmedHeadroom)
+{
+    using microi_mpc::detail::queuedWorkBudget;
+    EXPECT_DOUBLE_EQ(queuedWorkBudget(.016, 0, .004, -.1), .016);
+    EXPECT_DOUBLE_EQ(queuedWorkBudget(.016, .024, .004, .030), .024);
+    EXPECT_NEAR(queuedWorkBudget(.016, .024, .002, .010), .009, 1e-15);
+    EXPECT_LT(queuedWorkBudget(.016, .024, .001, .001), 0);
+    EXPECT_EQ(queuedWorkBudget(.016, .024, 0, std::numeric_limits<double>::quiet_NaN()), 0);
+    // As work consumes headroom, the absolute cycle deadline stays fixed.
+    EXPECT_NEAR(queuedWorkBudget(.016, .024, .004, .020),
+                queuedWorkBudget(.016, .024, .010, .014), 1e-15);
+}
+
+TEST(RealtimeLoop, QueuedBudgetCannotStartWithoutClosedLoopPrerequisites)
+{
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(MicroiMPCConfig{}));
+    RecordingTransport transport;
+    RealtimeLoopConfig cfg;
+    cfg.queued_work_cap_s = .024;
+    bool opened = false;
+    cfg.before_send = [&] { opened = true; };
+    RealtimeLoop loop;
+    auto result = loop.run(stream, transport, cfg);
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.code, ErrorCode::kInvalidArgument);
+    EXPECT_FALSE(opened);
+    EXPECT_TRUE(transport.sent.empty());
+}
 
 namespace
 {
@@ -129,6 +208,109 @@ TEST(RealtimeLoop, ExternalWindowDoesNotSettleOnPreviousPointGoal)
     ASSERT_TRUE(result) << result.message;
     EXPECT_FALSE(result.value.settled);
     EXPECT_EQ(result.value.steps, 2u);
+}
+
+TEST(RealtimeLoop, SequentialGoalsStayOnOneWireAxisAndRequireFullRestDwell)
+{
+    BatchRun run;
+    JointPosition start{};
+    primeBatch(&run, start, start);
+    auto loop = dryBatchLoop(1.0, true);
+    loop.settle_velocity_rad_s = 2e-4;
+    loop.settle_acceleration_rad_s2 = 1e-3;
+    loop.settle_cycles = 3;
+    int reached = 0;
+    loop.is_final_goal = [&] { return reached == 1; };
+    loop.on_segment = [&](const SegmentDiagnostics& diag)
+    {
+        EXPECT_FALSE(run.bus.sent.empty());
+        EXPECT_LE(microi_mpc::jointMaxAbsDiff(run.stream.estimator().commandPosition(),
+                                             run.bus.sent.back().position), 1e-12);
+        if (diag.goal_settled)
+        {
+            ++reached;
+            EXPECT_EQ(diag.seq, static_cast<unsigned>(reached * 3));
+            EXPECT_EQ(diag.last_fragment, reached == 2);
+            if (reached == 1) ASSERT_TRUE(run.stream.updateTarget(start));
+        }
+    };
+    RealtimeLoop runner;
+    const auto result = runner.run(run.stream, run.bus, loop);
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_TRUE(result.value.settled);
+    EXPECT_EQ(result.value.steps, 6);
+    EXPECT_EQ(reached, 2);
+    EXPECT_EQ(run.bus.stops, 0);
+    ASSERT_EQ(runner.diagnostics().size(), 6U);
+    EXPECT_EQ(run.bus.acks.size(), 6U); // Startup + five non-final segments.
+    for (size_t i = 0; i < run.bus.sent.size(); ++i)
+        EXPECT_NEAR(run.bus.sent[i].time_from_start_s, i * .001, 1e-12);
+}
+
+TEST(RealtimeLoop, AFailedAckNeverAdvancesTheCallerTarget)
+{
+    BatchRun run;
+    JointPosition start{};
+    primeBatch(&run, start, start);
+    run.bus.fail_ack_at = 1;
+    auto loop = dryBatchLoop(1.0, true);
+    int advanced = 0;
+    loop.is_final_goal = [] { return false; };
+    loop.on_segment = [&](const SegmentDiagnostics&) { ++advanced; };
+    const auto result = RealtimeLoop().run(run.stream, run.bus, loop);
+    EXPECT_FALSE(result);
+    EXPECT_EQ(advanced, 0);
+    EXPECT_EQ(run.stream.estimator().commandPosition(), start);
+    EXPECT_GE(run.bus.stops, 1);
+}
+
+TEST(RealtimeLoop, StartupHoldRejectsMovingCommandBeforeOpeningSession)
+{
+    BatchRun run;
+    JointPosition start{}, velocity{};
+    velocity[0] = .01;
+    primeBatch(&run, start, start);
+    run.stream.estimator().setCommandState(start, velocity, {});
+    auto loop = dryBatchLoop(1.0, true);
+    bool opened = false;
+    loop.before_send = [&] { opened = true; };
+    const auto result = RealtimeLoop().run(run.stream, run.bus, loop);
+    EXPECT_FALSE(result);
+    EXPECT_FALSE(opened);
+    EXPECT_TRUE(run.bus.sent.empty());
+}
+
+TEST(RealtimeLoop, TcpSendTimeCountsAsWorkAndCallbackFailuresStop)
+{
+    class SlowSend final : public RecordingTransport
+    {
+        microi_mpc::Result<void> sendSegment(const std::vector<microi_mpc::transport::RealtimeCommand>& points) override
+        {
+            if (points.front().seq > 0) std::this_thread::sleep_for(std::chrono::milliseconds(3));
+            return RecordingTransport::sendSegment(points);
+        }
+    } bus;
+    MicroiMPC stream;
+    ASSERT_TRUE(stream.configure(batchConfig()));
+    stream.reset({});
+    ASSERT_TRUE(stream.setGoal({}));
+    auto loop = dryBatchLoop(1.0, false);
+    loop.segment_wall_budget_s = .001;
+    loop.max_consecutive_overruns = 0;
+    RealtimeLoop runner;
+    EXPECT_FALSE(runner.run(stream, bus, loop));
+    ASSERT_EQ(runner.diagnostics().size(), 1U);
+    EXPECT_GE(runner.diagnostics()[0].send_ms, 2.0);
+    EXPECT_GE(runner.diagnostics()[0].work_ms, 2.0);
+    EXPECT_GE(bus.stops, 1);
+
+    RecordingTransport other;
+    loop.segment_wall_budget_s = 1.0;
+    loop.on_segment = [](const SegmentDiagnostics&) { throw std::runtime_error("callback failed"); };
+    const auto result = runner.run(stream, other, loop);
+    ASSERT_FALSE(result);
+    EXPECT_NE(result.message.find("callback failed"), std::string::npos);
+    EXPECT_GE(other.stops, 1);
 }
 
 TEST(RealtimeLoop, MirTargetUsesPreparedCubicAndCommitsOnlyAfterSend)
@@ -622,10 +804,17 @@ TEST(RealtimeLoop, FailedSendRollsTheCommandStateBack)
 
     // seq 0 is the handshake; the first computed window is seq 1.
     run.bus.fail_ack_at = 1;
-    auto result = RealtimeLoop().run(run.stream, run.bus, dryBatchLoop(4.0 * kBatchSegment, false));
+    RealtimeLoop runner;
+    auto result = runner.run(run.stream, run.bus, dryBatchLoop(4.0 * kBatchSegment, false));
     EXPECT_FALSE(result);
     EXPECT_EQ(result.code, ErrorCode::kTimeout);
     EXPECT_GE(run.bus.stops, 1);
+    ASSERT_TRUE(runner.failedAttempt());
+    EXPECT_EQ(runner.failedAttempt()->seq, 1U);
+    EXPECT_GE(runner.failedAttempt()->cycle_ms, runner.failedAttempt()->solve_ms);
+    EXPECT_GE(runner.failedAttempt()->ack_ms, 0.0);
+    EXPECT_NEAR(runner.failedAttempt()->work_ms,
+                runner.failedAttempt()->cycle_ms - runner.failedAttempt()->ack_ms, 1e-9);
 
     // computeStep() pushed its guide target before the failure. Leaving that behind
     // would mean the next window plans from a point the arm never got.
@@ -635,6 +824,10 @@ TEST(RealtimeLoop, FailedSendRollsTheCommandStateBack)
         EXPECT_NEAR(run.stream.estimator().commandVelocity()[j], 0.0, 1e-12) << "axis " << j;
         EXPECT_NEAR(run.stream.estimator().commandAcceleration()[j], 0.0, 1e-12) << "axis " << j;
     }
+    RecordingTransport recovery;
+    const auto resumed = runner.run(run.stream, recovery, dryBatchLoop(2 * kBatchSegment, false));
+    EXPECT_TRUE(resumed) << resumed.message;
+    EXPECT_FALSE(runner.failedAttempt());
 }
 
 TEST(RealtimeLoop, WorkBudgetOverrunStopsInsteadOfStarvingTheQueue)
@@ -669,15 +862,56 @@ TEST(RealtimeLoop, PredictionDeadlineRejectsBeforeSendingMotion)
     ASSERT_TRUE(run.stream.setGoal(goal));
     auto loop = dryBatchLoop(4 * kBatchSegment, false);
     loop.segment_wall_budget_s = 1e-12;
-    const auto result = RealtimeLoop().run(run.stream, run.bus, loop);
+    RealtimeLoop runner;
+    const auto result = runner.run(run.stream, run.bus, loop);
     ASSERT_FALSE(result.ok());
     EXPECT_NE(result.message.find("budget"), std::string::npos) << result.message;
     EXPECT_EQ(run.stream.estimator().commandPosition(), start);
     EXPECT_GE(run.bus.stops, 1);
+    EXPECT_TRUE(runner.diagnostics().empty());
+    ASSERT_TRUE(runner.failedAttempt());
+    EXPECT_EQ(runner.failedAttempt()->seq, 1U);
+    EXPECT_EQ(runner.failedAttempt()->points, 0);
+    EXPECT_GT(runner.failedAttempt()->work_ms, 0);
     // Only the startup hold may be sent; no computed motion packet is accepted.
     for (const auto& command : run.bus.sent)
         for (size_t j = 0; j < microi_mpc::robot_model::kC12aAxes; ++j)
             EXPECT_DOUBLE_EQ(command.position[j], start[j]);
+}
+
+TEST(RealtimeLoop, CallerAdmissionRunsAfterBothStartupAcksAndRejectsBeforeMotion)
+{
+    for(int mode=0;mode<5;++mode)
+    {
+        MicroiMPC stream;auto cfg=batchConfig();
+        cfg.mpc.qp_backend=microi_mpc::mpc::QpBackend::kHpipm;
+        cfg.cbf.enabled=cfg.cbf.prediction.enabled=true;
+        ASSERT_TRUE(stream.configure(cfg));stream.reset({});ASSERT_TRUE(stream.setGoal({}));
+        OrderedTransport bus;auto loop=dryBatchLoop(kBatchSegment,false);loop.startup_hold_segments=2;
+        int calls=0;
+        loop.admit_work_budget=[&]() -> microi_mpc::Result<double>
+        {
+            ++calls;
+            EXPECT_EQ(bus.events,(std::vector<std::string>{"send0","send1","ack0","ack1"}));
+            if(mode==0)return microi_mpc::Result<double>::failure(ErrorCode::kTimeout,"test queue reserve exhausted");
+            if(mode==1)throw std::runtime_error("test queue admission exception");
+            return microi_mpc::Result<double>::success(mode==2?0:mode==3?NAN:.033);
+        };
+        RealtimeLoop runner;auto result=runner.run(stream,bus,loop);
+        EXPECT_FALSE(result);EXPECT_EQ(calls,1);EXPECT_EQ(bus.sent.size(),32U);EXPECT_EQ(bus.stops,1);
+        EXPECT_NE(result.message.find("work admission"),std::string::npos);
+        EXPECT_TRUE(runner.diagnostics().empty());
+    }
+}
+
+TEST(RealtimeLoop, CallerAdmissionCannotBypassBatchPredictionPrerequisites)
+{
+    MicroiMPC stream;ASSERT_TRUE(stream.configure(batchConfig()));
+    RecordingTransport bus;auto cfg=dryBatchLoop(kBatchSegment,false);
+    cfg.startup_hold_segments=2;cfg.admit_work_budget=[] {return microi_mpc::Result<double>::success(.032);};
+    bool opened=false;cfg.before_send=[&]{opened=true;};
+    auto result=RealtimeLoop().run(stream,bus,cfg);
+    EXPECT_FALSE(result);EXPECT_FALSE(opened);EXPECT_TRUE(bus.sent.empty());
 }
 
 TEST(RealtimeLoop, LastFragmentIsNotAcknowledgedAndIsDrained)

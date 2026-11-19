@@ -25,6 +25,7 @@ endif()
 add_executable(
     microi_mpc_tests
     test_state_estimator.cpp
+    test_servo_feedback.cpp
     test_safety_limiter.cpp
     test_analytic_limits.cpp
     test_mpc_solver.cpp
@@ -47,6 +48,7 @@ add_executable(
     test_agilebot_codec.cpp
     test_realtime_loop.cpp
     test_joint_limit.cpp
+    test_robot_model_limits.cpp
     test_delay_estimate.cpp
     test_logger.cpp
     test_dynamic_obstacles.cpp

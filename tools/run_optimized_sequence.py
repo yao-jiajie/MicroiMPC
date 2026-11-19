@@ -21,11 +21,11 @@ import sys
 REPO = Path(__file__).resolve().parents[1]
 TARGETS = REPO / "example/python/optimized_targets.json"
 ASSET = REPO / "assets/environment_fields/c12a_per_link_30mm"
-PRODUCT = REPO / "build-deps/n32-cg-polish-hessian/product-install"
+PRODUCT = REPO / "build-deps/optimized-realtime/product-install"
 HPIPM = REPO / "build-deps/hpipm-modern/install"
-NATIVE = REPO / "build-deps/n32-cg-polish-hessian/native"
+NATIVE = REPO / "build-deps/optimized-realtime/native"
 OUTPUT = REPO / "example/python/output/optimized_sequence"
-VIEWER = REPO / "build-deps/n32-cg-polish-hessian/viewer/microi_mpc_scene_viz"
+VIEWER = REPO / "build-deps/optimized-realtime/viewer/microi_mpc_scene_viz"
 GEOMETRY_PYTHON = Path("/home/yjj/distance-query-method-comparison/.venv/bin/python")
 
 
@@ -112,8 +112,65 @@ WORKING_SET_QP_PROFILE = {
     **FEASIBLE_QP_PROFILE, "hpipm_constraint_generation": True,
     "hpipm_lqr_row_hint": True, "query_workers": 7,
 }
+# Command-only transfer of the feedback solver's feasible-seed/checkpoint
+# mechanism. Keeps MIR regeneration, the eight-iteration QP cap and all gates.
+# The optional Riccati arithmetic did not complete the full target sequence.
+OPENLOOP_RECOVERY_QP_PROFILE = {
+    **WORKING_SET_QP_PROFILE, "hpipm_primal_check_after": 4,
+    "hpipm_primal_check_interval": 2, "hpipm_seed_repair_iterations": 8,
+}
+# Explicit fixed-period offline candidate; acceptance still scans every hard
+# row and the complete geometry model after the seven-iteration native solve.
+OPENLOOP_LATENCY_QP_PROFILE = {**OPENLOOP_RECOVERY_QP_PROFILE, "max_solver_iterations": 7}
 QP_PROFILES = {"default": {}, "feasible8": FEASIBLE_QP_PROFILE,
-               "working_set8": WORKING_SET_QP_PROFILE}
+               "working_set8": WORKING_SET_QP_PROFILE,
+               "openloop_recovery": OPENLOOP_RECOVERY_QP_PROFILE,
+               "openloop_latency7": OPENLOOP_LATENCY_QP_PROFILE}
+
+
+EXECUTION_PROFILES = ("legacy", "paced", "paced-rr1", "paced-rr1-residency")
+
+
+def selected_execution_options(profile):
+    if profile not in EXECUTION_PROFILES:
+        raise ValueError("unknown offline execution profile")
+    if profile == "legacy":
+        return {}
+    options = {"original_audit_mode": "deferred", "offline_period_s": .016,
+               "query_affinity_cpus": list(range(1, 8)),
+               "offline_execution_profile": profile}
+    if profile != "paced":
+        options.update(runtime_profile="openloop_low_latency", query_realtime_priority=1,
+                       cpu_residency=profile == "paced-rr1-residency")
+    return options
+
+
+def verify_execution_profile(result, profile):
+    if profile == "legacy":
+        return
+    execution, audit = result.get("offline_execution", {}), result.get("original_geometry_audit", {})
+    trace = result.get("trace", [])
+    if (execution.get("release_period_s") != .016 or execution.get("original_audit_mode") != "deferred" or
+            not audit.get("complete") or not audit.get("passed") or audit.get("sample_period_s") != .001 or
+            audit.get("samples") != 16*len(trace) or not trace or
+            any("completion_from_release_ms" not in point for point in trace)):
+        raise ValueError("native result did not apply fixed releases and the complete original geometry audit")
+    if profile != "paced":
+        rt = result.get("query_realtime", {})
+        before, after = rt.get("before_restore", []), rt.get("after_restore", [])
+        if (not rt.get("effective_before_restore") or rt.get("restore_errors") != 0 or rt.get("requested_priority") != 1 or
+                len(before) != 7 or len(after) != 7 or
+                any((p["policy"] & ~(1 << 30)) != 2 or p["priority"] != 1 for p in before) or
+                any((p["policy"] & ~(1 << 30)) != 0 or p["priority"] != 0 for p in after)):
+            raise ValueError("own-thread RR1 was not applied or restored")
+        residency = result.get("cpu_residency", {})
+        expected = profile == "paced-rr1-residency"
+        if residency.get("enabled") != expected:
+            raise ValueError("CPU residency does not match the explicit offline profile")
+        if expected and (not residency.get("threads_joined") or residency.get("expired") or
+                [p["cpu"] for p in residency.get("workers", [])] != list(range(1, 8)) or
+                any(not p["timing_valid"] for p in residency.get("workers", []))):
+            raise ValueError("offline CPU residency did not complete and release its resources")
 
 
 def native_process_command(binary, request, uclamp_min=None):
@@ -347,8 +404,14 @@ def main() -> int:
                         help="tracking-cost allowance for a small, fully feasible prediction step")
     parser.add_argument("--qp-profile",choices=tuple(QP_PROFILES),default="default",
                         help="explicit N=32 capped feasible-proposal experiment; retains physical/geometry gates")
+    parser.add_argument("--execution-profile", choices=EXECUTION_PROFILES, default="legacy",
+                        help="explicit offline 16 ms releases and deferred full audit; RR1 options affect own threads only")
+    parser.add_argument("--capture-cycle-scheduler", action="store_true",
+                        help="diagnostic calling-thread runqueue counters, read outside measured computeStep")
     parser.add_argument("--uclamp-min",type=int,choices=range(1025),metavar="0..1024",
                         help="optional utilization hint for the native child and its threads only")
+    parser.add_argument("--segment-samples", type=int, choices=(4,8,16), default=4,
+                        help="geometry samples per 16 ms segment; defaults to four")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT)
     parser.add_argument("--native-dir", type=Path, default=NATIVE)
     parser.add_argument("--product-prefix", type=Path, default=PRODUCT)
@@ -358,6 +421,8 @@ def main() -> int:
                         default=GEOMETRY_PYTHON if GEOMETRY_PYTHON.is_file() else Path(sys.executable),
                         help="Python with the existing numpy/trimesh geometry tools")
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true",
+                        help="verify assets and write the request without executing control cycles or opening replay")
     parser.add_argument("--no-viz", action="store_true")
     parser.add_argument("--baseline-queries", action="store_true",
                         help="use the linear control layout and previous geometry scratch/cache configuration")
@@ -375,6 +440,10 @@ def main() -> int:
     parser.add_argument("--replay-only", action="store_true", help="replay the matching saved report without solving again")
     args = parser.parse_args()
     profile=QP_PROFILES[args.qp_profile]
+    if args.execution_profile != "legacy" and args.qp_profile not in ("working_set8", "openloop_recovery", "openloop_latency7"):
+        parser.error("paced execution requires an explicit measured seven-lane QP profile")
+    if args.qp_profile == "openloop_latency7" and args.execution_profile != "paced-rr1-residency":
+        parser.error("openloop_latency7 requires the complete paced-rr1-residency offline execution profile")
     if args.near_stationary_cost_tolerance is None:
         args.near_stationary_cost_tolerance=profile.get("near_stationary_cost_tolerance",1e-7)
     if profile and (args.horizon!=32 or args.baseline_queries or args.baseline_self_queries or
@@ -399,8 +468,12 @@ def main() -> int:
     output = args.output_dir.resolve()
     if args.replay_only:
         report = read_json(output / "report.json")
+        if report["request"].get("offline_execution_profile", "legacy") != args.execution_profile:
+            raise ValueError("saved report has a different offline execution profile")
         if report["targets_sha256"] != sha(args.targets) or report["request"]["horizon"] != args.horizon:
             raise ValueError("saved report does not match the target file or horizon; rerun without --replay-only")
+        if report["request"].get("segment_samples",4) != args.segment_samples:
+            raise ValueError("saved report has different geometry sampling; rerun without --replay-only")
         if report["source_manifest_sha256"] != sha(asset / "manifest.json"):
             raise ValueError("geometry binding changed since this trajectory was recorded")
         requested_terminal = (report["request"]["safe_distance_m"] if args.terminal_clearance_mm is None
@@ -409,6 +482,7 @@ def main() -> int:
             raise ValueError("saved report has a different clearance profile; rerun without --replay-only")
         if report["request"].get("environment_clearance_full_steps", 1) != args.clearance_full_steps:
             raise ValueError("saved report has a different full-clearance duration; rerun without --replay-only")
+        verify_execution_profile(report["result"], args.execution_profile)
         return publish_replay(report["result"], report["request"], output, args, product, hpipm)
     ensure_native(native, product, hpipm, args.skip_build)
     # Reuse the existing full binding/hash verifier in its geometry environment;
@@ -423,7 +497,7 @@ def main() -> int:
     tile_metadata = REPO / manifest["cache_directory"] / "selection_tiles_8/bounds.json"
     model = read_json(REPO / manifest["sphere_model"])
     output.mkdir(parents=True, exist_ok=True)
-    request = {**GEOMETRY, **profile, **goals, "horizon": args.horizon, "repo_root": str(REPO),
+    request = {**GEOMETRY, **profile, **goals, "horizon": args.horizon, "segment_samples": args.segment_samples, "repo_root": str(REPO),
                "manifest": str(asset / "manifest.json"), "tile_metadata": str(tile_metadata),
                "reference_points_binary": str(REPO / manifest["query_cache_directory"] / "query_points.float64.bin"),
                "scene_dir": str((REPO / manifest["scene"]).parent), "arm_urdf": str(REPO / model["arm_urdf"]),
@@ -441,6 +515,8 @@ def main() -> int:
     # Keep the SDK derivative arithmetic in this capped-solve experiment.
     # The full query experiment remains separately selectable.
     request.update(profile)
+    request.update(selected_execution_options(args.execution_profile))
+    if args.capture_cycle_scheduler: request["capture_cycle_scheduler"] = True
     request["near_stationary_cost_tolerance"]=args.near_stationary_cost_tolerance
     if args.uclamp_min is not None: request["capture_thread_scheduler"]=True
     if not args.baseline_queries:
@@ -450,6 +526,8 @@ def main() -> int:
                         str(field), str(tiled), "--ensure"], cwd=REPO, check=True)
         request["tiled_controls"] = str(tiled / "tiled_controls.json")
     write_json(output / "request.json", request)
+    if args.prepare_only:
+        return 0
     clear_replay(output)
     (output / "native_result.json").unlink(missing_ok=True)
     (output / "report.json").unlink(missing_ok=True)
@@ -475,6 +553,7 @@ def main() -> int:
         "timing_scope": "offline computeStep only; original-geometry audit and transport excluded"})
     if completed.returncode:
         raise ValueError(f"sequence failed: {result.get('failure', 'see native diagnostics')}")
+    verify_execution_profile(result, args.execution_profile)
     return publish_replay(result, request, output, args, product, hpipm)
 
 
