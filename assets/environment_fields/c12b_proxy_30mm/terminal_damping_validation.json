@@ -1,0 +1,1960 @@
+{
+  "schema": "microimpc.c12b-terminal-damping-validation.v1",
+  "date": "2026-11-25",
+  "implementation_checks_passed": true,
+  "full_ten_target_validation_passed": false,
+  "adopted_for_hardware": false,
+  "hardware_actions": false,
+  "policy": "No additional damping during ordinary progress; local terminal evidence followed by a 16-cycle scalar ramp, latched until new target",
+  "limits": "unchanged sealed QP20, N32/512ms, v0.5/a1/j1, env30mm/self1mm, complete4N, 1ms motion and continuous extrema, 200-cycle dwell, queue budget and 32ms absolute work cap",
+  "locality_limit": "Terminal classification uses local geometry and sustained low progress; it cannot certify global route completion or exclude all intermediate local stalls",
+  "checks": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "dynamic_cost_checks",
+        "passed": true,
+        "stdout": "33 dense/OCP cross-cost comparisons and scope/invalid-input checks passed",
+        "binary_sha256": "349eba5a223f9d85f5b88a74afeafc5eb4d0c73dbcb14b427c97654c6f4dd189"
+      },
+      {
+        "name": "terminal_checks",
+        "passed": true,
+        "stdout": "Safe endpoint, moving approach, tangent progress, dwell/ramp and reset checks passed",
+        "binary_sha256": "988c1283a91213e4ba0c5730efbac565a5bf427163843081a577479fa5310257"
+      }
+    ],
+    "guards": {
+      "passed": true,
+      "cases": [
+        {
+          "case": "hardware",
+          "rejected": true,
+          "error": "tail tuning is recording-only; hardware and loopback connections forbidden",
+          "tcp_opened": false
+        },
+        {
+          "case": "mock",
+          "rejected": true,
+          "error": "tail tuning is recording-only; hardware and loopback connections forbidden",
+          "tcp_opened": false
+        },
+        {
+          "case": "robot_address",
+          "rejected": true,
+          "error": "tail tuning is recording-only; hardware and loopback connections forbidden",
+          "tcp_opened": false
+        },
+        {
+          "case": "negative_cost",
+          "rejected": true,
+          "error": "invalid bounded damping trial",
+          "tcp_opened": false
+        }
+      ]
+    }
+  },
+  "trials": [
+    {
+      "label": "terminal_first",
+      "passed": true,
+      "failure": "",
+      "cycles": 521,
+      "ct_s": 8.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 15.817342,
+      "tcp_connection_attempted": false,
+      "audit_passed": true,
+      "terminal_nonzero_cycles": 0,
+      "failed_attempt": null,
+      "build_identity_sha256": "c6198d765ce0da01ae3cdcc822c679b9a003d906cc8d0d8af0c076fd9fb3f7a8",
+      "result_sha256": "e3910562a36b4b682e190886b15c55888286203b78d40489c58357df519786c7",
+      "audit_sha256": "4b5637164077ee713faef658939d2be062bccdf24836812f9eb89f6f697fab14",
+      "evidence": "build-deps/c12b-terminal-damping-20261125/terminal_first"
+    },
+    {
+      "label": "terminal_all10",
+      "passed": false,
+      "failure": "prediction deadline after QP",
+      "cycles": 802,
+      "ct_s": 12.832,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 30.154663999999997,
+      "tcp_connection_attempted": false,
+      "audit_passed": true,
+      "terminal_nonzero_cycles": 6,
+      "failed_attempt": {
+        "budget_ms": 16.3091540000015,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 17.981136000000003,
+        "error": "prediction deadline after QP",
+        "estimated_headroom_ms": 19.8091540000015,
+        "phase": "MPC",
+        "seq": 804,
+        "target_index": 18
+      },
+      "build_identity_sha256": "c6198d765ce0da01ae3cdcc822c679b9a003d906cc8d0d8af0c076fd9fb3f7a8",
+      "result_sha256": "9dd0dff8349af86c9d9ca48cc31081152f4fdfd5d6cd5609512c9d2738841dd2",
+      "audit_sha256": "ff446986edb3de393119ac9e0c3d871fb0fd6b7619bb1b7411f7fa148eca3d93",
+      "evidence": "build-deps/c12b-terminal-damping-20261125/terminal_all10"
+    },
+    {
+      "label": "terminal_all10_repeat",
+      "passed": false,
+      "failure": "prediction deadline before QP",
+      "cycles": 714,
+      "ct_s": 11.424,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 17.227807,
+      "tcp_connection_attempted": false,
+      "audit_passed": true,
+      "terminal_nonzero_cycles": 0,
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 32.844873,
+        "error": "prediction deadline before QP",
+        "estimated_headroom_ms": 42.985546999999684,
+        "phase": "MPC",
+        "seq": 716,
+        "target_index": 18
+      },
+      "build_identity_sha256": "c6198d765ce0da01ae3cdcc822c679b9a003d906cc8d0d8af0c076fd9fb3f7a8",
+      "result_sha256": "a19da84827ae36f5b81c3ee3f8bb2e4f238380f5f15e2450bc26a056e055b108",
+      "audit_sha256": "c55b322b2a9230b9f6c84dc1ff8eb4b887fec3ff835c3112aff95c6dc5818480",
+      "evidence": "build-deps/c12b-terminal-damping-20261125/terminal_all10_repeat"
+    },
+    {
+      "label": "terminal_cached_all10",
+      "passed": false,
+      "failure": "prediction deadline after QP",
+      "cycles": 737,
+      "ct_s": 11.792,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 18.097253,
+      "tcp_connection_attempted": false,
+      "audit_passed": true,
+      "terminal_nonzero_cycles": 0,
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 52.898942999999996,
+        "error": "prediction deadline after QP",
+        "estimated_headroom_ms": 38.38405500000064,
+        "phase": "MPC",
+        "seq": 739,
+        "target_index": 18
+      },
+      "build_identity_sha256": "3ae4bd76075d123601c7b25b33e8a6fa195164ec560dd323469b4c38d6308208",
+      "result_sha256": "332a13f001c6de94d706437b27dbf31e92e2b312ae9f5f6207789063c52674b8",
+      "audit_sha256": "a55d68bab9c2c1c4269302eaa753e4136c3af88b8ed72716f68d1d8992067005",
+      "evidence": "build-deps/c12b-terminal-damping-20261125/terminal_cached_all10"
+    },
+    {
+      "label": "terminal_cached_repeat",
+      "passed": false,
+      "failure": "prediction deadline after QP",
+      "cycles": 706,
+      "ct_s": 11.296,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 17.095301,
+      "tcp_connection_attempted": false,
+      "audit_passed": true,
+      "terminal_nonzero_cycles": 0,
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 40.793721,
+        "error": "prediction deadline after QP",
+        "estimated_headroom_ms": 42.992985999998794,
+        "phase": "MPC",
+        "seq": 708,
+        "target_index": 18
+      },
+      "build_identity_sha256": "3ae4bd76075d123601c7b25b33e8a6fa195164ec560dd323469b4c38d6308208",
+      "result_sha256": "66049d5629388d7e172009c996ad8683b01acbfc07d2ae0e7644a0c07e3f8488",
+      "audit_sha256": "8e9b6bbdb697faa5865d1af1b25eed3ac73892120de22afca69263b8db3969a7",
+      "evidence": "build-deps/c12b-terminal-damping-20261125/terminal_cached_repeat"
+    }
+  ],
+  "maximum_failed_attempt_elapsed_ms": 52.898942999999996,
+  "geometry_audit": "Complete 4N sphere/field and SHUA passed for committed prefixes. No new original-convex 1ms audit; no full ten-target success claimed.",
+  "first_danger_result": {
+    "cycles": 521,
+    "ct_s": 8.336,
+    "nonzero_damping_cycles": 0,
+    "interpretation": "already settles without extra damping; not a complete ten-target CT gain"
+  },
+  "source_files": {
+    "tools/run_c12b_terminal_damping.py": "98bd8c50c6ec9851923a6a819ea5fbf254476a03727ab7d479d945d15caafb54",
+    "tools/c12b_tail_damping/terminal_damping.h": "348e5c2b2c95d8b7da98355009ab86beb31314b0f943c2db61008079146c53b4",
+    "tools/audit_c12b_terminal_damping.py": "2b0fa04ffd6dea3ff0916db01c7adaaee4e69acbb5622896b05641a09a7bb76e"
+  },
+  "hardware_entry_unchanged": {
+    "example/python/c12b_dangerous_goals.py": "c02f47a4b85a3384239b67aa0acf2f3f0758a6eebd216ee0013606bfe05ed028",
+    "tools/c12b_dangerous_hardware/main.cpp": "4a04b30610f9b7c0a6ec6d69025a1f1b11195e5d27638d06fd7438ad54800d38",
+    "build-deps/c12b-dangerous-hardware-cache10/native/c12b_dangerous_hardware": "adb9456c86f80263b2c213dc1b463453d7cd24654174e7ed3c1cc3fd6cd1108b",
+    "build-deps/c12b-qp20-combo-latency/overlay/libmicroi_mpc.so": "72054b91d3cb8a1ca04ea0a0248827d71b756c65f628e4a75f3dc5739d6329f8"
+  },
+  "second_round_trials": [
+    {
+      "label": "independent_first",
+      "passed": true,
+      "failure": "",
+      "cycles": 521,
+      "ct_s": 8.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 11.541918,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-isolated-20261125/independent_first",
+      "result_sha256": "09a5711a725c5b43f4611be804048c3bfcfa8f9a3e13ad702ac4e1867f694578",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.001,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 0,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 7.162072103646833
+    },
+    {
+      "label": "independent_all10",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 6350,
+      "ct_s": 101.60000000000001,
+      "accepted": 3,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 977,
+          "ct_s": 15.632
+        },
+        {
+          "target": 20,
+          "cycles": 852,
+          "ct_s": 13.632
+        }
+      ],
+      "maximum_work_ms": 25.211446000000002,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-isolated-20261125/independent_all10",
+      "result_sha256": "90c395d6e4d171d27ac95253f596d7327a2be24c47e60d056f390a0a85f394f6",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.001,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 702,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 7.6970846099212595
+    },
+    {
+      "label": "directional_all10",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 8358,
+      "ct_s": 133.728,
+      "accepted": 5,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 977,
+          "ct_s": 15.632
+        },
+        {
+          "target": 20,
+          "cycles": 852,
+          "ct_s": 13.632
+        },
+        {
+          "target": 21,
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        {
+          "target": 22,
+          "cycles": 1120,
+          "ct_s": 17.92
+        }
+      ],
+      "maximum_work_ms": 30.434577,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-directional-20261125/directional_all10",
+      "result_sha256": "156188b1e46aa5fa6e1199bda04585b7c4e0d015d35f41c1ac64b9289b3115f5",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.001,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 2189,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 7.609143336922709
+    },
+    {
+      "label": "band5_all10",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "cycles": 2426,
+      "ct_s": 38.816,
+      "accepted": 3,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 977,
+          "ct_s": 15.632
+        },
+        {
+          "target": 20,
+          "cycles": 852,
+          "ct_s": 13.632
+        }
+      ],
+      "maximum_work_ms": 25.913443,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-band5-20261125/band5_all10",
+      "result_sha256": "fed9ecec13edb397fb165695882128dc0e4b5d839938396e67f24343af817549",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": {
+        "budget_ms": 24.149882000001185,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 26.131128999999998,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 27.649882000001185,
+        "phase": "MPC",
+        "seq": 2428,
+        "target_index": 20
+      },
+      "terminal_nonzero_cycles": 702,
+      "releases": 0,
+      "audit_passed": null,
+      "mean_work_ms": 8.20058031409728
+    },
+    {
+      "label": "band5_repeat",
+      "passed": true,
+      "failure": "",
+      "cycles": 8930,
+      "ct_s": 142.88,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 977,
+          "ct_s": 15.632
+        },
+        {
+          "target": 20,
+          "cycles": 852,
+          "ct_s": 13.632
+        },
+        {
+          "target": 21,
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        {
+          "target": 22,
+          "cycles": 1120,
+          "ct_s": 17.92
+        },
+        {
+          "target": 23,
+          "cycles": 812,
+          "ct_s": 12.992
+        },
+        {
+          "target": 24,
+          "cycles": 965,
+          "ct_s": 15.44
+        },
+        {
+          "target": 25,
+          "cycles": 895,
+          "ct_s": 14.32
+        },
+        {
+          "target": 26,
+          "cycles": 980,
+          "ct_s": 15.68
+        },
+        {
+          "target": 27,
+          "cycles": 920,
+          "ct_s": 14.72
+        }
+      ],
+      "maximum_work_ms": 27.209375,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-band5-20261125/band5_repeat",
+      "result_sha256": "b5dca4c3aba90c284a9b4cbb391aa56740a0982c16d5c5c7e8f3fa4759a7c9cc",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 5576,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 7.8743390047032475
+    },
+    {
+      "label": "safe17_regression",
+      "passed": true,
+      "failure": "",
+      "cycles": 2029,
+      "ct_s": 32.464,
+      "accepted": 17,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        }
+      ],
+      "maximum_work_ms": 24.081878999999997,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-band5-20261125/safe17_regression",
+      "result_sha256": "92bf5664f03ea6f4986492fc97c556b5e1ee4e499cef808b5402eea7f15b1c23",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0003,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 0,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 5.934244632331198
+    },
+    {
+      "label": "band5_w2e4",
+      "passed": true,
+      "failure": "",
+      "cycles": 8298,
+      "ct_s": 132.768,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 902,
+          "ct_s": 14.432
+        },
+        {
+          "target": 20,
+          "cycles": 858,
+          "ct_s": 13.728
+        },
+        {
+          "target": 21,
+          "cycles": 819,
+          "ct_s": 13.104000000000001
+        },
+        {
+          "target": 22,
+          "cycles": 997,
+          "ct_s": 15.952
+        },
+        {
+          "target": 23,
+          "cycles": 760,
+          "ct_s": 12.16
+        },
+        {
+          "target": 24,
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        {
+          "target": 25,
+          "cycles": 801,
+          "ct_s": 12.816
+        },
+        {
+          "target": 26,
+          "cycles": 900,
+          "ct_s": 14.4
+        },
+        {
+          "target": 27,
+          "cycles": 852,
+          "ct_s": 13.632
+        }
+      ],
+      "maximum_work_ms": 24.219099999999997,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-band5-20261125/band5_w2e4",
+      "result_sha256": "f104dba0f2f7a8261d6a294c44ef40a72c99ca0216d40e78bb8fbbec935d21a9",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0002,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 4938,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 8.104077513497229
+    },
+    {
+      "label": "full27_w2e4",
+      "passed": true,
+      "failure": "",
+      "cycles": 10327,
+      "ct_s": 165.232,
+      "accepted": 27,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 902,
+          "ct_s": 14.432
+        },
+        {
+          "target": 20,
+          "cycles": 858,
+          "ct_s": 13.728
+        },
+        {
+          "target": 21,
+          "cycles": 819,
+          "ct_s": 13.104000000000001
+        },
+        {
+          "target": 22,
+          "cycles": 997,
+          "ct_s": 15.952
+        },
+        {
+          "target": 23,
+          "cycles": 760,
+          "ct_s": 12.16
+        },
+        {
+          "target": 24,
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        {
+          "target": 25,
+          "cycles": 801,
+          "ct_s": 12.816
+        },
+        {
+          "target": 26,
+          "cycles": 900,
+          "ct_s": 14.4
+        },
+        {
+          "target": 27,
+          "cycles": 852,
+          "ct_s": 13.632
+        }
+      ],
+      "maximum_work_ms": 26.248316,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-band5-20261125/full27_w2e4",
+      "result_sha256": "c986733eee02f945977043d59a751d9284216dcce69c1edea7b322ed330aa934",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0002,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 4938,
+      "releases": 0,
+      "audit_passed": true,
+      "mean_work_ms": 7.8935149050062945
+    },
+    {
+      "label": "release_w2e4",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 4521,
+      "ct_s": 72.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 13.073864,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-terminal-release-20261125/release_w2e4",
+      "result_sha256": "db10ce8ed275e2557f1f2d41e4f89ef9b2e23313f515f120ddf70161cee0acd8",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0002,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "release_cooldown_cycles": 33,
+        "release_drift_rad": 0.003,
+        "release_evidence_cycles": 5,
+        "release_on_progress": true,
+        "release_progress_rad": 0.002,
+        "release_velocity_rad_s": 0.005,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "failed_attempt": null,
+      "terminal_nonzero_cycles": 1433,
+      "releases": 45,
+      "audit_passed": true,
+      "mean_work_ms": 9.063927737005088
+    }
+  ],
+  "control_full27_validation_passed": true,
+  "progress_release_validation_passed": false,
+  "latest_status": "New-best-gated progress release passes all ten in algorithm-only diagnostics; queued full27 with danger primal checkpoint8 is running. No hardware adoption.",
+  "original_proxy_audit": {
+    "case": "build-deps/c12b-terminal-band5-20261125/full27_w2e4",
+    "sha256": "12fe53d92c35bb9fd54770f219b1928ba96c7550378a121040858f77777530c0",
+    "elapsed_s": 115.258960658,
+    "environment_activation_m": 0.06,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.00111185704792148,
+    "minimum_self_h_m": null,
+    "null_scope": "no reported contact within activation distance",
+    "passed": true,
+    "sample_period_s": 0.001,
+    "samples": 165232,
+    "scope": "original virtual convex-proxy audit after simulation; no continuous collision or physical geometry certificate",
+    "self_activation_m": 0.02,
+    "targets": {
+      "1": {
+        "minimum_environment_h_m": 0.006765558187768077,
+        "minimum_self_h_m": null,
+        "samples": 2608
+      },
+      "10": {
+        "minimum_environment_h_m": 0.005531748295238392,
+        "minimum_self_h_m": null,
+        "samples": 2880
+      },
+      "11": {
+        "minimum_environment_h_m": 0.007229420438892686,
+        "minimum_self_h_m": null,
+        "samples": 2448
+      },
+      "12": {
+        "minimum_environment_h_m": 0.00111185704792148,
+        "minimum_self_h_m": null,
+        "samples": 1616
+      },
+      "13": {
+        "minimum_environment_h_m": 0.0033742412919273226,
+        "minimum_self_h_m": null,
+        "samples": 1264
+      },
+      "14": {
+        "minimum_environment_h_m": 0.004454656748967403,
+        "minimum_self_h_m": null,
+        "samples": 1504
+      },
+      "15": {
+        "minimum_environment_h_m": 0.0031659673553944834,
+        "minimum_self_h_m": null,
+        "samples": 1264
+      },
+      "16": {
+        "minimum_environment_h_m": 0.0021603332866916847,
+        "minimum_self_h_m": null,
+        "samples": 1760
+      },
+      "17": {
+        "minimum_environment_h_m": 0.00777169921504374,
+        "minimum_self_h_m": null,
+        "samples": 1920
+      },
+      "18": {
+        "minimum_environment_h_m": 0.0032960663060271483,
+        "minimum_self_h_m": null,
+        "samples": 8336
+      },
+      "19": {
+        "minimum_environment_h_m": 0.0017838607926349698,
+        "minimum_self_h_m": null,
+        "samples": 14432
+      },
+      "2": {
+        "minimum_environment_h_m": 0.003145543363909771,
+        "minimum_self_h_m": null,
+        "samples": 2800
+      },
+      "20": {
+        "minimum_environment_h_m": 0.0036839410283208626,
+        "minimum_self_h_m": null,
+        "samples": 13728
+      },
+      "21": {
+        "minimum_environment_h_m": 0.0015945075409207754,
+        "minimum_self_h_m": null,
+        "samples": 13104
+      },
+      "22": {
+        "minimum_environment_h_m": 0.002143628936362843,
+        "minimum_self_h_m": null,
+        "samples": 15952
+      },
+      "23": {
+        "minimum_environment_h_m": 0.0040058918459734,
+        "minimum_self_h_m": null,
+        "samples": 12160
+      },
+      "24": {
+        "minimum_environment_h_m": 0.004860031354534819,
+        "minimum_self_h_m": null,
+        "samples": 14208
+      },
+      "25": {
+        "minimum_environment_h_m": 0.00238365347166309,
+        "minimum_self_h_m": null,
+        "samples": 12816
+      },
+      "26": {
+        "minimum_environment_h_m": 0.00168632404608407,
+        "minimum_self_h_m": null,
+        "samples": 14400
+      },
+      "27": {
+        "minimum_environment_h_m": 0.0016863250424569154,
+        "minimum_self_h_m": null,
+        "samples": 13632
+      },
+      "3": {
+        "minimum_environment_h_m": 0.008338798645995842,
+        "minimum_self_h_m": null,
+        "samples": 1184
+      },
+      "4": {
+        "minimum_environment_h_m": 0.0029973601021709914,
+        "minimum_self_h_m": null,
+        "samples": 3712
+      },
+      "5": {
+        "minimum_environment_h_m": 0.0029848107169128044,
+        "minimum_self_h_m": null,
+        "samples": 2400
+      },
+      "6": {
+        "minimum_environment_h_m": 0.0047803727556565145,
+        "minimum_self_h_m": null,
+        "samples": 1216
+      },
+      "7": {
+        "minimum_environment_h_m": 0.004700473869540436,
+        "minimum_self_h_m": null,
+        "samples": 1344
+      },
+      "8": {
+        "minimum_environment_h_m": 0.00567790023436672,
+        "minimum_self_h_m": null,
+        "samples": 1296
+      },
+      "9": {
+        "minimum_environment_h_m": 0.006610086482832331,
+        "minimum_self_h_m": null,
+        "samples": 1248
+      }
+    },
+    "transport": "none"
+  },
+  "safe17_command_match": {
+    "passed": true,
+    "cycles": 2029,
+    "maximum_q_v_a_jerk_difference": 0.0,
+    "baseline": "/home/yjj/MicroiStream/example/python/output/c12b_dangerous_goals/20261125_130306_715312"
+  },
+  "tail10_command_match": {
+    "passed": true,
+    "cycles": 8298,
+    "maximum_q_v_a_jerk_difference": 0.0,
+    "baseline": "/home/yjj/MicroiStream/build-deps/c12b-terminal-band5-20261125/band5_w2e4"
+  },
+  "query_context_validation": "assets/environment_fields/c12b_proxy_30mm/terminal_query_context_validation.json",
+  "progress_release_convergence_passed": true,
+  "progress_release_queued_validation_passed": false,
+  "release_convergence_result": {
+    "case": "build-deps/c12b-terminal-new-best-20261125/new_best_algorithm",
+    "summary": {
+      "label": "new_best_algorithm",
+      "passed": true,
+      "failure": "",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 9133,
+      "ct_s": 146.12800000000001,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        {
+          "target": 19,
+          "cycles": 902,
+          "ct_s": 14.432
+        },
+        {
+          "target": 20,
+          "cycles": 858,
+          "ct_s": 13.728
+        },
+        {
+          "target": 21,
+          "cycles": 819,
+          "ct_s": 13.104000000000001
+        },
+        {
+          "target": 22,
+          "cycles": 1130,
+          "ct_s": 18.080000000000002
+        },
+        {
+          "target": 23,
+          "cycles": 760,
+          "ct_s": 12.16
+        },
+        {
+          "target": 24,
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        {
+          "target": 25,
+          "cycles": 1335,
+          "ct_s": 21.36
+        },
+        {
+          "target": 26,
+          "cycles": 890,
+          "ct_s": 14.24
+        },
+        {
+          "target": 27,
+          "cycles": 1030,
+          "ct_s": 16.48
+        }
+      ],
+      "maximum_work_ms": 59.955789,
+      "tcp_connection_attempted": false
+    },
+    "audit": {
+      "audit_passed": true,
+      "simulation_passed": true,
+      "realtime_validation_passed": false,
+      "cycles": 9133,
+      "accepted_targets": 10,
+      "ct_s": 146.12800000000001,
+      "physical_limits": {
+        "passed": true,
+        "cycles": 9133,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "samples_1ms": 146128,
+      "request_identical_to_hardware": true,
+      "network_opened": false,
+      "geometry_scope": "runtime complete 4N sphere/field and SHUA; no new original convex audit",
+      "failure": "",
+      "result_sha256": "4e627e11d3dcecef520fba5821deb95b0af585e1870bc6bdf72fadf083934bc7",
+      "policy": {
+        "acceleration_threshold_rad_s2": 0.5,
+        "allow_small_position_oscillation": true,
+        "evidence_cycles": 10,
+        "goal_h": [
+          0.006919140800104787,
+          0.018480064156798048,
+          0.020211804779157527,
+          0.019698046379092737,
+          0.01552976060634271,
+          0.016985627482615805,
+          0.00403798651285313,
+          0.01970009495222849,
+          0.011160193100945135,
+          0.020490869022452566,
+          0.017441906743497805,
+          0.009226490520390008,
+          0.007909928883831624,
+          0.019067750476485835,
+          0.007691053631559858,
+          0.020292916702184822,
+          0.001464956100771542,
+          -0.011138426634256597,
+          -0.02351849503747,
+          -0.03212561924833961,
+          -0.03792306364477423,
+          -0.03988860749236817,
+          -0.04502562944136561,
+          -0.05354772914380952,
+          -0.06349656657357908,
+          -0.0736365918827336,
+          -0.08405398930423208
+        ],
+        "h_threshold_m": 0.005,
+        "history_cycles": 33,
+        "independent_provider": true,
+        "maximum_weight": 0.0002,
+        "oscillation_drift_rad": 0.001,
+        "policy": "terminal",
+        "progress_absolute": true,
+        "progress_threshold_rad": 0.0005,
+        "projected_ratio": 0.25,
+        "projection": "20 mrad local affine diagnostic; not a command",
+        "projection_metric": "retained_first_order_goal_decrease",
+        "ramp_cycles": 16,
+        "release_cooldown_cycles": 33,
+        "release_displacement_rad": 0.02,
+        "release_drift_rad": 0.003,
+        "release_evidence_cycles": 5,
+        "release_metric": "goal_error_decrease",
+        "release_minimum_hold_cycles": 48,
+        "release_new_best_improvement_rad": 0.002,
+        "release_on_progress": true,
+        "release_progress_rad": 0.002,
+        "release_requires_new_best": true,
+        "release_velocity_rad_s": 0.005,
+        "reset": "each new target",
+        "velocity_threshold_rad_s": 0.03
+      },
+      "terminal_segments": {
+        "18": {
+          "nonzero_cycles": 0,
+          "first_nonzero_cycle": null,
+          "first_trigger": null,
+          "release_cycles": [],
+          "cycles": 521,
+          "ct_s": 8.336
+        },
+        "19": {
+          "nonzero_cycles": 627,
+          "first_nonzero_cycle": 796,
+          "first_trigger": {
+            "acceleration": 0.125977914522922,
+            "activation_displacement": 0.0,
+            "best_error": 0.20308138885207241,
+            "best_error_at_activation": 0.20308138885207241,
+            "cooldown_cycles": 0,
+            "error": 0.20308138885207241,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.02351849503747,
+            "h": 1.9452546311474296e-06,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": 0.0003336314194191392,
+            "projected_ratio": 0.1139590429277516,
+            "projection_residual": 1.3462099366930747e-10,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 798,
+            "target_index": 18,
+            "velocity": 0.002168304678057398,
+            "weight": 1.25e-05,
+            "window_drift": 0.002165603481853129
+          },
+          "release_cycles": [],
+          "cycles": 902,
+          "ct_s": 14.432
+        },
+        "20": {
+          "nonzero_cycles": 0,
+          "first_nonzero_cycle": null,
+          "first_trigger": null,
+          "release_cycles": [],
+          "cycles": 858,
+          "ct_s": 13.728
+        },
+        "21": {
+          "nonzero_cycles": 577,
+          "first_nonzero_cycle": 2523,
+          "first_trigger": {
+            "acceleration": 0.03460461326862396,
+            "activation_displacement": 0.0,
+            "best_error": 0.08071778318192695,
+            "best_error_at_activation": 0.08071778318192695,
+            "cooldown_cycles": 0,
+            "error": 0.08177522921881035,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.03792306364477423,
+            "h": 1.5382170292596687e-06,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": -0.00042270835216744185,
+            "projected_ratio": 0.2362031145348784,
+            "projection_residual": -2.59419284738555e-18,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 2525,
+            "target_index": 20,
+            "velocity": 0.002290182063185986,
+            "weight": 1.25e-05,
+            "window_drift": 0.003203561306677205
+          },
+          "release_cycles": [],
+          "cycles": 819,
+          "ct_s": 13.104000000000001
+        },
+        "22": {
+          "nonzero_cycles": 738,
+          "first_nonzero_cycle": 3379,
+          "first_trigger": {
+            "acceleration": 0.006142741336423452,
+            "activation_displacement": 0.0,
+            "best_error": 0.36382196523630383,
+            "best_error_at_activation": 0.36382196523630383,
+            "cooldown_cycles": 0,
+            "error": 0.36382196523630383,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.03988860749236817,
+            "h": 6.004288588833402e-09,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": 0.0003655339451610895,
+            "projected_ratio": 0.009874024790305384,
+            "projection_residual": 2.328341824286318e-19,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 3381,
+            "target_index": 21,
+            "velocity": 0.0037092800615617927,
+            "weight": 1.25e-05,
+            "window_drift": 0.003000801290465427
+          },
+          "release_cycles": [
+            3431
+          ],
+          "cycles": 1130,
+          "ct_s": 18.080000000000002
+        },
+        "23": {
+          "nonzero_cycles": 538,
+          "first_nonzero_cycle": 4452,
+          "first_trigger": {
+            "acceleration": 0.002059366012788222,
+            "activation_displacement": 0.0,
+            "best_error": 0.06003101640399988,
+            "best_error_at_activation": 0.06003101640399988,
+            "cooldown_cycles": 0,
+            "error": 0.06003101640399988,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.04502562944136561,
+            "h": 0.002736025028529163,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": 0.00027584985799446876,
+            "projected_ratio": 0.23839634220740766,
+            "projection_residual": -2.0481987467482593e-18,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 4454,
+            "target_index": 22,
+            "velocity": 0.0005727409503261671,
+            "weight": 1.25e-05,
+            "window_drift": 0.0008659853141450569
+          },
+          "release_cycles": [],
+          "cycles": 760,
+          "ct_s": 12.16
+        },
+        "24": {
+          "nonzero_cycles": 650,
+          "first_nonzero_cycle": 5228,
+          "first_trigger": {
+            "acceleration": 0.0062056793280473865,
+            "activation_displacement": 0.0,
+            "best_error": 0.2565345721811662,
+            "best_error_at_activation": 0.2565345721811662,
+            "cooldown_cycles": 0,
+            "error": 0.2565345721811662,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.05354772914380952,
+            "h": 6.521085303857644e-08,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": 0.0003468661873832768,
+            "projected_ratio": 0.011459814507395465,
+            "projection_residual": 1.0463616631124876e-18,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 5230,
+            "target_index": 23,
+            "velocity": 0.002911782567560639,
+            "weight": 1.25e-05,
+            "window_drift": 0.0027056341182678523
+          },
+          "release_cycles": [],
+          "cycles": 888,
+          "ct_s": 14.208
+        },
+        "25": {
+          "nonzero_cycles": 1046,
+          "first_nonzero_cycle": 6044,
+          "first_trigger": {
+            "acceleration": 0.002008522576989885,
+            "activation_displacement": 0.0,
+            "best_error": 0.15824159490726597,
+            "best_error_at_activation": 0.15824159490726597,
+            "cooldown_cycles": 0,
+            "error": 0.16221400915675235,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.06349656657357908,
+            "h": 0.001337731957402841,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": -0.0003240770684891925,
+            "projected_ratio": 0.24557048754406502,
+            "projection_residual": 1.805669233764837e-18,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 6046,
+            "target_index": 24,
+            "velocity": 0.0006525908545981784,
+            "weight": 1.25e-05,
+            "window_drift": 0.0008155853406433822
+          },
+          "release_cycles": [
+            6096
+          ],
+          "cycles": 1335,
+          "ct_s": 21.36
+        },
+        "26": {
+          "nonzero_cycles": 67,
+          "first_nonzero_cycle": 7512,
+          "first_trigger": {
+            "acceleration": 0.001964852675093859,
+            "activation_displacement": 0.0,
+            "best_error": 0.11539251117395496,
+            "best_error_at_activation": 0.11539251117395496,
+            "cooldown_cycles": 0,
+            "error": 0.11539251117395496,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.0736365918827336,
+            "h": 0.0013466250693451812,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": 0.00031989517736533135,
+            "projected_ratio": 0.21532982368988454,
+            "projection_residual": -5.536572894784406e-19,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 7514,
+            "target_index": 25,
+            "velocity": 0.0007092239958789159,
+            "weight": 1.25e-05,
+            "window_drift": 0.0008001583126078238
+          },
+          "release_cycles": [
+            7564
+          ],
+          "cycles": 890,
+          "ct_s": 14.24
+        },
+        "27": {
+          "nonzero_cycles": 659,
+          "first_nonzero_cycle": 8362,
+          "first_trigger": {
+            "acceleration": 0.08707797005420154,
+            "activation_displacement": 0.0,
+            "best_error": 0.14272426558220383,
+            "best_error_at_activation": 0.14272426558220383,
+            "cooldown_cycles": 0,
+            "error": 0.14447842167683567,
+            "evidence": true,
+            "evidence_cycles": 10,
+            "goal_h": -0.08405398930423208,
+            "h": 1.705425270512605e-06,
+            "latched": true,
+            "latched_cycles": 0,
+            "probe_performed": true,
+            "progress": -0.0003490533414803598,
+            "projected_ratio": 0.07371246039874432,
+            "projection_residual": 6.01276142863168e-19,
+            "release_count": 0,
+            "release_evidence_cycles": 0,
+            "release_qualifies": false,
+            "released": false,
+            "seq": 8364,
+            "target_index": 26,
+            "velocity": 0.0012392799018101641,
+            "weight": 1.25e-05,
+            "window_drift": 0.001293011134294364
+          },
+          "release_cycles": [
+            8414
+          ],
+          "cycles": 1030,
+          "ct_s": 16.48
+        }
+      },
+      "terminal_nonzero_cycles": 4902,
+      "terminal_release_count": 4,
+      "original_geometry_audit_performed": false,
+      "scope": "local terminal evidence and cost ramp; no global terminal-position certificate"
+    }
+  },
+  "current_queued_experiment": "build-deps/c12b-terminal-new-best-20261125/new_best_queued_check8",
+  "latest_sources": {
+    "tools/run_c12b_terminal_damping.py": "4893a30981008220033b9b90e5962e18740e7756ee1cfb5aa84ef4f7f290ce1b",
+    "tools/run_c12b_terminal_profile.py": "5efbd96917f4359fd0806bedf6501d59627829cc2c9d455cc6030b72596c7223",
+    "tools/c12b_tail_damping/terminal_damping.h": "62fc54c89682cea3e466144d313b81bfea97b85ce6d5fb8eab4a662df08c96d2",
+    "tools/audit_c12b_terminal_damping.py": "d0174cbe8c25c94fba8c86208c5ad5cf28ee80cfbe9a9545b7b6c7d46fef5513"
+  }
+}

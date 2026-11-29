@@ -1,0 +1,297 @@
+{
+  "dt_s": 0.016,
+  "horizon_s": 0.512,
+  "mode": "MIR direct",
+  "replayed_cycles": 24994,
+  "scope": "offline replay from each recorded committed analytic state; duration was not recorded live",
+  "speed_scale_on_already_scaled_limits": 1.0,
+  "targets": [
+    {
+      "actual_command_duration_s": 2.608,
+      "first_mir_ct_s": 1.979785469101612,
+      "last_mir_ct_s": 0.031074095423076195,
+      "maximum_mir_ct_s": 1.979785469101612,
+      "minimum_mir_ct_s": 0.029102149545879284,
+      "name": "original_goal",
+      "target": 1
+    },
+    {
+      "actual_command_duration_s": 2.8000000000000003,
+      "first_mir_ct_s": 2.0487721060241197,
+      "last_mir_ct_s": 0.031074095423199305,
+      "maximum_mir_ct_s": 2.0487721060241197,
+      "minimum_mir_ct_s": 0.03079092539187468,
+      "name": "left_upper_outside",
+      "target": 2
+    },
+    {
+      "actual_command_duration_s": 1.184,
+      "first_mir_ct_s": 0.7852193061830036,
+      "last_mir_ct_s": 0.031074095423156162,
+      "maximum_mir_ct_s": 0.7852193061830036,
+      "minimum_mir_ct_s": 0.030646677784534993,
+      "name": "left_upper_inside",
+      "target": 3
+    },
+    {
+      "actual_command_duration_s": 3.712,
+      "first_mir_ct_s": 0.7981019263369775,
+      "last_mir_ct_s": 0.031074095423216538,
+      "maximum_mir_ct_s": 0.8360630549505322,
+      "minimum_mir_ct_s": 0.030934273975620697,
+      "name": "left_lower_outside",
+      "target": 4
+    },
+    {
+      "actual_command_duration_s": 2.4,
+      "first_mir_ct_s": 0.7828805926292588,
+      "last_mir_ct_s": 0.0310740954232857,
+      "maximum_mir_ct_s": 0.7828805926292588,
+      "minimum_mir_ct_s": 0.030419738426306863,
+      "name": "left_lower_inside",
+      "target": 5
+    },
+    {
+      "actual_command_duration_s": 1.216,
+      "first_mir_ct_s": 0.8377584293573574,
+      "last_mir_ct_s": 0.031074095423230783,
+      "maximum_mir_ct_s": 0.8377584293573574,
+      "minimum_mir_ct_s": 0.03074675983627672,
+      "name": "left_back_outside",
+      "target": 6
+    },
+    {
+      "actual_command_duration_s": 1.344,
+      "first_mir_ct_s": 0.962922360991265,
+      "last_mir_ct_s": 0.031074095423220115,
+      "maximum_mir_ct_s": 0.962922360991265,
+      "minimum_mir_ct_s": 0.030397083662299186,
+      "name": "left_back_inside",
+      "target": 7
+    },
+    {
+      "actual_command_duration_s": 1.296,
+      "first_mir_ct_s": 0.9130902673505057,
+      "last_mir_ct_s": 0.031074095423142555,
+      "maximum_mir_ct_s": 0.9130902673505057,
+      "minimum_mir_ct_s": 0.029891435268563592,
+      "name": "right_upper_outside",
+      "target": 8
+    },
+    {
+      "actual_command_duration_s": 1.248,
+      "first_mir_ct_s": 0.8553618498624186,
+      "last_mir_ct_s": 0.031074095423198805,
+      "maximum_mir_ct_s": 0.8553618498624186,
+      "minimum_mir_ct_s": 0.0267890573665521,
+      "name": "right_upper_inside",
+      "target": 9
+    },
+    {
+      "actual_command_duration_s": 2.88,
+      "first_mir_ct_s": 2.177031479862837,
+      "last_mir_ct_s": 0.031074095423223407,
+      "maximum_mir_ct_s": 2.177031479862837,
+      "minimum_mir_ct_s": 0.028455895921886964,
+      "name": "left_front_outside",
+      "target": 10
+    },
+    {
+      "actual_command_duration_s": 2.448,
+      "first_mir_ct_s": 1.1733035262590057,
+      "last_mir_ct_s": 0.031074095423202934,
+      "maximum_mir_ct_s": 1.1733035262590057,
+      "minimum_mir_ct_s": 0.02908507547632726,
+      "name": "left_front_inside",
+      "target": 11
+    },
+    {
+      "actual_command_duration_s": 1.616,
+      "first_mir_ct_s": 1.2547600439631101,
+      "last_mir_ct_s": 0.03107409542314946,
+      "maximum_mir_ct_s": 1.2547600439631101,
+      "minimum_mir_ct_s": 0.02798652187973751,
+      "name": "right_front_outside",
+      "target": 12
+    },
+    {
+      "actual_command_duration_s": 1.264,
+      "first_mir_ct_s": 0.7778169648953098,
+      "last_mir_ct_s": 0.031074095423194916,
+      "maximum_mir_ct_s": 0.7778169648953098,
+      "minimum_mir_ct_s": 0.025498515144490325,
+      "name": "right_front_inside",
+      "target": 13
+    },
+    {
+      "actual_command_duration_s": 1.504,
+      "first_mir_ct_s": 0.725765236750579,
+      "last_mir_ct_s": 0.031074095423306865,
+      "maximum_mir_ct_s": 0.7692985773729384,
+      "minimum_mir_ct_s": 0.02086179697878493,
+      "name": "right_lower_outside",
+      "target": 14
+    },
+    {
+      "actual_command_duration_s": 1.264,
+      "first_mir_ct_s": 0.7318750613929498,
+      "last_mir_ct_s": 0.031074095423162182,
+      "maximum_mir_ct_s": 0.7318750613929498,
+      "minimum_mir_ct_s": 0.02731018435450317,
+      "name": "right_lower_inside",
+      "target": 15
+    },
+    {
+      "actual_command_duration_s": 1.76,
+      "first_mir_ct_s": 1.3906432598214669,
+      "last_mir_ct_s": 0.031074095423156884,
+      "maximum_mir_ct_s": 1.3906432598214669,
+      "minimum_mir_ct_s": 0.02263008087529371,
+      "name": "right_back_outside",
+      "target": 16
+    },
+    {
+      "actual_command_duration_s": 1.92,
+      "first_mir_ct_s": 1.4890819854477315,
+      "last_mir_ct_s": 0.03107409542323954,
+      "maximum_mir_ct_s": 1.4890819854477315,
+      "minimum_mir_ct_s": 0.031047006055255448,
+      "name": "right_back_inside",
+      "target": 17
+    },
+    {
+      "actual_command_duration_s": 27.856,
+      "first_mir_ct_s": 0.8447295725814384,
+      "last_mir_ct_s": 0.18846051000367145,
+      "maximum_mir_ct_s": 0.8447295725814384,
+      "minimum_mir_ct_s": 0.18846051000367145,
+      "name": "danger_18_left_upper_front",
+      "target": 18
+    },
+    {
+      "actual_command_duration_s": 43.952,
+      "first_mir_ct_s": 2.311156528671321,
+      "last_mir_ct_s": 0.4622690188516527,
+      "maximum_mir_ct_s": 2.311156528671321,
+      "minimum_mir_ct_s": 0.4622690188516527,
+      "name": "danger_19_right_lower_back",
+      "target": 19
+    },
+    {
+      "actual_command_duration_s": 30.464000000000002,
+      "first_mir_ct_s": 1.7129361720428204,
+      "last_mir_ct_s": 0.22106044608760025,
+      "maximum_mir_ct_s": 1.7129361720428204,
+      "minimum_mir_ct_s": 0.21448281436604058,
+      "name": "danger_20_left_back",
+      "target": 20
+    },
+    {
+      "actual_command_duration_s": 38.768,
+      "first_mir_ct_s": 2.5522492376458223,
+      "last_mir_ct_s": 0.3330750161398982,
+      "maximum_mir_ct_s": 2.5522492376458223,
+      "minimum_mir_ct_s": 0.3206813891614445,
+      "name": "danger_21_right_upper_front",
+      "target": 21
+    },
+    {
+      "actual_command_duration_s": 39.248,
+      "first_mir_ct_s": 1.7694390965349303,
+      "last_mir_ct_s": 0.5723254578854557,
+      "maximum_mir_ct_s": 1.7694390965349303,
+      "minimum_mir_ct_s": 0.5723254578854557,
+      "name": "danger_22_left_lower_front",
+      "target": 22
+    },
+    {
+      "actual_command_duration_s": 33.008,
+      "first_mir_ct_s": 1.9152044698217519,
+      "last_mir_ct_s": 0.30128569613960454,
+      "maximum_mir_ct_s": 1.9152044698217519,
+      "minimum_mir_ct_s": 0.30128569613960454,
+      "name": "danger_23_right_upper_back",
+      "target": 23
+    },
+    {
+      "actual_command_duration_s": 49.168,
+      "first_mir_ct_s": 1.6092992829201673,
+      "last_mir_ct_s": 0.5221049165914363,
+      "maximum_mir_ct_s": 1.6092992829201673,
+      "minimum_mir_ct_s": 0.5183932289642744,
+      "name": "danger_24_left_front",
+      "target": 24
+    },
+    {
+      "actual_command_duration_s": 25.216,
+      "first_mir_ct_s": 0.823365061181822,
+      "last_mir_ct_s": 0.34525485927786825,
+      "maximum_mir_ct_s": 0.823365061181822,
+      "minimum_mir_ct_s": 0.34373803729158137,
+      "name": "danger_25_right_lower_front",
+      "target": 25
+    },
+    {
+      "actual_command_duration_s": 43.76,
+      "first_mir_ct_s": 2.4640258005573017,
+      "last_mir_ct_s": 0.3334389947888131,
+      "maximum_mir_ct_s": 2.4640258005573017,
+      "minimum_mir_ct_s": 0.3334389947888131,
+      "name": "danger_26_left_upper_back",
+      "target": 26
+    },
+    {
+      "actual_command_duration_s": 36.0,
+      "first_mir_ct_s": 2.1440898259562946,
+      "last_mir_ct_s": 0.4101375566966958,
+      "maximum_mir_ct_s": 2.1440898259562946,
+      "minimum_mir_ct_s": 0.3660596707740665,
+      "name": "danger_27_right_front",
+      "target": 27
+    }
+  ],
+  "transport": "none",
+  "schema": "microimpc.c12b-mir-reference-ct-replay.v1",
+  "date": "2026-11-25",
+  "passed": true,
+  "hardware_actions": false,
+  "limits": {
+    "source": "operator-run hardware profile",
+    "velocity_scale": 0.5,
+    "acceleration_scale": 1.0,
+    "jerk_scale": 1.0
+  },
+  "definition": "MIR segment_duration_s in seconds, replanned from the recorded committed-state sequence; not planner compute milliseconds or the 512 ms sample window",
+  "limitations": [
+    "Computed offline after the physical run; original live MIR durations were not logged.",
+    "Inputs use recorded sent-cubic endpoints; runtime internal endpoint roundoff is not asserted bit-identical.",
+    "MIR ignores collisions and targets the original requested joint goal; MPC safe-stop endpoints differ for unsafe targets.",
+    "Only each stage first/last/min/max duration is saved; the rolling reference has no single fixed CT for a whole target execution."
+  ],
+  "files": [
+    {
+      "path": "build-deps/c12b-mir-ct-20261125/mir_ct_replay.cpp",
+      "sha256": "53c8160fbee35699a783a2ee5ec1930b2cbce9bdc676a4ad1a7fd28a074b254b"
+    },
+    {
+      "path": "build-deps/c12b-mir-ct-20261125/mir_ct_replay",
+      "sha256": "0b0d160e583db1c3a6fc4b3a97f659e6c126ca852e90ac2f30ffc144886e563e"
+    },
+    {
+      "path": "build-deps/c12b-mir-ct-20261125/linked_libraries.txt",
+      "sha256": "7d4cb208978e378c1f9ec574604cfe71a159bb8a247dd24245b1b866b4b37442"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261125_130306_715312/result.json",
+      "sha256": "82a9b3f773ad91df12c5621303c2b5fddf0d9453e2123774e8f9cad16bffaec9"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261125_130306_715312/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261125_130306_715312/hardware_profile.json",
+      "sha256": "f1c09edd86c7a72f4f09c620f40a2e419fe0c42215c0421d67b1323d708719e9"
+    }
+  ]
+}

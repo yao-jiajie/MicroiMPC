@@ -1,0 +1,172 @@
+{
+  "schema": "microimpc.c12b-hold-window-raw-trace.v1",
+  "date": "2026-11-24",
+  "hardware_run_performed_by_agent": false,
+  "run": "example/python/output/c12b_hold_window/20261124_182634_209604",
+  "passed": false,
+  "events": [
+    {
+      "kind": "data_send",
+      "seq": 0,
+      "line": 321,
+      "unix_s": "1795515997.656613",
+      "from_first_data_send_ms": 0.0
+    },
+    {
+      "kind": "data_send",
+      "seq": 1,
+      "line": 322,
+      "unix_s": "1795515997.660031",
+      "from_first_data_send_ms": 3.418
+    },
+    {
+      "kind": "data_ack",
+      "seq": 0,
+      "line": 324,
+      "unix_s": "1795515997.675531",
+      "from_first_data_send_ms": 18.918
+    },
+    {
+      "kind": "data_send",
+      "seq": 2,
+      "line": 326,
+      "unix_s": "1795515997.676145",
+      "from_first_data_send_ms": 19.532
+    },
+    {
+      "kind": "stop_send",
+      "line": 329,
+      "unix_s": "1795515997.681076",
+      "from_first_data_send_ms": 24.463
+    },
+    {
+      "kind": "data_ack",
+      "seq": 1,
+      "line": 331,
+      "unix_s": "1795515997.691499",
+      "from_first_data_send_ms": 34.886
+    },
+    {
+      "kind": "connection_reset",
+      "line": 333,
+      "unix_s": "1795515997.709737",
+      "from_first_data_send_ms": 53.124
+    }
+  ],
+  "numbered_acks_observed_on_wire": [
+    0,
+    1
+  ],
+  "data_ack1_send_syscall_return_to_receive_start_ms": 31.454,
+  "data_ack_interval_ms": 15.968,
+  "stop_to_ack1_ms": 10.423,
+  "stop_to_connection_reset_ms": 28.661,
+  "native_result": {
+    "ack_timeout_ms": 20,
+    "acknowledged_packets": 1,
+    "error": "ACK seq=1: unacknowledged packet exceeded 20 ms",
+    "fifo_setting_rpc_attempted": false,
+    "hold_position_rad": [
+      1.573393529528325,
+      1.0191864140473057,
+      -0.7318335245834963,
+      0.5513008823327499,
+      -0.8729825599690431,
+      -0.4611151311027095
+    ],
+    "maximum_send_lateness_ms": 0.077174,
+    "maximum_successful_ack_age_ms": 15.668425,
+    "maximum_unacknowledged_allowed": 3,
+    "maximum_unacknowledged_packets": 2,
+    "motion_packets_sent": 0,
+    "packet_period_ms": 16,
+    "passed": false,
+    "prefill_packets": 2,
+    "prepared": true,
+    "schema": "microimpc.c12b-hold-window.v1",
+    "sent_packets": 3,
+    "startup_packet_gap_ms": 3.429787,
+    "stop_acknowledged": false,
+    "stop_error": "TCP recv failed: Connection reset by peer",
+    "stop_requested": true,
+    "tcp_opened": true,
+    "trajectory_rpc_entered": true,
+    "trajectory_rpc_exited": true,
+    "native_passed": false,
+    "physical_stop_verified": false
+  },
+  "postcheck": {
+    "passed": false,
+    "status_before": {
+      "control": 2,
+      "servo": 5,
+      "robot": 0
+    },
+    "status_after": {
+      "control": 2,
+      "servo": 3,
+      "robot": 0
+    },
+    "maximum_goal_error_deg": 0.001460808367771049,
+    "maximum_joint_drift_deg": 0.0012762995049411653
+  },
+  "confirmed": [
+    "ACK1 was returned after its packet20 deadline, during stop cleanup",
+    "host sent stop before observed connection reset",
+    "no ERR text or bare stop ACK was captured on this connection",
+    "packet20 counts one normal ACK; raw trace contains a second late numbered ACK"
+  ],
+  "inferences": [
+    "two ACK observations about 16 ms apart are compatible with serialized ACK service; this does not identify firmware trigger semantics",
+    "fixed per-packet 20 ms timing cannot accommodate this captured prefilled second packet"
+  ],
+  "not_established": [
+    "connection reset was caused by stop",
+    "cabinet internal FIFO units or actual consumption time",
+    "progress20 would recover this hardware run",
+    "all historical failures were ACK timing false positives"
+  ],
+  "clock_scope": "strace syscall timestamps and application steady-clock timing differ under ptrace; no realtime performance claim",
+  "files": [
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/after_readonly.json",
+      "sha256": "d0a8f58d3044f04a08d235a1fca384b6cb536e1f194e5376b0e4d5fd9e7fd83c"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/build_identity.json",
+      "sha256": "ea4fe1114292f1864e88f30e138f625b095db497b077c9b520369ad7b0439bf4"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/hardware_profile.json",
+      "sha256": "cf789059673832fd7fc8c41f44cc37b3a6f472d2e589377747c41b7d3dc6966f"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/host_tcp_trace.log",
+      "sha256": "d4979388a11feb7307ccc92a3d181a1d920acf412cab71e9129cb18c55717569"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/inspection.json",
+      "sha256": "33b9b9b9c9f07f533028fd12b72630f90ba8aa96ae2d6dbb16684ad27e2bf206"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/native_result.json",
+      "sha256": "99fdcf9593c7b02c98e534e73db440032e7693b54cd12bedb0e467901d4c43c4"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/packet_timing.json",
+      "sha256": "3e7fb9903f9951ac21f00900d6541c953817ff92697b3ead3ffe02c7e888efde"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/raw_reads.json",
+      "sha256": "3b647f891ca7a525179a558e2629d9b104df41664b65ea98aa591aa96312dc0d"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/request.json",
+      "sha256": "70514b8fb5d383f708f8b50778dc9032ac7a558204742a0c793197746de57343"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_trace_20261124_182634/result.json",
+      "sha256": "095a22746d705fd5d6adf452796ec2a49bac3e01c6c7bab46bd1ae34e82e870a"
+    }
+  ]
+}

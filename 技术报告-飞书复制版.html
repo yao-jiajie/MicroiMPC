@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C12B 机械臂MPC在线轨迹规划技术报告</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #17212b; background: #f3f6f9; font: 16px/1.7 system-ui, "Noto Sans CJK SC", sans-serif; }
+  .toolbar, article { max-width: 960px; margin: auto; padding-inline: clamp(16px, 4vw, 46px); }
+  .toolbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 10px; background: #edf2f7; border-bottom: 1px solid #b7c2cf; }
+  .copy { border: 1px solid #325478; border-radius: 4px; padding: 5px 12px; background: #fff; color: #173b60; font: inherit; font-size: 14px; cursor: pointer; }
+  .copy:hover { background: #e8f0fa; }
+  #copy-report { background: #225284; color: #fff; }
+  #copy-status { font-size: 14px; }
+  article { padding-block: 22px 48px; background: #fff; overflow-wrap: anywhere; }
+  h1 { font-size: clamp(24px, 4vw, 35px); line-height: 1.35; }
+  h2 { margin-top: 2em; border-bottom: 1px solid #ccd6df; padding-bottom: 6px; }
+  h3 { margin-top: 1.6em; }
+  .copy-table { margin-bottom: 5px; }
+  table { margin: 0 0 1em; font-variant-numeric: tabular-nums; }
+  th { text-align: left; }
+  @media print { .toolbar, .copy-table { display: none; } body { background: #fff; } article { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="copy" id="copy-report" type="button">复制全文</button>
+  <span id="copy-status" role="status"></span>
+</div>
+<article id="report">
+<h1>C12B 机械臂MPC在线轨迹规划技术报告</h1>
+<p>测试日期为 2026 年 11 月 29 日。本文记录 C12B 裸法兰机械臂在虚拟机床工位中的 500 点位离线测试，覆盖 250 个安全目标与 250 个危险目标。控制器采用命令状态接续的开环 MPC，使用主机上的节拍录制传输模拟队列和 ACK。</p>
+<h2>1. 测试结果</h2>
+<h3>1.1 成功率</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">目标类别</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">点位数</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">到达目标</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">未到达但停稳</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">失败</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">对应成功指标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">安全目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">250</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">231</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">17</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">2</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">到达率 <strong>92.4%</strong>，加权成功率 <strong>95.8%</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">危险目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">250</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">225</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">25</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">安全停稳率 <strong>90.0%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>安全目标按到达计 1 分、中途停稳计 0.5 分、失败计 0 分。危险目标以满足净空和运动限幅并确认停稳为成功，无需接近原危险目标到指定误差范围。两类目标共 27 个失败。〔1〕</p>
+<h3>1.2 周期耗时</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">统计口径</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">周期数</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">平均</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">P99</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">观测最大</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">已提交周期</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">139,871</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>5.517 ms</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>10.152 ms</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>31.081 ms</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">计入未提交的失败尝试</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>35.085 ms</strong></td>
+</tr>
+</tbody>
+</table>
+<p>已提交周期中有 <strong>144 个超过 16 ms，占 0.103%</strong>，均在各自获准的工作预算内。第 320 点第 328 周期为已提交峰值，耗时 31.081 ms，当周期预算 32 ms。第 485 点第 139 周期在非线性几何恢复阶段耗时 35.085 ms，超过当周期 32 ms 预算，候选未提交。<strong>16 ms 是控制窗和每包轨迹的时长</strong>，单次计算预算由队列估计余量动态确定，上限 32 ms。〔2〕</p>
+<p>工作耗时以主机墙钟计量，涵盖 MIR 参考生成、几何查询、QP、候选验收和周期收尾，扣除代码显式统计的模拟 ACK 等待。1 ms 原凸代理几何审计在周期计时之外。〔5〕</p>
+<h3>1.3 轨迹 CT</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">执行结果</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">点位数</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">平均 CT</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">P99 CT</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">最大 CT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">安全目标到达</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">231</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>2.392 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>4.766 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>7.344 s</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">安全目标中途停稳</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">17</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>7.635 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>10.173 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>10.176 s</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">危险目标安全停稳</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">225</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>6.304 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>11.222 s</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>18.512 s</strong></td>
+</tr>
+</tbody>
+</table>
+<p>轨迹 CT 等于该段成功提交的周期数乘以 16 ms。到达组计到终点稳定判定完成，中途停稳组计到切换保持后通过 <strong>1.6 s</strong> 停稳确认。各组分别统计，失败段的已提交前缀时长单独留在原始数据。CT 描述执行轨迹的时间轴，MIR 单次参考的标称时长与主机计算延迟另有独立口径。〔1〕</p>
+<h3>1.4 测试设计与几何复核</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">数据分段</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">点位序号</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">到达</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">中途或安全停稳</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">失败</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">原安全目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">1–100</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">88</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">12</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">0</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">插入的安全目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">101–250</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">143</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">5</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">2</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">原危险目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">251–350</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">91</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">9</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">扩增的危险目标</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">351–500</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">—</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">134</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">16</td>
+</tr>
+</tbody>
+</table>
+<p>安全目标的终点通过净空筛选，采样时使用 MIR 生成起点直达目标的关节轨迹并检查沿途的整臂几何，包含环境净空不足和实际几何相交两种受阻情况。危险目标的终点违反设定净空，包含尚有正几何距离但低于阈值的情形。测试用命令为六轴关节目标，以机械臂全身净空判定，末端位置仅用于标注点位分布。〔3〕</p>
+<p>正常接续使用上一段已提交的终点命令状态 q、v、a。后续安全目标段失败时，从最近一次通过的检查点恢复。危险目标段失败时，测试驱动用该组起始检查点重启下一段，保持后续点位的测试覆盖。500 个序号均已尝试。第 418 点首次遇到 B 样条查询越域，按同类净空分档重新采样后完成该序号。失败恢复和替换属于离线测试编排。〔3〕</p>
+<p>原场景凸代理共复核 <strong>2,237,936 个 1 ms 样本</strong>，覆盖全部已提交的命令段，包括失败点已提交的轨迹前缀。观测到的最小环境距离为 <strong>31.397 mm</strong>。审计记录中环境和自碰撞均无净空违规，原几何查询错误为 0。这个结论覆盖虚拟工位、指定模型和给定采样分辨率。每段关节运动限幅还执行了解析极值检查，范围覆盖整个 16 ms 恒 jerk 段。〔1〕</p>
+<h4>本机硬件与运行环境</h4>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">项目</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">当前工作站配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">CPU</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">Intel Core i7-9700，8 核 8 线程，x86_64，标称 3.00 GHz，系统报告最高 4.70 GHz</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">内存</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">Linux 可见 15.54 GiB</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">存储</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">128 GB SATA SSD，项目位于 ext4 文件系统</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">显卡</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">Intel UHD Graphics 630 集成显卡</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">操作系统</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">Ubuntu 22.04.5 LTS，Linux 6.8.0-149-generic</td>
+</tr>
+</tbody>
+</table>
+<p>上表为当前工作站的系统读取结果。历史测试可通过冻结构建哈希和运行配置复核。〔1、5〕</p>
+<h3>1.5 失败分类</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">直接失败原因</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">数量</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">点位序号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">工作预算耗尽</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">9</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">150、299、350、409、433、439、446、485、493</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">MPC 候选或 QP 硬约束验收失败</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">13</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">226、253、255、275、286、340、347、363、380、397、417、457、470</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">达到 20 s 观察上限仍未停稳</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">5</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">261、356、381、422、490</td>
+</tr>
+</tbody>
+</table>
+<p>13 个 MPC 失败进一步分为 <strong>5 次 merit 拒绝</strong>、<strong>4 次 QP 内部收紧界残差超限</strong>、<strong>2 次完整仿射行复扫残差超限</strong>和 <strong>2 次未取得可验收候选</strong>。分类依据首次终止条件，已提交前缀另有独立审计结果。〔1〕</p>
+<ul>
+<li><strong>第 275 点，线性模型与复查几何偏差。</strong> 第 14 周期的线性模型报告最小净空余量约 <strong>+0.050 mm</strong>，球／场几何复查结果约 <strong>−0.223 mm</strong>。Merit 从当前迭代点的 55.85 变化至模型预测的 11.63，复查后为 224.42，因而拒绝候选。净空余量相对安全阈值计，负值代表低于所需净空。</li>
+<li><strong>第 363 点，QP 内部位置界残差。</strong> 第 48 周期候选的内部收紧位置界残差约 <strong>0.00165 rad</strong>，记录的预测结点物理边界残差为 0。该候选仍未通过内部收紧界验收。</li>
+<li><strong>第 299 点，预测几何批次截止。</strong> 第 59 周期失败尝试约 <strong>33.042 ms</strong>，当周期预算 32 ms。</li>
+<li><strong>第 490 点，观察结束时仍在运动。</strong> 20 s 后，最后提交状态的最大单轴速度约 <strong>0.341 rad/s</strong>，最大单轴加速度约 <strong>1.821 rad/s²</strong>，且未切换到保持。</li>
+</ul>
+<h3>1.6 停稳机制的配对验证</h3>
+<p>83 个点位的逐段配对复用相同的归档命令起点，有记录时也复用前两包预填轨迹。两组均执行严格预算，逐段重建优化器历史。两侧唯一有意改变的控制开关为独立停稳触发。〔4〕</p>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">配对子集</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">点位数</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">原机制通过</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;text-align:right;">加入独立停稳触发后通过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">历史失败点</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">33</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">8</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">14</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">安全目标正对照</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">25</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">25</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">25</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">危险目标正对照</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">25</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">22</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;">21</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;"><strong>合计</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>83</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>55</strong></td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;text-align:right;"><strong>60</strong></td>
+</tr>
+</tbody>
+</table>
+<p>6 个历史失败点从达到 20 s 上限改为安全停稳，停稳 CT 为 <strong>4.816–6.832 s</strong>，平均 <strong>5.987 s</strong>。25 个安全正对照的命令轨迹逐点一致，CT 一致。危险正对照少通过的第 454 点发生在独立停稳触发前，复测有一轮两组均通过。20,266 个相同命令前缀周期的工作 P99 为 <strong>13.771 → 13.850 ms</strong>，配对收益主要体现在部分停滞段能够结束。500 点全量中，独立路径触发 8 次，全部停稳，平均 CT 为 <strong>6.160 s</strong>。〔2、4〕</p>
+<h2>2. 控制系统与求解流程</h2>
+<h3>2.1 每周期的输入、求解和提交</h3>
+<p><strong>主流程</strong></p>
+<ol>
+<li>读取当前关节目标及已提交的命令状态 q、v、a，生成 N+1 个 MIR 解析参考状态。</li>
+<li>构造预测轨迹，在 4N 个未来采样点查询净空及梯度。</li>
+<li>在信赖域内组装硬约束 OCP-QP，由 HPIPM 求解。</li>
+<li>重查候选轨迹几何，验收 merit 和运动界。</li>
+<li>候选通过后，对首段恒 jerk 轨迹做解析极值检查及 1 ms 采样校验。检查通过后发送 16 个点，更新命令状态。</li>
+<li>检查是否到达、是否启停阻尼或切换保持。继续跟踪时进入下一周期，到达或停稳后接续下一目标。</li>
+</ol>
+<p><strong>验收分支</strong></p>
+<ul>
+<li>候选需要重线性化、回溯或恢复，且预算允许时，回到第 2 步。</li>
+<li>预算耗尽、候选无法验收或命令检查失败时，拒绝提交本周期并记录原因。</li>
+</ul>
+<p>MIR 每周期以已提交的 q、v、a 为起点向当前关节目标生成参考。MPC 使用整个预测窗求解，执行首个 16 ms 恒 jerk 段。该段的解析末状态成为下一周期起点。达到停滞条件后，保持目标改为当时的已提交命令位置，MIR 和 MPC 继续运行，仍保留硬净空和运动约束。〔5、6〕</p>
+<h3>2.2 Jerk 模型与目标函数</h3>
+<p>每个关节的状态为 x[i] = (q[i], v[i], a[i])，分别表示位置、速度和加速度。第 i 段的控制输入为恒定 jerk j[i]，步长 T = 0.016 s。解析积分关系如下。</p>
+<ul>
+<li>q[i+1] = q[i] + T·v[i] + (T²/2)·a[i] + (T³/6)·j[i]</li>
+<li>v[i+1] = v[i] + T·a[i] + (T²/2)·j[i]</li>
+<li>a[i+1] = a[i] + T·j[i]</li>
+</ul>
+<p>预测窗为 N = 32 步。记 Δq[i]、Δv[i]、Δa[i] 为第 i 个结点相对 MIR 参考的位置、速度和加速度误差。所有误差使用关节向量的二范数。基础目标为以下各结点代价之和，阻尼启用时再加入 J_damp。</p>
+<ul>
+<li>结点代价 = 20‖Δq[i]‖² + 2T²‖Δv[i]‖² + 0.5T²‖Δa[i]‖²，i = 1 至 N。</li>
+</ul>
+<p>本组的 MIR jerk 跟踪权重为 0。状态与输入分别满足 q、v、a 和 j 的硬限幅。OCP-QP 保留相邻阶段动力学等式与阶段约束，HPIPM 逐阶段组织计算。每次内层 QP 的迭代上限为 <strong>12</strong>，外层 SCP 的重线性化、回溯和恢复共同受周期工作截止时间约束。〔7〕</p>
+<h3>2.3 碰撞建模、约束和候选验收</h3>
+<ol>
+<li><strong>距离与梯度。</strong> 环境使用静态 CNC 场景的三维 B 样条距离场，机械臂各连杆及底座使用球体近似。对某颗球 s，用世界坐标球心 c_s(q) 查询距离。净空余量 h_s(q) = D̂(c_s(q)) − r_s − d_env，其中 D̂ 包含 0.1 mm 下移修正，r_s 为球半径，d_env = 30 mm。空间距离梯度经球心雅可比转换到关节空间。自碰撞用 SHUA 求各启用连杆对的球—球最小净空，每对形成一条候选行，自碰撞净空阈值为 1 mm。</li>
+<li><strong>预测约束。</strong> 每个 16 ms 段在 4、8、12、16 ms 处检查几何，共 <strong>128 个未来采样点</strong>。在预测构型 q̄ 处，线性化净空等于 h(q̄) 加上关节空间梯度与构型变化 (q − q̄) 的内积，并用恒 jerk 动力学表达该采样点的关节构型。每个构型按连杆选择最多 4 条环境约束，自碰撞保留 12 个启用连杆对。约束行和见证球可随构型及 SCP 迭代改变。</li>
+<li><strong>QP 与全量扫描。</strong> 先根据当前解附近的行、无约束二次近似解等信息构造初始工作集，求解后扫描本次组装的完整硬约束行，必要时增补、修正或重解。对有限迭代的数值候选，以原目标 Hessian 所定义的度量进行有界可行性修正。QP 内部几何线性化余量为 0.05 mm。FK、雅可比和样条系数按可复用范围缓存，几何批次使用 8 路并行，其中 7 个后台执行者加调用线程。</li>
+<li><strong>非线性复验。</strong> 用候选轨迹的 4N 构型重新查询模型净空，按全部环境球和启用自碰撞对取最小值。在线验收使用 0.01 mm 数值容差。最后执行的首段还做连续时间运动限幅极值检查及逐 1 ms 解析运动状态校验，测试结束后再用原场景凸代理逐 1 ms 审计。</li>
+</ol>
+<p>资料索引〔6、7〕</p>
+<h3>2.4 Merit 与恢复机制</h3>
+<p>Merit 同时衡量跟踪代价与约束残差。记预测窗最小净空余量为 h_min，几何数值容差为 ε_h = 0.01 mm，归一化运动界残差为 e_box。计算时净空量以米为单位。</p>
+<ul>
+<li>Φ = J + 10⁶ × [max(0, −h_min − ε_h) + e_box]</li>
+</ul>
+<p>对同一个候选，使用线性模型的 h_min 计算预测改善，再使用球／场复查的 h_min 计算实际改善。普通路径在模型预测有明显改善时，要求实际改善至少达到预测改善的 10%。小步可行候选、恢复仿射余量和有界几何修正有各自门槛，最终提交还须通过硬约束和几何验收。</p>
+<p>拒绝后可在周期内回溯、更新信赖域或重查违约点并修正。该组保留基准几何恢复机制，对应最多 3 次回溯、2 步非线性恢复，以及每次最多 32 次有界硬约束投影迭代。基础信赖域为 <strong>0.075 rad</strong>，当终点在球／场模型中的最小余量位于 0 mm（含）至 10 mm（不含）时，使用 <strong>0.060 rad</strong>。这项切换依据终点模型净空，两类目标共用同一门槛。〔5、7〕</p>
+<h2>3. 阻尼、保持与停稳验收</h2>
+<h3>3.1 自适应阻尼</h3>
+<p>控制器观察已验收预测中的终点误差、第一预测结点变化及全窗最小净空余量。预测净空余量持续低于或等于 1 mm、预测终点仍有明显关节误差时，用 <strong>48 周期</strong>的终点误差和预测窗内误差变化判断进展，另有 <strong>80 周期</strong>的第一结点变化判据。阻尼权重用 16 个周期逐级递增至 10⁻⁴。在仍跟踪原目标时，若连续 8 周期的预测终点误差相对激活基准改善超过 0.01 rad，则退出阻尼激活并逐级减权。</p>
+<p><strong>阻尼代价 J_damp</strong> 为每段 λ‖j[i] + 20a[i] + 100v[i]‖² 的总和，其中 i = 0 至 N−1，0 ≤ λ ≤ 10⁻⁴。</p>
+<p>这一项倾向于选择使 j + 20a + 100v 变小的输入，降低速度与加速度长期振荡的倾向。它可在预测识别出受阻停滞时启用，两类目标共用同一套阻尼配置。〔5、7〕</p>
+<h3>3.2 两条停滞触发路径</h3>
+<ul>
+<li><strong>阻尼后的进展确认。</strong> 阻尼已激活且当前命令仍离目标超过 0.01 rad，同时预测净空贴近边界时，分别观察当前命令和预测终点的关节误差二范数。任一误差相较自身基准改善至少 0.02 rad，便重新累计静默周期。连续 16 周期无足够进展时切换至保持。</li>
+<li><strong>独立停稳触发。</strong> 在长时间低速且原目标持续受阻的情况下，即使第一条路径尚未触发，也可进入保持。要求连续 100 周期的已提交命令满足停稳运动阈值，同时命令仍距原目标超过 0.01 rad，预测最小净空余量不大于 1 mm。该窗内，预测终点相对原目标的最大单轴误差变化范围还须不大于 0.0002 rad。此路径可以识别预测窗内反复出现相似推进、已提交轨迹却长期静止的情况。</li>
+</ul>
+<p>两条路径都将保持目标设为当时的实际提交命令位置，并从切换后的控制窗重新累计停稳样本。以第 486 点为例，全量运行在第 195 周期即 <strong>3.120 s</strong> 触发保持，达到 <strong>4.720 s</strong> 时通过停稳验收，其中包含完整的 <strong>1.600 s</strong> 切换后观察窗。〔2、5〕</p>
+<h3>3.3 到达与停稳判据</h3>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">验收项</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">安全目标到达</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">中途或安全停稳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">与原目标的关节误差</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">最大单轴误差 ≤ 0.0001 rad</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">单独记录相对原目标的误差</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">最大单轴速度</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">≤ 0.0002 rad/s</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">≤ 0.0002 rad/s</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">最大单轴加速度</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">≤ 0.001 rad/s²</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">≤ 0.0025 rad/s²</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">位置稳定性</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">连续满足到达误差</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">任一关节在观察窗内的位置峰峰值 ≤ 0.0002 rad</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">持续时间</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">5 个周期，80 ms</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">100 个周期，1.6 s</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">检查对象</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">每周期已提交末状态</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">切换保持后的每周期起始状态及 1 ms 命令样本</td>
+</tr>
+</tbody>
+</table>
+<p>单段最多观察 1,250 个周期，即 20 s 轨迹时间。安全目标在中途满足停稳判据计半成功。危险目标满足同样的停稳判据计成功。两种结果均要求已提交轨迹通过运动限幅与几何校验。〔5〕</p>
+<h2>4. 时序配置与复核</h2>
+<table style="border-collapse:collapse;width:100%;">
+<thead>
+<tr>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">项目</th>
+<th style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;background-color:#edf2f7;">本次冻结配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">机器人与场景</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">C12B 裸法兰，静态虚拟 CNC 工位</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">控制参考与状态接续</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">PSF，MIR Direct 每周期重生成，以上次已提交的 q、v、a 接续</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">控制周期与预测窗</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">16 ms，32 步，共 512 ms</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">运动限幅</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">MIR 与 MPC 共享模型限幅。速度上限 ×0.5，加速度与 jerk 上限 ×1，位置界沿用模型</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">几何阈值及采样</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">环境 30 mm，自碰撞 1 mm。4N 在线预测检查及 1 ms 原凸代理离线审计</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">QP 与停稳</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">HPIPM 上限 12 次。PSF、自适应阻尼、hold-on-stall 和独立停稳触发</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">离线时序</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">预填 2 包，每包 16 个 1 ms 点。录制传输模拟 3 包 FIFO，工作预算上限 32 ms</td>
+</tr>
+<tr>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">超时处理</td>
+<td style="border:1px solid #b7c2cf;padding:7px 10px;vertical-align:top;">全量测试采用严格截止。超时周期拒绝提交，由离线编排恢复后续点位</td>
+</tr>
+</tbody>
+</table>
+<p>队列余量由累计已确认的样本时长减去首包以来的主机单调时钟时间，再减 <strong>5 ms</strong> 固定余量估计。准入工作预算取估计余量扣除 <strong>3.5 ms</strong> 发送和调度预留后与 <strong>32 ms</strong> 的较小值，结果低于 1 ms 时拒绝准入。该估计用于本次离线节拍录制，柜端实际播放余量与真机计时需以单独记录复核。〔1、8〕</p>
+<p>配对证据表明，独立停稳触发能让一部分原先耗尽观察窗的轨迹完成验收，正常到达的 25 个安全正对照保持相同轨迹和 CT。全量结果中，27 个剩余失败有 22 个来自工作截止或 QP／候选验收。</p>
+<h2>附录　原始材料</h2>
+<p>以下路径均相对于项目仓库根目录。</p>
+<p>随仓库保存的 500 点位及 83 点位配对统计见
+assets/environment_fields/c12b_proxy_30mm/safe_goal_benchmark_500_validation.json。
+27 目标实机对应的仿真回放入口见 docs/c12b_hardware_adaptation.md。</p>
+<p><strong>〔1–3、5〕500 点位全量结果</strong></p>
+<p>目录 build-deps/c12b-safe-goal-benchmark/frozen-500-stop-default-strict-20261129/</p>
+<ul>
+<li>〔1〕整体统计与逐点索引见 summary.json 和 results_index.json。</li>
+<li>〔2〕峰值周期与独立停稳触发核对见 verification.json。</li>
+<li>〔3〕点位、组间检查点、越域替换及运行编排见 cases.json、transition_250_251.json、replacements.json 和 run_500.py。</li>
+<li>〔5〕冻结测试驱动及构建版本标识见 offline_driver.cpp 和 build_identity.json。</li>
+</ul>
+<p><strong>〔4〕83 点位配对验证</strong></p>
+<p>目录 build-deps/c12b-safe-goal-benchmark/acceptance-83-20261129/</p>
+<ul>
+<li>配对逐点结果见 verified_summary.json，公共命令前缀的计时和复测见 timing_and_rechecks.json。</li>
+</ul>
+<p><strong>〔6–8〕算法与配置</strong></p>
+<ul>
+<li>〔6〕docs/prediction_geometry.md 和 docs/environment_bspline.md</li>
+<li>〔7〕tools/environment_bspline/target_sequence_config.h</li>
+<li>〔7〕build-deps/c12b-forecast-qp12-20261125/source/hpipm_solver.cpp</li>
+<li>〔7〕build-deps/c12b-safe-goal-benchmark/trust-075-200-safe/request.json</li>
+<li>〔7〕build-deps/c12b-safe-goal-benchmark/speed-gap-deadline-overlay/prediction_geometry.cpp</li>
+<li>〔8〕build-deps/c12b-dangerous-hardware-cache10/support/acked_queue_guard.h</li>
+</ul>
+</article>
+<script type="module">
+  const report = document.querySelector('#report');
+  const copyStatus = document.querySelector('#copy-status');
+  const tableButtonLabel = '复制此表';
+
+  function clipboardPayload(element) {
+    const isTable = element.tagName === 'TABLE';
+    const cloned = element.cloneNode(true);
+    cloned.querySelectorAll('.copy-table').forEach(button => button.remove());
+    const text = isTable
+      ? Array.from(element.rows, row =>
+          Array.from(row.cells, cell => cell.textContent.trim()).join('\t')
+        ).join('\n')
+      : element.innerText.split('\n').filter(line => line.trim() !== tableButtonLabel).join('\n');
+    const fragment = isTable ? cloned.outerHTML : cloned.innerHTML;
+    return { html: '<html><body>' + fragment + '</body></html>', text };
+  }
+
+  async function copyElement(element) {
+    const { html, text } = clipboardPayload(element);
+    let copied = false;
+    const onCopy = event => {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData('text/html', html);
+      event.clipboardData.setData('text/plain', text);
+      event.preventDefault();
+      copied = true;
+    };
+    document.addEventListener('copy', onCopy);
+    try {
+      document.execCommand('copy');
+    } catch {
+      // Local files and browsers differ in which clipboard API they permit.
+    } finally {
+      document.removeEventListener('copy', onCopy);
+    }
+    if (!copied && navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })]);
+        copied = true;
+      } catch {
+        // Manual selection remains available when clipboard access is restricted.
+      }
+    }
+    copyStatus.textContent = copied ? '已复制，请在飞书文档中普通粘贴。'
+                                    : '浏览器限制了剪贴板访问，请选中内容后手动复制。';
+  }
+
+  document.querySelector('#copy-report').addEventListener('click', () => copyElement(report));
+  report.querySelectorAll('table').forEach(table => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy copy-table';
+    button.textContent = tableButtonLabel;
+    button.addEventListener('click', () => copyElement(table));
+    table.before(button);
+  });
+</script>
+</body>
+</html>

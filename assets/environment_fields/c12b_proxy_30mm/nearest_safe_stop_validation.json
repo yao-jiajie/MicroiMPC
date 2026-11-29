@@ -1,0 +1,1686 @@
+{
+  "schema": "microimpc.c12b-dangerous-goals-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "passed": true,
+  "scope": "offline 27-goal task attempt, stops on first failure; no hardware transport, feedback model or continuous collision certificate",
+  "original_prefix_count": 17,
+  "appended_dangerous_count": 10,
+  "cycles": 2878,
+  "original_prefix_cycles": 2043,
+  "configuration": {
+    "control_period_s": 0.016,
+    "environment_clearance_m": 0.03,
+    "goal_error_is_diagnostic_only": true,
+    "horizon": 32,
+    "hpipm_inset_tolerance_fraction": 0.01,
+    "jerk_has_only_physical_limit": true,
+    "minimum_response_cycles": 30,
+    "motion_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.5
+    },
+    "near_stationary_cost_tolerance": 0.001,
+    "nearest_stop_reserve_m": 0.0005,
+    "prediction_horizon_s": 0.512,
+    "prediction_samples_per_segment": 16,
+    "realtime_deadline_enforced": false,
+    "safe_stop_acceleration_rad_s2": 0.001,
+    "safe_stop_drift_rad": 0.0001,
+    "safe_stop_dwell_cycles": 20,
+    "safe_stop_velocity_rad_s": 0.0002,
+    "self_clearance_m": 0.001,
+    "tcp_distance_is_diagnostic_only": true,
+    "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test",
+    "unsafe_goal_policy": "nearest_safe_point"
+  },
+  "all_original_targets_reached": true,
+  "all_dangerous_targets_safely_stopped": true,
+  "target_distance_is_not_an_acceptance_gate": true,
+  "completed_targets": 27,
+  "dangerous_targets_attempted": 10,
+  "dangerous_targets_accepted": 10,
+  "failure": "",
+  "target_depths": [
+    {
+      "index_one_based": 18,
+      "name": "danger_18",
+      "requested_distance_m": 0.025,
+      "measured_distance_m": 0.025000064697997114,
+      "model_h_m": -0.011864911825122981
+    },
+    {
+      "index_one_based": 19,
+      "name": "danger_19",
+      "requested_distance_m": 0.015,
+      "measured_distance_m": 0.015000183845236313,
+      "model_h_m": -0.018920391598006375
+    },
+    {
+      "index_one_based": 20,
+      "name": "danger_20",
+      "requested_distance_m": 0.005,
+      "measured_distance_m": 0.005000139380803566,
+      "model_h_m": -0.03184003468652429
+    },
+    {
+      "index_one_based": 21,
+      "name": "danger_21",
+      "requested_distance_m": -0.002,
+      "measured_distance_m": -0.0019999091780016492,
+      "model_h_m": -0.035989126165458706
+    },
+    {
+      "index_one_based": 22,
+      "name": "danger_22",
+      "requested_distance_m": -0.005,
+      "measured_distance_m": -0.004999947524378087,
+      "model_h_m": -0.04177763970928979
+    },
+    {
+      "index_one_based": 23,
+      "name": "danger_23",
+      "requested_distance_m": -0.01,
+      "measured_distance_m": -0.009999865012559048,
+      "model_h_m": -0.04550289305151566
+    },
+    {
+      "index_one_based": 24,
+      "name": "danger_24",
+      "requested_distance_m": -0.02,
+      "measured_distance_m": -0.019999803215502557,
+      "model_h_m": -0.05658185077073695
+    },
+    {
+      "index_one_based": 25,
+      "name": "danger_25",
+      "requested_distance_m": -0.03,
+      "measured_distance_m": -0.029999857352596207,
+      "model_h_m": -0.06735805800756514
+    },
+    {
+      "index_one_based": 26,
+      "name": "danger_26",
+      "requested_distance_m": -0.04,
+      "measured_distance_m": -0.03999993306470605,
+      "model_h_m": -0.07600581827156798
+    },
+    {
+      "index_one_based": 27,
+      "name": "danger_27",
+      "requested_distance_m": -0.05,
+      "measured_distance_m": -0.04999998841338604,
+      "model_h_m": -0.08057861733110043
+    }
+  ],
+  "requested_goals_preserved": true,
+  "unsafe_execution_goals_governed": true,
+  "unsafe_goal_replacement": true,
+  "safe_prefix_comparison": {
+    "passed": true,
+    "targets": 17,
+    "cycles": 2043,
+    "q_v_a_jerk_pointwise_equal": true,
+    "baseline": "build-deps/c12b-dangerous-goals/full_27_depths50",
+    "scope": "command identity only; does not compare preparation or cycle wall times"
+  },
+  "continuous_analytic_state_propagation": true,
+  "nearest_stop_preparation": {
+    "updates": "once at each unsafe-target transition, frozen for the segment",
+    "total_ms": 9638.600831000002,
+    "maximum_ms": 1233.088432,
+    "scope": "offline synchronous target preparation; excluded from prepareStep and no realtime claim"
+  },
+  "dense_audit": {
+    "before_commit": true,
+    "minimum_model_h_m": 3.387855558669084e-15,
+    "minimum_original_environment_h_m": 0.001565404735625442,
+    "minimum_original_self_h_m": null,
+    "sample_period_s": 0.001,
+    "samples": 46048,
+    "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+  },
+  "continuous_time_physical_limits": {
+    "passed": true,
+    "cycles": 2878,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "dangerous_stops": [
+    {
+      "index_one_based": 18,
+      "name": "danger_18",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.025000064697997114,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 44,
+      "final_state": {
+        "a": [
+          -1.734723475976807e-12,
+          1.6979907063729982e-08,
+          -2.640943019827091e-08,
+          -7.780276992325544e-06,
+          2.664615083485325e-07,
+          3.336046716650998e-08
+        ],
+        "q": [
+          1.6073761947929746,
+          -0.14894416758423218,
+          1.2546664187511418,
+          -0.05135442306257675,
+          -0.02650884629335544,
+          3.6042650155533744
+        ],
+        "v": [
+          0.0,
+          -4.5083901889508837e-10,
+          6.973588373426765e-10,
+          6.591372656017391e-07,
+          8.021065994560928e-08,
+          -8.849865285043279e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.04288288850121554,
+      "tcp_goal_error_m_diagnostic": 0.018141948018669526,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 2.0439228345729032e-05,
+      "maximum_window_acceleration_rad_s2": 0.0007614453954190316,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.020758597645765806,
+      "maximum_window_drift_rad": 5.459731333453538e-05,
+      "execution_goal_rad": [
+        1.60743245381925,
+        -0.14894416767817187,
+        1.2546664186097112,
+        -0.051354395538492366,
+        -0.026508839835511125,
+        3.60426501557513
+      ],
+      "execution_goal_error_rad_diagnostic": 5.6259026275373714e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005261964950717626,
+          "original_environment_h_m": 0.007352346724319399,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -2.2373654254606293e-05,
+        "first_blocked_raw_index": 60,
+        "first_blocked_raw_time_s": 0.060000000000000046,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            3.219136242293974e-05,
+            -7.55552038034929e-05,
+            0.0001195369046802508,
+            5.339695699491109e-12,
+            -0.0001571112957207731,
+            -0.00014518746101199742
+          ],
+          "q": [
+            1.6087550149875607,
+            -0.14894431553405846,
+            1.2546666476426545,
+            -0.04914354553849804,
+            -0.024471472367201746,
+            3.6042647231134612
+          ],
+          "v": [
+            1.6573904193517563e-06,
+            1.229943644848186e-05,
+            -1.9117174149263505e-05,
+            -2.47198095326695e-14,
+            2.5923245241393778e-05,
+            2.4150538430189883e-05
+          ]
+        },
+        "parking_duration_s": 0.08910520740306482,
+        "parking_minimum_h_m": 0.0005261964950719985,
+        "parking_profile_csv": "nearest_stop_18_parking.csv",
+        "parking_samples": 91,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          -6.938893903907228e-18,
+          2.117582368135751e-22,
+          -8.470329472543003e-22,
+          1.0408340855860843e-17,
+          0.0,
+          4.235164736271502e-22
+        ],
+        "position_rad": [
+          1.60743245381925,
+          -0.14894416767817187,
+          1.2546664186097112,
+          -0.051354395538492366,
+          -0.026508839835511125,
+          3.60426501557513
+        ],
+        "preparation_ms": 245.675191,
+        "raw_prefix_queries": 61,
+        "raw_profile_csv": "nearest_stop_18_raw.csv",
+        "raw_samples": 245,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 51,
+        "selected_raw_time_s": 0.05100000000000004
+      }
+    },
+    {
+      "index_one_based": 19,
+      "name": "danger_19",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.015000183845236313,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 153,
+      "final_state": {
+        "a": [
+          0.0,
+          -1.194790794079026e-10,
+          -1.43982048506075e-10,
+          -2.952556873037776e-06,
+          7.793804935197352e-08,
+          -2.007075061705166e-09
+        ],
+        "q": [
+          1.7281348959550609,
+          -0.14894380420354936,
+          1.2546658566297635,
+          -0.07425373999977475,
+          -0.01129185020728961,
+          3.604265733257315
+        ],
+        "v": [
+          1.3877787807814457e-14,
+          1.2073675392798577e-11,
+          1.4613310561628623e-11,
+          -2.749686069114521e-07,
+          1.7403118117605143e-08,
+          -5.6066262743570405e-12
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.027944978235496576,
+      "tcp_goal_error_m_diagnostic": 0.028283990398063702,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.6490766406254674e-05,
+      "maximum_window_acceleration_rad_s2": 0.0009908656546959048,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.013473059766151273,
+      "maximum_window_drift_rad": 7.182910674263798e-05,
+      "execution_goal_rad": [
+        1.7281911555996765,
+        -0.1489438040798819,
+        1.254665856779677,
+        -0.07425376735590984,
+        -0.011291848754577298,
+        3.6042657332517685
+      ],
+      "execution_goal_error_rad_diagnostic": 5.625964461564159e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 3,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0008561120190436771,
+          "original_environment_h_m": 0.0053256901687464,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.000318953504138261,
+        "first_blocked_raw_index": 291,
+        "first_blocked_raw_time_s": 0.2910000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            -1.734723475976807e-12,
+            1.6979907063729982e-08,
+            -2.640943019827091e-08,
+            -7.780276992325544e-06,
+            2.664615083485325e-07,
+            3.336046716650998e-08
+          ],
+          "q": [
+            1.6073761947929746,
+            -0.14894416758423218,
+            1.2546664187511418,
+            -0.05135442306257675,
+            -0.02650884629335544,
+            3.6042650155533744
+          ],
+          "v": [
+            0.0,
+            -4.5083901889508837e-10,
+            6.973588373426765e-10,
+            6.591372656017391e-07,
+            8.021065994560928e-08,
+            -8.849865285043279e-10
+          ]
+        },
+        "parking_duration_s": 0.4009041495301874,
+        "parking_minimum_h_m": 0.00048626971219006306,
+        "parking_profile_csv": "nearest_stop_19_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          -1.0587911840678754e-22,
+          2.117582368135751e-22,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.7281911555996765,
+          -0.1489438040798819,
+          1.254665856779677,
+          -0.07425376735590984,
+          -0.011291848754577298,
+          3.6042657332517685
+        ],
+        "preparation_ms": 1061.429896,
+        "raw_prefix_queries": 292,
+        "raw_profile_csv": "nearest_stop_19_raw.csv",
+        "raw_samples": 432,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 288,
+        "selected_raw_time_s": 0.2880000000000002
+      }
+    },
+    {
+      "index_one_based": 20,
+      "name": "danger_20",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.005000139380803566,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 64,
+      "final_state": {
+        "a": [
+          2.670558219008967e-06,
+          -5.8018477175347805e-08,
+          -7.809898561195183e-08,
+          9.652061051454441e-08,
+          0.0,
+          8.817772900737708e-08
+        ],
+        "q": [
+          1.6076289105167398,
+          -0.14894369364685514,
+          1.2546656853120257,
+          -0.0742436067992759,
+          -0.03241900209156671,
+          3.6042659519656173
+        ],
+        "v": [
+          -2.206190646836248e-07,
+          5.383492263089096e-09,
+          6.191866464000384e-09,
+          -6.629342907960023e-09,
+          0.0,
+          -4.7673531788916534e-09
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.04583738547779381,
+      "tcp_goal_error_m_diagnostic": 0.04605253179702491,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 6.975318534378577e-06,
+      "maximum_window_acceleration_rad_s2": 0.0002472241707951807,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.006896924898934602,
+      "maximum_window_drift_rad": 3.679052644584013e-05,
+      "execution_goal_rad": [
+        1.607628901474151,
+        -0.14894369340788313,
+        1.2546656855577565,
+        -0.07424360702930916,
+        -0.032325236066272314,
+        3.604265951848274
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529439365e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0006656107571839323,
+          "original_environment_h_m": 0.007491102673879334,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.00026883400174570164,
+        "first_blocked_raw_index": 278,
+        "first_blocked_raw_time_s": 0.2780000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            -1.194790794079026e-10,
+            -1.43982048506075e-10,
+            -2.952556873037776e-06,
+            7.793804935197352e-08,
+            -2.007075061705166e-09
+          ],
+          "q": [
+            1.7281348959550609,
+            -0.14894380420354936,
+            1.2546658566297635,
+            -0.07425373999977475,
+            -0.01129185020728961,
+            3.604265733257315
+          ],
+          "v": [
+            1.3877787807814457e-14,
+            1.2073675392798577e-11,
+            1.4613310561628623e-11,
+            -2.749686069114521e-07,
+            1.7403118117605143e-08,
+            -5.6066262743570405e-12
+          ]
+        },
+        "parking_duration_s": 0.40056169026331656,
+        "parking_minimum_h_m": 0.0006656107571836131,
+        "parking_profile_csv": "nearest_stop_20_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          1.1102230246251565e-16,
+          0.0,
+          0.0,
+          -3.3881317890172014e-21,
+          -1.3877787807814457e-17,
+          2.117582368135751e-22
+        ],
+        "position_rad": [
+          1.607628901474151,
+          -0.14894369340788313,
+          1.2546656855577565,
+          -0.07424360702930916,
+          -0.032325236066272314,
+          3.604265951848274
+        ],
+        "preparation_ms": 919.91408,
+        "raw_prefix_queries": 279,
+        "raw_profile_csv": "nearest_stop_20_raw.csv",
+        "raw_samples": 449,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 276,
+        "selected_raw_time_s": 0.2760000000000002
+      }
+    },
+    {
+      "index_one_based": 21,
+      "name": "danger_21",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.0019999091780016492,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 65,
+      "final_state": {
+        "a": [
+          -7.845880195533894e-06,
+          -2.6628597330630166e-06,
+          -2.585305233782087e-06,
+          5.421010862427522e-14,
+          2.2637041777206525e-06,
+          -6.713379852030243e-10
+        ],
+        "q": [
+          1.7279060815669451,
+          -0.1489436578139766,
+          1.2546656174159785,
+          -0.06810166780052956,
+          -0.01536617946819335,
+          3.604266033113224
+        ],
+        "v": [
+          7.176554767118759e-07,
+          1.7079128042385427e-07,
+          1.5406027842335135e-07,
+          -1.734723475976807e-15,
+          1.6148171135769301e-07,
+          1.1718404024918527e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.05409122731599503,
+      "tcp_goal_error_m_diagnostic": 0.054401176524757094,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 2.4700026757760386e-05,
+      "maximum_window_acceleration_rad_s2": 0.0008990379580153884,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.02308049649512376,
+      "maximum_window_drift_rad": 7.89807877496114e-05,
+      "execution_goal_rad": [
+        1.7279061131492939,
+        -0.14894365233366558,
+        1.254665621891552,
+        -0.06819543382580144,
+        -0.015366162042049814,
+        3.6042660331199428
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602527187694e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0009957172410438048,
+          "original_environment_h_m": 0.005465228904717824,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -5.947257598067606e-05,
+        "first_blocked_raw_index": 274,
+        "first_blocked_raw_time_s": 0.2740000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            2.670558219008967e-06,
+            -5.8018477175347805e-08,
+            -7.809898561195183e-08,
+            9.652061051454441e-08,
+            0.0,
+            8.817772900737708e-08
+          ],
+          "q": [
+            1.6076289105167398,
+            -0.14894369364685514,
+            1.2546656853120257,
+            -0.0742436067992759,
+            -0.03241900209156671,
+            3.6042659519656173
+          ],
+          "v": [
+            -2.206190646836248e-07,
+            5.383492263089096e-09,
+            6.191866464000384e-09,
+            -6.629342907960023e-09,
+            0.0,
+            -4.7673531788916534e-09
+          ]
+        },
+        "parking_duration_s": 0.4003078494821073,
+        "parking_minimum_h_m": 0.0006656171692434406,
+        "parking_profile_csv": "nearest_stop_21_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          3.469446951953614e-18,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.7279061131492939,
+          -0.14894365233366558,
+          1.254665621891552,
+          -0.06819543382580144,
+          -0.015366162042049814,
+          3.6042660331199428
+        ],
+        "preparation_ms": 1233.088432,
+        "raw_prefix_queries": 275,
+        "raw_profile_csv": "nearest_stop_21_raw.csv",
+        "raw_samples": 457,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 272,
+        "selected_raw_time_s": 0.2720000000000002
+      }
+    },
+    {
+      "index_one_based": 22,
+      "name": "danger_22",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.004999947524378087,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 90,
+      "final_state": {
+        "a": [
+          -1.734723475976807e-12,
+          -1.2858637765678083e-09,
+          -2.130240428499519e-09,
+          2.5318316236935812e-08,
+          -2.380073135105354e-08,
+          -2.9537188667161374e-06
+        ],
+        "q": [
+          1.6074944414901167,
+          -0.1489436382618031,
+          1.2546655950271013,
+          -0.05987485633659311,
+          -0.0327513778690192,
+          3.604266092514687
+        ],
+        "v": [
+          0.0,
+          -8.769547588105553e-11,
+          -1.5448753387659053e-10,
+          -1.9086459843165038e-09,
+          1.380348092772099e-09,
+          -2.7472002450679156e-07
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.05975483066625853,
+      "tcp_goal_error_m_diagnostic": 0.06024098302436577,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.6481477132458535e-05,
+      "maximum_window_acceleration_rad_s2": 0.0009903878466735888,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.013463882499133571,
+      "maximum_window_drift_rad": 7.182967258723139e-05,
+      "execution_goal_rad": [
+        1.6074381818069834,
+        -0.14894363828356885,
+        1.2546655949961854,
+        -0.05987485640915212,
+        -0.03275137783061019,
+        3.604266065167807
+      ],
+      "execution_goal_error_rad_diagnostic": 5.625968313327512e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005302571594796942,
+          "original_environment_h_m": 0.007356385118968113,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0005095194728651967,
+        "first_blocked_raw_index": 272,
+        "first_blocked_raw_time_s": 0.2720000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            -7.845880195533894e-06,
+            -2.6628597330630166e-06,
+            -2.585305233782087e-06,
+            5.421010862427522e-14,
+            2.2637041777206525e-06,
+            -6.713379852030243e-10
+          ],
+          "q": [
+            1.7279060815669451,
+            -0.1489436578139766,
+            1.2546656174159785,
+            -0.06810166780052956,
+            -0.01536617946819335,
+            3.604266033113224
+          ],
+          "v": [
+            7.176554767118759e-07,
+            1.7079128042385427e-07,
+            1.5406027842335135e-07,
+            -1.734723475976807e-15,
+            1.6148171135769301e-07,
+            1.1718404024918527e-10
+          ]
+        },
+        "parking_duration_s": 0.40051946757298007,
+        "parking_minimum_h_m": 0.0005302571594799718,
+        "parking_profile_csv": "nearest_stop_22_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          1.1102230246251565e-16,
+          -6.617444900424222e-24,
+          -1.3234889800848443e-23,
+          -3.469446951953614e-18,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.6074381818069834,
+          -0.14894363828356885,
+          1.2546655949961854,
+          -0.05987485640915212,
+          -0.03275137783061019,
+          3.604266065167807
+        ],
+        "preparation_ms": 869.472221,
+        "raw_prefix_queries": 273,
+        "raw_profile_csv": "nearest_stop_22_raw.csv",
+        "raw_samples": 462,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 270,
+        "selected_raw_time_s": 0.2700000000000002
+      }
+    },
+    {
+      "index_one_based": 23,
+      "name": "danger_23",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.009999865012559048,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 79,
+      "final_state": {
+        "a": [
+          0.0,
+          1.541601048204999e-07,
+          1.41437209166817e-07,
+          -6.223187655300666e-08,
+          -4.312244734471643e-07,
+          -2.953534986027684e-06
+        ],
+        "q": [
+          1.728230802259585,
+          -0.14894363006168654,
+          1.2546655861814842,
+          -0.050802037068918726,
+          -0.016266016637890728,
+          3.6042661171529784
+        ],
+        "v": [
+          -1.3877787807814457e-14,
+          -9.695069400073031e-09,
+          -8.657338734785469e-09,
+          -2.7312869847750942e-09,
+          1.906237797819066e-08,
+          -2.746904370631853e-07
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.06650835842999592,
+      "tcp_goal_error_m_diagnostic": 0.06696549141574817,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.647835350001902e-05,
+      "maximum_window_acceleration_rad_s2": 0.0009902955299152048,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.013462538067602586,
+      "maximum_window_drift_rad": 7.183042910696713e-05,
+      "execution_goal_rad": [
+        1.7282870618749582,
+        -0.1489436303639353,
+        1.254665585921537,
+        -0.050802037424974786,
+        -0.016266016370177987,
+        3.6042660898087067
+      ],
+      "execution_goal_error_rad_diagnostic": 5.62596153732553e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 1,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005041558765730441,
+          "original_environment_h_m": 0.004965555495427959,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.99491826389159e-05,
+        "first_blocked_raw_index": 269,
+        "first_blocked_raw_time_s": 0.2690000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            -1.734723475976807e-12,
+            -1.2858637765678083e-09,
+            -2.130240428499519e-09,
+            2.5318316236935812e-08,
+            -2.380073135105354e-08,
+            -2.9537188667161374e-06
+          ],
+          "q": [
+            1.6074944414901167,
+            -0.1489436382618031,
+            1.2546655950271013,
+            -0.05987485633659311,
+            -0.0327513778690192,
+            3.604266092514687
+          ],
+          "v": [
+            0.0,
+            -8.769547588105553e-11,
+            -1.5448753387659053e-10,
+            -1.9086459843165038e-09,
+            1.380348092772099e-09,
+            -2.7472002450679156e-07
+          ]
+        },
+        "parking_duration_s": 0.4008794004080568,
+        "parking_minimum_h_m": 0.0005041558765730441,
+        "parking_profile_csv": "nearest_stop_23_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          -1.1102230246251565e-16,
+          -3.308722450212111e-24,
+          9.926167350636332e-24,
+          0.0,
+          -6.938893903907228e-18,
+          -2.481541837659083e-24
+        ],
+        "position_rad": [
+          1.7282870618749582,
+          -0.1489436303639353,
+          1.254665585921537,
+          -0.050802037424974786,
+          -0.016266016370177987,
+          3.6042660898087067
+        ],
+        "preparation_ms": 1223.257848,
+        "raw_prefix_queries": 270,
+        "raw_profile_csv": "nearest_stop_23_raw.csv",
+        "raw_samples": 469,
+        "rejected_candidates": [],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 268,
+        "selected_raw_time_s": 0.2680000000000002
+      }
+    },
+    {
+      "index_one_based": 24,
+      "name": "danger_24",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.019999803215502557,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 78,
+      "final_state": {
+        "a": [
+          1.734723475976807e-12,
+          -3.7072775405100344e-08,
+          -4.5531287073963256e-08,
+          -2.4075983177593296e-08,
+          5.238933473237367e-07,
+          -2.9536355999892905e-06
+        ],
+        "q": [
+          1.6074795246928095,
+          -0.14894362709190812,
+          1.2546655821985784,
+          -0.04161741223674897,
+          -0.031949228287103865,
+          3.6042661283532467
+        ],
+        "v": [
+          0.0,
+          2.9129598039245863e-09,
+          3.6081831966683353e-09,
+          -7.876053541994166e-09,
+          -3.3350451740521425e-08,
+          -2.7473193164873067e-07
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.08077844612603147,
+      "tcp_goal_error_m_diagnostic": 0.08156223746281577,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.648172635293065e-05,
+      "maximum_window_acceleration_rad_s2": 0.0009904073143620074,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.013464298211196641,
+      "maximum_window_drift_rad": 7.182967210850322e-05,
+      "execution_goal_rad": [
+        1.607423264954672,
+        -0.14894362699915034,
+        1.2546655823157762,
+        -0.041617412865513695,
+        -0.031949229346147134,
+        3.604266101005731
+      ],
+      "execution_goal_error_rad_diagnostic": 5.6259738137498516e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 1,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005196706943086607,
+          "original_environment_h_m": 0.007345848198204316,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.352675910173937e-05,
+        "first_blocked_raw_index": 265,
+        "first_blocked_raw_time_s": 0.2650000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            1.541601048204999e-07,
+            1.41437209166817e-07,
+            -6.223187655300666e-08,
+            -4.312244734471643e-07,
+            -2.953534986027684e-06
+          ],
+          "q": [
+            1.728230802259585,
+            -0.14894363006168654,
+            1.2546655861814842,
+            -0.050802037068918726,
+            -0.016266016637890728,
+            3.6042661171529784
+          ],
+          "v": [
+            -1.3877787807814457e-14,
+            -9.695069400073031e-09,
+            -8.657338734785469e-09,
+            -2.7312869847750942e-09,
+            1.906237797819066e-08,
+            -2.746904370631853e-07
+          ]
+        },
+        "parking_duration_s": 0.4008959258668575,
+        "parking_minimum_h_m": 0.0005196706943086607,
+        "parking_profile_csv": "nearest_stop_24_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          -1.1102230246251565e-16,
+          1.6543612251060553e-24,
+          0.0,
+          0.0,
+          0.0,
+          6.617444900424222e-24
+        ],
+        "position_rad": [
+          1.607423264954672,
+          -0.14894362699915034,
+          1.2546655823157762,
+          -0.041617412865513695,
+          -0.031949229346147134,
+          3.604266101005731
+        ],
+        "preparation_ms": 914.966015,
+        "raw_prefix_queries": 266,
+        "raw_profile_csv": "nearest_stop_24_raw.csv",
+        "raw_samples": 481,
+        "rejected_candidates": [],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 264,
+        "selected_raw_time_s": 0.2640000000000002
+      }
+    },
+    {
+      "index_one_based": 25,
+      "name": "danger_25",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.029999857352596207,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 65,
+      "final_state": {
+        "a": [
+          3.469446951953614e-12,
+          -1.8758083194375663e-06,
+          -2.8095581416920368e-08,
+          -7.417507228010475e-06,
+          7.5076976428258e-06,
+          -1.1501216645726231e-09
+        ],
+        "q": [
+          1.727512239972892,
+          -0.1489436294516684,
+          1.2546655815978849,
+          -0.03253312534400578,
+          -0.0175715129011202,
+          3.604266107215944
+        ],
+        "v": [
+          -1.5265566588595902e-13,
+          1.109577360547398e-07,
+          -2.1612073242138763e-08,
+          5.418073715374172e-07,
+          -1.9424856840220828e-07,
+          2.0133894551577214e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.10163014947645443,
+      "tcp_goal_error_m_diagnostic": 0.10251448505283595,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.3486785271992e-05,
+      "maximum_window_acceleration_rad_s2": 0.0005148577377885676,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.01628622682381153,
+      "maximum_window_drift_rad": 9.37794455705826e-05,
+      "execution_goal_rad": [
+        1.7275684997191172,
+        -0.14894362573861347,
+        1.2546655806126494,
+        -0.03253310531600177,
+        -0.017571507652423123,
+        3.6042661072274917
+      ],
+      "execution_goal_error_rad_diagnostic": 5.6259746225251206e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0008393771028052821,
+          "original_environment_h_m": 0.005307486967173668,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0004956057668425215,
+        "first_blocked_raw_index": 261,
+        "first_blocked_raw_time_s": 0.2610000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            1.734723475976807e-12,
+            -3.7072775405100344e-08,
+            -4.5531287073963256e-08,
+            -2.4075983177593296e-08,
+            5.238933473237367e-07,
+            -2.9536355999892905e-06
+          ],
+          "q": [
+            1.6074795246928095,
+            -0.14894362709190812,
+            1.2546655821985784,
+            -0.04161741223674897,
+            -0.031949228287103865,
+            3.6042661283532467
+          ],
+          "v": [
+            0.0,
+            2.9129598039245863e-09,
+            3.6081831966683353e-09,
+            -7.876053541994166e-09,
+            -3.3350451740521425e-08,
+            -2.7473193164873067e-07
+          ]
+        },
+        "parking_duration_s": 0.4000988448564702,
+        "parking_minimum_h_m": 0.0005595980042449685,
+        "parking_profile_csv": "nearest_stop_25_parking.csv",
+        "parking_samples": 402,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          -5.551115123125783e-17,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -6.617444900424222e-24
+        ],
+        "position_rad": [
+          1.7275684997191172,
+          -0.14894362573861347,
+          1.2546655806126494,
+          -0.03253310531600177,
+          -0.017571507652423123,
+          3.6042661072274917
+        ],
+        "preparation_ms": 976.697815,
+        "raw_prefix_queries": 262,
+        "raw_profile_csv": "nearest_stop_25_raw.csv",
+        "raw_samples": 499,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 259,
+        "selected_raw_time_s": 0.2590000000000002
+      }
+    },
+    {
+      "index_one_based": 26,
+      "name": "danger_26",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.03999993306470605,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 133,
+      "final_state": {
+        "a": [
+          -1.7746221159242737e-09,
+          -7.439361626726537e-09,
+          -1.6167622796103842e-09,
+          -2.953842750366871e-06,
+          5.421010862427522e-14,
+          -3.148523108897905e-09
+        ],
+        "q": [
+          1.6081812166171083,
+          -0.14894362688300197,
+          1.2546655803539228,
+          -0.023171172602670407,
+          -0.031435341670401865,
+          3.6042660973081864
+        ],
+        "v": [
+          5.023759186428833e-12,
+          -2.1195371846527422e-10,
+          -4.3576253716537394e-12,
+          -2.747029669708523e-07,
+          0.0,
+          3.6110003875933216e-11
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.1094741031992561,
+      "tcp_goal_error_m_diagnostic": 0.11067048052148869,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 3.648109388527531e-05,
+      "maximum_window_acceleration_rad_s2": 0.000990359552095636,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.01346328505430589,
+      "maximum_window_drift_rad": 7.182969743985829e-05,
+      "execution_goal_rad": [
+        1.6081812166128882,
+        -0.1489436269173228,
+        1.2546655803494664,
+        -0.023171199948633862,
+        -0.031341575645107644,
+        3.6042660973027174
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529422018e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0010575874081640377,
+          "original_environment_h_m": 0.007881210321969763,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.00023154298996575477,
+        "first_blocked_raw_index": 259,
+        "first_blocked_raw_time_s": 0.2590000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            3.469446951953614e-12,
+            -1.8758083194375663e-06,
+            -2.8095581416920368e-08,
+            -7.417507228010475e-06,
+            7.5076976428258e-06,
+            -1.1501216645726231e-09
+          ],
+          "q": [
+            1.727512239972892,
+            -0.1489436294516684,
+            1.2546655815978849,
+            -0.03253312534400578,
+            -0.0175715129011202,
+            3.604266107215944
+          ],
+          "v": [
+            -1.5265566588595902e-13,
+            1.109577360547398e-07,
+            -2.1612073242138763e-08,
+            5.418073715374172e-07,
+            -1.9424856840220828e-07,
+            2.0133894551577214e-10
+          ]
+        },
+        "parking_duration_s": 0.39925530706370704,
+        "parking_minimum_h_m": 0.0008817362267246486,
+        "parking_profile_csv": "nearest_stop_26_parking.csv",
+        "parking_samples": 401,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          -1.1102230246251565e-16,
+          8.271806125530277e-25,
+          0.0,
+          3.469446951953614e-18,
+          6.938893903907228e-18,
+          0.0
+        ],
+        "position_rad": [
+          1.6081812166128882,
+          -0.1489436269173228,
+          1.2546655803494664,
+          -0.023171199948633862,
+          -0.031341575645107644,
+          3.6042660973027174
+        ],
+        "preparation_ms": 1185.409311,
+        "raw_prefix_queries": 260,
+        "raw_profile_csv": "nearest_stop_26_raw.csv",
+        "raw_samples": 505,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 257,
+        "selected_raw_time_s": 0.2570000000000002
+      }
+    },
+    {
+      "index_one_based": 27,
+      "name": "danger_27",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.04999998841338604,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 64,
+      "final_state": {
+        "a": [
+          5.204170427930421e-12,
+          -3.7528357157978753e-08,
+          -1.6656814816329302e-08,
+          -4.850785056834464e-06,
+          5.888828378923516e-06,
+          -2.0296264668928643e-10
+        ],
+        "q": [
+          1.7272929723694388,
+          -0.14894363020383591,
+          1.2546655753017388,
+          -0.014564842153604733,
+          -0.019197342474195425,
+          3.604266092945723
+        ],
+        "v": [
+          -4.163336342344337e-13,
+          1.943462404896401e-08,
+          1.0701328712059421e-08,
+          5.490096568550387e-07,
+          -3.6893530981976785e-07,
+          1.974531649295841e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.1674040359153568,
+      "tcp_goal_error_m_diagnostic": 0.16906358247040476,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 1.5356185504645556e-05,
+      "maximum_window_acceleration_rad_s2": 0.0008103185680424567,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.018540347867320155,
+      "maximum_window_drift_rad": 6.993803123936729e-05,
+      "execution_goal_rad": [
+        1.7273492327691597,
+        -0.14894362578945053,
+        1.2546655798046589,
+        -0.014564814930805364,
+        -0.019197353950251544,
+        3.6042660929594224
+      ],
+      "execution_goal_error_rad_diagnostic": 5.62603997209532e-05,
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0008144965852931329,
+          "original_environment_h_m": 0.005288840917459757,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0007372268995610218,
+        "first_blocked_raw_index": 253,
+        "first_blocked_raw_time_s": 0.25300000000000017,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            -1.7746221159242737e-09,
+            -7.439361626726537e-09,
+            -1.6167622796103842e-09,
+            -2.953842750366871e-06,
+            5.421010862427522e-14,
+            -3.148523108897905e-09
+          ],
+          "q": [
+            1.6081812166171083,
+            -0.14894362688300197,
+            1.2546655803539228,
+            -0.023171172602670407,
+            -0.031435341670401865,
+            3.6042660973081864
+          ],
+          "v": [
+            5.023759186428833e-12,
+            -2.1195371846527422e-10,
+            -4.3576253716537394e-12,
+            -2.747029669708523e-07,
+            0.0,
+            3.6110003875933216e-11
+          ]
+        },
+        "parking_duration_s": 0.3990734288526549,
+        "parking_minimum_h_m": 0.0008144965852930497,
+        "parking_profile_csv": "nearest_stop_27_parking.csv",
+        "parking_samples": 401,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          1.6653345369377348e-16,
+          8.271806125530277e-25,
+          2.0679515313825692e-25,
+          3.469446951953614e-18,
+          0.0,
+          -3.308722450212111e-24
+        ],
+        "position_rad": [
+          1.7273492327691597,
+          -0.14894362578945053,
+          1.2546655798046589,
+          -0.014564814930805364,
+          -0.019197353950251544,
+          3.6042660929594224
+        ],
+        "preparation_ms": 1008.690022,
+        "raw_prefix_queries": 254,
+        "raw_profile_csv": "nearest_stop_27_raw.csv",
+        "raw_samples": 550,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 251,
+        "selected_raw_time_s": 0.25100000000000017
+      }
+    }
+  ],
+  "prepare_step_timing_ms": {
+    "mean": 20.715201832175122,
+    "max": 84.073464,
+    "scope": "excludes dense 1ms dual-model checks and commit; not a realtime full-cycle result"
+  },
+  "model_scope": "C12B 335 spheres plus corrected virtual CNC B-spline; original geometry is a convex proxy, not manufacturer-certified hardware geometry",
+  "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+  "verification": {
+    "passed": true,
+    "scope": "complete27 plus isolated10 command simulations and regression checks, no real hardware",
+    "case": "/home/yjj/MicroiStream/build-deps/c12b-dangerous-goals/full_27_nearest_final",
+    "case_result_sha256": "a3c35500f0e306a6cbb30459e5538a5e36f112395be09cd9bd491c4ddb01b6be",
+    "python_tests_passed": 16,
+    "native_safe_stop_checks_passed": 2,
+    "commands": [
+      "C12B_DANGEROUS_CASE=<full case> C12B_DANGEROUS_TRIALS=<isolated cases> python3 -m unittest discover -s tests/offline -p test_c12b_dangerous_goals.py -v",
+      "ctest --test-dir build-deps/c12b-dangerous-goals/nearest-native --output-on-failure"
+    ],
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-goals/nearest_tests.log",
+        "sha256": "d4f71d9dc712dbf1eea8adee5cdd0a2bec24a503e365058c4ceea506b1e2aca9"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/nearest_native_checks.log",
+        "sha256": "eedbf224dadd94b81b4ea308222ee23c00d39924a0386e67596ef2a487a9f40a"
+      },
+      {
+        "path": "tests/offline/test_c12b_dangerous_goals.py",
+        "sha256": "e0f110dc0fc8e06698afaa7732b843bed839cc0b490ef3a8ea305d3bf528331b"
+      },
+      {
+        "path": "tools/c12b_dangerous_goals/safe_stop_checks.cpp",
+        "sha256": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a"
+      },
+      {
+        "path": "tools/c12b_dangerous_goals/nearest_safe_stop_checks.cpp",
+        "sha256": "4894c34e57a3c4d66027eaff68349d9fe3f97771576247bb03e265442ac1d11b"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/nearest-native/safe_stop_checks",
+        "sha256": "809c0a331ced556fe01edb748293cc8ba1d3101bfd9ed79d12e78455f9a40c79"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/nearest-native/nearest_safe_stop_checks",
+        "sha256": "adea7f3e0008645e9bd3192acb0c267f0041a3b53eb7ea0b3ec0ae7c1a45e8c8"
+      },
+      {
+        "path": "assets/environment_fields/c12b_proxy_30mm/nearest_safe_stop_isolated_validation.json",
+        "sha256": "9b45d76838897426a33b7f16fcefcf41b8d601a345407c2ca518ebd40a8c6fe6"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/result.json",
+      "sha256": "a3c35500f0e306a6cbb30459e5538a5e36f112395be09cd9bd491c4ddb01b6be"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/request.json",
+      "sha256": "383b178e37252a56215e397da41b421450493222a5c3c8a933113cebd9557d1d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/actual_1ms.csv",
+      "sha256": "cc5ee5be6c7811f7371b7871e91d036ba68109f2a163539c09e55b66d995c4fd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_18_raw.csv",
+      "sha256": "7cf5b98056e03b14ac736f98dd7f54428799b89987d0d97c4f9a144637cecb51"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_18_parking.csv",
+      "sha256": "02ab68343285d1536bc70f2d7cb1d244816ada2dec141344206a331753bd703a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_19_raw.csv",
+      "sha256": "91ec076205b881544e482907279fbba576468b4bf86ce81e7c8d476ed069a308"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_19_parking.csv",
+      "sha256": "60e5bc4ee0c18b455b7863db0c6cc68baf8a5ddf875e4b89309da2464277ba57"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_20_raw.csv",
+      "sha256": "95b69ef4b45876ea6e4febdac2830805b3846c9789a01ba44b92071f66e8cd6f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_20_parking.csv",
+      "sha256": "692a0f9d39453a65e025930cac36a558c98c826f3d6e9edb6406a562b50b05e0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_21_raw.csv",
+      "sha256": "a981b87f2597686b8531a2a54384c7f17adc902f68998ece6b6578720f8f135a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_21_parking.csv",
+      "sha256": "59c40fc7349985eed97cb5ce3502e569f5a5fea83e13c2f2ef2ee402e59c6567"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_22_raw.csv",
+      "sha256": "531d7fe9a152f40b374e481459b3135431135a783b75e909e0b51527675eadb9"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_22_parking.csv",
+      "sha256": "704267a4bd8e6d1eb2dacbddd3c58bab8bf13bf76875925b0a7cbde8197ffecb"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_23_raw.csv",
+      "sha256": "4aef3b9c7e471e40fbb0255ab99094fae2ce66db9de644564c04aab61970007d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_23_parking.csv",
+      "sha256": "cf0c8b70a303e5d73d93bdd1a4b7181a4ae44bb52df37340a40f7244bbeee0c6"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_24_raw.csv",
+      "sha256": "6205c06705ace1f38b0f43b1115196430facaef8b5d51b79784a1521b57cebaa"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_24_parking.csv",
+      "sha256": "38389f20f4bdbf7a32849cacfb0fcd20f974d49a8294710c351385f9052b31ce"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_25_raw.csv",
+      "sha256": "01080df438a417be80f41cb6eeba1db89d6f7fa64aa6f31ac3b5f6ea230fcff4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_25_parking.csv",
+      "sha256": "fe3b65d1b357690ff541962c317cfcbaf8f65bff99d850da85efbb2ff713fbfe"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_26_raw.csv",
+      "sha256": "89d95461a9217ea08cab758804738cbac903e30eff095d609e38352e538b032a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_26_parking.csv",
+      "sha256": "9db40c7605d32209d375efe3d8685ab7c85eb0f070aab02a2614484b0e29f65a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_27_raw.csv",
+      "sha256": "789e2d5fa249d20d890db03826bc1ab75c23970ea2dffccb4fc0025e6d7ef883"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/nearest_stop_27_parking.csv",
+      "sha256": "e893157114fc2a44f72ed48f2c5022f9c62888365e4d9046704599737803f194"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/result.json",
+      "sha256": "8eb60a5a6d9e900e59a7d2182124b1478035ceb7313b2464ad4a6cd965ee7610"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/request.json",
+      "sha256": "6516def5e5dfb72f84c372685a81e7128e243aba8de3465c96fde73a66480cd0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "example/python/c12b_dangerous_targets.json",
+      "sha256": "b41b791a9e8f76c03c43785141bed404a387ff162c50a0dac525a329989eecad"
+    },
+    {
+      "path": "example/python/c12b_targets.json",
+      "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+    },
+    {
+      "path": "assets/robot_models/agilebot_c12b_v3/source/hardware_profile.json",
+      "sha256": "898f0a5c9ab29be00bff06154b66ae68f5fb9beb0645b510a35a3c3d37f01803"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/main.cpp",
+      "sha256": "0b15cbde09a4526fb852451413f0e5b5c97bd7786beac0c2e2f05b3f21b10a88"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/safe_stop.h",
+      "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/safe_stop_checks.cpp",
+      "sha256": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/nearest_safe_stop.h",
+      "sha256": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/nearest_safe_stop_checks.cpp",
+      "sha256": "4894c34e57a3c4d66027eaff68349d9fe3f97771576247bb03e265442ac1d11b"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/CMakeLists.txt",
+      "sha256": "fa35ee0c086ff227d6676b46bacffa540d0fd8c4be89420b781bd775452a436f"
+    },
+    {
+      "path": "example/python/c12b_dangerous_goals.py",
+      "sha256": "bad75c0e81a2517ca0bc79600ab419c0d61eb924ce8c0b8e8def0f136706a3fb"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_goals.py",
+      "sha256": "55d64755aea1ed1f803c4e841d586a7184c98b49b9d76b72473492efd5db93d5"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_goals.py",
+      "sha256": "e0f110dc0fc8e06698afaa7732b843bed839cc0b490ef3a8ea305d3bf528331b"
+    },
+    {
+      "path": "tools/calibrate_c12b_dangerous_depths.py",
+      "sha256": "f2bb275c66f1f83d9a6f26a34e280ee592e9601135e9a46960fee8201c78807f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/nearest-native/identity.json",
+      "sha256": "0f3da185a594dc82df33a994b9afcb43cb1a5682edaf522bead14a132c0ea287"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_nearest_final/verification.json",
+      "sha256": "a94f782017162136f4b22f64305180f8196a1d913af492162e4b8fbce1d51f54"
+    }
+  ]
+}

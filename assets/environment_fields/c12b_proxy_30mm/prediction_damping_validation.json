@@ -1,0 +1,1289 @@
+{
+  "schema": "microimpc.c12b-prediction-damping-validation.v1",
+  "date": "2026-11-25",
+  "status": "forecast_algorithm_and_original_audit_passed_queued_validation_not_passed",
+  "hardware_actions": false,
+  "adopted_for_hardware": false,
+  "request": "Terminal damping based on accepted forecast endpoints and trajectory trends; no current-pose trend detector.",
+  "invariants": "Same MIR direct joint targets, QP20, N32/512ms, v0.5/a1/j1, env30mm/self1mm, 4N provider geometry, 1ms motion and continuous extrema, 200-cycle safe-stop dwell.",
+  "trials": [
+    {
+      "label": "fixed0",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 4521,
+      "ct_s": 72.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 55.631035000000004,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-prediction-capture-20261125/fixed0",
+      "result_sha256": "b45038cdd459a6736b18090aee635a9d25db1d65a574b22a7a52da3d63612c05",
+      "failed_attempt": null,
+      "forecast_audit_passed": null
+    },
+    {
+      "label": "fixed2e4",
+      "passed": true,
+      "failure": "",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 9027,
+      "ct_s": 144.43200000000002,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 727,
+          "ct_s": 11.632
+        },
+        {
+          "target": 19,
+          "cycles": 1042,
+          "ct_s": 16.672
+        },
+        {
+          "target": 20,
+          "cycles": 785,
+          "ct_s": 12.56
+        },
+        {
+          "target": 21,
+          "cycles": 933,
+          "ct_s": 14.928
+        },
+        {
+          "target": 22,
+          "cycles": 995,
+          "ct_s": 15.92
+        },
+        {
+          "target": 23,
+          "cycles": 836,
+          "ct_s": 13.376
+        },
+        {
+          "target": 24,
+          "cycles": 1107,
+          "ct_s": 17.712
+        },
+        {
+          "target": 25,
+          "cycles": 710,
+          "ct_s": 11.36
+        },
+        {
+          "target": 26,
+          "cycles": 992,
+          "ct_s": 15.872
+        },
+        {
+          "target": 27,
+          "cycles": 900,
+          "ct_s": 14.4
+        }
+      ],
+      "maximum_work_ms": 58.420817,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-prediction-capture-20261125/fixed2e4",
+      "result_sha256": "6ef10bea500e9b8b1dc1a3a29f35cfb5001de88b1c302be526737faee6e541a1",
+      "failed_attempt": null,
+      "forecast_audit_passed": null
+    },
+    {
+      "label": "forecast_algorithm",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 9601,
+      "ct_s": 153.616,
+      "accepted": 8,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 857,
+          "ct_s": 13.712
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        },
+        {
+          "target": 21,
+          "cycles": 738,
+          "ct_s": 11.808
+        },
+        {
+          "target": 22,
+          "cycles": 792,
+          "ct_s": 12.672
+        },
+        {
+          "target": 23,
+          "cycles": 691,
+          "ct_s": 11.056000000000001
+        },
+        {
+          "target": 24,
+          "cycles": 714,
+          "ct_s": 11.424
+        },
+        {
+          "target": 25,
+          "cycles": 579,
+          "ct_s": 9.264
+        }
+      ],
+      "maximum_work_ms": 57.906046,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-damping-20261125/forecast_algorithm",
+      "result_sha256": "ce8b364f4195028c58913f2a84ca08b3c5c874e26ce05a5cb608b41895a2959c",
+      "failed_attempt": null,
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "940c141d9ddff2bd954bb104f5af566720c96a0138fdf0476391d88c9871180f"
+    },
+    {
+      "label": "postponed_algorithm",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 6817,
+      "ct_s": 109.072,
+      "accepted": 4,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        },
+        {
+          "target": 21,
+          "cycles": 738,
+          "ct_s": 11.808
+        }
+      ],
+      "maximum_work_ms": 60.292381,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-postponement-20261125/postponed_algorithm",
+      "result_sha256": "bfc8f432f7b46af23009412ca42738d13b4a6f50f86377a3991f9404ebd38c4a",
+      "failed_attempt": null,
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "1fe54f73e806943120079f9ffef789e2249ee997396027a9ba05601f8781d25a"
+    },
+    {
+      "label": "stable_release_algorithm",
+      "passed": true,
+      "failure": "",
+      "timing_mode": "algorithm_only_no_queue_deadline",
+      "realtime_validation_passed": false,
+      "cycles": 7584,
+      "ct_s": 121.34400000000001,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        },
+        {
+          "target": 21,
+          "cycles": 738,
+          "ct_s": 11.808
+        },
+        {
+          "target": 22,
+          "cycles": 961,
+          "ct_s": 15.376
+        },
+        {
+          "target": 23,
+          "cycles": 690,
+          "ct_s": 11.040000000000001
+        },
+        {
+          "target": 24,
+          "cycles": 839,
+          "ct_s": 13.424
+        },
+        {
+          "target": 25,
+          "cycles": 716,
+          "ct_s": 11.456
+        },
+        {
+          "target": 26,
+          "cycles": 807,
+          "ct_s": 12.912
+        },
+        {
+          "target": 27,
+          "cycles": 754,
+          "ct_s": 12.064
+        }
+      ],
+      "maximum_work_ms": 58.092839,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-stable-release-20261125/stable_release_algorithm",
+      "result_sha256": "c4c0d233abf4b602520ff92854758f225f9f21748798fd7088c1bf30074c4fb2",
+      "failed_attempt": null,
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "4af483ab233eea275bd7a7a40309ac0c534bf33176b4b4c566d3e5bec5676c4c"
+    },
+    {
+      "label": "forecast_full27_queued",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "timing_mode": "queued_32ms",
+      "realtime_validation_passed": false,
+      "cycles": 4179,
+      "ct_s": 66.864,
+      "accepted": 20,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        }
+      ],
+      "maximum_work_ms": 24.491833,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-stable-release-20261125/forecast_full27_queued",
+      "result_sha256": "6868946a4d503b0eaaf026fd78c965b90a4b2e2b7ffba5dcecb20f17c89d2aaf",
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 33.833650999999996,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 42.95626899999661,
+        "phase": "MPC",
+        "seq": 4181,
+        "target_index": 20
+      },
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "d3971b45da2c9b07dcb8eab360555df823d7e55e5a155338299396cbb808b4d1"
+    },
+    {
+      "label": "forecast_full27_queued_repeat",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "timing_mode": "queued_32ms",
+      "realtime_validation_passed": false,
+      "cycles": 4179,
+      "ct_s": 66.864,
+      "accepted": 20,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        }
+      ],
+      "maximum_work_ms": 23.290784,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-stable-release-20261125/forecast_full27_queued_repeat",
+      "result_sha256": "b2586212933961030e337401b86616d25b360a712ada9ecbf2744b946ece01fd",
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 33.702278,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 42.95476200000337,
+        "phase": "MPC",
+        "seq": 4181,
+        "target_index": 20
+      },
+      "forecast_audit_passed": null
+    },
+    {
+      "label": "forecast_full27_w3e4",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "timing_mode": "queued_32ms",
+      "realtime_validation_passed": false,
+      "cycles": 4367,
+      "ct_s": 69.872,
+      "accepted": 20,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 634,
+          "ct_s": 10.144
+        },
+        {
+          "target": 19,
+          "cycles": 937,
+          "ct_s": 14.992
+        },
+        {
+          "target": 20,
+          "cycles": 696,
+          "ct_s": 11.136000000000001
+        }
+      ],
+      "maximum_work_ms": 25.067921000000002,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-stable-release-20261125/forecast_full27_w3e4",
+      "result_sha256": "9bc463d8f0f5906efa86da3ff19f61db391af8b8de6602c2834592591036220a",
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 34.191124,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 42.94500599999196,
+        "phase": "MPC",
+        "seq": 4369,
+        "target_index": 20
+      },
+      "failed_work_profile": {
+        "assembly_ms": 4.040194999999585,
+        "committed": false,
+        "current_geometry_ms": 0.115939,
+        "geometry_evaluations": 11,
+        "geometry_projection_ms": 4.038526999999995,
+        "initial_rollout_ms": 0.020879,
+        "ipm_calls": 3,
+        "ipm_iterations": 47,
+        "ipm_ms": 10.712772999999288,
+        "main_cpu_ms": 33.57974399999512,
+        "main_involuntary_switches": 0,
+        "main_minor_faults": 13,
+        "main_voluntary_switches": 15,
+        "pool_batch_wall_ms": 8.724492999999,
+        "pool_critical_cpu_ms": 8.446774000001156,
+        "prediction_geometry_ms": 12.236841000000002,
+        "qp_chain_ms": 15.983317000000001,
+        "qp_rounds": 3,
+        "refinements": 0,
+        "seed_repair_ms": 0.0,
+        "selection_ms": 0.000225,
+        "seq": 4369,
+        "target_index": 20,
+        "work_ms": 33.901803
+      },
+      "forecast_audit_passed": null
+    },
+    {
+      "label": "eager_full27",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "timing_mode": "queued_32ms",
+      "realtime_validation_passed": false,
+      "cycles": 4179,
+      "ct_s": 66.864,
+      "accepted": 20,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        }
+      ],
+      "maximum_work_ms": 23.717437,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-eager-rows-20261125/eager_full27",
+      "result_sha256": "84e227bebf8e612a101c51de4c3610314df55a3261378d468a1cd37c1250d9a2",
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 34.578647,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 42.93924700000218,
+        "phase": "MPC",
+        "seq": 4181,
+        "target_index": 20
+      },
+      "failed_work_profile": {
+        "assembly_ms": 3.912953000000016,
+        "committed": false,
+        "current_geometry_ms": 0.152599,
+        "geometry_evaluations": 8,
+        "geometry_projection_ms": 3.840707000000002,
+        "initial_rollout_ms": 0.023291,
+        "ipm_calls": 3,
+        "ipm_iterations": 47,
+        "ipm_ms": 11.45982499999991,
+        "main_cpu_ms": 32.830839000002015,
+        "main_involuntary_switches": 0,
+        "main_minor_faults": 5,
+        "main_voluntary_switches": 7,
+        "pool_batch_wall_ms": 8.197673999999822,
+        "pool_critical_cpu_ms": 7.9861989999994165,
+        "prediction_geometry_ms": 10.970193,
+        "qp_chain_ms": 16.592202,
+        "qp_rounds": 3,
+        "refinements": 0,
+        "seed_repair_ms": 0.0,
+        "selection_ms": 0.000273,
+        "seq": 4181,
+        "target_index": 20,
+        "work_ms": 33.10233
+      },
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "e7bd816c5eed18d2b2f289b8318596f50749c3906b6c291248012b66daf1739a"
+    },
+    {
+      "label": "late16_full27",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "timing_mode": "queued_32ms",
+      "realtime_validation_passed": false,
+      "cycles": 4179,
+      "ct_s": 66.864,
+      "accepted": 20,
+      "cost": {
+        "weight": 0.0002,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 163,
+          "ct_s": 2.608
+        },
+        {
+          "target": 2,
+          "cycles": 175,
+          "ct_s": 2.8000000000000003
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 232,
+          "ct_s": 3.712
+        },
+        {
+          "target": 5,
+          "cycles": 150,
+          "ct_s": 2.4
+        },
+        {
+          "target": 6,
+          "cycles": 76,
+          "ct_s": 1.216
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 180,
+          "ct_s": 2.88
+        },
+        {
+          "target": 11,
+          "cycles": 153,
+          "ct_s": 2.448
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 14,
+          "cycles": 94,
+          "ct_s": 1.504
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 120,
+          "ct_s": 1.92
+        },
+        {
+          "target": 18,
+          "cycles": 586,
+          "ct_s": 9.376
+        },
+        {
+          "target": 19,
+          "cycles": 849,
+          "ct_s": 13.584
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "ct_s": 10.304
+        }
+      ],
+      "maximum_work_ms": 25.370552,
+      "tcp_connection_attempted": false,
+      "evidence": "build-deps/c12b-forecast-late-check-20261125/late16_full27",
+      "result_sha256": "5691436f1dcc0def0181909e844c0f56ee7777fd03dd8117a4489fd2d6166b71",
+      "failed_attempt": {
+        "budget_ms": 32.0,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 41.392834,
+        "error": "prediction batch deadline",
+        "estimated_headroom_ms": 42.92004799999461,
+        "phase": "MPC",
+        "seq": 4181,
+        "target_index": 20
+      },
+      "failed_work_profile": {
+        "assembly_ms": 5.739416000000347,
+        "committed": false,
+        "current_geometry_ms": 0.191251,
+        "geometry_evaluations": 6,
+        "geometry_projection_ms": 2.5467239999999975,
+        "initial_rollout_ms": 0.02783,
+        "ipm_calls": 3,
+        "ipm_iterations": 46,
+        "ipm_ms": 12.03422800000044,
+        "main_cpu_ms": 34.50310100000206,
+        "main_involuntary_switches": 0,
+        "main_minor_faults": 6,
+        "main_voluntary_switches": 5,
+        "pool_batch_wall_ms": 7.120226999999701,
+        "pool_critical_cpu_ms": 6.907517999997559,
+        "prediction_geometry_ms": 9.993844,
+        "qp_chain_ms": 19.613768,
+        "qp_rounds": 3,
+        "refinements": 0,
+        "seed_repair_ms": 0.0,
+        "selection_ms": 0.000307,
+        "seq": 4181,
+        "target_index": 20,
+        "work_ms": 34.787391
+      },
+      "forecast_audit_passed": true,
+      "forecast_audit_sha256": "36f552cc5b0b22aba5a9c249108263713fa58a29cdee652a30ab19aa2d9122b0"
+    }
+  ],
+  "forecast_algorithm_ct_s": 121.344,
+  "fixed_same_weight_ct_s": 144.432,
+  "algorithm_ct_reduction_percent": 15.985377201728145,
+  "queued_validation_passed": false,
+  "current_experiment": null,
+  "scope": "Accepted-forecast damping passes all ten dangerous targets and original-convex 1ms sampling in algorithm-only mode. Original queue-budget full27 tests remain unsuccessful at target21; no hardware adoption or exact final-segment certificate.",
+  "source_files": {
+    "tools/run_c12b_prediction_capture.py": "041dc3adb7d83ff9781ea9931bfb3a219c15b6b33686961f06fc95df030c5dc3",
+    "tools/run_c12b_prediction_damping.py": "9999250a7aeb554a122b8132b33cddeeecd10277e663c5e61672b0698c7d7fd5",
+    "tools/c12b_tail_damping/prediction_damping.h": "f2beefc33509e705de7a6c526e82e081dd79b00fb72ad643703aa578376120e8",
+    "tools/audit_c12b_prediction_damping.py": "97a2f3441ff758af2076af351b61ad82c98791892da0b7601dc06486031edc69",
+    "tools/audit_c12b_prediction_original.py": "5a6a7b9566f137c7d82f7ce149cecc2b5bf3b25eb6641a1c7ef37e3ba024773d",
+    "tools/plot_c12b_prediction_damping.py": "ef745f28725bd0643b6d6ad19fd1f917c9d18ffc14afc67d95c79b5013aa13f5",
+    "tools/c12b_tail_damping/prediction_checks.cpp": "46b9ed4bf7405dfa3419649d65079b49b3ceb0065b90ecd5b8ba2169c16f676f",
+    "tools/run_c12b_terminal_damping.py": "828fa677fc3a4172e541b7fa62684e60d0fd65d9b646e548a5e9071e56119451"
+  },
+  "checks": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "hardware",
+        "rejected": true,
+        "failure": "tail tuning is recording-only; hardware and loopback connections forbidden",
+        "tcp_opened": false
+      },
+      {
+        "name": "mock",
+        "rejected": true,
+        "failure": "tail tuning is recording-only; hardware and loopback connections forbidden",
+        "tcp_opened": false
+      },
+      {
+        "name": "robot_address",
+        "rejected": true,
+        "failure": "tail tuning is recording-only; hardware and loopback connections forbidden",
+        "tcp_opened": false
+      },
+      {
+        "name": "negative_weight",
+        "rejected": true,
+        "failure": "invalid bounded damping trial",
+        "tcp_opened": false
+      },
+      {
+        "name": "dynamic_cost_checks",
+        "passed": true,
+        "stdout": "33 dense/OCP cross-cost comparisons and scope/invalid-input checks passed",
+        "sha256": "c551f49c89a6ba60851f26068982bee1721ddab847821539f723d24463670370"
+      },
+      {
+        "name": "terminal_checks",
+        "passed": true,
+        "stdout": "Safe endpoint, moving approach, tangent progress, dwell/ramp, progress release/rearm and reset checks passed",
+        "sha256": "f0925ac0952701e2242dda888a4e42562e41b2bde85ce7ff634d30578c26ea92"
+      },
+      {
+        "name": "prediction_checks",
+        "passed": true,
+        "stdout": "Safe target, moving/timed-rest horizon, advancing endpoint, history/ramp, restart/reset and rejected geometry checks passed",
+        "sha256": "786cdf039640927cb90ab2bf3ec5f63de32de569fbfb4a2530cac37b8b7732c8"
+      }
+    ]
+  },
+  "plot": "assets/environment_fields/c12b_proxy_30mm/prediction_damping_diagnostics.png",
+  "plot_sha256": "0ac48d6b13fd17ee70c1410d62eb38685e9102e8f63287117e3cad5b2e2b3ffb",
+  "original_geometry_audit": {
+    "evidence": "build-deps/c12b-forecast-stable-release-20261125/stable_release_algorithm/original_audit.json",
+    "sha256": "845e2de652aff59d3f3d52b6d10e2fbf5c00f439438bb0015fba1164c377e0d5",
+    "passed": true,
+    "samples": 121344,
+    "minimum_environment_h_m": 0.0015226088350953487,
+    "minimum_self_h_m": null,
+    "parts": [
+      {
+        "target": 18,
+        "samples": 9376,
+        "audit_sha256": "3e5a628822838744fb952c47292219cbb63b05f7d8874b720397749a5a651202",
+        "command_interval_sha256": "965034b4b57646ea690c1aa80968853416211494ea642a99d0ca72ff88b05894",
+        "begin_cycle": 0,
+        "end_cycle": 586
+      },
+      {
+        "target": 19,
+        "samples": 13584,
+        "audit_sha256": "b2e7f15e81962298641990ea6433901812d96a98a71286415335367060fbf80d",
+        "command_interval_sha256": "54afa6343d2f4d1b6877323105891c3f9600fef22e928b383ae0915a55f96f96",
+        "begin_cycle": 586,
+        "end_cycle": 1435
+      },
+      {
+        "target": 20,
+        "samples": 10304,
+        "audit_sha256": "12156de02df862ad21cfa24289fb5a03bb3274482ec9934e6ab9acb691f6604b",
+        "command_interval_sha256": "a47bda73715a6a7f83cb54a43f57eb5fe6e4e3f222ae5ef08c1975117341be98",
+        "begin_cycle": 1435,
+        "end_cycle": 2079
+      },
+      {
+        "target": 21,
+        "samples": 11808,
+        "audit_sha256": "1644a67ff821c333c681d354bd1e617b611ef342f2354a14f415b6e7891b1f2e",
+        "command_interval_sha256": "f43916aa25f5ecbe663bdd36ab7d0f59c735267bb1f76eafc9ba09122f43dda8",
+        "begin_cycle": 2079,
+        "end_cycle": 2817
+      },
+      {
+        "target": 22,
+        "samples": 15376,
+        "audit_sha256": "14892c6a11f70f7ced175d86139b3990ea347be39d1629099f9a3ff07a3a4c95",
+        "command_interval_sha256": "e665d5e9abd0a9a40f7c8ba31eb82869466fdd4d1e2be944271ba4a7ade841b7",
+        "begin_cycle": 2817,
+        "end_cycle": 3778
+      },
+      {
+        "target": 23,
+        "samples": 11040,
+        "audit_sha256": "e9b53d26805e0b86d51d26bd55e9b44fc1d5292431557fa280dd34bdb1d93587",
+        "command_interval_sha256": "87f2d005d605664e025060ee6044511b1583bc9fbb7923b97b5a64876150ceaf",
+        "begin_cycle": 3778,
+        "end_cycle": 4468
+      },
+      {
+        "target": 24,
+        "samples": 13424,
+        "audit_sha256": "f1994db934703e3d9b0ab65f718375940803879b92e438866a2539635cdb8f60",
+        "command_interval_sha256": "96cd397fa97b6fa7e5d2985b0cb9c3eb36e13ffb9cfe810e421d36bf1b92088d",
+        "begin_cycle": 4468,
+        "end_cycle": 5307
+      },
+      {
+        "target": 25,
+        "samples": 11456,
+        "audit_sha256": "6677a1ef705d7a7433b63ba8539edbe31f16d6214a66613314f0ffdd123bf119",
+        "command_interval_sha256": "0d6071b40a018055a632c7553a9e163842a8bc83664d0f88cc2bb88a77535ee8",
+        "begin_cycle": 5307,
+        "end_cycle": 6023
+      },
+      {
+        "target": 26,
+        "samples": 12912,
+        "audit_sha256": "fc8df298adba238dec229e1c547791f7f2b32c8c91d97815e6b6d41f4377fe62",
+        "command_interval_sha256": "bf1ed2a10c961664198664a52e486ccbea05355ac30a73ba1f8523be288cacd5",
+        "begin_cycle": 6023,
+        "end_cycle": 6830
+      },
+      {
+        "target": 27,
+        "samples": 12064,
+        "audit_sha256": "53f3bc24719694d261088312e601945b3c16a69835b5a808ba2a3d8194d3569d",
+        "command_interval_sha256": "1014a79f959d5cef1d100d6c389e74ec0eb00abd0c06f78f0fb1903f159eaf5e",
+        "begin_cycle": 6830,
+        "end_cycle": 7584
+      }
+    ],
+    "targets": {
+      "18": {
+        "minimum_environment_h_m": 0.0032960663060271483,
+        "minimum_self_h_m": null,
+        "samples": 9376
+      },
+      "19": {
+        "minimum_environment_h_m": 0.001786151073177665,
+        "minimum_self_h_m": null,
+        "samples": 13584
+      },
+      "20": {
+        "minimum_environment_h_m": 0.0036904237894274036,
+        "minimum_self_h_m": null,
+        "samples": 10304
+      },
+      "21": {
+        "minimum_environment_h_m": 0.0015226088350953487,
+        "minimum_self_h_m": null,
+        "samples": 11808
+      },
+      "22": {
+        "minimum_environment_h_m": 0.0022299029856009053,
+        "minimum_self_h_m": null,
+        "samples": 15376
+      },
+      "23": {
+        "minimum_environment_h_m": 0.004005713612977128,
+        "minimum_self_h_m": null,
+        "samples": 11040
+      },
+      "24": {
+        "minimum_environment_h_m": 0.004860031878317149,
+        "minimum_self_h_m": null,
+        "samples": 13424
+      },
+      "25": {
+        "minimum_environment_h_m": 0.0024279730008817738,
+        "minimum_self_h_m": null,
+        "samples": 11456
+      },
+      "26": {
+        "minimum_environment_h_m": 0.0016863242395491335,
+        "minimum_self_h_m": null,
+        "samples": 12912
+      },
+      "27": {
+        "minimum_environment_h_m": 0.001686325437103918,
+        "minimum_self_h_m": null,
+        "samples": 12064
+      }
+    },
+    "manifest_sha256": "9fdf999e896dc72e634923418e5efef366dc82e2d1037941427f9dfa5a8a9978",
+    "source_result_sha256": "c4c0d233abf4b602520ff92854758f225f9f21748798fd7088c1bf30074c4fb2",
+    "request_sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4",
+    "binary_sha256": "6ce84ebdf6c0a375fa27ffcfd01f786b6491f250f3ad9567649c5df1e9298695",
+    "runtime_sha256": "f5a775a858d86cb1afb01d4906ef181635352af26d4ef948890b4623d7b7e8bc",
+    "scope": "Every 1 ms sample in the MPC execution trace, excluding the two static startup packets; contiguous target partitions with exact prior q/v/a. Original virtual convex proxies, no continuous-collision or physical geometry certificate.",
+    "environment_activation_m": 0.06,
+    "self_activation_m": 0.02,
+    "null_scope": "No returned pair within the activation distance.",
+    "hardware_actions": false
+  },
+  "hardware_entry_unchanged": {
+    "tools/c12b_dangerous_hardware/main.cpp": "4a04b30610f9b7c0a6ec6d69025a1f1b11195e5d27638d06fd7438ad54800d38",
+    "example/python/c12b_dangerous_goals.py": "c02f47a4b85a3384239b67aa0acf2f3f0758a6eebd216ee0013606bfe05ed028",
+    "build-deps/c12b-dangerous-hardware-cache10/native/c12b_dangerous_hardware": "adb9456c86f80263b2c213dc1b463453d7cd24654174e7ed3c1cc3fd6cd1108b",
+    "build-deps/c12b-qp20-combo-latency/overlay/libmicroi_mpc.so": "72054b91d3cb8a1ca04ea0a0248827d71b756c65f628e4a75f3dc5739d6329f8"
+  },
+  "geometry_reuse_validation": {
+    "report": "assets/environment_fields/c12b_proxy_30mm/geometry_query_reuse_validation.json",
+    "sha256": "fc9925c33bf4aec77b1da49da10cd26b951e8ace90505cad3446b78971264b8d",
+    "adopted_for_hardware": false,
+    "queued_validation_passed": false
+  }
+}

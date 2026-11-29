@@ -1,0 +1,106 @@
+{
+  "schema": "microimpc.c12b-fifo2-validation.v1",
+  "date": "2026-11-24",
+  "configuration_applied": true,
+  "audit_passed": true,
+  "task_passed": false,
+  "scope": "localhost-only FIFO-capacity test; no hardware connection or motion",
+  "maximum_cached_packets": 2,
+  "maximum_cached_trajectory_s": 0.032,
+  "startup_packets": 2,
+  "actual_controller_fifo_modified": false,
+  "requested_targets": 27,
+  "accepted_targets": 16,
+  "committed_cycles": 1934,
+  "failure": "prediction batch deadline",
+  "failed_attempt": {
+    "budget_ms": 23.23064499999967,
+    "command_state_preserved": true,
+    "committed": false,
+    "elapsed_ms": 24.484402,
+    "error": "prediction batch deadline",
+    "estimated_headroom_ms": 26.73064499999967,
+    "phase": "MPC",
+    "seq": 1936,
+    "target_index": 16
+  },
+  "stop_received_by_mock": true,
+  "queue_gaps": 0,
+  "checks_unchanged": [
+    "QP20",
+    "4N geometry",
+    "1 ms motion + continuous cubic extrema",
+    "ACK reserve",
+    "32 ms absolute cap"
+  ],
+  "physical_limits": {
+    "passed": true,
+    "cycles": 1934,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "timing": {
+    "count": 1934,
+    "mean": 5.798338972078594,
+    "p95": 7.548425000000002,
+    "p99": 11.12023,
+    "maximum": 21.479858,
+    "over16_count": 9,
+    "percentile_method": "nearest rank"
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/session.json",
+      "sha256": "dfc8968bb4d49b2289d4d15072c2cf0c99d2944dbd651c707b32c010322810d3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/result.json",
+      "sha256": "287f412c1c50db66a7d60d1e736b5b91c07b56d55acdf979a86fd14e03b2ee3d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/native_result.json",
+      "sha256": "bbbb6a9b90cb45cf7adfd4d7aef6c6db83b041b8bc2b971a7597868a9ce661bd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/mock.json",
+      "sha256": "637256dbf05f365c612be99b30e69d3d4dca0a054e61c2996e453bf5bb9f958e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/audit.json",
+      "sha256": "0d17a0829e2946baa58b1cca9d30b1d916ef99199b716d1a8c5b5b978e912e4d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/packet_timing.json",
+      "sha256": "fe986a63f04378f09cf878eaf08f4c4039170abbe3d2a1b0f9f8c932664e3141"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/lifecycle.json",
+      "sha256": "c942b66b3bfa675b6f8f689cdf83a587e520f3dae168d2d539c94dd748d44b78"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo2/build_identity.json",
+      "sha256": "230e94c51b955d2298787ab70da077fdec4cc97234aeb9136723ebb0482f7b0b"
+    }
+  ],
+  "sources": [
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "0bc76b119127da6a177df1ae696aa4e0981d138b31ade66ea261d81621b7fff5"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "13fb2e2682e3b41f287d97d7c92f97e4b9a8d86f94a5eff9b12b9d2afc1d7163"
+    }
+  ]
+}

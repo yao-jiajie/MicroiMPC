@@ -1,0 +1,82 @@
+--- prediction_geometry.cpp
++++ prediction_geometry.cpp
+@@ -455,7 +455,58 @@
+         std::optional<mpc::MpcOutput> correction_seed;
+         bool feasibility_only = false;
+         double rejected_step = 0;
+-        for (int iteration = 0; iteration < options.max_iterations; ++iteration)
++
++        // Repair the shifted trajectory in its own local geometry before
++        // considering a large tracking step against an infeasible anchor.
++        // Small violations at low speed can be handled by the tracking QP.
++        // Both branches still use the complete candidate acceptance checks.
++        constexpr double minimum_seed_gap_m = 25e-6;
++        constexpr double tracking_priority_speed_rad_s = .08;
++        const bool prefer_tracking = anchor_violation <= minimum_seed_gap_m &&
++            jointMaxAbsDiff(v0, {}) <= tracking_priority_speed_rad_s;
++        if (anchor_violation > 0 && !prefer_tracking && anchor_box_violation <= 1e-12 &&
++            options.nonlinear_restoration_steps > 0 && options.correction_projection_iterations > 0)
++        {
++            auto seed = initial.value;
++            double seed_h = anchored.value;
++            for (int pass = 0; pass < options.nonlinear_restoration_steps; ++pass)
++            {
++                if (expired()) break;
++                const auto& linearization = pass == 0 ? prediction_anchors_ : prediction_correction_base_;
++                const double recovery_radius = std::min(options.trust_region_rad, .025);
++                auto projected = mpc_->projectPrediction(estimator_, seed, reference_, reference_index,
++                                                         linearization, recovery_radius);
++                ++nonlinear_restorations;
++                if (!projected || expired()) break;
++                const auto checked = evaluate(projected.value, prediction_candidate_, false, verify_original, true);
++                if (!checked) return Out::failure(checked.code, checked.message);
++                if (checked.value <= seed_h + 1e-10) break;
++                if (checked.value >= -options.tolerance_m)
++                {
++                    const double before = anchor_cost + merit_penalty * (anchor_violation + anchor_box_violation);
++                    const double after = projected.value.objective_value + merit_penalty *
++                        (geometryViolation(checked.value) + projected.value.max_box_violation);
++                    if (!runtime_detail::restorationMeritAcceptable(before, after, anchored.value, checked.value,
++                            projected.value.max_box_violation, options.tolerance_m,
++                            options.restoration_cost_increase_fraction)) break;
++                    auto retained = mpc_->retainPrediction(projected.value);
++                    if (!retained) return Out::failure(retained.code, retained.message);
++                    projected.value.min_geometry_h = checked.value;
++                    projected.value.recovery_accepted_without_descent = after > before + 1e-8;
++                    projected.value.geometry_converged = false;
++                    if (verify_original) prediction_original_accepted_ = prediction_original_candidate_;
++                    recovery_active = true;
++                    accepted = std::move(projected.value);
++                    break;
++                }
++                if (pass+1 == options.nonlinear_restoration_steps) break;
++                auto linearized = evaluate(projected.value, prediction_correction_base_, false);
++                if (!linearized) return Out::failure(linearized.code, linearized.message);
++                seed = std::move(projected.value);
++                seed_h = checked.value;
++            }
++        }
++        for (int iteration = 0; !accepted && iteration < options.max_iterations; ++iteration)
+         {
+             if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline before QP");
+             // The explicit feasible-seed policy may reserve the remaining
+@@ -729,8 +780,18 @@
+                 candidate.value.projected_geometry_correction &&
+                 runtime_detail::restorationMeritAcceptable(before, after, anchored.value, actual.value,
+                     candidate.value.max_box_violation, options.tolerance_m, options.restoration_cost_increase_fraction);
++            const double affine_margin = config_.mpc.hpipm_geometry_backoff_m;
++            // An otherwise safe anchor can violate the QP's extra affine inset.
++            // Permit a bounded increase only for recovering that particular inset.
++            const bool recovered_affine_margin = !feasibility_only && affine_margin > options.tolerance_m &&
++                anchored.value >= 0.0 && anchored.value < affine_margin - options.tolerance_m &&
++                actual.value >= affine_margin - options.tolerance_m &&
++                candidate.value.min_predicted_h >= affine_margin - options.tolerance_m &&
++                actual.value - anchored.value >= .5 * (affine_margin - anchored.value) &&
++                anchor_box_violation <= 1e-12 && candidate.value.max_box_violation <= 1e-12 &&
++                after <= before + .001 * std::max(1.0, std::abs(before));
+             const bool improved = feasibility_only ? violation <= options.tolerance_m :
+-                (near_stationary_feasible || bounded_restoration ||
++                (near_stationary_feasible || bounded_restoration || recovered_affine_margin ||
+                  (predicted_gain > 1e-10 ? actual_gain >= 0.1 * predicted_gain : after <= before + 1e-8));
+ { experiment::MeritEvent e;
+ e.iteration=iteration;

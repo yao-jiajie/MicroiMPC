@@ -1,0 +1,213 @@
+{
+  "schema": "microimpc.c12b-successful-reset-reproduction.v1",
+  "date": "2026-11-24",
+  "preparation_passed": true,
+  "actual_hardware_reproduction_completed": false,
+  "hardware_connected_by_agent": false,
+  "cabinet_parameters_changed_by_agent": false,
+  "reference": {
+    "case": "example/python/output/c12b_reset/20261124_153257_674067",
+    "passed": true,
+    "packets": 204,
+    "entry_sha256": "de33e1bad0764fc386ffccb8a2f58f53391f316dac42df1fa4b3fce4060c8f36",
+    "binary_sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+  },
+  "restored": {
+    "revision": "71fe146",
+    "reset_entry_exact_match": true,
+    "native_sources_exact_match": true,
+    "active_binary_exact_match": true,
+    "help_script": "same committed helper; ensure_native() retains matched successful binary",
+    "target_and_robot_model_exact_match": true,
+    "cache_configuration_rpc": false,
+    "startup_order": "send seq0, ACK0, send seq1, ACK1, paced subsequent packets",
+    "wire_profile": "native16",
+    "sample_ms": 1,
+    "packet_points": 16,
+    "packet_period_ms": 16,
+    "data_ack_timeout_ms": 20,
+    "velocity_cap_deg_s": 5,
+    "acceleration_cap_deg_s2": 10,
+    "jerk_cap_deg_s3": 50,
+    "operator_command": "python3 example/python/c12b_reset.py --mode send"
+  },
+  "offline_recording": {
+    "passed": true,
+    "scope": "offline or localhost reproduction, not cabinet state restoration",
+    "sent_packets": 204,
+    "samples": 3264,
+    "identical_command_csv": true,
+    "identical_first_packet": true,
+    "cache_rpc_attempted": false
+  },
+  "localhost_reproduction": {
+    "passed": true,
+    "scope": "offline or localhost reproduction, not cabinet state restoration",
+    "sent_packets": 204,
+    "samples": 3264,
+    "identical_command_csv": true,
+    "identical_first_packet": true,
+    "cache_rpc_attempted": false,
+    "rpc_requests": [
+      20389,
+      87244,
+      26793
+    ],
+    "queue_gaps": 0,
+    "played_before_disconnect": true,
+    "mock_fifo_packets": 2
+  },
+  "checks": {
+    "python_reset": 17,
+    "python_communication": 26,
+    "cpp_packet_pacer": 1,
+    "passed": true
+  },
+  "limitations": [
+    "restoring host software does not restore unknown cabinet runtime parameters or session state",
+    "the same old binary also failed after the first cache3 run; recovery of actual cabinet operation remains unproven",
+    "original successful start used only offline; actual independent reset samples fresh stationary feedback when operator runs",
+    "dangerous-goal experimental driver not reverted in this step"
+  ],
+  "diagnostic_version": {
+    "path": "build-deps/c12b-success-reproduction/diagnostic_version/manifest.json",
+    "sha256": "f8f9973c488c9e2f84d8f573e5a807508567e4728396f96d2fdfb8e9d4ff0dc6"
+  },
+  "files": [
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/build_identity.json",
+      "sha256": "c64916665a48f3bdaa758b6adcf544a40c6cacb1f79efa2609eb0ed45ded7a10"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/result.json",
+      "sha256": "21a6ecece01cd6a08710b3ff9616d004084debf01e224c4c8be03ebc96db8cfc"
+    },
+    {
+      "path": "example/python/c12b_reset.py",
+      "sha256": "de33e1bad0764fc386ffccb8a2f58f53391f316dac42df1fa4b3fce4060c8f36"
+    },
+    {
+      "path": "example/python/c12b_comm_test.py",
+      "sha256": "cd4865bc41ab88e06d3ba0c919f7c03ffa8add93f9973780d437ace54735cf76"
+    },
+    {
+      "path": "tools/agilebot_comm/main.cpp",
+      "sha256": "9f733a5638313230c4bd57620cfc4640f69d8a4be9761d0d9bfdd8643d2c9554"
+    },
+    {
+      "path": "build-deps/c12b-nonlinear-restoration/comm-native/agilebot_comm_test",
+      "sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+    },
+    {
+      "path": "build-deps/c12b-nonlinear-restoration/comm-native/identity.json",
+      "sha256": "c10fee6e51efc82d1258f1453d19c3eded83d772b7fd30905c957d3d588a4692"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/success_reference.json",
+      "sha256": "b88888266c9f06770795b10f7b10cdc9ab79d6374cc8cf9f52e299e0a88c03f5"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/reproduce.py",
+      "sha256": "a0392e5bf40c7f7d5a770506012c7eba457cbc58f9b8827f25e93ae0ae1cda69"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/test_c12b_reset.py.log",
+      "sha256": "30d1397def31408bce5c25840d7ffd7e77f0c36312acd9207b7461cbbc1061e6"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/test_c12b_comm_test.py.log",
+      "sha256": "4ad5e99eadd9f4657d98c8e89f3e20fa5583971f4805590f21e33be729b2ed74"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/recording/request.json",
+      "sha256": "02000e1eb9c8240caaad5ef90f33edbad433f59638086e8951e3bcf0569b4fef"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/recording/result.json",
+      "sha256": "01f80e4d8c08cf144bafb62d5abf0cae0afb3bb787a101313ab5c793d12d97bd"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/recording/command_1ms.csv",
+      "sha256": "8a6b0ffc62fc8cdd5c70ced015b15d5b9f35b54789ccb37e55f185e6f7d51c96"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/recording/first_packet.bin",
+      "sha256": "1d99c31d143bdf22fb72777dbab47c7bcb3478c1ba3360ca1da0996f3c4b1743"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/recording/reproduction.json",
+      "sha256": "820f0eec3493b03b9da7878186d97b430c5c713fbea7ef6f2cbad870fb181698"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/mock/request.json",
+      "sha256": "9c1d4dbe486a086222de5e75083c20db79f0e6e5c0be7bd30054985d7b3ecc85"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/mock/result.json",
+      "sha256": "852a9a8315c1c50768cda1417cec27dc90d47c3aeac357fadaf4ec2daf04e560"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/mock/command_1ms.csv",
+      "sha256": "8a6b0ffc62fc8cdd5c70ced015b15d5b9f35b54789ccb37e55f185e6f7d51c96"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/mock/first_packet.bin",
+      "sha256": "1d99c31d143bdf22fb72777dbab47c7bcb3478c1ba3360ca1da0996f3c4b1743"
+    },
+    {
+      "path": "build-deps/c12b-success-reproduction/mock/reproduction.json",
+      "sha256": "efe19b900d1a10294900b7f3a0f5f341cc15df2fc7e49ef4246a70f8f2eeeddd"
+    }
+  ],
+  "actual_hardware_reproduction_attempted_by_operator": true,
+  "actual_hardware_reproduction_passed": false,
+  "latest_operator_attempt": {
+    "case": "example/python/output/c12b_reset/20261124_165926_494865",
+    "build_identity_matches_success": true,
+    "passed": false,
+    "sent_packets": 1,
+    "acknowledged_packets": 0,
+    "motion_packets_sent": 0,
+    "failed_ack_ms": 20.087311,
+    "stop_acknowledged": true,
+    "error": "ACK seq=0: ACK timeout",
+    "visible_hardware_profile_non_timestamp_differences": 0,
+    "operator_report": "web shutdown and restart performed since first cache3 setting; no assumption that reboot restores an unknown saved value",
+    "scope": "host software reproduction passed offline; the operator cabinet communication reproduction failed",
+    "files": [
+      {
+        "path": "example/python/output/c12b_reset/20261124_165926_494865/result.json",
+        "sha256": "6fa968cd29da41052702fbc8760f727af64316e566386e757c6b13013bc20901"
+      },
+      {
+        "path": "example/python/output/c12b_reset/20261124_165926_494865/build_identity.json",
+        "sha256": "c64916665a48f3bdaa758b6adcf544a40c6cacb1f79efa2609eb0ed45ded7a10"
+      },
+      {
+        "path": "example/python/output/c12b_reset/20261124_165926_494865/hardware_profile.json",
+        "sha256": "3158f57f88cf37fb99e01adfbafce399be38e128dee8a7a17c28cb2a2f12bbef"
+      },
+      {
+        "path": "example/python/output/c12b_reset/20261124_165926_494865/after_readonly.json",
+        "sha256": "4b0392bcf57e1e8137159f0a0d3732c0a584da52de6601519978acb71d997f63"
+      },
+      {
+        "path": "example/python/output/c12b_reset/20261124_165926_494865/packets.jsonl",
+        "sha256": "40dae49d42abedefa5c33757f5c4e61c1e97106cfd3e16d07b9894aebab6914c"
+      }
+    ]
+  },
+  "follow_up": {
+    "no_additional_parameter_trial": true,
+    "active_sender_unchanged": true,
+    "diagnostic": "external strace around unchanged static hold entry; observe numbered ACK and stop ACK timing without a cache-setting RPC",
+    "local_trace_check": {
+      "path": "build-deps/c12b-success-reproduction/trace_unchanged_sender/validation.json",
+      "sha256": "ba1cb6d1d3bbd43dc5227437d8a8561ed51d66af6e022b456f3b2579b51e6f04"
+    },
+    "readonly_inspection": {
+      "path": "build-deps/hardware-checks/c12b_reset_failure_20261124_165926/inspection.json",
+      "sha256": "dc615e2f458ecded60eb1dcf5f6a1e74251875e94f44ff33fd98d13bf8c1f2be"
+    }
+  }
+}

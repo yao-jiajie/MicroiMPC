@@ -1,0 +1,257 @@
+{
+  "schema": "microimpc.c12b-hold-window-validation.v1",
+  "date": "2026-11-24",
+  "local_preparation_passed": true,
+  "hardware_run_performed_by_agent": false,
+  "hardware_result_available": true,
+  "hardware_parameters_changed": false,
+  "operator_command": "python3 example/python/c12b_hold_window.py --mode send",
+  "operation": "static hold only; initial q from 0.5 s stationary feedback, not an accepted-command getter",
+  "architecture": {
+    "native_language": "C++17",
+    "writer_threads": 1,
+    "ordered_ack_reader_threads": 1,
+    "startup_packets": 2,
+    "maximum_unacknowledged_packets": 3,
+    "window_scope": "host unacknowledged packet count, not cabinet playback capacity",
+    "packet_period_ms": 16,
+    "samples_per_packet": 16,
+    "sample_period_ms": 1,
+    "duration_s": 1.008,
+    "absolute_ack_deadline_ms": 20,
+    "ack_deadline_origin": "each send completion; remaining-time receive; reject ACK observed after deadline",
+    "cache_setting_rpc": false,
+    "reference_generator": false,
+    "mpc": false,
+    "position": "constant for every point",
+    "velocity_and_acceleration": "zero",
+    "failure_policy": "stop on late/missing/wrong ACK, cabinet ERR, disconnect, missed full slot, SIGINT; join reader before stop receive; never retransmit",
+    "terminal_policy": "last fragment requests no ACK; conservative whole-sent-duration + 250 ms drain then exit and physical postcheck"
+  },
+  "mock": {
+    "scope": "synthetic asynchronous ACK publisher, not cabinet or core-1 playback validation",
+    "profile": "first 53 recorded ACK wait durations as independent publication delays, remaining 9 non-final packets at 15 ms",
+    "sent_packets": 63,
+    "acknowledged_packets": 62,
+    "startup_packet_gap_ms": 0.039315,
+    "maximum_successful_ack_age_ms": 17.588299,
+    "maximum_send_lateness_ms": 0.136402,
+    "maximum_unacknowledged_packets": 3,
+    "model_gap_count": 0,
+    "played_before_close": true,
+    "rpc_sequence": [
+      "method table",
+      "Enter",
+      "Exit"
+    ],
+    "motion_packets_sent": 0
+  },
+  "checks": {
+    "test_methods": 9,
+    "all_passed": true,
+    "cases": [
+      "no-network validation",
+      "static stream success",
+      "captured waits injected as asynchronous ACK delays",
+      "30 ms ACK rejected",
+      "missing ACK",
+      "wrong ACK",
+      "cabinet ERR text retained",
+      "disconnect",
+      "SIGINT joins receiver before stop",
+      "automatic feedback hold setup",
+      "motion/cache/address overrides rejected",
+      "invalid stationary evidence rejected"
+    ]
+  },
+  "unchanged_baseline_sender": {
+    "path": "build-deps/c12b-nonlinear-restoration/comm-native/agilebot_comm_test",
+    "sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+  },
+  "isolated_build_identity": {
+    "path": "build-deps/c12b-hold-window/identity.json",
+    "sha256": "6b8444f12cc83248cbe91eb269c8b324020f79ee76657353b963809b5061aa15"
+  },
+  "validated_binary": {
+    "path": "build-deps/c12b-hold-window/validated_native_executable",
+    "sha256": "93ac4056ee6ea2bd4e0458e681c8f7418de4b442cb3cbc2dcd570b4f1e09b8a6"
+  },
+  "limits": [
+    "local checks passed; operator hardware trial failed at first ACK; core-1 timeout recovery not established",
+    "host window is not telemetry or a guarantee of cabinet FIFO capacity",
+    "fixed send slots are subject to host scheduling; no WCET claim",
+    "not integrated into old reset/MPC entry"
+  ],
+  "files": [
+    {
+      "path": "example/python/c12b_hold_window.py",
+      "sha256": "217badf1b9cc493cc10d322609573bebc3e816c956611e5ece69c527e2fbf1ac"
+    },
+    {
+      "path": "tools/c12b_ack_replay/CMakeLists.txt",
+      "sha256": "ea998ed62b25a064f02bd6d989bddb2522c43bf676784cbb1ea1db803d00f7c4"
+    },
+    {
+      "path": "tools/c12b_ack_replay/hold_window.cpp",
+      "sha256": "7695fb5416882aef6b21c327b3a667942f39f120ad719cb0301f814d32381715"
+    },
+    {
+      "path": "tools/c12b_ack_replay/cabinet_error.patch",
+      "sha256": "444ba7622116f4ad89629d84606cbf6ed44f5177c788a29abf0dca11342c063c"
+    },
+    {
+      "path": "tools/c12b_ack_replay/mock_window_controller.py",
+      "sha256": "32ebf44b5a48ee03e0e10a3bd001bf4e219041b57aa34b35f510eced382bc5c2"
+    },
+    {
+      "path": "tests/offline/test_c12b_hold_window.py",
+      "sha256": "2104a76ee9cf38fe65a24803211b27de439cbce132920fad7e9ec6097b8f4e7b"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/window_client.cpp",
+      "sha256": "e6953c4de94a056ef3fb83e0523186f6366805da4d7020627bfc62e9fc30f557"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/support/comm_support.h",
+      "sha256": "65969ba8126f42bacc3004a5dde4f7decf24ef08595e2192950fe589c159df32"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/support/microi_mpc/transport/agilebot_client.h",
+      "sha256": "e03a443f856d416e484d0cbd22a8e1922500f7761675bdfc70e4730c449a8b98"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/tests_final.log",
+      "sha256": "eb9dc1c6442f020f4bb60173c2eda1b189b56babc76f44459dbffae0a2a7095e"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/request.json",
+      "sha256": "09ac31461518ee596f2c36d60a4d22f194e1af8d4b863ea7a2937eaf0952a5a7"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/build_identity.json",
+      "sha256": "60b13919b82feaad3895406513f77b63726d77492579eba0c8681c72e741bf63"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/native_result.json",
+      "sha256": "13636994b5fd056dbc1442b0701252d13c59b17a82f83dd93c09e1b03d15801c"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/result.json",
+      "sha256": "13636994b5fd056dbc1442b0701252d13c59b17a82f83dd93c09e1b03d15801c"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/packet_timing.json",
+      "sha256": "1b071e23fc01ae6216110a77f592e26c955cd973808eaa8c847e991956df10a6"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/mock_captured_final/mock.json",
+      "sha256": "559e6d65485da7cd742f8669cfb10fa18de1c0d89efe200d5679d76d765b4daf"
+    }
+  ],
+  "hardware_recovery_passed": false,
+  "operator_hardware_run": {
+    "run": "example/python/output/c12b_hold_window/20261124_181619_888301",
+    "passed": false,
+    "sent_packets": 3,
+    "acknowledged_packets": 0,
+    "motion_packets_sent": 0,
+    "startup_packet_gap_ms": 0.163347,
+    "packet_send_begin_ms": [
+      0.0,
+      0.163347,
+      16.234527
+    ],
+    "packet_send_end_ms": [
+      0.151573,
+      0.265312,
+      16.367383
+    ],
+    "maximum_send_lateness_ms": 0.07118,
+    "first_ack_wait_observed_ms": 20.286056,
+    "error": "ACK seq=0: unacknowledged packet exceeded 20 ms",
+    "stop_acknowledged": true,
+    "trajectory_rpc_exited": true,
+    "physical_stop_verified": false,
+    "control_and_servo_postcheck_passed": false,
+    "start_status": {
+      "control": 1,
+      "servo": 1,
+      "robot": 0
+    },
+    "end_status": {
+      "control": 2,
+      "servo": 5,
+      "robot": 0
+    },
+    "maximum_joint_drift_deg": 0.0,
+    "maximum_feedback_error_deg": 0.0016437190594033703,
+    "cabinet_event": {
+      "time": "2026-11-24 18:16:55",
+      "code": "System-2001",
+      "text": "trajectory flow timeout when running a continuous trajectory"
+    },
+    "event_ordering_limit": "cabinet history has second precision and its time is offset from host; no proof that the timeout event preceded the host stop or caused the missing ACK",
+    "next_diagnostic": "capture raw receive bytes through the stop phase to distinguish no data ACK, late data ACK, ERR and EOF; retain current protocol/20 ms limit",
+    "not_established": [
+      "fixed sender recovered cabinet communication",
+      "ACK0 never appeared during stop cleanup",
+      "specific FIFO value or firmware internal root cause",
+      "absence of alarms means cabinet is enabled"
+    ],
+    "binary_sha256": "93ac4056ee6ea2bd4e0458e681c8f7418de4b442cb3cbc2dcd570b4f1e09b8a6",
+    "same_binary_as_local_validation": true
+  },
+  "hardware_evidence": [
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/after_readonly.json",
+      "sha256": "eb03086fdd17015c7d9e0e2d75d056b8b1bd817def6c870a6c620bf420122f19"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/build_identity.json",
+      "sha256": "309d3b1cfa5d48e78265ed148e6dc5fafef209cb95da4534e79d607ec6a3aa02"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/hardware_profile.json",
+      "sha256": "5e889c3e885b34a24bd0c48d8ae6813a09a0902b21c6821829fd4c74c499ec7c"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/inspection.json",
+      "sha256": "104247d326b5786414e40414d996487d603b83399f90926e7905e91e28f16d50"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/native_result.json",
+      "sha256": "b98f32d74381e294f97a74cb0662d0e8c5a016c6689db7b30b590e42b04e193c"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/packet_timing.json",
+      "sha256": "ca04965ab73a9557011af6a242e2c46a2b29186db93f170b6460b62dea534a86"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/raw_reads.json",
+      "sha256": "35bf549a9315d95cb3f94f3fee25b3cd296d450218f15e2b037ac95537766f6b"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/request.json",
+      "sha256": "c4c1c2cbad8ba0d5cca4b52f2474751ce62e33e618a3ee164b98e76215bf241d"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/result.json",
+      "sha256": "1f192d1df1df2de9758fcbef922a46c1fd6087714237fcbc8ecea698c39c6110"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_window_failure_20261124_181619/startup_alarms.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ],
+  "additional_operator_trace": {
+    "run": "example/python/output/c12b_hold_window/20261124_182634_209604",
+    "passed": false,
+    "normal_acknowledged_packets": 1,
+    "numbered_ack_sequences_in_raw_trace": [
+      0,
+      1
+    ],
+    "late_ack1_age_ms": 31.454,
+    "analysis": "assets/environment_fields/c12b_proxy_30mm/hold_window_trace_analysis.json"
+  }
+}

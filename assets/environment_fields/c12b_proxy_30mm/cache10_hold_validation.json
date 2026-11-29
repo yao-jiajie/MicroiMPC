@@ -1,0 +1,140 @@
+{
+  "schema": "microimpc.c12b-cache10-hold-hardware-validation.v1",
+  "date": "2026-11-25",
+  "run": "example/python/output/c12b_comm_test/20261125_111713_220836",
+  "hardware_run_performed_by": "operator",
+  "controller_parameter_restored_before_run": 10,
+  "result": {
+    "ack_over_20ms": 0,
+    "ack_timeout_ms": 20.0,
+    "acknowledged_packets": 62,
+    "axis": 6,
+    "collision_checked": false,
+    "delta_deg": 0.0,
+    "drain_allowance_s": 1.258,
+    "duration_s": 1.008,
+    "enter_wall_ms": 40.448566,
+    "first_packet_bytes": 4062,
+    "goal_rad": [
+      1.1725689980804366,
+      1.3405873646501054,
+      -0.11949883112956045,
+      0.07693495855175936,
+      -0.23356064092108222,
+      -0.0984793727703499
+    ],
+    "maximum_ack_ms": 12.154442,
+    "maximum_test_limit_ratio": 0.0,
+    "motion_packets_sent": 0,
+    "mpc_used": false,
+    "operation": "hold",
+    "passed": true,
+    "physical_arrival_verified": false,
+    "planned_packets": 63,
+    "points_per_packet": 16,
+    "previous_command_continuity_verified": false,
+    "sample_s": 0.001,
+    "samples": 1008,
+    "schema": "microimpc.agilebot-comm-result.v1",
+    "send_pacing_active": true,
+    "send_pacing_clock": "fixed_epoch_after_prefill",
+    "send_schedule": "paced",
+    "sent_packets": 63,
+    "start_basis": "stationary_servo_feedback_test_only",
+    "start_rad": [
+      1.1725689980804366,
+      1.3405873646501054,
+      -0.11949883112956045,
+      0.07693495855175936,
+      -0.23356064092108222,
+      -0.0984793727703499
+    ],
+    "startup_prefill_packets": 2,
+    "stop_acknowledged": false,
+    "stop_requested": false,
+    "tcp_opened": true,
+    "trajectory_exit_error": "",
+    "trajectory_rpc_entered": true,
+    "trajectory_rpc_exited": true,
+    "trajectory_rpc_requested": true,
+    "transport": "agilebot",
+    "wall_s": 2.281331011,
+    "wire_point_time_mode": "relative_1ms",
+    "wire_profile": "native16"
+  },
+  "cabinet_states_after": {
+    "control": 1,
+    "servo": 1,
+    "robot": 0
+  },
+  "maximum_feedback_change_deg": 0.0007348391088989655,
+  "cabinet_log_complete_seq_range": [
+    0,
+    62
+  ],
+  "cabinet_fifo_size_log_histogram": {
+    "6": 61,
+    "2": 1,
+    "8": 1
+  },
+  "cabinet_events": [
+    {
+      "line": 4983,
+      "text": "[ INFO][1795576668.785514][2026-11-25 11:17:48][MotionControl]Servo-state switch 1 to 2"
+    },
+    {
+      "line": 5046,
+      "text": "[ INFO][1795576669.806418][2026-11-25 11:17:49][CORE3] Controller_Idle  setTrajectoryBox "
+    },
+    {
+      "line": 5048,
+      "text": "[ INFO][1795576669.813558][2026-11-25 11:17:49][MotionControl]Servo-state switch 2 to 1"
+    },
+    {
+      "line": 5049,
+      "text": "[ INFO][1795576671.044035][2026-11-25 11:17:51][MotionControl][closeRealtimeTrajectoryClient] called! exitTrajectoryControl"
+    },
+    {
+      "line": 5051,
+      "text": "[ INFO][1795576671.044179][2026-11-25 11:17:51][MotionControl][exitTrajectoryControl] trajectory_control_to_standby_request_=1, trajectory_control_fifo_ size=0, expect_trajectory_seg=0"
+    },
+    {
+      "line": 5053,
+      "text": "[ WARN][1795576671.047567][2026-11-25 11:17:51][MotionControl]Group state switch to STANDBY. expect_trajectory_seg: 0"
+    }
+  ],
+  "final_packet_has_last_fragment": true,
+  "final_packet_ack_required": false,
+  "cabinet_point_cache_empty_in_this_session": false,
+  "cabinet_err_in_this_session": false,
+  "static_communication_recovery_observed": true,
+  "long_motion_recovery_tested": false,
+  "interpretation": "Restoring lower limit 10 was followed by a successful native16 paced hold with per-packet ACK and 20 ms timeout. This supports the parameter regression diagnosis; it does not establish a long-run or general timing guarantee.",
+  "remaining_software_scope": "Dangerous-target hardware experiment still explicitly writes cache parameter 1; it has not been run or changed in this validation.",
+  "files": [
+    {
+      "path": "example/python/output/c12b_comm_test/20261125_111713_220836/result.json",
+      "sha256": "7d0c48b0fd5010d63a5a9c8ee3494e887fdc2512e38942057590c08c98a95760"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261125_111713_220836/packets.jsonl",
+      "sha256": "100015f2d47852c425de2b56ba7cf79f002b6cbb99efd51e650349aea1fa796d"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261125_111713_220836/request.json",
+      "sha256": "fbc55ae2f35bff4571e1e0e10e8c164cac117221e22c709b46d9de853cc20742"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261125_111713_220836/after_readonly.json",
+      "sha256": "207b2ef561974d230621a2bb9947953dca8dbcd850a6f9660a70236051af76a6"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_cache10_hold_20261125_111713/cabinet_after_hold.log",
+      "sha256": "a60934b4e495a1fa6342d3a51678b5e068f3852d29b458677479a405dc3ef9d8"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_cache10_hold_20261125_111713/readonly_verification.json",
+      "sha256": "d42f48e8cbe6bb4ed4945649ecb8ebbfd2553ce2627c94c28dd705a800bb13c0"
+    }
+  ]
+}

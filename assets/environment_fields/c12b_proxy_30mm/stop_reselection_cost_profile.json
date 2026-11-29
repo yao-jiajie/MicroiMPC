@@ -1,0 +1,79 @@
+{
+  "schema": "microimpc.c12b-reselection-cost-profile.v1",
+  "date": "2026-11-23",
+  "scope": "40 offline late-state successful selections; includes original-proxy audits and profile writes; not realtime or an optimized-implementation benchmark",
+  "profiling_only": true,
+  "cases": [
+    {
+      "target": "danger_25",
+      "selections": 20,
+      "mean": {
+        "sphere_field_ms": 1.2333158,
+        "original_mora_ms": 89.33169835,
+        "mir_ms": 0.8775807999999999,
+        "profile_write_ms": 4.35830115,
+        "geometry_calls": 76.7,
+        "mir_calls": 2,
+        "total_ms": 95.8923067
+      },
+      "scope": "20 profiling steps from a recorded late-cycle state; not a new stop-success test"
+    },
+    {
+      "target": "danger_27",
+      "selections": 20,
+      "mean": {
+        "sphere_field_ms": 1.211846,
+        "original_mora_ms": 88.66508855000001,
+        "mir_ms": 0.9048773999999999,
+        "profile_write_ms": 5.3441574,
+        "geometry_calls": 76.6,
+        "mir_calls": 2,
+        "total_ms": 96.22025435
+      },
+      "scope": "20 profiling steps from a recorded late-cycle state; not a new stop-success test"
+    }
+  ],
+  "pooled_mean": {
+    "sphere_field_ms": 1.2225809,
+    "original_mora_ms": 88.99839345000001,
+    "mir_ms": 0.8912290999999999,
+    "profile_write_ms": 4.851229275,
+    "geometry_calls": 76.65,
+    "mir_calls": 2,
+    "total_ms": 96.056280525,
+    "other_ms": 0.09284780000000126,
+    "original_mora_fraction": 0.9265234190161769
+  },
+  "binary_sha256": "5bda09d2bb8f4ad2ca82db68a210c5420c2235cd2736773eadcd3da92bfb0802",
+  "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/danger_25/request.json",
+      "sha256": "3a94d08e266936d0f5c4426c54f1bebe22e8f6df3d4d9260e619412dc466a21e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/danger_25/result.json",
+      "sha256": "bdbacc0931146220639039a247b4e35f39fd114d8c7aba24991f520ce5049141"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/danger_27/request.json",
+      "sha256": "f31ce1ac3885fea2b1a421363bf15af173061baf0b27bea9fb4c4bdc00b3192d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/danger_27/result.json",
+      "sha256": "45b8773bc115d7ddedc03dcf4949c868bdc560ad995bea257bfa64421f9abbf3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/main.cpp",
+      "sha256": "1271a4a1f02a87ecb10fd8b2613ac64dd68a2740b43db2109f33f066ebf296dd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/nearest_safe_stop.h",
+      "sha256": "2215ddf27a889eafa981aa6fce730065d8c9c7c20bec8b4c3144e0519dee4a19"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/reselection_cost_profile/CMakeLists.txt",
+      "sha256": "ce5da8a52c4e4ed05468f022bcb2b958f06ab2f9d643d3102f255c9ab56be134"
+    }
+  ]
+}

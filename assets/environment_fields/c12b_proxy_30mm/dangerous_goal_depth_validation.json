@@ -1,0 +1,113 @@
+{
+  "schema": "microimpc.c12b-dangerous-depth-validation.v1",
+  "date": "2026-11-23",
+  "passed": true,
+  "scope": "offline endpoint depth calibration and independent whole-arm geometry re-query; not trajectory or safe-stop success",
+  "robot_transport_opened": false,
+  "original_prefix_count": 17,
+  "reference": "minimum signed environment distance in original C12B convex proxy",
+  "maximum_calibration_error_m": 1.9678449744361948e-07,
+  "calibration_tolerance_m": 1e-06,
+  "depths": [
+    {
+      "target_index_one_based": 18,
+      "name": "danger_18",
+      "requested_distance_m": 0.025,
+      "measured_distance_m": 0.025000064697997114,
+      "model_h_m": -0.011864911825122981
+    },
+    {
+      "target_index_one_based": 19,
+      "name": "danger_19",
+      "requested_distance_m": 0.015,
+      "measured_distance_m": 0.015000183845236313,
+      "model_h_m": -0.018920391598006375
+    },
+    {
+      "target_index_one_based": 20,
+      "name": "danger_20",
+      "requested_distance_m": 0.005,
+      "measured_distance_m": 0.005000139380803566,
+      "model_h_m": -0.03184003468652429
+    },
+    {
+      "target_index_one_based": 21,
+      "name": "danger_21",
+      "requested_distance_m": -0.002,
+      "measured_distance_m": -0.0019999091780016492,
+      "model_h_m": -0.035989126165458706
+    },
+    {
+      "target_index_one_based": 22,
+      "name": "danger_22",
+      "requested_distance_m": -0.005,
+      "measured_distance_m": -0.004999947524378087,
+      "model_h_m": -0.04177763970928979
+    },
+    {
+      "target_index_one_based": 23,
+      "name": "danger_23",
+      "requested_distance_m": -0.01,
+      "measured_distance_m": -0.009999865012559048,
+      "model_h_m": -0.04550289305151566
+    },
+    {
+      "target_index_one_based": 24,
+      "name": "danger_24",
+      "requested_distance_m": -0.02,
+      "measured_distance_m": -0.019999803215502557,
+      "model_h_m": -0.05658185077073695
+    },
+    {
+      "target_index_one_based": 25,
+      "name": "danger_25",
+      "requested_distance_m": -0.03,
+      "measured_distance_m": -0.029999857352596207,
+      "model_h_m": -0.06735805800756514
+    },
+    {
+      "target_index_one_based": 26,
+      "name": "danger_26",
+      "requested_distance_m": -0.04,
+      "measured_distance_m": -0.03999993306470605,
+      "model_h_m": -0.07600581827156798
+    },
+    {
+      "target_index_one_based": 27,
+      "name": "danger_27",
+      "requested_distance_m": -0.05,
+      "measured_distance_m": -0.04999998841338604,
+      "model_h_m": -0.08057861733110043
+    }
+  ],
+  "files": [
+    {
+      "path": "example/python/c12b_dangerous_targets.json",
+      "sha256": "b41b791a9e8f76c03c43785141bed404a387ff162c50a0dac525a329989eecad"
+    },
+    {
+      "path": "example/python/c12b_targets.json",
+      "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/depths50_inspection/request.json",
+      "sha256": "6fe8a81e2d76c1aca6e400e6f57afe817f77cf039e4908f9458074322c77237d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/depths50_inspection/result.json",
+      "sha256": "5ca75c6e302aa1b331533a8e2cde8695032bf7416672017e72d19c269389117d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/depths50_inspection/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/depth_sweep_50mm_calibrated/calibration.json",
+      "sha256": "0097d42b8fe16869f740059d16164872712c9c55489440ac78be10e61118c379"
+    },
+    {
+      "path": "tools/calibrate_c12b_dangerous_depths.py",
+      "sha256": "f2bb275c66f1f83d9a6f26a34e280ee592e9601135e9a46960fee8201c78807f"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "microimpc.c12b-cabinet-cache-restoration.v1",
+  "parameter": "trajectory_fifo/trajectory_control_fifo_lower_limit",
+  "authorized_value": 10,
+  "web_attempt_result": "rejected by proxy; no update logged",
+  "native_rpc_attempted": true,
+  "native_rpc_succeeded": true,
+  "trajectory_mode_entered": false,
+  "motion_packets_sent": 0,
+  "cabinet_log_update_verified": true,
+  "passed": true,
+  "states_before": {
+    "control": 2,
+    "servo": 3,
+    "robot": 0
+  },
+  "rpc_method": {
+    "path": "/rpc/motion_control/axis_group/setTrajectoryControlFifoSize",
+    "hash": 68341,
+    "request_type": "RequestMessageType.Int32",
+    "response_type": "ResponseMessageType.Uint64"
+  },
+  "request_body_hex": "0a020800120208031a02080a",
+  "request_host_unix_s": 1795576403.8203318,
+  "native_rpc_wall_ms": 46.91656300019531,
+  "response_body_hex": "0a0f080010ffffffffffffffffff011800120208031a020800",
+  "response_header_error": 0,
+  "response_data": 0,
+  "configuration_log_evidence": [
+    {
+      "line": 4871,
+      "text": "[ INFO][1795576437.179621][2026-11-25 11:13:57][MotionControl]trajectory_control_fifo_lower_limit_=10"
+    },
+    {
+      "line": 4872,
+      "text": "[ INFO][1795576437.179780][2026-11-25 11:13:57][Controller]update trajectory_fifo/trajectory_control_fifo_lower_limit=10 success"
+    }
+  ],
+  "states_after": {
+    "control": 2,
+    "servo": 3,
+    "robot": 0
+  },
+  "scope": "authorized cabinet parameter restoration only; no trajectory test performed",
+  "communication_recovery_verified": false,
+  "dangerous_goal_entry_still_sets_value_1": true,
+  "files": [
+    {
+      "path": "build-deps/hardware-checks/c12b_restore_cache10_20261125/restoration_result.json",
+      "sha256": "8eb719cb2bd65a1fb918467e10fa6374286a4d34905f79a1e3ad71571375c536"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_restore_cache10_20261125/cabinet_before_native.log",
+      "sha256": "146242fbe24481bb1d2140cdef9e3db8d2fe811abae88cfaafaf5289dc7517fa"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_restore_cache10_20261125/cabinet_after.log",
+      "sha256": "856501dd8e6ed8b1ad1559586d0e52a45d201aa8326814662f59af981b966fd2"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_restore_cache10_20261125/web_attempt_result.json",
+      "sha256": "0a69f5ee35e2ecf1eb54d80ba138fc63e59926bb72a2e833fee1583f3e31e2de"
+    }
+  ]
+}

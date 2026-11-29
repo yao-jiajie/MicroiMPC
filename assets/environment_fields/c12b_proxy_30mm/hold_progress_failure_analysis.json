@@ -1,0 +1,258 @@
+{
+  "schema": "microimpc.c12b-hold-progress-hardware-failure.v1",
+  "date": "2026-11-24",
+  "run": "example/python/output/c12b_hold_window/20261124_183328_657403",
+  "hardware_run_performed_by_agent": false,
+  "hardware_recovery_passed": false,
+  "cabinet_parameters_changed_by_agent": false,
+  "binary_sha256": "78c291a3ac169233073dfc7531e757841276eb67d7f7623953b6cea7ed7bcabe",
+  "timing": {
+    "clock_scope": "application steady clock; send call timing is not NIC/cabinet admission telemetry",
+    "sent_packets": 49,
+    "normal_acknowledged_packets": 48,
+    "motion_packets_sent": 0,
+    "startup_packet_gap_ms": 0.071488,
+    "first_ack_age_ms": 20.495316,
+    "send_gap_min_ms": 15.944761,
+    "send_gap_max_ms": 16.093655000000012,
+    "send_gap_mean_ms": 16.002288425531916,
+    "maximum_send_lateness_ms": 0.169872,
+    "maximum_successful_ack_age_ms": 44.727626,
+    "maximum_subsequent_successful_ack_interval_ms": 16.971325999999976,
+    "maximum_unacknowledged_packets": 3,
+    "failure_from_first_send_ms": 754.9705,
+    "failed_packet_send_end_to_failure_ms": 2.654506,
+    "oldest_pending_deadline_ms": 772.544533,
+    "failure_before_deadline_ms": 17.574032999999986
+  },
+  "failure_order": [
+    "receive for seq48 returned Connection reset by peer",
+    "cleanup attempted stop after receive failure",
+    "stop write returned Broken pipe",
+    "exit RPC returned success; physical postcheck failed"
+  ],
+  "ack_tail": [
+    {
+      "seq": 38,
+      "age_ms": 44.727626,
+      "ack_end_ms": 637.046593
+    },
+    {
+      "seq": 39,
+      "age_ms": 44.592672,
+      "ack_end_ms": 652.91377
+    },
+    {
+      "seq": 40,
+      "age_ms": 44.595888,
+      "ack_end_ms": 668.8700040000001
+    },
+    {
+      "seq": 41,
+      "age_ms": 32.35407,
+      "ack_end_ms": 672.667858
+    },
+    {
+      "seq": 42,
+      "age_ms": 32.343857,
+      "ack_end_ms": 688.649594
+    },
+    {
+      "seq": 43,
+      "age_ms": 16.372353,
+      "ack_end_ms": 688.657439
+    },
+    {
+      "seq": 44,
+      "age_ms": 16.314638,
+      "ack_end_ms": 704.6246789999999
+    },
+    {
+      "seq": 45,
+      "age_ms": 16.256133,
+      "ack_end_ms": 720.57537
+    },
+    {
+      "seq": 46,
+      "age_ms": 16.278954,
+      "ack_end_ms": 736.564132
+    },
+    {
+      "seq": 47,
+      "age_ms": 16.279055,
+      "ack_end_ms": 752.544533
+    }
+  ],
+  "cabinet": {
+    "controller_version": "0.0.0.20261103.Cobot-1eg-develop.a2f2e27d",
+    "web_version": "7.1.0.0(20260825.6cc479b9a)",
+    "observed_errors": [
+      {
+        "code": "0001000400A90007",
+        "description": "motion state switch timeout*",
+        "id": "7ee491de-9ee5-4538-a71f-896948a59146",
+        "index": "452",
+        "time": "2026-11-24 18:34:05",
+        "userCode": "Servo-2024"
+      },
+      {
+        "code": "0001000500A10002",
+        "description": "trajectory flow timeout when running a continuous trajectory*",
+        "id": "6e4c6565-75dc-45a3-b6ee-502b67580db2",
+        "index": "449",
+        "time": "2026-11-24 18:34:04",
+        "userCode": "System-2001"
+      }
+    ],
+    "status_after": {
+      "control": 2,
+      "servo": 3,
+      "robot": 0
+    },
+    "active_alarms_at_later_read": [
+      {
+        "code": "0001000400A90007",
+        "description": "motion state switch timeout*",
+        "id": "7ee491de-9ee5-4538-a71f-896948a59146",
+        "index": "",
+        "time": "2026-11-24 18:34:05",
+        "userCode": "Servo-2024"
+      },
+      {
+        "code": "0001000500A10002",
+        "description": "trajectory flow timeout when running a continuous trajectory*",
+        "id": "6e4c6565-75dc-45a3-b6ee-502b67580db2",
+        "index": "",
+        "time": "2026-11-24 18:34:04",
+        "userCode": "System-2001"
+      }
+    ],
+    "maximum_joint_drift_deg": 0.001895111386169963,
+    "maximum_feedback_error_deg": 0.001624381188113877
+  },
+  "offline_protocol_checks": {
+    "native16": {
+      "passed": true,
+      "packets": 63,
+      "minimum_frame_bytes": 4062,
+      "maximum_frame_bytes": 4083,
+      "sdk_round_trip_exact": true,
+      "stop_requested": false,
+      "motion_packets_sent": 0,
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hold-window/codec_183328_native16/request.json",
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hold-window/codec_183328_native16/result.json",
+      "scope": "localhost only; vendor protobuf parser/byte round trip does not certify current cabinet firmware compatibility"
+    },
+    "sdk10": {
+      "passed": true,
+      "packets": 101,
+      "minimum_frame_bytes": 2519,
+      "maximum_frame_bytes": 2519,
+      "sdk_round_trip_exact": true,
+      "stop_requested": false,
+      "motion_packets_sent": 0,
+      "request": "/home/yjj/MicroiStream/build-deps/c12b-hold-window/codec_183328_sdk10/request.json",
+      "result": "/home/yjj/MicroiStream/build-deps/c12b-hold-window/codec_183328_sdk10/result.json",
+      "scope": "localhost only; vendor protobuf parser/byte round trip does not certify current cabinet firmware compatibility"
+    }
+  },
+  "vendor_descriptor_loading": "SDK generated builder requires newer protobuf than host 3.12; loaded its unchanged serialized FileDescriptor with the host message factory, not the SDK network client",
+  "next_operator_command": "python3 example/python/c12b_comm_test.py --mode hold --start-source stationary-feedback --wire-profile sdk10 --send-schedule burst --ack-timeout-ms 100",
+  "next_test_scope": "existing frozen independent hold only; 10 points, zero point timestamps, ordered ACK per packet; 100 ms bounded observation, no FIFO RPC or MPC change; hardware result not available",
+  "primary_documentation_consulted": [
+    {
+      "url": "https://dev.svfactory.com/docs/sdk/zh/3-cpp/3-methods/3.9-trajectory.html",
+      "scope": "documents Enter/SetFifoSize/Send/Stop/Exit interface names; does not establish packet-capacity or ACK timing mapping for this cabinet"
+    }
+  ],
+  "confirmed": [
+    "this failure was a receive reset before the host ACK deadline, unlike earlier packet20 startup rejection",
+    "cabinet history again reports continuous trajectory data timeout",
+    "both packet formats decode and round-trip with the archived vendor schema in localhost tests"
+  ],
+  "not_established": [
+    "the cabinet firmware alone is the unique root cause",
+    "all packets written by the host reached or were consumed by cabinet core1",
+    "ACK speedup indicates healthy servo consumption",
+    "zero post-run NIC errors excludes TCP loss or retransmissions",
+    "sdk10 will recover hardware communication"
+  ],
+  "files": [
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/after_readonly.json",
+      "sha256": "2c2733a51978b2fc73edec8d489c481db318aaff00bff9a0e0dec5414577d26f"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/build_identity.json",
+      "sha256": "432811e5493ca51cefeeedb730f2432cdccc7c60118dcc3ef88c48bf72da1428"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/hardware_profile.json",
+      "sha256": "40e28ea013e3519bca1c6c0f7f331df5624fa60d39a263f17f0a35c2c8a619c5"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/host_network_readonly.json",
+      "sha256": "73b1f00218797d53a0cf933e14ec7a6bc415e745b41ed9ee88008a93b20f3600"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/inspection.json",
+      "sha256": "33ce9d6084bd80d086967ee551eb9c2fc766fc4c75975b1e6c238d7a2268f607"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/native_result.json",
+      "sha256": "78d28f69b09c95d1c32937eb2a547efeb3438dd8158761f6d0cad3894967fe53"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/packet_timing.json",
+      "sha256": "fe30a62687ab62f6e276c4e490b9e4fe55063e40d82d9b11967a30b1d9a91164"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/raw_reads.json",
+      "sha256": "ecab105834c7d7404d231f4439f8330545e1fed25d0d9769a9cc43d8b3f3fde5"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/request.json",
+      "sha256": "300d72b9d688c1b1d71382ab2e7ef6062ae72443679553c18ece1d95457597cb"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_progress_failure_20261124_183328/result.json",
+      "sha256": "a3d64eaff0b12e9762cf14b2e28144cb98a0f7129ae00b7cefca51fcef4ab6a4"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_native16/packet_timing.json",
+      "sha256": "aa3c1dd04da163ae02cf8f4254e16570b92cb61bff928807396d29f31adf48f3"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_native16/request.json",
+      "sha256": "eff6f811091801e7a6c1ec49df5033f42853b09d4036c52e1e4eaef62b40d1f7"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_native16/result.json",
+      "sha256": "e3f0dc0b7143aa36d34a6ab585cb05111536faee4ad60061cca31c14222f75f0"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_native16/vendor_decode_audit.json",
+      "sha256": "5cd01245332793be1eac54b378ac0d67f0f315ac69dba419ec651d3c2d261392"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_sdk10/request.json",
+      "sha256": "c9c6d8258a793361621d5ef1720dec66e1ecda3c62d2defceac0eca8524d175d"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_sdk10/result.json",
+      "sha256": "ff1091b3599e134551dcb6a63503d6bd9c09c915088691ba5fc7e869687949c4"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_sdk10/vendor_decode_audit.json",
+      "sha256": "a4e21bc9c076a4aaa4fbf087303d28aebce218435ef168b962e853682b607987"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/codec_183328_audit.py",
+      "sha256": "b9516b10f64c9fe023d8e74da25bb257de57d1f41617aaaba693e06b553a944e"
+    },
+    {
+      "path": "build-deps/c12b-comm/vendor-reference/extracted/Agilebot/IR/A/controller_proto_pb2/message_type/motion_trajectory_pb2.py",
+      "sha256": "466a33d2348c6c699d5d14f6572af39161224c0e64cd6adae96e95df2889f506"
+    }
+  ]
+}

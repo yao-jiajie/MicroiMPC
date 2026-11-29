@@ -1,0 +1,399 @@
+{
+  "schema": "microimpc.c12b-uniform-qp12-forecast-validation.v1",
+  "date": "2026-11-25",
+  "request": "Uniform native QP iteration cap 12 for safe17 and dangerous10.",
+  "hardware_actions": false,
+  "adopted_for_hardware": false,
+  "status": "qp12_queued_task_passed",
+  "trials": [
+    {
+      "case": "build-deps/c12b-forecast-qp12-20261125/qp12_full27_queue",
+      "passed": true,
+      "failure": "",
+      "algorithm_only": false,
+      "realtime_validation_passed": true,
+      "cycles": 9714,
+      "accepted_targets": 27,
+      "effective_caps": {
+        "danger_checkpoint": 0,
+        "effective_danger_cap": 12,
+        "effective_safe_cap": 12,
+        "safe_check_interval": 4,
+        "safe_checkpoint": 8,
+        "sealed_request_cap": 20
+      },
+      "failed_attempt": null,
+      "committed_timing": {
+        "cycles": 9714,
+        "mean_ms": 6.711587202491249,
+        "p95_ms": 7.980926300000002,
+        "p99_ms": 8.903444940000002,
+        "maximum_ms": 31.69811,
+        "over_16ms": 5,
+        "scope": "committed cycles only; includes forecast processing; excludes ACK"
+      },
+      "maximum_consecutive_over_16ms": 1,
+      "maximum_work_cycle": {
+        "seq": 4176,
+        "target_index": 20,
+        "work_ms": 31.69811,
+        "solve_ms": 31.66876,
+        "budget_ms": 32.0,
+        "geometry_iterations": 3,
+        "prediction_h": -1.159963368939753e-08
+      },
+      "command_ct_s": 155.424,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 161,
+          "command_ct_s": 2.576
+        },
+        {
+          "target": 2,
+          "cycles": 172,
+          "command_ct_s": 2.7520000000000002
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "command_ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 236,
+          "command_ct_s": 3.7760000000000002
+        },
+        {
+          "target": 5,
+          "cycles": 152,
+          "command_ct_s": 2.432
+        },
+        {
+          "target": 6,
+          "cycles": 77,
+          "command_ct_s": 1.232
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "command_ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "command_ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "command_ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 179,
+          "command_ct_s": 2.864
+        },
+        {
+          "target": 11,
+          "cycles": 152,
+          "command_ct_s": 2.432
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "command_ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 76,
+          "command_ct_s": 1.216
+        },
+        {
+          "target": 14,
+          "cycles": 81,
+          "command_ct_s": 1.296
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "command_ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "command_ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 123,
+          "command_ct_s": 1.968
+        },
+        {
+          "target": 18,
+          "cycles": 592,
+          "command_ct_s": 9.472
+        },
+        {
+          "target": 19,
+          "cycles": 851,
+          "command_ct_s": 13.616
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "command_ct_s": 10.304
+        },
+        {
+          "target": 21,
+          "cycles": 738,
+          "command_ct_s": 11.808
+        },
+        {
+          "target": 22,
+          "cycles": 961,
+          "command_ct_s": 15.376
+        },
+        {
+          "target": 23,
+          "cycles": 690,
+          "command_ct_s": 11.040000000000001
+        },
+        {
+          "target": 24,
+          "cycles": 839,
+          "command_ct_s": 13.424
+        },
+        {
+          "target": 25,
+          "cycles": 716,
+          "command_ct_s": 11.456
+        },
+        {
+          "target": 26,
+          "cycles": 808,
+          "command_ct_s": 12.928
+        },
+        {
+          "target": 27,
+          "cycles": 859,
+          "command_ct_s": 13.744
+        }
+      ],
+      "audit_sha256": "4ec6a75d5e0ed74617d968b1e73a32bd11c51da1e01608b6af3d253abdb10281",
+      "result_sha256": "0dbd4ff167d981db1aed0719b784f984f48831ae6923ea757efed880a918f1ca",
+      "safe_command_ct_s": 32.256,
+      "dangerous_command_ct_s": 123.168,
+      "original_geometry_audit": {
+        "samples": 155424,
+        "minimum_environment_h_m": 0.001142245009203787,
+        "minimum_self_h_m": null,
+        "scope": "Every 1 ms sample in the MPC execution trace, excluding the two static startup packets; contiguous target partitions with exact prior q/v/a. Original virtual convex proxies, no continuous-collision or physical geometry certificate.",
+        "sha256": "bbbc62cd019f61dfcd7758f9cd143e3bf70cfec6c62960d78a87ff41b6e2ca32"
+      }
+    },
+    {
+      "case": "build-deps/c12b-forecast-qp12-20261125/qp12_full27_queue_repeat",
+      "passed": true,
+      "failure": "",
+      "algorithm_only": false,
+      "realtime_validation_passed": true,
+      "cycles": 9714,
+      "accepted_targets": 27,
+      "effective_caps": {
+        "danger_checkpoint": 0,
+        "effective_danger_cap": 12,
+        "effective_safe_cap": 12,
+        "safe_check_interval": 4,
+        "safe_checkpoint": 8,
+        "sealed_request_cap": 20
+      },
+      "failed_attempt": null,
+      "committed_timing": {
+        "cycles": 9714,
+        "mean_ms": 6.747320242124768,
+        "p95_ms": 8.075871300000001,
+        "p99_ms": 9.049463620000008,
+        "maximum_ms": 31.794769999999996,
+        "over_16ms": 5,
+        "scope": "committed cycles only; includes forecast processing; excludes ACK"
+      },
+      "maximum_consecutive_over_16ms": 1,
+      "maximum_work_cycle": {
+        "seq": 4176,
+        "target_index": 20,
+        "work_ms": 31.794769999999996,
+        "solve_ms": 31.76048,
+        "budget_ms": 32.0,
+        "geometry_iterations": 3,
+        "prediction_h": -1.159963368939753e-08
+      },
+      "command_ct_s": 155.424,
+      "targets": [
+        {
+          "target": 1,
+          "cycles": 161,
+          "command_ct_s": 2.576
+        },
+        {
+          "target": 2,
+          "cycles": 172,
+          "command_ct_s": 2.7520000000000002
+        },
+        {
+          "target": 3,
+          "cycles": 74,
+          "command_ct_s": 1.184
+        },
+        {
+          "target": 4,
+          "cycles": 236,
+          "command_ct_s": 3.7760000000000002
+        },
+        {
+          "target": 5,
+          "cycles": 152,
+          "command_ct_s": 2.432
+        },
+        {
+          "target": 6,
+          "cycles": 77,
+          "command_ct_s": 1.232
+        },
+        {
+          "target": 7,
+          "cycles": 84,
+          "command_ct_s": 1.344
+        },
+        {
+          "target": 8,
+          "cycles": 81,
+          "command_ct_s": 1.296
+        },
+        {
+          "target": 9,
+          "cycles": 78,
+          "command_ct_s": 1.248
+        },
+        {
+          "target": 10,
+          "cycles": 179,
+          "command_ct_s": 2.864
+        },
+        {
+          "target": 11,
+          "cycles": 152,
+          "command_ct_s": 2.432
+        },
+        {
+          "target": 12,
+          "cycles": 101,
+          "command_ct_s": 1.616
+        },
+        {
+          "target": 13,
+          "cycles": 76,
+          "command_ct_s": 1.216
+        },
+        {
+          "target": 14,
+          "cycles": 81,
+          "command_ct_s": 1.296
+        },
+        {
+          "target": 15,
+          "cycles": 79,
+          "command_ct_s": 1.264
+        },
+        {
+          "target": 16,
+          "cycles": 110,
+          "command_ct_s": 1.76
+        },
+        {
+          "target": 17,
+          "cycles": 123,
+          "command_ct_s": 1.968
+        },
+        {
+          "target": 18,
+          "cycles": 592,
+          "command_ct_s": 9.472
+        },
+        {
+          "target": 19,
+          "cycles": 851,
+          "command_ct_s": 13.616
+        },
+        {
+          "target": 20,
+          "cycles": 644,
+          "command_ct_s": 10.304
+        },
+        {
+          "target": 21,
+          "cycles": 738,
+          "command_ct_s": 11.808
+        },
+        {
+          "target": 22,
+          "cycles": 961,
+          "command_ct_s": 15.376
+        },
+        {
+          "target": 23,
+          "cycles": 690,
+          "command_ct_s": 11.040000000000001
+        },
+        {
+          "target": 24,
+          "cycles": 839,
+          "command_ct_s": 13.424
+        },
+        {
+          "target": 25,
+          "cycles": 716,
+          "command_ct_s": 11.456
+        },
+        {
+          "target": 26,
+          "cycles": 808,
+          "command_ct_s": 12.928
+        },
+        {
+          "target": 27,
+          "cycles": 859,
+          "command_ct_s": 13.744
+        }
+      ],
+      "audit_sha256": "b563aada4526eeb75a2c584edf49b011c38e18433367adf7dd2083df329cefa6",
+      "result_sha256": "43e9438c77b9ab201efdba8c5c17c784de616f1f4087e270b80d739757b27bbc",
+      "safe_command_ct_s": 32.256,
+      "dangerous_command_ct_s": 123.168
+    }
+  ],
+  "all_submitted_prefixes_match_bit_for_bit": true,
+  "original_audit_reuse_scope": "A complete same-initial-state, bit-identical q/v/a/jerk trace has identical 1ms execution samples; repeated timing does not create new geometry samples.",
+  "queued_trials": 2,
+  "queued_trials_passed": 2,
+  "pooled_queued_timing": {
+    "cycles": 19428,
+    "mean_ms": 6.729453722308009,
+    "p95_ms": 8.028998399999999,
+    "p99_ms": 8.969294309999997,
+    "maximum_ms": 31.794769999999996,
+    "over_16ms": 10,
+    "scope": "committed cycles only; includes forecast processing; excludes ACK"
+  },
+  "preserved": "MIR direct, N32/512ms, v0.5/a1/j1, env30mm/self1mm, 7 lanes RR1, 4N geometry, 1ms motion and continuous extrema, danger200-cycle stop.",
+  "cap_scope": "12 is each native QP solve cap; one cycle may solve several QPs and perform correction/geometry queries.",
+  "timing_caution": "Failed attempt elapsed time includes exception unwind; not a completed cycle or WCET. Algorithm-only timing has no queue bound.",
+  "original_geometry_audit": "See trial-specific evidence; absent trial audit means runtime full 4N provider checks and independent motion audit only.",
+  "hardware_entry_unchanged": {
+    "tools/c12b_dangerous_hardware/main.cpp": "4a04b30610f9b7c0a6ec6d69025a1f1b11195e5d27638d06fd7438ad54800d38",
+    "example/python/c12b_dangerous_goals.py": "c02f47a4b85a3384239b67aa0acf2f3f0758a6eebd216ee0013606bfe05ed028",
+    "build-deps/c12b-dangerous-hardware-cache10/native/c12b_dangerous_hardware": "adb9456c86f80263b2c213dc1b463453d7cd24654174e7ed3c1cc3fd6cd1108b",
+    "build-deps/c12b-qp20-combo-latency/overlay/libmicroi_mpc.so": "72054b91d3cb8a1ca04ea0a0248827d71b756c65f628e4a75f3dc5739d6329f8"
+  },
+  "generator_sha256": "5e03ad59be5fb96e2777f61830f37336d8d02e2ea24e76456305d98307b827eb"
+}

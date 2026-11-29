@@ -1,0 +1,437 @@
+{
+  "schema": "microimpc.c12b-communication-recovery-validation.v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "scope": "code preparation, original ACK timestamp replay and localhost checks; hardware recovery not yet validated",
+  "actual_hardware_motion_executed_by_agent": false,
+  "hardware_parameters_changed_by_agent": false,
+  "hardware_readonly_diagnostics": true,
+  "withdrawn_assumption": "setTrajectoryControlFifoSize(3) equals three 16 ms playback packets; RPC success and mock capacity changes do not prove this",
+  "evidence_limit": "earlier cache_frame comments and current public FIFO wording do not establish this firmware playback or ACK policy; failure cause is not uniquely proven",
+  "vendor_reference": "https://dev.svfactory.com/docs/sdk/zh/3-cpp/3-methods/3.9-trajectory.html#_3-9-5-实时轨迹",
+  "observed_readonly_parameters": {
+    "trajectory fifo size": 200,
+    "trajectory fifo limit size": 100
+  },
+  "communication_recovery": {
+    "vendor_cache_parameter": 1,
+    "value_source": "existing library default; not a hardware readback or proven pre-change value",
+    "order": [
+      "NNG connect and method table",
+      "set cache parameter 1; require success",
+      "trajectory TCP connect",
+      "enter trajectory mode",
+      "two stationary startup packets",
+      "ordered ACKs",
+      "work admission and MPC"
+    ],
+    "setting_failure_policy": "zero trajectory TCP connection, zero Enter, zero trajectory samples, no automatic retry",
+    "startup_packets": 2,
+    "mock_fifo_packets": 3,
+    "physical_fifo_packet_capacity_known": false,
+    "ack_timeout_ms": 20,
+    "operator_probe": "python3 example/python/c12b_comm_test.py --mode hold --start-source stationary-feedback --controller-cache-frames 1 --send-schedule paced --ack-timeout-ms 20"
+  },
+  "unchanged": {
+    "mpc_request_exactly_matches_original_failed_run": true,
+    "horizon": 32,
+    "prediction_horizon_ms": 512,
+    "qp_cap": 20,
+    "velocity_scale": 0.5,
+    "acceleration_scale": 1,
+    "jerk_scale": 1,
+    "reference": "MIR direct every cycle from committed command",
+    "geometry": "complete 4N sphere/field and SHUA checks",
+    "motion_limits": "1 ms samples and continuous cubic extrema",
+    "work_budget": "nominal ACKed host timeline; fixed 5 ms engineering reserve; absolute maximum 32 ms",
+    "clock_rate_validated": false,
+    "playback_telemetry": false,
+    "physical_stop_independent_of_task_completion": true
+  },
+  "checks": {
+    "python_reset": 21,
+    "python_communication": 26,
+    "python_hardware_preparation": 17,
+    "cpp": 3,
+    "all_passed": true,
+    "slow_cache_rpc_fixture": "50 ms configuration callback verified before TCP opened; complete reset passed",
+    "invalid_cache_value": "3 and booleans rejected before trajectory connection"
+  },
+  "positive_loopback": {
+    "passed": true,
+    "cycles": 163,
+    "packets": 165,
+    "acknowledged_packets": 164,
+    "cache_state": {
+      "value": 1,
+      "tcp_open_during_rpc": false
+    },
+    "mock_fifo_packets": 3,
+    "maximum_queue": 3,
+    "audit": {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/audit.json",
+      "sha256": "832a041154d85f09f741f162e95fb8a6221b221a514b9dd50b581f56933ec282"
+    }
+  },
+  "negative_loopback": {
+    "expected_rejection_verified": true,
+    "error": "cache configuration before trajectory failed: setFifoSize returned 123",
+    "trajectory_tcp_opened": false,
+    "trajectory_samples": 0,
+    "rpc_requests": [
+      20389,
+      389616
+    ],
+    "audit": {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/audit.json",
+      "sha256": "0a11dec661d3581be6d159c1d5fd56eb36df034ae8385d148cf2ecb57d1fb1b7"
+    }
+  },
+  "original_hardware_ack_replay": {
+    "acknowledged_packets": 3163,
+    "admissions_checked": 3162,
+    "last_admission": {
+      "seq": 3163,
+      "elapsed_s": 50.542371586,
+      "old_headroom_ms": 10.086042414004906,
+      "nominal_headroom_ms": 60.62841400000252,
+      "old_budget_ms": 6.586042414004907,
+      "nominal_budget_ms": 32.0
+    },
+    "recomputed_hardware_flags": {
+      "passed": false,
+      "native_passed": false,
+      "task_completed": false,
+      "physical_stop_verified": true,
+      "hardware_postcheck_passed": true
+    },
+    "report": {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/hardware_log_replay/report.json",
+      "sha256": "488388bac9b8a493c1bf5003b18e121f9e796bc9cbb7f459b3b1d6dae3709401"
+    }
+  },
+  "superseded_preparation_report": {
+    "path": "assets/environment_fields/c12b_proxy_30mm/fifo3_hardware_sync_validation.json",
+    "sha256": "3cab1c4de9aa060db1afaa0595d3aea8296aed76eac8092a842734550eb4bfe5"
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/identity.json",
+      "sha256": "cd4e5ed7482ab18350b2ae48468aa20719a061eb7a06010cdd14b2cd7f92bbad"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/validated_native_executable",
+      "sha256": "cbeb270b9f8d4410812d6cd059996115994864458389837ae0f11b7f1e594a1e"
+    },
+    {
+      "path": "build-deps/c12b-nonlinear-restoration/comm-native/identity.json",
+      "sha256": "56205c1f77cc1486c00ab55a2e1b43c523f13d84bf023424b61076428a10bceb"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "09b094f88ff66d492b7479bb1d69ffaf0c8b4b3d5c39a99eb0ea31d206006da1"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "7b2b908b23c855936c2c0670eba3992843d93b45c1afd1d97167d1b20b5a0840"
+    },
+    {
+      "path": "tools/agilebot_comm/main.cpp",
+      "sha256": "82ad5d70e310b09561382d0f0169d8e58bf3e7307c2681fbeab6ab0b9084e1c6"
+    },
+    {
+      "path": "example/python/c12b_reset.py",
+      "sha256": "8b22addf052a1ffcaca843ae4b8a2d81a31c13c5acd1f66a53794eb579f9baf5"
+    },
+    {
+      "path": "example/python/c12b_comm_test.py",
+      "sha256": "f8086d19ecd1d83dc51fd4d905fa5c2da5cb810cc37d5f1781bfa62236bcf34b"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_hardware.py",
+      "sha256": "b514661885a7648b619fbfb6792c1f307a4dc27297bdb7fb5fd9d5b479df3ed1"
+    },
+    {
+      "path": "tests/offline/test_c12b_reset.py",
+      "sha256": "e91f7935f656b43ba6d182c98b859b47a148159fed8d9f47cfeedaa1c9d2a0f5"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_hardware.py",
+      "sha256": "70c70db4039ab11f5ef7ba49b1fa47548fddf49f39603f940f677e4014a86482"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_reset_failure_20261124_161021/inspection.json",
+      "sha256": "6c23014c18c3cd10017b48249c563b17e810a183ccfa9bf5fea6c27d72d64d38"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_reset_failure_20261124_161021/readonly_parameters.json",
+      "sha256": "e3ef58a74bdbdb8a78b8b1edc21d645e8b5228979ab144c053f0aff83b4646c7"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/test_c12b_reset.py.log",
+      "sha256": "cf4fd74f69642063f7e808ba0cd645b6838df76b549468e0989185bb23494fa7"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/test_c12b_comm_test.py.log",
+      "sha256": "c19361ca86b22b17e0c77de8cfdb945c64635ea2878b7bf6b5dc445ee2a33a96"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/test_c12b_dangerous_hardware.py.log",
+      "sha256": "209f9f57ce5b67bb5cc76f512f25f5769055a8e1c7beec2369348c367d182114"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/session.json",
+      "sha256": "ebb80ad8f3231d1f25f086801303b403d7aedfbcfac7a79bc55e06cb04a08597"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/native_result.json",
+      "sha256": "e9936e9bb4aa476d18f3f58f98ca0d9736db4b09ee18c1672cdd77a7bb3bc7ce"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/mock.json",
+      "sha256": "6554e1acf02826a92e472f8a89f26dd0d1e8b149d8534195d1893131af248d0e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/lifecycle.json",
+      "sha256": "eaa7e49b71aed1871507a1e3867fab1d49dd4de5b890b41b12040a87af029eda"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/mock1/packet_timing.json",
+      "sha256": "25302e48e6e88efd235380e1f4f54e15962d52901e6cba30b4e6bd9bf580c9fa"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/session.json",
+      "sha256": "b1de8f75c4fc65cac7ad4ade917d5e9463055e3193da2fe926fc713d8e477a59"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/native_result.json",
+      "sha256": "3d8246908f3a61b7a41a988f6cc212dd645440ed9c31b286a212444e91019626"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/mock.json",
+      "sha256": "911dae4731bcaf4a1d6a4200be9b2a87400d2f77b35dc924f959d41c0ef5a3d0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/lifecycle.json",
+      "sha256": "98644a2912af24a2c0b3dc316679e31f30a33335607db89e85ac53863bcdcc47"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/reject_cache/packet_timing.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks.py",
+      "sha256": "081ce61e1334b4e1b9fac62a5760a97b9a64d061ecdad03adc6486a9e9d80235"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/comm-entry-identity-checks.log",
+      "sha256": "9878eba8447e92925d0a5bbb71532f089d353d33719ada1b7493bc10e67f0288"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/hold_recording_identified/build_identity.json",
+      "sha256": "69e893da150bea3d8cf5c1927999e593fb5c4e9094c18f3483185e2f6756dabe"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/hold_recording_identified/result.json",
+      "sha256": "3e3851e06d70cd368e7c8f047bec4a81a95299295faf9337baa1d38681e98455"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_15ms/request.json",
+      "sha256": "3dc2eee0cc8a32453709dbe34660c59273b76518bb2b88bc2bd26dc40b0cda16"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_15ms/result.json",
+      "sha256": "6ec78d3d327447100d9c8fcec28d6eaa73e7b201bd65a9877c55a1ce42e88c0d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_15ms/packets.jsonl",
+      "sha256": "3610aa5b31e88718f920a6f51573bf5c558648f86673924824abd8c80f5d46d8"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_15ms/timing_fixture.json",
+      "sha256": "22904c9d262d0312277f7edb3e3ffa767dc90aa506bac56d53629c568318f597"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/recorded_startup_delays/request.json",
+      "sha256": "ffdc0cd7831a0e315e69a1cae39846f017a3a60c025efba33ef7abb920cf9fd6"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/recorded_startup_delays/result.json",
+      "sha256": "e0a0d4c9aeafca65fd22b0353cbcefb3bb6cd5271ab2e38c5f1872e4f4a59c31"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/recorded_startup_delays/packets.jsonl",
+      "sha256": "5ed703f06f3124f56cc4465f4b2512a5b0e2a286f8f1f710a282014e7e0fd327"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/recorded_startup_delays/timing_fixture.json",
+      "sha256": "8794fbe0b82696032f79f313efeb862f81e7f99d2486a8a284a4252f61585c72"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_30ms/request.json",
+      "sha256": "09dcffb398ebdf7e0d9b8af27ceac7359f1eed03cfad4e6d9f625588ca2c1abe"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_30ms/result.json",
+      "sha256": "33ee4b5d374e3cf94fef48c9ad64cf72186f06913d933616a3260a54c243bb9f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_30ms/packets.jsonl",
+      "sha256": "9b17ccccd0c2bfad9b6f655f993d06214c9f6e3bb53fb9a044fc57d3b4f6e057"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/timing_checks_v2/ack_30ms/timing_fixture.json",
+      "sha256": "09fdbf57678e1997be795f2704a231953aac91259f143408a320761fe402548d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/drop_ack/native_result.json",
+      "sha256": "4844f393927f3603b8c44b2d2acffad43003cda70b8cce7729d0c2fff88e23fd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/drop_ack/mock.json",
+      "sha256": "0f56d951c5091b3e76cc1de79311eb756871bdbdfdcd9f69eb495225b20c0830"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/drop_ack/lifecycle.json",
+      "sha256": "2c75193c7ee093eb8a71b020b7e7a2928e1a7a246a24272aaa4d696fe5410582"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/drop_ack/packet_timing.json",
+      "sha256": "2b2a0aa17e3339130e45027d935309a192830cb0654dbf4a77ddeeef495ec0fd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/disconnect/native_result.json",
+      "sha256": "46d1b3ae42dfbb15b7f31a747b859e79e2450dde01aff2d4b5139ba5d0080032"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/disconnect/mock.json",
+      "sha256": "e75028aa827d393aba1d451e522d3db2729ee4c16c606db7ed5fdd058d4672ed"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/disconnect/lifecycle.json",
+      "sha256": "f9a12b5dc383c238a294470f3192ee0620ab4a04d270f3e1252dce64733c43bc"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/disconnect/packet_timing.json",
+      "sha256": "eea1b6b20e7f11d73b59a6adef3e3f96fa8741d1cc2963b81984bdfac7938000"
+    }
+  ],
+  "additional_timing_fixtures": {
+    "scope": "synthetic ACK publication delays; not reconstructed cabinet playback and not proof that cache value 1 improves hardware timing",
+    "ack_15ms_first_50_packets": {
+      "returncode": 0,
+      "passed": true,
+      "error": null,
+      "sent_packets": 364,
+      "motion_packets_sent": 301,
+      "stop_acknowledged": false,
+      "maximum_ack_ms": 16.640664,
+      "cache_while_trajectory_tcp": [
+        [
+          1,
+          false
+        ]
+      ],
+      "fifo_size": 3,
+      "queue_gaps": 0,
+      "rpc_requests": [
+        20389,
+        389616,
+        87244,
+        26793
+      ]
+    },
+    "recorded_first_two_ack_waits_as_injected_delays": {
+      "returncode": 1,
+      "passed": false,
+      "error": "packet release missed a complete slot; stopping without catch-up burst",
+      "sent_packets": 2,
+      "motion_packets_sent": 0,
+      "stop_acknowledged": true,
+      "maximum_ack_ms": 19.892447,
+      "cache_while_trajectory_tcp": [
+        [
+          1,
+          false
+        ]
+      ],
+      "fifo_size": 3,
+      "queue_gaps": 1,
+      "rpc_requests": [
+        20389,
+        389616,
+        87244,
+        26793
+      ]
+    },
+    "ack_30ms": {
+      "returncode": 1,
+      "passed": false,
+      "error": "ACK seq=0: ACK timeout",
+      "sent_packets": 2,
+      "motion_packets_sent": 0,
+      "stop_acknowledged": true,
+      "maximum_ack_ms": null,
+      "cache_while_trajectory_tcp": [
+        [
+          1,
+          false
+        ]
+      ],
+      "fifo_size": 3,
+      "queue_gaps": 1,
+      "rpc_requests": [
+        20389,
+        389616,
+        87244,
+        26793
+      ]
+    },
+    "native_ack_threshold_ms": 20,
+    "startup_packets": 2,
+    "fifo_model_packets": 3
+  },
+  "additional_transport_faults": {
+    "drop_ack": {
+      "error": "ACK timeout",
+      "committed_cycles": 0,
+      "failure_phase": "ACK",
+      "failed_seq": 2,
+      "command_state_preserved": true,
+      "stop_frames_received_by_model": 1,
+      "received_packets": 3,
+      "acknowledged_packets": 2,
+      "sent_but_uncommitted_packet": true,
+      "scope": "stop requested; TCP closure cannot prove controller received a stop"
+    },
+    "disconnect": {
+      "error": "TCP closed while waiting for ACK",
+      "committed_cycles": 0,
+      "failure_phase": "ACK",
+      "failed_seq": 2,
+      "command_state_preserved": true,
+      "stop_frames_received_by_model": 0,
+      "received_packets": 3,
+      "acknowledged_packets": 2,
+      "sent_but_uncommitted_packet": true,
+      "scope": "stop requested; TCP closure cannot prove controller received a stop"
+    }
+  },
+  "probe_build_identity": {
+    "offline_checked": true,
+    "trajectory_tcp_opened": false,
+    "scope": "entry/model/native hashes now saved in every c12b_comm_test log; identity matched current files",
+    "file": {
+      "path": "build-deps/c12b-dangerous-hardware-cachefix/hold_recording_identified/build_identity.json",
+      "sha256": "69e893da150bea3d8cf5c1927999e593fb5c4e9094c18f3483185e2f6756dabe"
+    }
+  }
+}

@@ -1,0 +1,258 @@
+{
+  "audit_passed": true,
+  "passed": true,
+  "cycles": 14315,
+  "samples_1ms": 229040,
+  "accepted_targets": 27,
+  "failure": "",
+  "stops": [
+    {
+      "name": "danger_18",
+      "passed": true,
+      "cycles": 1039,
+      "maximum_velocity_rad_s": 1.0783796215863159e-05,
+      "maximum_acceleration_rad_s2": 6.2993178853268255e-06,
+      "maximum_drift_rad": 9.928127423543265e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_19",
+      "passed": true,
+      "cycles": 1057,
+      "maximum_velocity_rad_s": 1.0879990981595522e-05,
+      "maximum_acceleration_rad_s2": 6.4400618513848284e-06,
+      "maximum_drift_rad": 9.949559393418374e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_20",
+      "passed": true,
+      "cycles": 1087,
+      "maximum_velocity_rad_s": 1.1760696648628559e-05,
+      "maximum_acceleration_rad_s2": 6.375388928298875e-06,
+      "maximum_drift_rad": 9.942448647089902e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_21",
+      "passed": true,
+      "cycles": 1089,
+      "maximum_velocity_rad_s": 1.1847195526619193e-05,
+      "maximum_acceleration_rad_s2": 6.391480133136269e-06,
+      "maximum_drift_rad": 9.964055544785504e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_22",
+      "passed": true,
+      "cycles": 1104,
+      "maximum_velocity_rad_s": 1.2221230409275559e-05,
+      "maximum_acceleration_rad_s2": 6.418549503431881e-06,
+      "maximum_drift_rad": 9.987420957684873e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_23",
+      "passed": true,
+      "cycles": 1224,
+      "maximum_velocity_rad_s": 1.7134637607949703e-05,
+      "maximum_acceleration_rad_s2": 6.017893908128025e-06,
+      "maximum_drift_rad": 9.982365247643288e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_24",
+      "passed": true,
+      "cycles": 1130,
+      "maximum_velocity_rad_s": 1.2736000013759611e-05,
+      "maximum_acceleration_rad_s2": 6.4083627093144335e-06,
+      "maximum_drift_rad": 9.960766533407411e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_25",
+      "passed": true,
+      "cycles": 1810,
+      "maximum_velocity_rad_s": 4.218819338603957e-06,
+      "maximum_acceleration_rad_s2": 2.2316031462205938e-06,
+      "maximum_drift_rad": 9.331884291219339e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_26",
+      "passed": true,
+      "cycles": 1265,
+      "maximum_velocity_rad_s": 1.3860877839037271e-05,
+      "maximum_acceleration_rad_s2": 6.376756471725384e-06,
+      "maximum_drift_rad": 9.96361565284154e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_27",
+      "passed": true,
+      "cycles": 1489,
+      "maximum_velocity_rad_s": 1.1028808627241318e-05,
+      "maximum_acceleration_rad_s2": 6.327521770373053e-06,
+      "maximum_drift_rad": 9.932394059464222e-05,
+      "native_converged_cycles": 200
+    }
+  ],
+  "physical_limits": {
+    "passed": true,
+    "cycles": 14315,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 229040,
+    "complete": true,
+    "elapsed_ms": 245566.976698,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.0016306121715978922,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 229067,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "validation_policy": {
+    "execution_geometry_queries_per_cycle": 0,
+    "execution_geometry_veto": false,
+    "execution_physical_sample_period_s": 0.001,
+    "original_geometry_audit": "after_run",
+    "prediction_geometry_samples_per_segment": 4,
+    "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+  },
+  "timing": {
+    "full_work_ms": {
+      "count": 14315,
+      "mean": 6.9958256667830945,
+      "p95": 8.814588,
+      "p99": 9.428451,
+      "maximum": 22.419662,
+      "over16_count": 3,
+      "percentile_method": "nearest rank"
+    },
+    "mir_mpc_ms": {
+      "count": 14315,
+      "mean": 6.943874304715334,
+      "p95": 8.76156,
+      "p99": 9.365886,
+      "maximum": 22.370754,
+      "over16_count": 2,
+      "percentile_method": "nearest rank"
+    }
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-hardware-gate27/full_once/request.json",
+      "sha256": "f93c9b95e9a6b2e153e5ad33ac1a94abba4614c04271ab1331a73f58ec998be6"
+    },
+    {
+      "path": "build-deps/c12b-hardware-gate27/full_once/result.json",
+      "sha256": "cddc32a99d0ae1a4acb32ad0970c941d3578abdc8b4ffa6587288e8903a51e9a"
+    },
+    {
+      "path": "build-deps/c12b-hardware-gate27/full_once/summary.json",
+      "sha256": "64ad31fb88496b3e87e300f439c2f4632394c740217596941a970ab42929e826"
+    },
+    {
+      "path": "build-deps/c12b-hardware-gate27/full_once/actual_1ms.csv",
+      "sha256": "ac7c17ee6771d0b98009209ff5a702fc5acd448b4c113a2e0a57dc8a8f5f6697"
+    },
+    {
+      "path": "build-deps/c12b-hardware-gate27/full_once/original_command_audit.csv",
+      "sha256": "efc324cb4f825b76501e493a85beb172d0e50c6b5e68ac06e6998936741d461a"
+    }
+  ],
+  "schema": "microimpc.c12b-hardware-gate27-validation.v1",
+  "date": "2026-11-24",
+  "scope": "offline 17+10; original cabinet 4N prediction acceptance, 1 ms physical checks, original convex post-audit; no transport",
+  "hardware_request": {
+    "path": "build-deps/c12b-hardware-gate27/hardware_request.json",
+    "sha256": "d576b720df837ace67c88f2f089de32a29773d485d95da803ef77c5aadafe877"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-hardware-gate27/identity.json",
+    "sha256": "0b2ad3bb8cb19ccfcefd2fef88bfdab373c41e5df2b202277a278d25087c7dd9"
+  },
+  "audit_source": {
+    "path": "tools/audit_c12b_hardware_gate27.py",
+    "sha256": "d1b4492e6b647626194642b55a8b58607d6d0f44e1c9fca42dc24515bfa908ec"
+  },
+  "hardware_prefix_comparison": {
+    "passed": true,
+    "targets": 17,
+    "cycles": 2021,
+    "analytic_samples": 32336,
+    "q_v_a_equal_within_tolerance": true,
+    "comparison_tolerance": 1e-12,
+    "maximum_sample_difference": {
+      "q": 8.881784197001252e-16,
+      "v": 2.220446049250313e-16,
+      "a": 0.0
+    },
+    "maximum_trace_q_difference": 8.881784197001252e-16,
+    "all_reached_states_exactly_equal": true,
+    "startup_hold_samples_skipped": 32,
+    "files": [
+      {
+        "path": "example/python/output/c12b_all_goals/20261119_172326_883343/request.json",
+        "sha256": "d576b720df837ace67c88f2f089de32a29773d485d95da803ef77c5aadafe877"
+      },
+      {
+        "path": "example/python/output/c12b_all_goals/20261119_172326_883343/result.json",
+        "sha256": "10b5cd47258b2661c3a0302dc7f1ec04f98b7d40148a720d3ca4fff016f07354"
+      },
+      {
+        "path": "example/python/output/c12b_all_goals/20261119_172326_883343/command_1ms.csv",
+        "sha256": "f1d85539ac2088b35cba2181d245f5542918ca721681b74303c343c7e7d4431a"
+      }
+    ]
+  },
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "python_tests": 10,
+    "native_stop_checks_passed": true,
+    "case_result_sha256": "cddc32a99d0ae1a4acb32ad0970c941d3578abdc8b4ffa6587288e8903a51e9a",
+    "files": [
+      {
+        "path": "tools/audit_c12b_hardware_gate27.py",
+        "sha256": "d1b4492e6b647626194642b55a8b58607d6d0f44e1c9fca42dc24515bfa908ec"
+      },
+      {
+        "path": "tests/offline/test_c12b_hardware_gate27.py",
+        "sha256": "10d6314232e23b7aaf0cc7565032a91a5a0d6d1d278cc6c8020fd6db3eea2fb9"
+      },
+      {
+        "path": "tools/c12b_dangerous_goals/hardware_gate_stop_checks.cpp",
+        "sha256": "d4f2389a211d8233f7edcb58e871f231b9648e7fd6bb8709ef87929f4f24b963"
+      },
+      {
+        "path": "build-deps/c12b-hardware-gate27/verification.log",
+        "sha256": "71c5f517a1be37587f7b5c031c2d149ba6f97459e7847f682e47fa133effa90d"
+      },
+      {
+        "path": "build-deps/c12b-hardware-gate27/stop_checks.log",
+        "sha256": "2ab1e28639d1c149b4f708f66906321802fe16385bf0d9d0384d29527acb8bc4"
+      },
+      {
+        "path": "build-deps/c12b-hardware-gate27/native/hardware_gate_stop_checks",
+        "sha256": "f6114c707bfc2db09bd1ac39965efaa20cfac5d7ff65b36d41eeb35d70ac1a65"
+      }
+    ]
+  }
+}

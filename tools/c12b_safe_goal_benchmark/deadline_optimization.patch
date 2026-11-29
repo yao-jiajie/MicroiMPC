@@ -1,0 +1,152 @@
+--- prediction_geometry.cpp
++++ prediction_geometry.cpp
+@@ -24,6 +24,15 @@
+     void recordMeritEvent(const MeritEvent& e) noexcept
+     {if(observed_merit.count<observed_merit.events.size())observed_merit.events[observed_merit.count++]=e;else ++observed_merit.dropped;}
+ }
++namespace microi_mpc::experiment
++{
++    namespace { thread_local double endpoint_trust_rad = 0.; }
++    void setDeadlineTrialTrust(double radius) noexcept { endpoint_trust_rad = radius; }
++}
++namespace microi_mpc::experiment
++{
++    extern thread_local bool deadline_physical_incumbent;
++}
+ namespace microi_mpc
+ {
+     Result<mpc::MpcOutput> MicroiMPC::computePredictionGeometry(size_t reference_index,
+@@ -31,7 +40,9 @@
+                                                                 double cabinet_budget_s)
+     {
+         using Out = Result<mpc::MpcOutput>;
+-        const auto& options = config_.cbf.prediction;
++        auto options = config_.cbf.prediction;
++        if (experiment::endpoint_trust_rad > 0.)
++            options.trust_region_rad = std::min(options.trust_region_rad, experiment::endpoint_trust_rad);
+         double budget = options.wall_budget_s;
+         if (cabinet_budget_s > 0) budget = budget > 0 ? std::min(budget, cabinet_budget_s) : cabinet_budget_s;
+         const auto elapsed = [&]()
+@@ -506,6 +517,50 @@
+                 seed_h = checked.value;
+             }
+         }
++        // Probe the original shifted seed only when another expensive SQP step
++        // would compete with the remaining time. The backup must independently
++        // pass today's hard rows, dynamics/analytic gates and 4N validation.
++        constexpr double reserve_s = .012;
++        bool attempted_backup = false;
++        const auto considerBackup = [&]() {
++            if (attempted_backup || accepted || budget <= 0 || !merit_incumbent || expired() ||
++                budget - elapsed() > reserve_s ||
++                anchored.value < 0. ||
++                anchored.value >= config_.mpc.hpipm_geometry_backoff_m - options.tolerance_m ||
++                initial.value.max_box_violation > 1e-12)
++                return false;
++            attempted_backup = true;
++            // No optimized step is taken. The identical shifted jerk
++            // sequence is checked against the physical affine rows and
++            // rechecked in the nonlinear model before being considered.
++            struct PhysicalIncumbentScope {
++                PhysicalIncumbentScope() { experiment::deadline_physical_incumbent = true; }
++                ~PhysicalIncumbentScope() { experiment::deadline_physical_incumbent = false; }
++            };
++            auto backup = [&]() {
++                const PhysicalIncumbentScope check_unmodified_shift;
++                return mpc_->dampPrediction(initial.value, initial.value, reference_, reference_index,
++                                            incumbent_geometry, options.trust_region_rad, .5);
++            }();
++            if (!backup || expired()) return false;
++            // A rejected backup must leave the current SCP linearization
++            // and its correction rows available to the next attempt.
++            std::vector<mpc::GeometryKnot> backup_geometry(prediction_anchors_.size());
++            auto checked = evaluate(backup.value, backup_geometry, false, verify_original, true);
++            if (!checked || checked.value < 0. ||
++                backup.value.objective_value > initial.value.objective_value + 1e-8 || expired())
++                return false;
++            auto retained = mpc_->retainPrediction(backup.value);
++            if (!retained) return false;
++            backup.value.min_geometry_h = checked.value;
++            backup.value.geometry_step_length = 1;
++            backup.value.reused_feasible_seed = backup.value.solver_success = true;
++            backup.value.solver_converged = backup.value.geometry_converged = false;
++            backup.value.solver_status = -1;
++            if (verify_original) prediction_original_accepted_ = prediction_original_candidate_;
++            accepted = std::move(backup.value);
++            return true;
++        };
+         for (int iteration = 0; !accepted && iteration < options.max_iterations; ++iteration)
+         {
+             if (expired()) return Out::failure(ErrorCode::kSolverFailed, "prediction deadline before QP");
+@@ -518,6 +573,7 @@
+                 last_error = "QP admission reserved remaining budget for a validated seed";
+                 break;
+             }
++            if (iteration > 0 && considerBackup()) break;
+             ++iterations;
+             Out candidate;
+             bool require_qp = true;
+@@ -583,6 +639,39 @@
+             auto actual = evaluate(candidate.value, prediction_candidate_, false, verify_original, clearance_only);
+             if (!actual) return Out::failure(actual.code, actual.message);
+             bool candidate_rows_complete=!clearance_only;
++            // The discrepancy between the affine and nonlinear clearance is
++            // an estimate used to choose a cheaper trial, not a bound.
++            if (iteration == 0 && !correction_pending && !feasibility_only &&
++                !verify_original && clearance_only && !expired() &&
++                anchor_box_violation <= 1e-12 && anchored.value > options.tolerance_m &&
++                actual.value < -.0005 && std::isfinite(candidate.value.min_predicted_h))
++            {
++                const double discrepancy = candidate.value.min_predicted_h - actual.value;
++                const double endpoint_room = std::min(anchored.value, candidate.value.min_predicted_h);
++                if (discrepancy > 0 && endpoint_room > 0)
++                {
++                    const double alpha = std::clamp(std::sqrt(.5 * endpoint_room / discrepancy), .01, .5);
++                    auto trial = mpc_->dampPrediction(initial.value, candidate.value, reference_,
++                                                     reference_index, prediction_anchors_, trust, alpha);
++                    if (trial && !expired() &&
++                        trial.value.objective_value < anchor_cost - 1e-8)
++                    {
++                        ++backtracks;
++                        auto checked = evaluate(trial.value, prediction_correction_base_, false, false, true);
++                        if (!checked) return Out::failure(checked.code, checked.message);
++                        if (checked.value >= -options.tolerance_m)
++                        {
++                            candidate = std::move(trial);
++                            actual = checked;
++                            prediction_candidate_.swap(prediction_correction_base_);
++                            step = 0;
++                            for (int k = 0; k < N; ++k)
++                                step = std::max(step, jointMaxAbsDiff(candidate.value.predicted_knots[k],
++                                                                     prediction_anchors_[k].anchor));
++                        }
++                    }
++                }
++            }
+             // Once nonlinear restoration has been needed for this target,
+             // correct a rejected proposal around its own geometry before
+             // another full tracking QP. Each projection retains all hard rows.
+@@ -593,6 +682,7 @@
+             {
+                 for (int correction = 0; correction < options.nonlinear_restoration_steps; ++correction)
+                 {
++                    if (considerBackup()) break;
+                     if (expired()) return Out::failure(ErrorCode::kSolverFailed, "nonlinear correction deadline");
+                     if(!candidate_rows_complete)
+                     {
+@@ -630,6 +720,7 @@
+                     if (actual.value >= -options.tolerance_m) break;
+                 }
+             }
++            if (accepted) break;
+             // A capped QP may increase even the exact quadratic objective.
+             // Search only a descent direction, before paying for geometry.
+             // This adds no merit allowance and retains every acceptance gate.
+@@ -945,6 +1036,7 @@
+             double current_h = restoration_candidate->h;
+             for (int repair = 0; repair < options.nonlinear_restoration_steps; ++repair)
+             {
++                if (considerBackup()) break;
+                 if (expired()) return Out::failure(ErrorCode::kSolverFailed,"nonlinear restoration deadline");
+                 auto linearized = evaluate(plan, prediction_candidate_, false);
+                 if (!linearized) return Out::failure(linearized.code, linearized.message);

@@ -35,9 +35,12 @@ class MockTrajectoryRpc:
     TABLE, ENTER, EXIT = 0x4FA5, 87244, 26793
     FIFO = 0x5F1F0
 
-    def __init__(self, *, reject_enter=False, reject_exit=False):
+    def __init__(self, *, reject_enter=False, reject_exit=False, fifo_size_expected=10, reject_fifo=False):
         self.reject_enter = reject_enter
         self.reject_exit = reject_exit
+        self.reject_fifo = reject_fifo
+        self.fifo_size_expected = fifo_size_expected
+        self.fifo_size_requests = []
         self.requests = []
         self.enter_ready = None
         self.exit_ready = None
@@ -100,11 +103,15 @@ class MockTrajectoryRpc:
                 else:
                     argument = one_field(one_field(body, 3, 2), 1, 0)
                     if method == self.FIFO:
-                        assert argument == 10, 'guarded queue experiment fixes FIFO at 10'
-                        self.fifo_size_callback(argument)
+                        assert argument == self.fifo_size_expected, 'unexpected requested FIFO size'
+                        self.fifo_size_requests.append(argument)
+                        if not self.reject_fifo:
+                            self.fifo_size_callback(argument)
                     else:
                         assert argument == 0, 'SDK trajectory mode argument must be zero'
-                    rejected = (method == self.ENTER and self.reject_enter) or (method == self.EXIT and self.reject_exit)
+                    rejected = ((method == self.ENTER and self.reject_enter) or
+                                (method == self.EXIT and self.reject_exit) or
+                                (method == self.FIFO and self.reject_fifo))
                     if method == self.ENTER and self.enter_ready is not None:
                         rejected = rejected or not self.enter_ready()
                     if method == self.EXIT and self.exit_ready is not None:

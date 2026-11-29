@@ -1,0 +1,21 @@
+--- hpipm_solver.cpp
++++ hpipm_solver.cpp
+@@ -24,6 +24,7 @@
+ namespace microi_mpc::experiment
+ {
+     namespace { thread_local DampingFeedbackCost selected_damping; }
++    thread_local bool deadline_physical_incumbent = false;
+     DampingFeedbackCost currentDampingFeedbackCost() noexcept { return selected_damping; }
+     DampingFeedbackCost exchangeDampingFeedbackCost(DampingFeedbackCost cost)
+     {
+@@ -1467,7 +1468,9 @@
+                 if (!row.active) continue;
+                 double h = row.h;
+                 for (int j = 0; j < p.n; ++j) h += row.grad[j] * (position[j] - geometry[sample].anchor[j]);
+-                if (!std::isfinite(h) || h < p.config.hpipm_geometry_backoff_m - p.cbf.prediction.tolerance_m)
++                const double required = experiment::deadline_physical_incumbent ? 0. :
++                    p.config.hpipm_geometry_backoff_m - p.cbf.prediction.tolerance_m;
++                if (!std::isfinite(h) || h < required)
+                     return fail("full affine geometry scan");
+                 physical.min_predicted_h = std::min(physical.min_predicted_h, h);
+             }

@@ -1,0 +1,269 @@
+{
+  "schema": "microimpc.c12b-queue-clock-fix-validation.v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "scope": "recorded cabinet timestamps and localhost packet tests only; no robot connection or motion by this work",
+  "hardware_executed": false,
+  "clock_policy": "nominal_host_timeline",
+  "nominal_consumption_rate": 1.0,
+  "clock_rate_validated": false,
+  "playback_telemetry": false,
+  "fixed_engineering_allowance_ms": 5.0,
+  "limitation": "fixed engineering allowance does not certify synchronization or arbitrary independent-clock drift; previous 1.001-rate conservatism is not retained",
+  "native_qp_cap": 20,
+  "horizon": 32,
+  "prediction_horizon_s": 0.512,
+  "maximum_admitted_work_ms": 32.0,
+  "unchanged": [
+    "27 spatial goals",
+    "MIR direct every cycle",
+    "motion bounds v*0.5/a,j*1",
+    "4N complete sphere/field + SHUA candidate checks",
+    "continuous cubic + 1 ms motion checks",
+    "5 ms fixed allowance",
+    "ACK-only credit",
+    "before-send budget/headroom check",
+    "absolute 32 ms work cap",
+    "200-cycle safe-stop acceptance"
+  ],
+  "hardware_log_replay": {
+    "passed": true,
+    "acknowledged_packets": 3163,
+    "admissions_checked": 3162,
+    "last_admission": {
+      "seq": 3163,
+      "elapsed_s": 50.542371586,
+      "old_headroom_ms": 10.086042414004906,
+      "nominal_headroom_ms": 60.62841400000252,
+      "old_budget_ms": 6.586042414004907,
+      "nominal_budget_ms": 32.0
+    },
+    "old_extra_clock_debit_ms": 50.54237158599444,
+    "new_flags_on_recorded_postcheck": {
+      "passed": false,
+      "native_passed": false,
+      "task_completed": false,
+      "physical_stop_verified": true,
+      "hardware_postcheck_passed": true
+    },
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/hardware_log_replay/report.json",
+        "sha256": "83fb405596a4aaf572c789dc743225f25addbe25f0cf27d912fe8db9c8e09ef3"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/hardware_log_replay/replay_input.json",
+        "sha256": "297ec7423878448b2d638eb271e6b0d32873826f1aae7caca9e7463fca83f0b3"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/hardware_log_replay/native_checks.log",
+        "sha256": "0f1142bde562f3a6a1044f797d7adb36c1310f995787dbf7d224629da61dd824"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/hardware_log_replay/queue_clock_replay.png",
+        "sha256": "89db20bcc0116942fbf912a15b8665bb6969de52d2763b0d6aa8c75006adfeb6"
+      }
+    ]
+  },
+  "full_mock": {
+    "passed": true,
+    "fifo_size": 4,
+    "cabinet_fifo_modified": false,
+    "cycles": 24994,
+    "packets": 24996,
+    "acknowledged_packets": 24995,
+    "queue_gaps": 0,
+    "played_before_disconnect": true,
+    "timing_ms": {
+      "count": 24994,
+      "mean": 8.632578653116749,
+      "p95": 11.102092999999998,
+      "p99": 12.055677,
+      "maximum": 25.493779,
+      "over16_count": 13,
+      "percentile_method": "nearest rank"
+    },
+    "maximum_ack_ms": 15.184550999999999,
+    "minimum_estimated_headroom_ms": 26.365142999999996,
+    "last_estimated_headroom_ms": 58.49763600002234,
+    "physical_limits": {
+      "passed": true,
+      "cycles": 24994,
+      "dof": 6,
+      "comparison_tolerance": 1e-09,
+      "max_physical_violation": {
+        "q": 0.0,
+        "v": 0.0,
+        "a": 0.0,
+        "jerk": 0.0
+      },
+      "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+    },
+    "original_geometry_repeated": false,
+    "original_evidence_reused": false,
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/request.json",
+        "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/session.json",
+        "sha256": "5d1b48ceb2fe61831465413c6c0b8fa8182f933c413d0ee6d83edf76e805f635"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/result.json",
+        "sha256": "d60055cb71a910501076eb87112fe3c312ff9c34d6e209982a7c6e4abadab8eb"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/native_result.json",
+        "sha256": "130bf44d246b2825c0cbe17c3e014269b70a00a1287d3a5a1b59659d355ab140"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/mock.json",
+        "sha256": "fa52eecba4f8962bfa445c9449d62969e4252a3ec88d3c4b5215ab15c72cafbb"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/audit.json",
+        "sha256": "c03c0cdf5d186cc078c14c91f963143bda30b4b63bbe75b4d008068c93d5f7b0"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/mock27_fifo4/build_identity.json",
+        "sha256": "041a58fb6a64197daf6dfcbefedaaaf4671c91e0a08cdb3d287edcaab87475c8"
+      }
+    ]
+  },
+  "fault_tests": [
+    {
+      "kind": "fault_drop_ack",
+      "expected_failure_observed": true,
+      "failure": "ACK timeout",
+      "failed_attempt": {
+        "budget_ms": 22.9844,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 51.284185,
+        "error": "ACK timeout",
+        "estimated_headroom_ms": 26.4844,
+        "phase": "ACK",
+        "seq": 2,
+        "target_index": 0
+      },
+      "stop_requested": true,
+      "stop_received_by_mock": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_drop_ack/result.json",
+          "sha256": "d77eb221d21207e050e2caa33931c0285cd268037e793dd6ed4d045acc93293f"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_drop_ack/native_result.json",
+          "sha256": "d77eb221d21207e050e2caa33931c0285cd268037e793dd6ed4d045acc93293f"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_drop_ack/mock.json",
+          "sha256": "ea52f0ba6cb9a3214e3dc6c0aba484a898f5774112984706dc1133fde4f3bb09"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_drop_ack/packet_timing.json",
+          "sha256": "837922b037ba03bbb4b496aa33d94bba076307544716190d3d3a8699fb2db876"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_drop_ack/lifecycle.json",
+          "sha256": "cf99d5a6d157eeb0eed904c4379ce9cd98238f21ef379f9e7adbc9e6d6ae5131"
+        }
+      ]
+    },
+    {
+      "kind": "fault_disconnect",
+      "expected_failure_observed": true,
+      "failure": "TCP closed while waiting for ACK",
+      "failed_attempt": {
+        "budget_ms": 23.016468,
+        "command_state_preserved": true,
+        "committed": false,
+        "elapsed_ms": 16.107225,
+        "error": "TCP closed while waiting for ACK",
+        "estimated_headroom_ms": 26.516467999999996,
+        "phase": "ACK",
+        "seq": 2,
+        "target_index": 0
+      },
+      "stop_requested": true,
+      "stop_received_by_mock": false,
+      "files": [
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_disconnect/result.json",
+          "sha256": "b222ae23803d76d2b943dc22909ac510be59899d37c588340bd645818390e486"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_disconnect/native_result.json",
+          "sha256": "b222ae23803d76d2b943dc22909ac510be59899d37c588340bd645818390e486"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_disconnect/mock.json",
+          "sha256": "581138711a9b127623b4d71ea419e315378b45c2f432e33e7f3dbf08bdbdac38"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_disconnect/packet_timing.json",
+          "sha256": "c28f7aa791bfdf09a5ca8a8dc7327ad21abdddc4bac7a3876f689d7d2dab12e8"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware-queueclock/fault_disconnect/lifecycle.json",
+          "sha256": "d5db174573138a5c35532be2a836a1c1eb396c1744e549f5a06b31869beb3e41"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "python_count": 14,
+    "cpp_count": 2,
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/python_checks.log",
+        "sha256": "d157bd64dbd4974ddae966ecdbffa766ed3ecb69c75a7c3a62f3791298895b56"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware-queueclock/ctest.log",
+        "sha256": "c940f34bb11d6d8b84dceadc608a6fd70548200051ae2a0ce502c6e02d7c5b76"
+      }
+    ]
+  },
+  "native_identity": {
+    "path": "build-deps/c12b-dangerous-hardware-queueclock/identity.json",
+    "sha256": "041a58fb6a64197daf6dfcbefedaaaf4671c91e0a08cdb3d287edcaab87475c8"
+  },
+  "binary": {
+    "path": "build-deps/c12b-dangerous-hardware-queueclock/native/c12b_dangerous_hardware",
+    "sha256": "89b4af2740ce1b156809b4c8986c574c92490a7366367df412b5f7cdc861d4cd"
+  },
+  "sources": [
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "6d57e230e0442ea863466b23266d3a9c84369a3f96cded031863edf9cb19e9c3"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "2cd03e37314b7332cf067c25c999f3021c386562565e18d46e663e17e41a98fe"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/acked_queue_guard.h",
+      "sha256": "ef1bec7cc18c07635fc34c10920c19b455930f6be3192bd8e0755cb358ee0c1b"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/queue_clock_checks.cpp",
+      "sha256": "dbe118c37b13c49cc949896fa0a3f2c746273e19846f1bf87a88ca45cfed2a85"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/CMakeLists.txt",
+      "sha256": "917ec1f26d95f9342f90fa06a91980865dee22bdca95537c84bdcabac9c239f6"
+    },
+    {
+      "path": "tools/replay_c12b_queue_clock.py",
+      "sha256": "4a5692ac79fa180a9881bf4fcb9855f46f8c834cb83ca88643687d4c65b4a772"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_hardware.py",
+      "sha256": "ce813b119ddeecc5bae7db2f840635991770fd3f1175868c4590b669c8550762"
+    }
+  ]
+}

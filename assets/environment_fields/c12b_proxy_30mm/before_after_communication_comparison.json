@@ -1,0 +1,227 @@
+{
+  "schema": "microimpc.c12b-before-after-communication-comparison.v1",
+  "date": "2026-11-24",
+  "scope": "read-only comparison of saved operator hardware evidence; no cabinet parameter change or motion",
+  "comparison_completed": true,
+  "earlier_comparison_gap": "prior debugging did not include the same-day successful reset with exactly matching build",
+  "facts": {
+    "reset_build_identity_identical": true,
+    "reset_entry_sha256": "de33e1bad0764fc386ffccb8a2f58f53391f316dac42df1fa4b3fce4060c8f36",
+    "reset_binary_sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3",
+    "reset_static_request_identical": true,
+    "maximum_start_difference_deg": 0.0014310024752698335,
+    "hardware_profile_compared_fields": [
+      "robot",
+      "cabinet",
+      "axis_group",
+      "controller_version",
+      "web_version",
+      "general_version",
+      "limits",
+      "parameters",
+      "rpc_table",
+      "servo_status",
+      "control_status",
+      "robot_status",
+      "operation_status"
+    ],
+    "hardware_profile_fields_identical": true,
+    "product_library_sha256_identical": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "qp_overlay_sha256_identical": "72054b91d3cb8a1ca04ea0a0248827d71b756c65f628e4a75f3dc5739d6329f8",
+    "unchanged_protocol": {
+      "wire_profile": "native16",
+      "schedule": "paced",
+      "ack_timeout_ms": 20
+    },
+    "before_budget_failure_rpc_events": [
+      "enter_rpc_begin",
+      "enter_rpc_end",
+      "startup_begin",
+      "stop_begin",
+      "stop_end"
+    ],
+    "first_set3_rpc_events": [
+      "enter_rpc_begin",
+      "enter_rpc_end",
+      "fifo_rpc_begin",
+      "fifo_rpc_end",
+      "startup_begin",
+      "stop_begin",
+      "stop_end"
+    ]
+  },
+  "cases": {
+    "original_budget_failure": {
+      "log": "example/python/output/c12b_dangerous_goals/20261124_144917_480554",
+      "passed": false,
+      "failure": "prediction batch deadline",
+      "cycles": 3161
+    },
+    "same_day_reset_success": {
+      "log": "example/python/output/c12b_reset/20261124_153257_674067",
+      "passed": true,
+      "sent_packets": 204,
+      "acknowledged_packets": 203,
+      "motion_packets_sent": 141,
+      "maximum_ack_ms": 9.582259,
+      "enter_wall_ms": 40.189925,
+      "first_four_ack_ms": [
+        9.582259,
+        6.701887,
+        2.91196,
+        2.836769
+      ]
+    },
+    "first_cache3_attempt": {
+      "log": "example/python/output/c12b_dangerous_goals/20261124_154237_797552",
+      "passed": false,
+      "failure": "insufficient ACKed queue headroom for work; before control=102, expected 1; before servo=5, expected 1; after control=2, expected 1; after servo=3, expected 1",
+      "cycles": 0
+    },
+    "same_binary_reset_failure": {
+      "log": "example/python/output/c12b_reset/20261124_154315_064777",
+      "passed": false,
+      "sent_packets": 49,
+      "acknowledged_packets": 48,
+      "motion_packets_sent": 0,
+      "maximum_ack_ms": 19.145009,
+      "error": "ACK seq=48: TCP closed while waiting for ACK",
+      "enter_wall_ms": 40.224076,
+      "first_four_ack_ms": [
+        19.145009,
+        15.786092,
+        15.679352,
+        16.600337
+      ]
+    },
+    "later_old_binary_failure": {
+      "log": "example/python/output/c12b_reset/20261124_160237_254682",
+      "passed": false,
+      "sent_packets": 48,
+      "acknowledged_packets": 47,
+      "motion_packets_sent": 0,
+      "maximum_ack_ms": 19.620759,
+      "error": "ACK seq=47: TCP closed while waiting for ACK",
+      "enter_wall_ms": 39.9217,
+      "first_four_ack_ms": [
+        19.620759,
+        15.741526,
+        16.567251,
+        15.670576
+      ]
+    },
+    "two_packet_reset_failure": {
+      "log": "example/python/output/c12b_reset/20261124_161021_533391",
+      "passed": false,
+      "sent_packets": 2,
+      "acknowledged_packets": 0,
+      "motion_packets_sent": 0,
+      "maximum_ack_ms": null,
+      "error": "ACK seq=0: ACK timeout",
+      "enter_wall_ms": 40.375052,
+      "first_four_ack_ms": [
+        20.107738,
+        null
+      ]
+    },
+    "cache1_hold_failure": {
+      "log": "example/python/output/c12b_comm_test/20261124_163248_298154",
+      "passed": false,
+      "sent_packets": 1,
+      "acknowledged_packets": 0,
+      "motion_packets_sent": 0,
+      "maximum_ack_ms": null,
+      "error": "ACK seq=0: ACK timeout",
+      "enter_wall_ms": 40.8875,
+      "first_four_ack_ms": [
+        20.08849
+      ]
+    }
+  },
+  "interpretation": {
+    "proven": "same reset software and visible profile succeeded before the first recorded setFifoSize(3), then failed; no reset QP or queue-budget code runs in that entry",
+    "primary_regression_candidate": "new cache-setting RPC and its controller session/runtime side effects; not proven as the unique cause",
+    "not_proven": [
+      "runtime playback capacity",
+      "original runtime cache value",
+      "cache setting persistence across modes",
+      "reason for missing/late ACK0"
+    ],
+    "cache1_outcome": "operator test failed; value 1 was a library default, not a readback of the previously working cabinet value",
+    "next_scope": "preserve the working software evidence; isolate added cache configuration from queue-clock math and collect actual controller/wire evidence; no further guessed settings applied"
+  },
+  "files": [
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/result.json",
+      "sha256": "21a6ecece01cd6a08710b3ff9616d004084debf01e224c4c8be03ebc96db8cfc"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/request.json",
+      "sha256": "53ede2f6c5b9d5f84f67c22cc3e1274893d924f3395610d2d3c388bc7079f50c"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/build_identity.json",
+      "sha256": "c64916665a48f3bdaa758b6adcf544a40c6cacb1f79efa2609eb0ed45ded7a10"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_154315_064777/result.json",
+      "sha256": "4bb19f78629f2942b198639becaefc2866cc4706662d89ed8c27a5d732baf341"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_154315_064777/request.json",
+      "sha256": "793a225609f4cc2ae82ee353ea0019914518ada1330708cd61aa1f7d43fe9a32"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_154315_064777/build_identity.json",
+      "sha256": "c64916665a48f3bdaa758b6adcf544a40c6cacb1f79efa2609eb0ed45ded7a10"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_144917_480554/result.json",
+      "sha256": "fb63033017d8381028219993ea15e8a88805f2ac395f93e7b47b725b3bea4cf8"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_144917_480554/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_144917_480554/build_identity.json",
+      "sha256": "d132c43b4111743a52cb95b69b78ed5c69a09b6fe49bc1e84fa94689e7586d19"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_154237_797552/result.json",
+      "sha256": "1490ae81a102c7191301e0fd9cdb44f71e3c3e122894b3b2ebea6675d5f27465"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_154237_797552/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_154237_797552/build_identity.json",
+      "sha256": "b0c745415eff4aaf55180ed1438f0544d39850459014af746525894a0d6b503b"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/hardware_profile.json",
+      "sha256": "37a5a8d904e495561bbb4641323f52671ec0645699de5fa86ae2126b739ba93b"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_153257_674067/packets.jsonl",
+      "sha256": "d554c53d322536208c4e7ab5e36ae5e2cd138d274363d6ef60c79b468e5d7366"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_154315_064777/hardware_profile.json",
+      "sha256": "31d2c11ce48320fddb90068e60ec4272a0a55cd2c5ef37ed6a80c7ba0da6e0e8"
+    },
+    {
+      "path": "example/python/output/c12b_reset/20261124_154315_064777/packets.jsonl",
+      "sha256": "5cc14e52f23467e726a76495464f659166d766fbbb75a8451273dfb9ddc67819"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_144917_480554/lifecycle.json",
+      "sha256": "0fd7a93a9dc2011f1e526d4f015c9ddd22525869986635880cb8f1ef1e99132f"
+    },
+    {
+      "path": "example/python/output/c12b_dangerous_goals/20261124_154237_797552/lifecycle.json",
+      "sha256": "6daef559cb8b7660454bd05cad25c6e662268782ac9838590e220e55f757fc85"
+    }
+  ]
+}

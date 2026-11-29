@@ -1,0 +1,592 @@
+{
+  "schema": "microimpc.c12b-dangerous-goals-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "passed": false,
+  "scope": "offline 27-goal task attempt, stops on first failure; no hardware transport, feedback model or continuous collision certificate",
+  "original_prefix_count": 17,
+  "appended_dangerous_count": 10,
+  "cycles": 3951,
+  "original_prefix_cycles": 2043,
+  "configuration": {
+    "control_period_s": 0.016,
+    "environment_clearance_m": 0.03,
+    "goal_error_is_diagnostic_only": true,
+    "horizon": 32,
+    "hpipm_inset_tolerance_fraction": 0.01,
+    "jerk_has_only_physical_limit": true,
+    "minimum_response_cycles": 30,
+    "motion_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.5
+    },
+    "near_stationary_cost_tolerance": 0.001,
+    "prediction_horizon_s": 0.512,
+    "prediction_samples_per_segment": 16,
+    "realtime_deadline_enforced": false,
+    "safe_stop_acceleration_rad_s2": 0.001,
+    "safe_stop_drift_rad": 0.0001,
+    "safe_stop_dwell_cycles": 20,
+    "safe_stop_velocity_rad_s": 0.0002,
+    "self_clearance_m": 0.001,
+    "tcp_distance_is_diagnostic_only": true,
+    "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test"
+  },
+  "all_original_targets_reached": true,
+  "all_dangerous_targets_safely_stopped": false,
+  "target_distance_is_not_an_acceptance_gate": true,
+  "completed_targets": 24,
+  "dangerous_targets_attempted": 8,
+  "dangerous_targets_accepted": 7,
+  "failure": "target did not settle",
+  "target_depths": [
+    {
+      "index_one_based": 18,
+      "name": "danger_18",
+      "requested_distance_m": 0.025,
+      "measured_distance_m": 0.025000064697997114,
+      "model_h_m": -0.011864911825122981
+    },
+    {
+      "index_one_based": 19,
+      "name": "danger_19",
+      "requested_distance_m": 0.015,
+      "measured_distance_m": 0.015000183845236313,
+      "model_h_m": -0.018920391598006375
+    },
+    {
+      "index_one_based": 20,
+      "name": "danger_20",
+      "requested_distance_m": 0.005,
+      "measured_distance_m": 0.005000139380803566,
+      "model_h_m": -0.03184003468652429
+    },
+    {
+      "index_one_based": 21,
+      "name": "danger_21",
+      "requested_distance_m": -0.002,
+      "measured_distance_m": -0.0019999091780016492,
+      "model_h_m": -0.035989126165458706
+    },
+    {
+      "index_one_based": 22,
+      "name": "danger_22",
+      "requested_distance_m": -0.005,
+      "measured_distance_m": -0.004999947524378087,
+      "model_h_m": -0.04177763970928979
+    },
+    {
+      "index_one_based": 23,
+      "name": "danger_23",
+      "requested_distance_m": -0.01,
+      "measured_distance_m": -0.009999865012559048,
+      "model_h_m": -0.04550289305151566
+    },
+    {
+      "index_one_based": 24,
+      "name": "danger_24",
+      "requested_distance_m": -0.02,
+      "measured_distance_m": -0.019999803215502557,
+      "model_h_m": -0.05658185077073695
+    },
+    {
+      "index_one_based": 25,
+      "name": "danger_25",
+      "requested_distance_m": -0.03,
+      "measured_distance_m": -0.029999857352596207,
+      "model_h_m": -0.06735805800756514
+    },
+    {
+      "index_one_based": 26,
+      "name": "danger_26",
+      "requested_distance_m": -0.04,
+      "measured_distance_m": -0.03999993306470605,
+      "model_h_m": -0.07600581827156798
+    },
+    {
+      "index_one_based": 27,
+      "name": "danger_27",
+      "requested_distance_m": -0.05,
+      "measured_distance_m": -0.04999998841338604,
+      "model_h_m": -0.08057861733110043
+    }
+  ],
+  "unsafe_goal_replacement": false,
+  "continuous_analytic_state_propagation": true,
+  "dense_audit": {
+    "before_commit": true,
+    "minimum_model_h_m": 3.387855558669084e-15,
+    "minimum_original_environment_h_m": 0.001565404735625442,
+    "minimum_original_self_h_m": null,
+    "sample_period_s": 0.001,
+    "samples": 63216,
+    "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+  },
+  "continuous_time_physical_limits": {
+    "passed": true,
+    "cycles": 3951,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "dangerous_stops": [
+    {
+      "index_one_based": 18,
+      "name": "danger_18",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.025000064697997114,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 104,
+      "final_state": {
+        "a": [
+          0.00011342095145028264,
+          4.248109026008806e-06,
+          5.014877402231832e-06,
+          0.00010112687949407131,
+          4.583972776557067e-05,
+          -8.101158632811689e-10
+        ],
+        "q": [
+          1.6129179343024385,
+          -0.14882305794917988,
+          1.2548073150102763,
+          -0.09423446397421324,
+          -0.04446871608618837,
+          3.6042660877847403
+        ],
+        "v": [
+          -2.3952229089019283e-09,
+          3.192431041743049e-08,
+          4.0176945104164474e-08,
+          -1.696021726012298e-05,
+          -7.702297996452223e-06,
+          1.3627987627273797e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.022947622032047033,
+      "tcp_goal_error_m_diagnostic": 0.023109436310848233,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.00011465570809819115,
+      "maximum_window_acceleration_rad_s2": 0.0006901802432758534,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.014180891599028486,
+      "maximum_window_drift_rad": 9.161798085298434e-05
+    },
+    {
+      "index_one_based": 19,
+      "name": "danger_19",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.015000183845236313,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 119,
+      "final_state": {
+        "a": [
+          3.168472081926943e-05,
+          -0.0001001790800921748,
+          -2.354157840889215e-05,
+          -1.2906097577366354e-05,
+          -7.062063501122933e-05,
+          -9.072603779358701e-10
+        ],
+        "q": [
+          1.7266926988043974,
+          -0.15044883258877925,
+          1.2528098888592962,
+          -0.08436807885351506,
+          -0.004472574823175321,
+          3.6042660877745885
+        ],
+        "v": [
+          -5.889982598872301e-06,
+          1.830464939692189e-05,
+          1.073583305588599e-06,
+          2.3011914656798083e-06,
+          1.3450246023991464e-05,
+          1.7322254741714005e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.02938717538616009,
+      "tcp_goal_error_m_diagnostic": 0.030134810285496194,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 8.234400753500986e-05,
+      "maximum_window_acceleration_rad_s2": 0.0006971071354782791,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.056497441917718,
+      "maximum_window_drift_rad": 5.622164282176323e-05
+    },
+    {
+      "index_one_based": 20,
+      "name": "danger_20",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.005000139380803566,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 127,
+      "final_state": {
+        "a": [
+          2.0985557042108027e-07,
+          -5.667971951159312e-06,
+          -7.687808722955936e-06,
+          -5.033930818845386e-05,
+          0.00018961013022265188,
+          -2.949029909160572e-11
+        ],
+        "q": [
+          1.6112349098227516,
+          -0.14878218744515362,
+          1.2548561144255892,
+          -0.07424031268626313,
+          -0.044458759595023004,
+          3.604266087806028
+        ],
+        "v": [
+          -5.0122905825844555e-08,
+          1.3520034085334753e-06,
+          1.8393507827951794e-06,
+          1.228717503611032e-05,
+          -4.6152240116420495e-05,
+          6.855627177060342e-12
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.04944338478380561,
+      "tcp_goal_error_m_diagnostic": 0.04983227499268916,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.0001717682006193375,
+      "maximum_window_acceleration_rad_s2": 0.0007095940531110333,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.0028635765110326572,
+      "maximum_window_drift_rad": 9.83413029925495e-05
+    },
+    {
+      "index_one_based": 21,
+      "name": "danger_21",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.0019999091780016492,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 133,
+      "final_state": {
+        "a": [
+          4.062708589686048e-05,
+          -0.0002016662347097825,
+          6.0166628623736784e-05,
+          -2.2698821175535372e-05,
+          -0.0001410325094216929,
+          -2.402592014227878e-09
+        ],
+        "q": [
+          1.728651261690971,
+          -0.15106449784428966,
+          1.2519980634202506,
+          -0.06447074133634192,
+          -0.004482254102473381,
+          3.604266087653768
+        ],
+        "v": [
+          -9.912286880187082e-06,
+          5.273057319607477e-05,
+          -1.7810539765239497e-05,
+          5.141290410765054e-06,
+          4.6641919429577655e-05,
+          6.079581282847357e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.053346047191969115,
+      "tcp_goal_error_m_diagnostic": 0.05456975695770673,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.0001791009283704241,
+      "maximum_window_acceleration_rad_s2": 0.0006878128655822826,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.00258101320257923,
+      "maximum_window_drift_rad": 9.758382687719003e-05
+    },
+    {
+      "index_one_based": 22,
+      "name": "danger_22",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.004999947524378087,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 135,
+      "final_state": {
+        "a": [
+          4.064769354439335e-07,
+          -1.1642975646097842e-05,
+          -1.6890135123848182e-05,
+          -6.0081197883563725e-05,
+          0.0002224246276256222,
+          -2.5500435096859064e-10
+        ],
+        "q": [
+          1.6104970967200292,
+          -0.14876740002504502,
+          1.2548739553129693,
+          -0.054241730541705946,
+          -0.044453727300545524,
+          3.6042660877887815
+        ],
+        "v": [
+          -1.0818063111983633e-07,
+          3.102628107556904e-06,
+          4.5131244574836415e-06,
+          1.6286244547848022e-05,
+          -6.013716979252903e-05,
+          6.961098364399732e-11
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.06275748589617103,
+      "tcp_goal_error_m_diagnostic": 0.06332486980073657,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.0001899020676008682,
+      "maximum_window_acceleration_rad_s2": 0.0006582936029776038,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.002317159377350362,
+      "maximum_window_drift_rad": 9.801170903513123e-05
+    },
+    {
+      "index_one_based": 23,
+      "name": "danger_23",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.009999865012559048,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 145,
+      "final_state": {
+        "a": [
+          4.117320200058838e-05,
+          -0.00021931861686995402,
+          7.767272415526438e-05,
+          -1.5921552162616315e-05,
+          -0.00012049594180717194,
+          -1.6427831317500363e-09
+        ],
+        "q": [
+          1.7293541238693955,
+          -0.15134137877302234,
+          1.251532038860667,
+          -0.04453050893249013,
+          -0.004479167661171839,
+          3.6042660876820443
+        ],
+        "v": [
+          -1.088566768669974e-05,
+          6.199449697000259e-05,
+          -2.418449183971827e-05,
+          3.8038209413879254e-06,
+          3.319801925667689e-05,
+          4.543310172522297e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.06538503682018537,
+      "tcp_goal_error_m_diagnostic": 0.06692269020265773,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.00019211318476924084,
+      "maximum_window_acceleration_rad_s2": 0.0006824769586855807,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.0023879040521966504,
+      "maximum_window_drift_rad": 9.978858250819789e-05
+    },
+    {
+      "index_one_based": 24,
+      "name": "danger_24",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.019999803215502557,
+      "accepted": true,
+      "accepted_as": "safe_stop",
+      "cycles": 145,
+      "final_state": {
+        "a": [
+          -8.145929243641437e-06,
+          -1.3413845121462709e-05,
+          -2.110671706856415e-05,
+          -5.9564143222758104e-05,
+          0.00021842689283809932,
+          -8.413408858487514e-10
+        ],
+        "q": [
+          1.6092587098236286,
+          -0.14875402474218768,
+          1.2548880754179745,
+          -0.03424282046608353,
+          -0.044449884242522227,
+          3.6042660877294543
+        ],
+        "v": [
+          2.767623630273164e-07,
+          4.042387579186735e-06,
+          6.372588734482321e-06,
+          1.8107927310384575e-05,
+          -6.625836028320911e-05,
+          2.567668300201831e-10
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.08255763125685056,
+      "tcp_goal_error_m_diagnostic": 0.08339142651078267,
+      "dwell_cycles": 20,
+      "maximum_window_velocity_rad_s": 0.00019004239583879495,
+      "maximum_window_acceleration_rad_s2": 0.000628944327894929,
+      "maximum_window_jerk_rad_s3_diagnostic": 0.002985199653380644,
+      "maximum_window_drift_rad": 9.489030147682292e-05
+    },
+    {
+      "index_one_based": 25,
+      "name": "danger_25",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.029999857352596207,
+      "accepted": false,
+      "accepted_as": null,
+      "cycles": 1000,
+      "final_state": {
+        "a": [
+          0.32160112089108656,
+          -0.33267328063309176,
+          -0.03147919319310133,
+          -0.00936192368044392,
+          0.0,
+          1.289693178641027e-05
+        ],
+        "q": [
+          1.7584539969346116,
+          -0.2131102803258119,
+          1.2491551518527995,
+          -0.024664585991405807,
+          -0.004470010903692243,
+          3.6042677183289227
+        ],
+        "v": [
+          -0.006792451361245511,
+          0.003201147553753489,
+          0.0018322007727944456,
+          0.00039339921803667466,
+          1.3552527156068805e-15,
+          -5.532869579161215e-06
+        ]
+      },
+      "goal_error_rad_diagnostic": 0.0706883925147348,
+      "tcp_goal_error_m_diagnostic": 0.10443398916105007,
+      "dwell_cycles": 0,
+      "maximum_window_velocity_rad_s": 0.025302538510395746,
+      "maximum_window_acceleration_rad_s2": 0.3326732806330943,
+      "maximum_window_jerk_rad_s3_diagnostic": 4.745169080203301,
+      "maximum_window_drift_rad": 0.00396439947697555
+    }
+  ],
+  "prepare_step_timing_ms": {
+    "mean": 20.392350738800303,
+    "max": 78.151191,
+    "scope": "excludes dense 1ms dual-model checks and commit; not a realtime full-cycle result"
+  },
+  "model_scope": "C12B 335 spheres plus corrected virtual CNC B-spline; original geometry is a convex proxy, not manufacturer-certified hardware geometry",
+  "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+  "verification": {
+    "passed": true,
+    "scope": "regression checks and recorded-evidence integrity, not success of all target stops",
+    "case": "/home/yjj/MicroiStream/build-deps/c12b-dangerous-goals/full_27_depths50",
+    "case_result_sha256": "8eb60a5a6d9e900e59a7d2182124b1478035ceb7313b2464ad4a6cd965ee7610",
+    "python_tests_passed": 13,
+    "native_safe_stop_checks_passed": 1,
+    "commands": [
+      "C12B_DANGEROUS_CASE=<full case> C12B_DANGEROUS_TRIALS=<isolated cases> python3 -m unittest discover -s tests/offline -p test_c12b_dangerous_goals.py -v",
+      "ctest --test-dir build-deps/c12b-dangerous-goals/native --output-on-failure"
+    ],
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-goals/depths50_tests.log",
+        "sha256": "a3772d6f5e8dd96016a2e896f6ad6a46c234d78f9f48c1e0e457ef3abe140dbb"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/depths50_stop_checks.log",
+        "sha256": "995f4d9c9780f35213e47b5fe3905f527ef3c37a0f72eb81f61dd9b72591c35a"
+      },
+      {
+        "path": "tests/offline/test_c12b_dangerous_goals.py",
+        "sha256": "fa3b34f8dcd4b3a847ae1c23838cfe3c9ec6e2eee3b79958d0c1e32227d69e6c"
+      },
+      {
+        "path": "tools/c12b_dangerous_goals/safe_stop_checks.cpp",
+        "sha256": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/native/safe_stop_checks",
+        "sha256": "809c0a331ced556fe01edb748293cc8ba1d3101bfd9ed79d12e78455f9a40c79"
+      },
+      {
+        "path": "assets/environment_fields/c12b_proxy_30mm/dangerous_goal_isolated_depth_validation.json",
+        "sha256": "978d9f7a9fcb65cf7d8dbf9293604f86fe7eca49a607d7e3093a9b4ccceb23ca"
+      },
+      {
+        "path": "assets/environment_fields/c12b_proxy_30mm/dangerous_goal_depth_validation.json",
+        "sha256": "a5903903f6d10f395b854263247a5ff75b9aca3908da7f740f034b6b72d4777a"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/result.json",
+      "sha256": "8eb60a5a6d9e900e59a7d2182124b1478035ceb7313b2464ad4a6cd965ee7610"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/request.json",
+      "sha256": "6516def5e5dfb72f84c372685a81e7128e243aba8de3465c96fde73a66480cd0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/actual_1ms.csv",
+      "sha256": "a0d18594c2ff2734d1730fc70eda7fe33d220b496f6f36d38dfae39e16e22dbf"
+    },
+    {
+      "path": "example/python/c12b_dangerous_targets.json",
+      "sha256": "b41b791a9e8f76c03c43785141bed404a387ff162c50a0dac525a329989eecad"
+    },
+    {
+      "path": "example/python/c12b_targets.json",
+      "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e"
+    },
+    {
+      "path": "assets/robot_models/agilebot_c12b_v3/source/hardware_profile.json",
+      "sha256": "898f0a5c9ab29be00bff06154b66ae68f5fb9beb0645b510a35a3c3d37f01803"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/main.cpp",
+      "sha256": "1e15403af10b3bcb4e479ab702ffe858f7872690a0e32fa505ab7b55592f4530"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/safe_stop.h",
+      "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+    },
+    {
+      "path": "tools/c12b_dangerous_goals/safe_stop_checks.cpp",
+      "sha256": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a"
+    },
+    {
+      "path": "example/python/c12b_dangerous_goals.py",
+      "sha256": "9fd7975ec8a6fc5850df933b279ad880b48433d798e08cc0864ad7e72a5e00d4"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_goals.py",
+      "sha256": "0cfebec449f4e547ffc59e1ad854280e1d4dcd038f7f1c019769ae33a5c4ee6b"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_goals.py",
+      "sha256": "fa3b34f8dcd4b3a847ae1c23838cfe3c9ec6e2eee3b79958d0c1e32227d69e6c"
+    },
+    {
+      "path": "tools/calibrate_c12b_dangerous_depths.py",
+      "sha256": "f2bb275c66f1f83d9a6f26a34e280ee592e9601135e9a46960fee8201c78807f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/native/identity.json",
+      "sha256": "ee15a8ab6f316614aef6c0037a61b742c0858b06bcb7341ddd757be413132682"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/full_27_depths50/verification.json",
+      "sha256": "be443c3084ec8513c6f5420c857b5b58da8fed70193f0a5e1b8731866915133a"
+    }
+  ]
+}

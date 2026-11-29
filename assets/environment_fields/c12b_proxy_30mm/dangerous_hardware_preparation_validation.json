@@ -1,0 +1,228 @@
+{
+  "schema": "microimpc.c12b-dangerous-hardware-preparation.v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "scope": "offline preparation and localhost TCP/RPC/ACK tests; no real robot connection or command by the agent",
+  "hardware_executed": false,
+  "task": "example/python/c12b_dangerous_targets_spatial.json",
+  "requested_targets": 27,
+  "native_qp_cap": 20,
+  "control_period_s": 0.016,
+  "horizon": 32,
+  "prediction_horizon_s": 0.512,
+  "motion_limit_scales": {
+    "velocity": 0.5,
+    "acceleration": 1,
+    "jerk": 1
+  },
+  "retained_checks": [
+    "matching approved task/runtime/assets",
+    "completed reset command + fresh stationary feedback before real send",
+    "4N complete sphere/field + SHUA prediction geometry",
+    "1 ms physical limits + continuous cubic extrema",
+    "per-cycle ACK reserve admission + before-send reserve + absolute 32 ms work cap",
+    "200-cycle dangerous safe stop",
+    "conservative physical play-out wait and final cabinet/posture checks"
+  ],
+  "removed_redundant_work": [
+    "repeated original-convex online/post-send scan",
+    "duplicate per-target endpoint geometry queries",
+    "per-cycle large objective/merit audit JSON",
+    "separate count-based veto for nominal overruns when queue admission remains valid"
+  ],
+  "prepare_only": {
+    "path": "build-deps/c12b-dangerous-hardware/validate_final/result.json",
+    "sha256": "ef03c61c953c7009ac780c9fbeee2a27942dcfa5e54fe4b761fe9bf6cd2835a7"
+  },
+  "linked_native_binary": {
+    "path": "build-deps/c12b-dangerous-hardware/native/c12b_dangerous_hardware",
+    "sha256": "aa4e3d67e0e2d2681d9651cf0513bde0ba5be44e264748b4a9dec3f2866e1da8"
+  },
+  "current_build_identity": {
+    "path": "build-deps/c12b-dangerous-hardware/identity.json",
+    "sha256": "d132c43b4111743a52cb95b69b78ed5c69a09b6fe49bc1e84fa94689e7586d19"
+  },
+  "full_mock_build_identity": {
+    "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/build_identity.json",
+    "sha256": "da856db2e4f819f8c965b99c09318ebe056ec480fe18d27a2785a3fd4960f8c3"
+  },
+  "full_mock": {
+    "passed": true,
+    "cycles": 24994,
+    "packets": 24996,
+    "acknowledged_packets": 24995,
+    "queue_gaps": 0,
+    "played_before_disconnect": true,
+    "fifo_size": 64,
+    "cabinet_fifo_modified": false,
+    "fifo_scope": "bounded localhost fixture; no assertion about actual controller capacity",
+    "timing_ms": {
+      "count": 24994,
+      "mean": 8.035230763223174,
+      "p95": 10.051887000000002,
+      "p99": 10.859596,
+      "maximum": 23.722524,
+      "over16_count": 12,
+      "percentile_method": "nearest rank"
+    },
+    "maximum_ack_ms": 15.611652,
+    "maximum_consecutive_nominal_overruns": 2,
+    "physical_limits": {
+      "passed": true,
+      "cycles": 24994,
+      "dof": 6,
+      "comparison_tolerance": 1e-09,
+      "max_physical_violation": {
+        "q": 0.0,
+        "v": 0.0,
+        "a": 0.0,
+        "jerk": 0.0
+      },
+      "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+    },
+    "original_geometry_repeated": false,
+    "original_convex_evidence_reused": false,
+    "geometry_scope": "approved approximate sphere/field model checked online; stored original audit remains separate",
+    "files": [
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/result.json",
+        "sha256": "b6559f6360fdcc790ad706be1183ada7f1b882b8016efdca03bd7efe3cdb8ae1"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/native_result.json",
+        "sha256": "a7aa31604633b12d46d5e00056a7ec85070b115676277cc77e85e4993fbbfcb1"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/mock.json",
+        "sha256": "4bb06c3fe35e13beccd816641b445377c88658b35aa2157fe647dc2166218645"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/audit.json",
+        "sha256": "d77967fc7e8f0213b95ef7d9f15e92f4ce6bd09fd4cde12f2b73b9a67c9cf4ab"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/session.json",
+        "sha256": "912a1d3fb6f844f3f78b46e3059acb9901112534e592398fd71c74af90210c2d"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/request.json",
+        "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/packet_timing.json",
+        "sha256": "4fa29dc4057439b8420d21d27cc29731bd00b6dc5fbc67f74a1bce8118d448bb"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-hardware/mock27_queue_guard/command_1ms.csv",
+        "sha256": "457b00caaf9929d2ce97c32f56b9703644ce16033c635c82dc744420c9d1a64f"
+      }
+    ]
+  },
+  "fault_tests": [
+    {
+      "fault": "fault_drop_ack",
+      "expected_rejection": true,
+      "committed_cycles": 0,
+      "received_packets": 3,
+      "native_failure": "ACK timeout",
+      "stop_requested": true,
+      "stop_received_by_mock": true,
+      "trajectory_rpc_exited": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_drop_ack/native_result.json",
+          "sha256": "74c1ce57fd705a3e8e546c63577eeb99c68c0c95e19c3da619552a8c80aaffc1"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_drop_ack/result.json",
+          "sha256": "74c1ce57fd705a3e8e546c63577eeb99c68c0c95e19c3da619552a8c80aaffc1"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_drop_ack/mock.json",
+          "sha256": "d4c3c7ef4bfb40b295513a446b948438d79ff9bbdef22c8756e89208b84f439c"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_drop_ack/audit.json",
+          "sha256": "53f757c4ffccb4d5a3b89762662ad66667c3be08376fc51af3a7f3dd82b7e169"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_drop_ack/lifecycle.json",
+          "sha256": "59357f27fcab6dad90deb534b21c4ff51dc695b82948f73fb636c34c6b80e34b"
+        }
+      ]
+    },
+    {
+      "fault": "fault_disconnect",
+      "expected_rejection": true,
+      "committed_cycles": 0,
+      "received_packets": 3,
+      "native_failure": "TCP closed while waiting for ACK",
+      "stop_requested": true,
+      "stop_received_by_mock": false,
+      "trajectory_rpc_exited": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_disconnect/native_result.json",
+          "sha256": "c9245f7ab7990794fbb1af6dbe3013eded4950ca7a1f116f191eac9f35551f5e"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_disconnect/result.json",
+          "sha256": "c9245f7ab7990794fbb1af6dbe3013eded4950ca7a1f116f191eac9f35551f5e"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_disconnect/mock.json",
+          "sha256": "581138711a9b127623b4d71ea419e315378b45c2f432e33e7f3dbf08bdbdac38"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_disconnect/audit.json",
+          "sha256": "b7bd2803fc2b378c9320f1d405e69d0d992292e086f3a685dbb91fc224ab0ab5"
+        },
+        {
+          "path": "build-deps/c12b-dangerous-hardware/fault_disconnect/lifecycle.json",
+          "sha256": "90f329cc9c41fb61ebf32d298d10c242fc6d11998a2e0174387421f385803fc8"
+        }
+      ]
+    }
+  ],
+  "python_checks": {
+    "passed": true,
+    "count": 9,
+    "file": {
+      "path": "build-deps/c12b-dangerous-hardware/tests_final.log",
+      "sha256": "5c0aafce8b3102d720d485af33af47a03c9b77b8c1db8d6ea9455bc3033077ca"
+    }
+  },
+  "cpp_stop_checks": {
+    "passed": true,
+    "file": {
+      "path": "build-deps/c12b-dangerous-hardware/ctest.log",
+      "sha256": "629262434cf277a7ab99ed6342ea7575352400fa62818c20e7afe5cd6c1d8a86"
+    }
+  },
+  "sources": [
+    {
+      "path": "example/python/c12b_dangerous_goals.py",
+      "sha256": "c02f47a4b85a3384239b67aa0acf2f3f0758a6eebd216ee0013606bfe05ed028"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "a12b10bd645d96ae211e41b2f8ca00c8948fb671a6f307ff960d2fb57577bd00"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "06e886836002493fca74c6663beed0a8df2eaf1bec0ea893b3da4a470a0d9c1d"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/CMakeLists.txt",
+      "sha256": "5a065e39f490796fcf26d65b0b66ce0b824cb2d9c4d826c4cde812c7938bf40c"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_hardware.py",
+      "sha256": "4e2a5acdd289a0114e344883891e417b6c823ef884ca883ed48915d6bc637e40"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_hardware.py",
+      "sha256": "7ff45404e0323f0a839a84d57d568caa7d28f81d29a909e1973bba509baa001d"
+    }
+  ]
+}

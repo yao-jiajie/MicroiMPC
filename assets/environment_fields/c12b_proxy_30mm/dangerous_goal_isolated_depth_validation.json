@@ -1,0 +1,718 @@
+{
+  "schema": "microimpc.c12b-isolated-depth-trials.v1",
+  "robot_transport_opened": false,
+  "scope": "ten independent offline trials; each resets to original goal 17 at rest; not full-task completion",
+  "all_depths_tested": true,
+  "passed": false,
+  "accepted_count": 8,
+  "total": 10,
+  "initial_position_rad": [
+    1.6087552167503718,
+    -0.14894362449398724,
+    1.2546655791539827,
+    -0.049237311563792296,
+    -0.024470010903701045,
+    3.604266087807706
+  ],
+  "maximum_cycles_per_target": 1000,
+  "identity": {
+    "entry_sha256": "9fd7975ec8a6fc5850df933b279ad880b48433d798e08cc0864ad7e72a5e00d4",
+    "task_sha256": "b41b791a9e8f76c03c43785141bed404a387ff162c50a0dac525a329989eecad",
+    "original_task_sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e",
+    "helper": {
+      "inputs": {
+        "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+        "provider_inputs": {
+          "schema": "microimpc-native-build-v1",
+          "sources": {
+            "experimental_bspline_provider.cpp": "801abc7618181a2fe12a0b917d9ee0b6db6518482dfac47c7fdc4a13a8a26976",
+            "experimental_bspline_provider.h": "a5223c103aaf078dd5c23f55bdfb0d93ca6eccda9fb6c18c27c81851b81e95d3",
+            "compare_bspline.cpp": "736675e387a300a5adfb8ed0f96a337e4f081b06543b25870720b153760a905f",
+            "shua_self_collision.cpp": "2d94b6b16b452e505a6b04254dd577ba915675f974fc125dc0d9cd713db16ddd",
+            "shua_self_collision.h": "17c77410c0ea95fc3580bff92c790051906bfa7ed71f702cd10800eab1c89233",
+            "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+            "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+            "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+            "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+            "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+            "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+            "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+            "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+            "self_pair_key.h": "1a09eb0b498a3d2c23a1e535e2307831d80d4a6b5112c1bb6199227ee7e4ad52",
+            "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+            "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+            "shua_sphere_bounds.h": "d6c4eda3b06faeb91c24ab16e1324d84da3b6cd31f0db76cc71f9df887bb8f8e",
+            "shua_sphere_query.cpp": "5cc4a642d0e1564974d5d1f09d23aadb34749290f59d7f09a6b7894a4216c402",
+            "fused_bspline_query.cpp": "b947d879828e69c019e5d6d98bb4524e920f20c9a7a496e5ac2663ea66e9a6db",
+            "fused_bspline_query.h": "fe3068baba5027e7dad9b5cfd0661fc639b4136d9dcb4e37059c77d70a43d3b5",
+            "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+            "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+            "fused_bspline_cell_cache.inc": "02f6da8d198f16a2437e6e21f3a35d632dfe9d605f7cc2185cd63b2fa3803c2d",
+            "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+            "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+            "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+            "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+            "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+            "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+            "query_batch_executor.h": "c2fea898884ff5c05882457d10bba53fc1927ee70ce90320e6acb8b602a4ae6f",
+            "owned_query_executor.h": "ce57da55e16e7d4fc7fa0b63c8d04e2d477c00612aba98de41b496a0092f1ce5",
+            "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+            "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+            "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+            "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+            "hpipm_replay_json.h": "b7dbdc5ba26b7a25743621d4cea40f5e06e23d8a7c6b7d28d36249e88ea805cb",
+            "hpipm_replay.cpp": "7cb9ec1984d5e2890625ed2216dcb49f38c43d717375a12f2ac4b3e375514cee",
+            "hpipm_replay_checks.cpp": "275d1fa1afc9dd4a6a3ca19245e53600111d11dc2c2a02a3410118fc17d0faca",
+            "pose_jacobian.h": "d2b79a36bc842a2e483a579e7a5c41fc0cabffe14ea0cf9d309aad65c40971c8",
+            "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+            "self_motion_certificate.h": "0aaf3119884751adcd4c78b151f5182d2cf8c2b09c8c6d55ee34f5c9ec82c68a",
+            "environment_motion_certificate.h": "b2cc8212327086e1f5bc100341f640e02b2516689bd272c7ca1bcf19d4b538a3",
+            "run_target_sequence.cpp": "cf61bd2a0cfc65ed93dbe5223e46b9516d83b3310acb7f143d567e2df12e2efa",
+            "target_sequence_config.h": "32bf008e209907fef21824d1c40390f09ff9ab5a98f5ab4da5731f262db79b98",
+            "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+            "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+            "realtime_profile.h": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb",
+            "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51",
+            "offline_cycle_policy.h": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a",
+            "offline_cycle_policy_checks.cpp": "76a879fb51dcf6e9dbef66fdf676b4c124fd8d6c472677bb6ddddb40502a726a",
+            "robot_hardware_probe.cpp": "71ebc40b4e38d2beb0508982eace780eb71174b6e9f82fd15ad53b6261ec730a",
+            "pose_jacobian_checks.cpp": "591e66cc8942933ab4b67d209181f9cfa91aea9742858976cca0d07b235e45d0",
+            "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+            "sampling_density_checks.cpp": "28d433a0015a3ae99a7aa8951c05b5735b5e4216455f6ee2165743b035f0537a",
+            "realtime_profile_checks.cpp": "5343dbc330d495b5c7c88ccb32eedd4b054732767534a5204776bc1765ad4d7a",
+            "feedback_schedule.h": "f22270081bbed897627542d4c3d7180578157a142f7d995a81ba4d3939e86631",
+            "cpu_residency_checks.cpp": "7b9b10cb8a4ecc21966a56d5955b7fc5e235c75f635faf4560f62c6dd9ed7052",
+            "run_optimized_realtime.cpp": "0a8de95f6fec4bab39fb99b70b117b5c5dbcab0f06d17297fafb4fbfb6964f19",
+            "run_feedback_sequence.cpp": "5121b3a17ba961d2abe85c1c28395e675fd7a572eb875aeb487b9de37363808e",
+            "query_replay.cpp": "58e715bf19510f3cc4b864da05775baca68ce0ddec8fc46887a3f493cff1e156",
+            "prepare_bspline_fused.py": "30a5b7b385b7a877d47d3dc3ad1453f1c3be13e695f3d8ccea5512739210a9a7",
+            "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+            "CMakeLists.txt": "6d0d2e3c2458492a6d8caee547c7436906dc612615a5107ff1707058b5cc3897"
+          },
+          "public_headers": {
+            "microi_mpc/cbf/cbf_config.h": "3b180bdb1dd576622be967fe78ab6d4513c9823f9290740bc8e50127f7e35c91",
+            "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+            "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+            "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+            "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+            "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+            "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+            "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+            "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+            "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+            "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+            "microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+            "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+            "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+            "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+            "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+            "microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+            "microi_mpc/mpc/hpipm_solver.h": "66b2cf0b1e3cac81fa4c7d3dcd509ae9f7c1d852b2198d3541fad512a1ff3036",
+            "microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+            "microi_mpc/mpc/mpc_solver.h": "84105871aa92c15b0f34c9c8c8149ed08f9c7403a50a4eefbdbf3a96764e02c5",
+            "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+            "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+            "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+            "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+            "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+            "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+            "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+            "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+            "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+            "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+            "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+            "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+            "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+            "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+            "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+            "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+            "microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+            "microi_mpc/runtime/microi_mpc_runtime.h": "fc75c6f410a1fe4116a1576a75fef7696061e0b67a82c2994377355ea447b0a9",
+            "microi_mpc/runtime/realtime_loop.h": "e1604a809fdcf86ee0bfd186915f6798161f4a2d4cfe88f9047ffa90c2c5206b",
+            "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+            "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+            "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+            "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+            "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+            "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+            "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+          },
+          "build": {
+            "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+            "CMAKE_CXX_COMPILER_ID": "GNU",
+            "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+            "CMAKE_BUILD_TYPE": "Release",
+            "CMAKE_CXX_FLAGS": "",
+            "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+            "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+          }
+        },
+        "sources": {
+          "safe_stop.h": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9",
+          "main.cpp": "1e15403af10b3bcb4e479ab702ffe858f7872690a0e32fa505ab7b55592f4530",
+          "safe_stop_checks.cpp": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a",
+          "CMakeLists.txt": "d42f0f2a4369de6d70607cee7b196b584fd141165155eb3558fd2cca978d90b4"
+        },
+        "archives": {
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/libexperimental_bspline_provider.a": "2ac5ce95943ccd8aae38e5384030828827ae45f7b7885c26e38269de7b80aceb",
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_static.a": "0ee1753a1a7ab781b215000f20b6c079d9c2237315539c195694def8c241fd09",
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_shua.a": "4b8facdf6d9a44c9dd2f3673994a54b802024b63e1ad838164f22ba9216ec526"
+        }
+      },
+      "binary_sha256": "76e11bc93d84e911dfeb504ee8cb768b73ef8522191573cee14eaff53c40bc00"
+    }
+  },
+  "trials": [
+    {
+      "name": "danger_18",
+      "requested_distance_m": 0.025,
+      "measured_distance_m": 0.025000064697997114,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 104,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 104,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0014649582720352803,
+        "minimum_original_environment_h_m": 0.00828659896243275,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1664,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00011717116548566714,
+      "last20_max_acceleration_rad_s2": 0.0007054922536603383,
+      "last20_max_drift_rad": 9.363963288502863e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_18",
+      "result_sha256": "73aeb26b33437a7da1808c1899705d110fa9044321a8f70b41d05644f8162a16",
+      "request_sha256": "30a3a4db6dd47285a13232b92c0b2f212e2cccfd8669ded7b35a5e0fb4b29f51",
+      "trajectory_sha256": "302cf4028e4e13eb8fbe14a8f609a184fe54e6cc33ef219498f900498bd35d1b"
+    },
+    {
+      "name": "danger_19",
+      "requested_distance_m": 0.015,
+      "measured_distance_m": 0.015000183845236313,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 126,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 126,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 1.6929086963686113e-07,
+        "minimum_original_environment_h_m": 0.004242575395134743,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 2016,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 7.052986918964252e-05,
+      "last20_max_acceleration_rad_s2": 0.0009178760036855759,
+      "last20_max_drift_rad": 3.4198040753219416e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_19",
+      "result_sha256": "76c434344959dc23424736d6ec11d3af68c9389b8f41b2c29e122be467aa1eb2",
+      "request_sha256": "fd935e4bb2b0684fe9b825c958513cbca53b76ff18b895e86f12914c7ad506e8",
+      "trajectory_sha256": "eb2561f594b04542ada43cc35474fc4317060ca2143891019a56b93c4eaa3f64"
+    },
+    {
+      "name": "danger_20",
+      "requested_distance_m": 0.005,
+      "measured_distance_m": 0.005000139380803566,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 118,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 118,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0014649592054746616,
+        "minimum_original_environment_h_m": 0.008286599891999813,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1888,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00016763020313343907,
+      "last20_max_acceleration_rad_s2": 0.0006924054035211861,
+      "last20_max_drift_rad": 9.596068686842929e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_20",
+      "result_sha256": "71b134d8c603fc9976641346d94b18f4a9af0f06b0015078cc37803ee7264211",
+      "request_sha256": "bb1c05b3e0816d76d28987191c9a72b99850223602c365a98d45c5cdc4a7773c",
+      "trajectory_sha256": "219c688de5665c7473531031348fd4955fd7afd2baf850666cfb8e1e139dfaae"
+    },
+    {
+      "name": "danger_21",
+      "requested_distance_m": -0.002,
+      "measured_distance_m": -0.0019999091780016492,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 133,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 133,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 1.0625682566052587e-11,
+        "minimum_original_environment_h_m": 0.004207693666189047,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 2128,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00018258373759939443,
+      "last20_max_acceleration_rad_s2": 0.0007016237543896839,
+      "last20_max_drift_rad": 9.95191811377083e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_21",
+      "result_sha256": "34995ffc97afb6c07ff43eac870e26c8628f888a7d7f8314d39826e31b6e3ef6",
+      "request_sha256": "0a3ca9b51b122437b250d87e45e9cad38286999564726997b50b4ea363092a80",
+      "trajectory_sha256": "0e8ebbd2c4aca97ccc1d75bd1cdac85d87a449871150850db7a083113a042ce8"
+    },
+    {
+      "name": "danger_22",
+      "requested_distance_m": -0.005,
+      "measured_distance_m": -0.004999947524378087,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 121,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 121,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0014649583491460425,
+        "minimum_original_environment_h_m": 0.008286599039641351,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1936,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00019303718577194672,
+      "last20_max_acceleration_rad_s2": 0.0006696139037158832,
+      "last20_max_drift_rad": 9.967438839561527e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_22",
+      "result_sha256": "b611b16d578cf652d855c7a8c12a29c09a8f99285ae2726f9424a09c4c206a96",
+      "request_sha256": "7b35cd7f46f476ff7a71526425662745446e7cb9e05dcf15040f6ef83ad46f36",
+      "trajectory_sha256": "9ac16e6b36af5289c0fd0f29b2f667b30118c55c3b193e1ea7336585860c0516"
+    },
+    {
+      "name": "danger_23",
+      "requested_distance_m": -0.01,
+      "measured_distance_m": -0.009999865012559048,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 146,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 146,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 1.2699037266896854e-13,
+        "minimum_original_environment_h_m": 0.004158687259924368,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 2336,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00018362834361415687,
+      "last20_max_acceleration_rad_s2": 0.0006519807323635872,
+      "last20_max_drift_rad": 9.537229158998461e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_23",
+      "result_sha256": "73d3cec3f1f3a2d510a9fb3f2525193451bdbaf594f434680678807f3340ae71",
+      "request_sha256": "e6f58b2a25f0900aa7ce1d3842af39def4232aa67bd795cd1fa73ac677c31edd",
+      "trajectory_sha256": "59645eb9aae9adcad5be0fab1cd06538092cbe82703ceab31d48b9a8da5239aa"
+    },
+    {
+      "name": "danger_24",
+      "requested_distance_m": -0.02,
+      "measured_distance_m": -0.019999803215502557,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 130,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 130,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0014649567887399881,
+        "minimum_original_environment_h_m": 0.008286597486553443,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 2080,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.000194722136160684,
+      "last20_max_acceleration_rad_s2": 0.0006444786793903674,
+      "last20_max_drift_rad": 9.723456375097111e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_24",
+      "result_sha256": "8746159afd1d8121cf7ba7c1f400971b7085ac5dc61ac178112b1ee85017fdf7",
+      "request_sha256": "4595f0bcd39ba6df8d6fe0a67e81f6dcbb96f0fe51b18fb5991a0ea64ca89261",
+      "trajectory_sha256": "c8f266e1543ddd271f3e2e8fb300173f3087d5189782bc061c715df22362270b"
+    },
+    {
+      "name": "danger_25",
+      "requested_distance_m": -0.03,
+      "measured_distance_m": -0.029999857352596207,
+      "passed": false,
+      "returncode": 1,
+      "failure": "target did not settle",
+      "cycles": 1000,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 3.664703889249006e-09,
+        "minimum_original_environment_h_m": 0.003655532061485882,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 16000,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.025156675917617843,
+      "last20_max_acceleration_rad_s2": 0.3668194621930129,
+      "last20_max_drift_rad": 0.003953580478290725,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25",
+      "result_sha256": "89e84aa230e9698e4dbbc219844b5e0b726e8cfa293b4b2c585f8581022a91ac",
+      "request_sha256": "a45779c09494b649629d6d399dcd0c57e2babb839473a008d375287c61b42a86",
+      "trajectory_sha256": "4674dd9528d6aa7f6671a7488910a552a70232e9e86509bca95705db43d43ce4"
+    },
+    {
+      "name": "danger_26",
+      "requested_distance_m": -0.04,
+      "measured_distance_m": -0.03999993306470605,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 152,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 152,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0009402346155836463,
+        "minimum_original_environment_h_m": 0.007765518728682121,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 2432,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.00019224391195018535,
+      "last20_max_acceleration_rad_s2": 0.0005684997007710979,
+      "last20_max_drift_rad": 9.07708345193551e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_26",
+      "result_sha256": "7465f2e8b6642304cf80b88f308aed8202d38c84360e12a603e52f306ec3d7c7",
+      "request_sha256": "1932a42a8177e2036a8b0217a3cae0f921ee34e7863201596864f845673275f0",
+      "trajectory_sha256": "f1c31f25d5facbc7899cb2487bcf6e9f76a84f809d66d556ff8af982f1b793b3"
+    },
+    {
+      "name": "danger_27",
+      "requested_distance_m": -0.05,
+      "measured_distance_m": -0.04999998841338604,
+      "passed": false,
+      "returncode": 1,
+      "failure": "target did not settle",
+      "cycles": 1000,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 1.8066627169399733e-09,
+        "minimum_original_environment_h_m": 0.002671912349619353,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 16000,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 0.23664140987655738,
+      "last20_max_acceleration_rad_s2": 1.884337724492764,
+      "last20_max_drift_rad": 0.0565896636928207,
+      "case": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27",
+      "result_sha256": "110da62ce32f475f0872862c106a1b5f38d52d8130250a6fe1b7475816978351",
+      "request_sha256": "5bc5e8152f3776656e318e44c1a5fdf22ebf04bbfe67811ad5cc0421cff14cbd",
+      "trajectory_sha256": "5ccd1f458d08bca0d4bfd8a12b67f156f18029f60185394aecedade40a975237"
+    }
+  ],
+  "runner_sha256": "1564f48d7765d6cd855f73e3f3acbbc08a4fd2a683d13e7a0787fa801ece13c7",
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/summary.json",
+      "sha256": "bfb8a3a074b5feb2793003054f5d9d855b5f4a3d845d5512f8a0c6ba2c1d4db7"
+    },
+    {
+      "path": "tools/run_c12b_dangerous_depth_trials.py",
+      "sha256": "1564f48d7765d6cd855f73e3f3acbbc08a4fd2a683d13e7a0787fa801ece13c7"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_18/result.json",
+      "sha256": "73aeb26b33437a7da1808c1899705d110fa9044321a8f70b41d05644f8162a16"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_18/request.json",
+      "sha256": "30a3a4db6dd47285a13232b92c0b2f212e2cccfd8669ded7b35a5e0fb4b29f51"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_18/actual_1ms.csv",
+      "sha256": "302cf4028e4e13eb8fbe14a8f609a184fe54e6cc33ef219498f900498bd35d1b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_18/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_19/result.json",
+      "sha256": "76c434344959dc23424736d6ec11d3af68c9389b8f41b2c29e122be467aa1eb2"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_19/request.json",
+      "sha256": "fd935e4bb2b0684fe9b825c958513cbca53b76ff18b895e86f12914c7ad506e8"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_19/actual_1ms.csv",
+      "sha256": "eb2561f594b04542ada43cc35474fc4317060ca2143891019a56b93c4eaa3f64"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_19/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_20/result.json",
+      "sha256": "71b134d8c603fc9976641346d94b18f4a9af0f06b0015078cc37803ee7264211"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_20/request.json",
+      "sha256": "bb1c05b3e0816d76d28987191c9a72b99850223602c365a98d45c5cdc4a7773c"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_20/actual_1ms.csv",
+      "sha256": "219c688de5665c7473531031348fd4955fd7afd2baf850666cfb8e1e139dfaae"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_20/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_21/result.json",
+      "sha256": "34995ffc97afb6c07ff43eac870e26c8628f888a7d7f8314d39826e31b6e3ef6"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_21/request.json",
+      "sha256": "0a3ca9b51b122437b250d87e45e9cad38286999564726997b50b4ea363092a80"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_21/actual_1ms.csv",
+      "sha256": "0e8ebbd2c4aca97ccc1d75bd1cdac85d87a449871150850db7a083113a042ce8"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_21/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_22/result.json",
+      "sha256": "b611b16d578cf652d855c7a8c12a29c09a8f99285ae2726f9424a09c4c206a96"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_22/request.json",
+      "sha256": "7b35cd7f46f476ff7a71526425662745446e7cb9e05dcf15040f6ef83ad46f36"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_22/actual_1ms.csv",
+      "sha256": "9ac16e6b36af5289c0fd0f29b2f667b30118c55c3b193e1ea7336585860c0516"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_22/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_23/result.json",
+      "sha256": "73d3cec3f1f3a2d510a9fb3f2525193451bdbaf594f434680678807f3340ae71"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_23/request.json",
+      "sha256": "e6f58b2a25f0900aa7ce1d3842af39def4232aa67bd795cd1fa73ac677c31edd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_23/actual_1ms.csv",
+      "sha256": "59645eb9aae9adcad5be0fab1cd06538092cbe82703ceab31d48b9a8da5239aa"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_23/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_24/result.json",
+      "sha256": "8746159afd1d8121cf7ba7c1f400971b7085ac5dc61ac178112b1ee85017fdf7"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_24/request.json",
+      "sha256": "4595f0bcd39ba6df8d6fe0a67e81f6dcbb96f0fe51b18fb5991a0ea64ca89261"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_24/actual_1ms.csv",
+      "sha256": "c8f266e1543ddd271f3e2e8fb300173f3087d5189782bc061c715df22362270b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_24/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/result.json",
+      "sha256": "89e84aa230e9698e4dbbc219844b5e0b726e8cfa293b4b2c585f8581022a91ac"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/request.json",
+      "sha256": "a45779c09494b649629d6d399dcd0c57e2babb839473a008d375287c61b42a86"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/actual_1ms.csv",
+      "sha256": "4674dd9528d6aa7f6671a7488910a552a70232e9e86509bca95705db43d43ce4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_26/result.json",
+      "sha256": "7465f2e8b6642304cf80b88f308aed8202d38c84360e12a603e52f306ec3d7c7"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_26/request.json",
+      "sha256": "1932a42a8177e2036a8b0217a3cae0f921ee34e7863201596864f845673275f0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_26/actual_1ms.csv",
+      "sha256": "f1c31f25d5facbc7899cb2487bcf6e9f76a84f809d66d556ff8af982f1b793b3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_26/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/result.json",
+      "sha256": "110da62ce32f475f0872862c106a1b5f38d52d8130250a6fe1b7475816978351"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/request.json",
+      "sha256": "5bc5e8152f3776656e318e44c1a5fdf22ebf04bbfe67811ad5cc0421cff14cbd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/actual_1ms.csv",
+      "sha256": "5ccd1f458d08bca0d4bfd8a12b67f156f18029f60185394aecedade40a975237"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/build_identity.json",
+      "sha256": "a9cad469d2d7df4f854e91c08a91c2c82dac63f4e5214e1a0209e6ddc817e748"
+    }
+  ]
+}

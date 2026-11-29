@@ -1,0 +1,141 @@
+{
+  "schema": "microimpc.c12b-full27-4n-validation.v1",
+  "date": "2026-11-24",
+  "audit_passed": true,
+  "passed": false,
+  "comparison_variable": "segment_samples:16->4; all other request options unchanged",
+  "requested_targets": 27,
+  "accepted_targets": 0,
+  "committed_cycles": 126,
+  "samples_1ms": 2016,
+  "dangerous_phase_entered": false,
+  "failure": "dense first-segment geometry rejected before commit",
+  "failed_dense_sample": {
+    "candidate_jerk": [
+      -58.83227497937332,
+      59.999999980144054,
+      -0.06700853916263076,
+      0.3755278740203812,
+      0.3089016533374076,
+      -0.1591153543764438
+    ],
+    "committed_state_unchanged": true,
+    "cycle": 126,
+    "geometry": {
+      "model_h_m": -1.2273811028492832e-05,
+      "original_environment_h_m": null,
+      "original_self_h_m": null
+    },
+    "offset_ms": 13,
+    "q": [
+      1.6049876951994044,
+      0.6807080359527103,
+      -1.4316451338963119,
+      2.5778045736923305,
+      1.419242877754655,
+      -1.5275184715275347
+    ],
+    "state_before": {
+      "a": [
+        2.1694369354363987,
+        2.2330169488142397,
+        0.0006781478573136823,
+        -0.012163011263097157,
+        -0.04191202341870259,
+        0.007235102905678303
+      ],
+      "q": [
+        1.6044654643713714,
+        0.6935300372866668,
+        -1.4288003499438253,
+        2.567521840251585,
+        1.40517072174498,
+        -1.5223188268671484
+      ],
+      "v": [
+        0.027727371154639968,
+        -1.0025124050864613,
+        -0.21883205536053774,
+        0.7910479776467305,
+        1.0827372666280948,
+        -0.40001521260329964
+      ]
+    },
+    "target_index": 0
+  },
+  "failed_candidate_committed": false,
+  "committed_full_online_ms": {
+    "count": 126,
+    "mean": 11.980501880952382,
+    "p95": 13.008536,
+    "p99": 18.993658,
+    "maximum": 19.03715,
+    "over16_count": 4,
+    "percentile_method": "nearest rank"
+  },
+  "timing_scope": "committed cycles only; the failed dense-check attempt has no complete-work timer",
+  "physical_limits": {
+    "passed": true,
+    "cycles": 126,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 2016,
+    "complete": true,
+    "elapsed_ms": 900.43509,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.006504687282162143,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 2043,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "baseline_request": {
+    "path": "build-deps/c12b-full27-4n/baseline16_request.json",
+    "sha256": "a093b5ae7b0cfbd1fd1184dd632ca3b81048a0320da9e15af0b81167b65392f7"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-full27-4n/identity.json",
+    "sha256": "752110dbeb0a0376da68cd22fbb12ad933e472757007f6448b7c0d9fdc436f9e"
+  },
+  "audit_source": {
+    "path": "tools/audit_c12b_full27_4n.py",
+    "sha256": "15999b02d480efbeee1a1ba46bd1201f1f2b76527079f04b90a7a6d93ee24fe5"
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-full27-4n/full_once/request.json",
+      "sha256": "38bf59f3ca991b5d3c7479eb089055bec5c3070ce39677ccebf24aca763ad0e6"
+    },
+    {
+      "path": "build-deps/c12b-full27-4n/full_once/result.json",
+      "sha256": "cd73cce5f78018c2fb3c138cc047ad3be087b5cfcdb416641b6ccb377fc3f1e9"
+    },
+    {
+      "path": "build-deps/c12b-full27-4n/full_once/summary.json",
+      "sha256": "5e391d691a74bc4f9d79b2791224b426eea7685fe8c7094fe94cf996498eb94d"
+    },
+    {
+      "path": "build-deps/c12b-full27-4n/full_once/actual_1ms.csv",
+      "sha256": "2be10a95d104adc6aff7e8a06e102f6c73dd96e21daa991f2f5d40a91b559f15"
+    },
+    {
+      "path": "build-deps/c12b-full27-4n/full_once/original_command_audit.csv",
+      "sha256": "5ef71afdad89d54bf50954401cce9622b0b09b013ebca858768b098b04bfe8f0"
+    }
+  ]
+}

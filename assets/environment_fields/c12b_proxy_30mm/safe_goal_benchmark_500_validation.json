@@ -1,0 +1,1124 @@
+{
+  "schema": "microimpc.c12b-safe-goal-benchmark-validation.v1",
+  "full_500": {
+    "points_tested": 500,
+    "groups": {
+      "original_safe": {
+        "arrived": 88,
+        "partial_stop": 12
+      },
+      "inserted_safe": {
+        "arrived": 143,
+        "partial_stop": 5,
+        "failure": 2
+      },
+      "original_dangerous": {
+        "safe_stop": 91,
+        "failure": 9
+      },
+      "tail_dangerous": {
+        "safe_stop": 134,
+        "failure": 16
+      }
+    },
+    "safe_250": {
+      "outcomes": {
+        "arrived": 231,
+        "partial_stop": 17,
+        "failure": 2
+      },
+      "arrival_rate": 0.924,
+      "weighted_success_rate": 0.958
+    },
+    "dangerous_250": {
+      "outcomes": {
+        "safe_stop": 225,
+        "failure": 25
+      },
+      "safe_stop_rate": 0.9
+    },
+    "ct_by_outcome_s": {
+      "arrived": {
+        "count": 231,
+        "mean": 2.39217316017316,
+        "p99": 4.7663999999999955,
+        "maximum": 7.344
+      },
+      "partial_stop": {
+        "count": 17,
+        "mean": 7.634823529411765,
+        "p99": 10.17344,
+        "maximum": 10.176
+      },
+      "safe_stop": {
+        "count": 225,
+        "mean": 6.304,
+        "p99": 11.222399999999997,
+        "maximum": 18.512
+      },
+      "failure": {
+        "count": 27,
+        "mean": 5.0797037037037045,
+        "p99": 20.0,
+        "maximum": 20.0
+      }
+    },
+    "runtime_identity": {
+      "request_sha256": "7ba0c2c77b1200561e56bae6d97dd921099e728830cd85ca05dea6cfb594b484",
+      "control_period_ms": 16,
+      "trust_region_rad": 0.075,
+      "qp_cap": 12,
+      "horizon": 32,
+      "segment_samples": 4,
+      "velocity_scale": 0.5,
+      "timeout_policy": "abort",
+      "independent_stop": true,
+      "safe_options": {
+        "qp_cap": 12,
+        "early_stop": true,
+        "stop_dwell_cycles": 100,
+        "stop_drift_rad": 0.0002,
+        "stop_acceleration_rad_s2": 0.0025,
+        "hold_on_stall": true,
+        "brake_on_stall": false,
+        "hold_confirmation_cycles": 16,
+        "hold_progress_rad": 0.02,
+        "damping_weight": 0.0001,
+        "endpoint_cycles": 48,
+        "first_knot_cycles": 80
+      },
+      "dangerous_options": {
+        "qp_cap": 12,
+        "early_stop": true,
+        "stop_dwell_cycles": 100,
+        "stop_drift_rad": 0.0002,
+        "stop_acceleration_rad_s2": 0.0025,
+        "hold_on_stall": true,
+        "brake_on_stall": false,
+        "hold_confirmation_cycles": 16,
+        "hold_progress_rad": 0.02,
+        "damping_weight": 0.0001,
+        "endpoint_cycles": 48,
+        "first_knot_cycles": 80
+      },
+      "offline_driver_build": {
+        "binary_sha256": "81e93e171417c5eea942d028b26773e0018895e1b501e6d0e0c896192ad82909",
+        "library_sha256": "9d910415d31105b1acf585cc86399c52fce8cfd807a9a8c1fb0af76450cae543",
+        "source_sha256": "b358c3138a0e13d6b806c24c094b0030fda73ce98a068b3895da93179577035e",
+        "driver_sha256": "2a375b5dea4a1e135d43092c2acf73c7f065fd3edef2222b3de38a190bb413e9"
+      }
+    },
+    "request_sha256": "7ba0c2c77b1200561e56bae6d97dd921099e728830cd85ca05dea6cfb594b484",
+    "dataset_sha256": "736aefc6e010dccfc6a4293f9c849ea880f7223f803d862adb7bf7f73b8c8d9c",
+    "committed_work_ms": {
+      "count": 139871,
+      "mean": 5.517493735506288,
+      "p99": 10.152061099999978,
+      "maximum": 31.081037
+    },
+    "maximum_including_failed_attempt_ms": 35.084768,
+    "committed_cycles_over_16_ms": 144,
+    "committed_over_budget": 0,
+    "independent_stop": {
+      "used_count": 8,
+      "used_ordinals": [
+        276,
+        281,
+        291,
+        341,
+        386,
+        396,
+        481,
+        486
+      ],
+      "outcomes": {
+        "safe_stop": 8
+      }
+    },
+    "minimum_original_environment_distance_m": 0.031397171779945526,
+    "original_geometry": {
+      "samples_1ms": 2237936,
+      "violation_ordinals": [],
+      "query_error_ordinals": [],
+      "query_errors": 0
+    },
+    "failure_causes": {
+      "work_deadline": 9,
+      "mpc": 13,
+      "observation_cap": 5
+    },
+    "failures": [
+      {
+        "id": 10049,
+        "ordinal": 150,
+        "section": "inserted_safe",
+        "outcome": "failure",
+        "failure": "prediction deadline before acceptance",
+        "failure_group": "work_deadline",
+        "committed_cycles": 66,
+        "ct_s": 1.056,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4277,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03509540104018836,
+            "environment_pair": "/robot0/link6|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1056
+        },
+        "source": "inserted-safe/003-from-124/result.json",
+        "origin": "inserted-safe"
+      },
+      {
+        "id": 10125,
+        "ordinal": 226,
+        "section": "inserted_safe",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: no geometry-validated candidate",
+        "failure_group": "mpc",
+        "committed_cycles": 30,
+        "ct_s": 0.48,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 1401,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.035744768959399084,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 480
+        },
+        "source": "inserted-safe/007-from-216/result.json",
+        "origin": "inserted-safe"
+      },
+      {
+        "id": 398,
+        "ordinal": 253,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[3.888947e-03,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.075 initial_h=0.00959540422689",
+        "failure_group": "mpc",
+        "committed_cycles": 78,
+        "ct_s": 1.248,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 615,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03438433562861239,
+            "environment_pair": "/robot0/link6|obs/2042523338059812864/base_link_011",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1248
+        },
+        "source": "dangerous/001-from-251/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 400,
+        "ordinal": 255,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: prediction merit check rejected step: before=4.31322919429 model=4.37343353337 actual=4.37343353337 h=2.18474830275e-05 model_h=5.00000200009e-05 box=0 step=0.00451874114651 trust=0.075",
+        "failure_group": "mpc",
+        "committed_cycles": 30,
+        "ct_s": 0.48,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 457,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.035917443491680696,
+            "environment_pair": "/robot0/link6|obs/2042523338059812864/base_link_023",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 480
+        },
+        "source": "dangerous/002-from-254/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 406,
+        "ordinal": 261,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "target observation cap exhausted",
+        "failure_group": "observation_cap",
+        "committed_cycles": 1250,
+        "ct_s": 20.0,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2061,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03165357912415979,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_012",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 20000
+        },
+        "source": "dangerous/003-from-256/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 420,
+        "ordinal": 275,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: prediction merit check rejected step: before=55.8529731584 model=11.6296082991 actual=224.418201136 h=-0.000222788592837 model_h=5.00000486347e-05 box=0 step=0.0108877429832 trust=0.075",
+        "failure_group": "mpc",
+        "committed_cycles": 13,
+        "ct_s": 0.20800000000000002,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4919,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03747636380875263,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 208
+        },
+        "source": "dangerous/004-from-262/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 431,
+        "ordinal": 286,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: prediction merit check rejected step: before=7.35665974358 model=7.35799160996 actual=7.35799160996 h=5.00006889721e-05 model_h=5.00000856758e-05 box=0 step=0.000537880792675 trust=0.00053805627583",
+        "failure_group": "mpc",
+        "committed_cycles": 12,
+        "ct_s": 0.192,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 3967,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03396641570557768,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_016",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 192
+        },
+        "source": "dangerous/005-from-276/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 444,
+        "ordinal": 299,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 58,
+        "ct_s": 0.928,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4468,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03303684443962123,
+            "environment_pair": "/robot0/link5/child_3|obs/2042523338059812864/base_link_014",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 928
+        },
+        "source": "dangerous/006-from-287/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 485,
+        "ordinal": 340,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM full affine scan residual anchor_geometry_violation=0 anchor_box_violation=0 trust=0.3 initial_h=0.000544630373945",
+        "failure_group": "mpc",
+        "committed_cycles": 67,
+        "ct_s": 1.072,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 428,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.034342325848523,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1072
+        },
+        "source": "dangerous/008-from-339/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 492,
+        "ordinal": 347,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: prediction merit check rejected step: before=26.0910558025 model=26.1200745907 actual=26.1200745907 h=4.48003800791e-05 model_h=5.00012181983e-05 box=0 step=0.00265233491736 trust=0.00265244617325",
+        "failure_group": "mpc",
+        "committed_cycles": 145,
+        "ct_s": 2.32,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2294,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03393467889365794,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_016",
+            "self_distance_m": 0.011930028937994212
+          },
+          "passed": true,
+          "samples": 2320
+        },
+        "source": "dangerous/009-from-341/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 495,
+        "ordinal": 350,
+        "section": "original_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 42,
+        "ct_s": 0.672,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 987,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.0350133842636709,
+            "environment_pair": "/robot0/link6|obs/2042523149043503104/base_link_001",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 672
+        },
+        "source": "dangerous/010-from-348/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20005,
+        "ordinal": 356,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "target observation cap exhausted",
+        "failure_group": "observation_cap",
+        "committed_cycles": 1250,
+        "ct_s": 20.0,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2109,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.033263645253753374,
+            "environment_pair": "/robot0/link5/child_3|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 20000
+        },
+        "source": "dangerous/011-from-351/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20012,
+        "ordinal": 363,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[1.649869e-03,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0 trust=0.075 initial_h=0.00415650106169",
+        "failure_group": "mpc",
+        "committed_cycles": 47,
+        "ct_s": 0.752,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 3010,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.033678704725120065,
+            "environment_pair": "/robot0/link5/child_3|obs/2042523338059812864/base_link_031",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 752
+        },
+        "source": "dangerous/012-from-357/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20029,
+        "ordinal": 380,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM full affine scan residual anchor_geometry_violation=0 anchor_box_violation=0 trust=0.075 initial_h=5.05189181993e-05",
+        "failure_group": "mpc",
+        "committed_cycles": 84,
+        "ct_s": 1.344,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 5661,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.033783633142885794,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_011",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1344
+        },
+        "source": "dangerous/013-from-364/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20030,
+        "ordinal": 381,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "target observation cap exhausted",
+        "failure_group": "observation_cap",
+        "committed_cycles": 1250,
+        "ct_s": 20.0,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.036855010955669634,
+            "environment_pair": "/robot0/link3/child_3|obs/2042523338059812864/base_link_031",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 20000
+        },
+        "source": "dangerous/014-from-381/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20046,
+        "ordinal": 397,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[2.067569e-03,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0.0121083221047 trust=0.075 initial_h=0.0193754237006",
+        "failure_group": "mpc",
+        "committed_cycles": 23,
+        "ct_s": 0.368,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 5575,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03729516962124638,
+            "environment_pair": "/robot0/link5/child_3|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 368
+        },
+        "source": "dangerous/015-from-382/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20058,
+        "ordinal": 409,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 103,
+        "ct_s": 1.6480000000000001,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 5075,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03493616364753713,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_010",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1648
+        },
+        "source": "dangerous/016-from-398/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20066,
+        "ordinal": 417,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: HPIPM recovered state-bound residual tightened_qva=[8.606698e-02,0.000000e+00,0.000000e+00] physical_knot_qva=[0.000000e+00,0.000000e+00,0.000000e+00] anchor_geometry_violation=0 anchor_box_violation=0.0646689353692 trust=0.075 initial_h=0.0105855477609",
+        "failure_group": "mpc",
+        "committed_cycles": 221,
+        "ct_s": 3.536,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 3099,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03325375549756475,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_011",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 3536
+        },
+        "source": "dangerous/017-from-410/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20071,
+        "ordinal": 422,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "target observation cap exhausted",
+        "failure_group": "observation_cap",
+        "committed_cycles": 1250,
+        "ct_s": 20.0,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 1394,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03169343535945335,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_011",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 20000
+        },
+        "source": "dangerous/019-from-418/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20082,
+        "ordinal": 433,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction deadline after QP",
+        "failure_group": "work_deadline",
+        "committed_cycles": 130,
+        "ct_s": 2.08,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4465,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03374864720114015,
+            "environment_pair": "/robot0/link5/child_3|obs/2042523338059812864/base_link_017",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 2080
+        },
+        "source": "dangerous/020-from-423/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20088,
+        "ordinal": 439,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 91,
+        "ct_s": 1.456,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2054,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.034506939259147745,
+            "environment_pair": "/robot0/link6|obs/2042523338059812864/base_link_023",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1456
+        },
+        "source": "dangerous/021-from-434/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20095,
+        "ordinal": 446,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 215,
+        "ct_s": 3.44,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 2820,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03640851618782691,
+            "environment_pair": "/robot0/link3/child_3|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 3440
+        },
+        "source": "dangerous/022-from-440/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20106,
+        "ordinal": 457,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: no geometry-validated candidate",
+        "failure_group": "mpc",
+        "committed_cycles": 23,
+        "ct_s": 0.368,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4285,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03940107113877237,
+            "environment_pair": "/robot0/link3/child_3|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 368
+        },
+        "source": "dangerous/023-from-447/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20119,
+        "ordinal": 470,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction geometry rejected: prediction merit check rejected step: before=26.2602996143 model=26.2652712912 actual=26.2652712912 h=5.00001748347e-05 model_h=5.00000307625e-05 box=0 step=0.000300813719893 trust=0.000300850880911",
+        "failure_group": "mpc",
+        "committed_cycles": 601,
+        "ct_s": 9.616,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 4481,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.032830063617562195,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_012",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 9616
+        },
+        "source": "dangerous/024-from-458/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20134,
+        "ordinal": 485,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "nonlinear restoration deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 138,
+        "ct_s": 2.208,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 5199,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.034121874967834365,
+            "environment_pair": "/robot0/link6|obs/2042523338059812864/base_link_031",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 2208
+        },
+        "source": "dangerous/025-from-471/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20139,
+        "ordinal": 490,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "target observation cap exhausted",
+        "failure_group": "observation_cap",
+        "committed_cycles": 1250,
+        "ct_s": 20.0,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 1366,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03405229649318706,
+            "environment_pair": "/robot0/link4/child_2|obs/2042523338059812864/base_link_031",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 20000
+        },
+        "source": "dangerous/026-from-486/result.json",
+        "origin": "dangerous"
+      },
+      {
+        "id": 20142,
+        "ordinal": 493,
+        "section": "tail_dangerous",
+        "outcome": "failure",
+        "failure": "prediction batch deadline",
+        "failure_group": "work_deadline",
+        "committed_cycles": 105,
+        "ct_s": 1.68,
+        "independent_stop_cycle": 0,
+        "first_packet_seq": 921,
+        "audit": {
+          "failed_queries": 0,
+          "first_query_error": null,
+          "first_violation": null,
+          "minimum": {
+            "environment_distance_m": 0.03338325096765523,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_012",
+            "self_distance_m": null
+          },
+          "passed": true,
+          "samples": 1680
+        },
+        "source": "dangerous/027-from-491/result.json",
+        "origin": "dangerous"
+      }
+    ],
+    "ct_s": {
+      "original_safe": {
+        "count": 100,
+        "mean": 2.9592,
+        "p99": 9.472,
+        "maximum": 9.472
+      },
+      "inserted_safe": {
+        "count": 148,
+        "mean": 2.6112432432432438,
+        "p99": 9.430560000000002,
+        "maximum": 10.176
+      },
+      "original_dangerous": {
+        "count": 91,
+        "mean": 6.071032967032967,
+        "p99": 9.980799999999972,
+        "maximum": 14.416
+      },
+      "tail_dangerous": {
+        "count": 134,
+        "mean": 6.462208955223882,
+        "p99": 11.200799999999997,
+        "maximum": 18.512
+      }
+    },
+    "replacements": [
+      {
+        "ordinal": 418,
+        "id": 20067,
+        "generation": 1,
+        "old_goal_rad": [
+          1.065051242651845,
+          0.9366135202048174,
+          -2.1109066996431056,
+          0.2118744016304275,
+          1.7117221685127497,
+          2.5518902367106358
+        ],
+        "new_case": {
+          "dangerous_goal": true,
+          "endpoint_original": {
+            "environment_distance_m": 0.0013366851676087262,
+            "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_009",
+            "self_distance_m": null
+          },
+          "endpoint_provider_h_m": -0.034912249645793224,
+          "goal_rad": [
+            1.585820507929022,
+            0.995590212056,
+            -1.9007160286036398,
+            0.9281986876071651,
+            -1.3705990936282786,
+            -0.3361812747939225
+          ],
+          "id": 20067,
+          "obstruction": "unsafe_endpoint",
+          "orientation_change_rad": 2.1121453340450684,
+          "region": "left_back_inside",
+          "rotation_offset_xyz_rad": [
+            0.3365240274422947,
+            0.2522817711509057,
+            0.3289067270366619
+          ],
+          "screening": "selected",
+          "tcp_world_m": [
+            -0.19844620539322302,
+            0.5655153143033408,
+            0.13570702967345413
+          ],
+          "draw_id": 298,
+          "ordinal": 418,
+          "section": "tail_dangerous",
+          "replacement_generation": 1
+        },
+        "screening_start_rad": [
+          1.9716409075072705,
+          1.1927283926300005,
+          -0.8765822931494545,
+          1.954636894337486,
+          -1.2431617300070597,
+          -0.13182251753784716
+        ],
+        "runtime_prefill": true,
+        "old_failure": {
+          "id": 20067,
+          "ordinal": 418,
+          "section": "tail_dangerous",
+          "outcome": "failure",
+          "failure": "sphere center outside audited B-spline query domain",
+          "failure_group": "distance_field_domain",
+          "committed_cycles": 133,
+          "ct_s": 2.128,
+          "independent_stop_cycle": 0,
+          "first_packet_seq": 2,
+          "audit": {
+            "failed_queries": 0,
+            "first_query_error": null,
+            "first_violation": null,
+            "minimum": {
+              "environment_distance_m": 0.03328613470780013,
+              "environment_pair": "/robot0/link3/child_6|obs/2042523338059812864/base_link_009",
+              "self_distance_m": null
+            },
+            "passed": true,
+            "samples": 2128
+          },
+          "source": "dangerous/018-from-418/result.json",
+          "origin": "dangerous"
+        }
+      }
+    ]
+  },
+  "paired_83": {
+    "identity": {
+      "request_sha256": "7ba0c2c77b1200561e56bae6d97dd921099e728830cd85ca05dea6cfb594b484",
+      "binary_sha256": "f5a70582460f05cbba79a892cfd9478240818a284feef0bbb3f4b1dcc7f7e43e",
+      "library_sha256": "9d910415d31105b1acf585cc86399c52fce8cfd807a9a8c1fb0af76450cae543",
+      "manifest_sha256": "a4b7b7efc0b2d2d298ca437dac7adfb054346bfb3c1b5c081a36db53bc6dc96d",
+      "timeout_policy": "abort",
+      "archived_state_prefill": true
+    },
+    "scope": "83 paired individual segments. Identical archived initial command and two recorded prefill packets where available. Optimizer history restarts for each individual target.",
+    "groups": {
+      "historical_failures": {
+        "count": 33,
+        "baseline": {
+          "failure": 25,
+          "arrived": 4,
+          "safe_stop": 4
+        },
+        "candidate": {
+          "failure": 19,
+          "arrived": 4,
+          "safe_stop": 10
+        },
+        "identical_trajectories": 23,
+        "common_success_ct_delta_s": {
+          "count": 8,
+          "mean": 0.0,
+          "p99": 0.0,
+          "maximum": 0.0
+        }
+      },
+      "historical_positive_controls": {
+        "count": 50,
+        "baseline": {
+          "arrived": 25,
+          "safe_stop": 22,
+          "failure": 3
+        },
+        "candidate": {
+          "arrived": 25,
+          "safe_stop": 21,
+          "failure": 4
+        },
+        "identical_trajectories": 48,
+        "common_success_ct_delta_s": {
+          "count": 46,
+          "mean": 0.03582608695652175,
+          "p99": 0.9063999999999957,
+          "maximum": 1.6480000000000006
+        }
+      },
+      "safe_controls": {
+        "count": 25,
+        "baseline": {
+          "arrived": 25
+        },
+        "candidate": {
+          "arrived": 25
+        },
+        "identical_trajectories": 25,
+        "common_success_ct_delta_s": {
+          "count": 25,
+          "mean": 0.0,
+          "p99": 0.0,
+          "maximum": 0.0
+        }
+      },
+      "dangerous_controls": {
+        "count": 25,
+        "baseline": {
+          "safe_stop": 22,
+          "failure": 3
+        },
+        "candidate": {
+          "safe_stop": 21,
+          "failure": 4
+        },
+        "identical_trajectories": 23,
+        "common_success_ct_delta_s": {
+          "count": 21,
+          "mean": 0.0784761904761905,
+          "p99": 1.3184000000000016,
+          "maximum": 1.6480000000000006
+        }
+      }
+    },
+    "metrics": {
+      "baseline": {
+        "samples_1ms": 447856,
+        "min_environment_m": 0.03165241151919394,
+        "committed_work_ms": {
+          "count": 27991,
+          "mean": 7.169965295595014,
+          "p99": 12.62534169999999,
+          "maximum": 29.865901
+        },
+        "maximum_failed_work_ms_and_slot_budget": [
+          37.009421,
+          493,
+          32.0
+        ],
+        "committed_budget_overruns": 0,
+        "committed_over_16ms": 97,
+        "geometry_invalid_slots": [],
+        "outcomes": {
+          "arrived": 29,
+          "failure": 28,
+          "safe_stop": 26
+        }
+      },
+      "candidate": {
+        "samples_1ms": 352320,
+        "min_environment_m": 0.03165241151919394,
+        "committed_work_ms": {
+          "count": 22020,
+          "mean": 7.089984163578564,
+          "p99": 14.17931401000003,
+          "maximum": 31.314849
+        },
+        "maximum_failed_work_ms_and_slot_budget": [
+          37.05611,
+          275,
+          32.0
+        ],
+        "committed_budget_overruns": 0,
+        "committed_over_16ms": 116,
+        "geometry_invalid_slots": [],
+        "outcomes": {
+          "arrived": 29,
+          "failure": 23,
+          "safe_stop": 31
+        }
+      }
+    },
+    "proved_stop_gains": [
+      276,
+      281,
+      291,
+      396,
+      481,
+      486
+    ],
+    "same_command_prefix_work_ms": {
+      "baseline": {
+        "count": 20266,
+        "mean": 7.11947310890161,
+        "p99": 13.771411049999996,
+        "maximum": 29.865901
+      },
+      "candidate": {
+        "count": 20266,
+        "mean": 7.132451280371065,
+        "p99": 13.850450449999991,
+        "maximum": 27.856435
+      }
+    }
+  }
+}

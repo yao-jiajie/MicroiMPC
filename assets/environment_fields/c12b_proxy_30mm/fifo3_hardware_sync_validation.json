@@ -1,0 +1,188 @@
+{
+  "schema": "microimpc.c12b-fifo3-hardware-sync-validation.v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "actual_hardware_executed": false,
+  "scope": "native startup FIFO RPC and localhost success/rejection validation; no physical robot connection",
+  "configuration": {
+    "entry": "python3 example/python/c12b_dangerous_goals.py --mode send",
+    "controller_fifo_packets": 3,
+    "controller_fifo_duration_ms": 48,
+    "startup_hold_packets": 2,
+    "startup_hold_duration_ms": 32,
+    "sequence": [
+      "connect TCP",
+      "enter trajectory mode",
+      "setFifoSize(3) and require successful response",
+      "send two startup hold packets",
+      "MPC loop"
+    ],
+    "applied_to_actual_cabinet": "only on next operator-run --mode send; no cabinet was contacted for this validation",
+    "fifo_confirmation_scope": "successful vendor RPC response, not occupancy readback or playback telemetry",
+    "failed_setting_policy": "no trajectory samples; request protocol stop and exit trajectory mode",
+    "automatic_restore_previous_fifo": false
+  },
+  "unchanged": {
+    "qp_request_exactly_matches_prior_fifo3": true,
+    "horizon": 32,
+    "prediction_horizon_ms": 512,
+    "qp_iterations": 20,
+    "motion_limit_scales": {
+      "velocity": 0.5,
+      "acceleration": 1,
+      "jerk": 1
+    },
+    "candidate_geometry": "complete 4N sphere/field + SHUA",
+    "motion_checks": "1 ms analytic samples and continuous cubic extrema",
+    "startup_packets": 2,
+    "absolute_non_ack_work_cap_ms": 32,
+    "ack_timeout_ms": 20
+  },
+  "success_case": {
+    "passed": true,
+    "cycles": 163,
+    "packets": 165,
+    "acknowledged_packets": 164,
+    "initial_mock_fifo_packets": 2,
+    "configured_mock_fifo_packets": 3,
+    "maximum_queue": 3,
+    "fifo_configuration": {
+      "requested_duration_s": 0.048,
+      "requested_packets": 3,
+      "rpc_attempted": true,
+      "rpc_error": "",
+      "rpc_required": true,
+      "rpc_succeeded": true,
+      "scope": "successful vendor RPC response; not queue occupancy telemetry"
+    },
+    "rpc_requests": [
+      20389,
+      87244,
+      389616,
+      26793
+    ],
+    "geometry_audit_scope": "no new original geometry queries; identical analytic commands reuse matching offline evidence",
+    "audit": {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/audit.json",
+      "sha256": "448a1bdc6a5a4251bb36b077806144520ba032bbfd20e44c7c33ec489016ed12"
+    }
+  },
+  "rejection_case": {
+    "expected_rejection_verified": true,
+    "native_passed": false,
+    "error": "FIFO configuration failed: setFifoSize returned 123",
+    "cycles": 0,
+    "trajectory_samples": 0,
+    "trajectory_packets": 0,
+    "mock_fifo_unchanged": true,
+    "trajectory_rpc_exited": true,
+    "fifo_configuration": {
+      "requested_duration_s": 0.048,
+      "requested_packets": 3,
+      "rpc_attempted": true,
+      "rpc_error": "setFifoSize returned 123",
+      "rpc_required": true,
+      "rpc_succeeded": false,
+      "scope": "successful vendor RPC response; not queue occupancy telemetry"
+    },
+    "audit": {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/audit.json",
+      "sha256": "12a277184aaf1df1f89c09f069cec50caef7c751a173ef9c446a4cfd16d2d983"
+    }
+  },
+  "checks": {
+    "python_tests": 16,
+    "python_passed": true,
+    "cpp_tests": 2,
+    "cpp_passed": true
+  },
+  "prior_full27_fifo3": {
+    "report": {
+      "path": "assets/environment_fields/c12b_proxy_30mm/fifo3_validation.json",
+      "sha256": "e50933ec13127d4a1c04f9c1f7d3ba3bd3e5963786ef65442a5a975e3fea40d7"
+    },
+    "scope": "historical prior binary; complete 27-goal run not repeated for this startup-only RPC change"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/identity.json",
+    "sha256": "b0c745415eff4aaf55180ed1438f0544d39850459014af746525894a0d6b503b"
+  },
+  "validated_binary": {
+    "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/validated_native_executable",
+    "sha256": "c8984966050d86a0610b396961bc77e687d7e9f4879d3983ccf78a32924ae1d2"
+  },
+  "files": [
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "9bdc115e8e4aece127275114da588a0988357ed16afdbbc4d440874150dfaca7"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "11a95ca7a327cf850fef462b110b49ee52801e91bdbe3594c8a54c80e491ac36"
+    },
+    {
+      "path": "tests/offline/agilebot_mock_rpc.py",
+      "sha256": "79ef562b7676b24577bb0ba7236a3ec927d891e484d6508e20b0aacbbf1eeee9"
+    },
+    {
+      "path": "tests/offline/test_c12b_dangerous_hardware.py",
+      "sha256": "2516631d626d34aecb42cb3380fd5d26692267a5f5333c5527d506a3d1529be3"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_hardware.py",
+      "sha256": "b6cd34443df3afa5b0f06ac15baa70a0c9ae107cc992d93c764edb55ed236b8d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc-python-checks.log",
+      "sha256": "d71a5a613ba48821fb5cba5bb82a056c7495a4d323606ddc68f8a7fa3fb7d73b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/session.json",
+      "sha256": "7e43a54d057879d42de920e573aca6509fab9443c15ba4e50798f4bf73767695"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/native_result.json",
+      "sha256": "5554e35253c69d84cb8fc83cf8600495640f725c13cc7215922962058f6bda8b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/mock.json",
+      "sha256": "1d963bb0dbc4279f2b9ca875016af0b389fd9ec84253b6a0700b541944293ae4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/lifecycle.json",
+      "sha256": "28ce1065d02b88307e96e244ffdd985bd4d3ae299527cece7ee4bb996c3a1440"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/mock1/packet_timing.json",
+      "sha256": "966b471a1b29e366e0283a8a3533bdcc6d0159f7550d1b989f9ca7a8ff5348d5"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/session.json",
+      "sha256": "502f5a9377fb828b79f327301b2607ce467abde95aee0f5f3ca77f0f54cc786e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/native_result.json",
+      "sha256": "ff3ac6bbc24642a81664d56fd87b337c12cf93d67f029f20e80a1d8c4d6053b4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/mock.json",
+      "sha256": "b79618b4f713ba66f3caa173bc0ae0ab12e1f1f83896f351e3a4cd69b8aad515"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/lifecycle.json",
+      "sha256": "1b6794c38faf07389ef65938674cbf37e587b13f91563ea67e44ab0438a87f7b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-fifo3-rpc/reject_fifo/packet_timing.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ]
+}

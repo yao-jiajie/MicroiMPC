@@ -1,0 +1,669 @@
+{
+  "schema": "microimpc.c12b-tail-damping-ct-tuning.v1",
+  "date": "2026-11-25",
+  "scope": "offline last ten only, exact cabinet state after target17; fixed damping trials, not adaptive damping validation",
+  "simulation_passed": true,
+  "hardware_connected": false,
+  "hardware_entry_changed": false,
+  "adaptive_policy_implemented": false,
+  "request_identical_to_successful_hardware": true,
+  "baseline_first_danger_commands_equal_hardware": true,
+  "physical_configuration": {
+    "horizon": 32,
+    "horizon_s": 0.512,
+    "dt_s": 0.016,
+    "QP_cap": 20,
+    "velocity_scale": 0.5,
+    "acceleration_scale": 1,
+    "jerk_scale": 1,
+    "environment_m": 0.03,
+    "self_m": 0.001,
+    "field_shift_m": 0.0001,
+    "geometry": "complete4N sphere/field+SHUA",
+    "dwell_cycles": 200,
+    "drift_rad": 0.0001,
+    "velocity_rad_s": 0.0002,
+    "acceleration_rad_s2": 0.001,
+    "maximum_cycles_per_target": 4000,
+    "workers": 7,
+    "native_work_cap_ms": 32
+  },
+  "baseline": {
+    "weight": 0.001,
+    "ka": 20,
+    "kv": 100,
+    "ct_s": 367.44,
+    "source": "operator run 20261125_130306_715312, command times; replicated first danger exactly"
+  },
+  "selected_fixed_trial": {
+    "label": "full_w3e4",
+    "weight": 0.0003,
+    "ka": 20,
+    "kv": 100,
+    "all10_stopped": true,
+    "cycles": 10784,
+    "ct_s": 172.544,
+    "reduction_percent": 53.04158502068365,
+    "maximum_work_ms": 31.441951999999997,
+    "dwell_total_s": 32,
+    "original_proxy_audit": {
+      "elapsed_s": 132.770729738,
+      "environment_activation_m": 0.06,
+      "first_failure": null,
+      "minimum_environment_h_m": 0.0016857127626658808,
+      "minimum_self_h_m": null,
+      "null_scope": "no reported contact within activation distance",
+      "passed": true,
+      "sample_period_s": 0.001,
+      "samples": 172544,
+      "scope": "original virtual convex-proxy audit after simulation; no continuous collision or physical geometry certificate",
+      "self_activation_m": 0.02,
+      "targets": {
+        "18": {
+          "minimum_environment_h_m": 0.0027867573101793414,
+          "minimum_self_h_m": null,
+          "samples": 13696
+        },
+        "19": {
+          "minimum_environment_h_m": 0.0024808075392775478,
+          "minimum_self_h_m": null,
+          "samples": 20128
+        },
+        "20": {
+          "minimum_environment_h_m": 0.0034959901091556264,
+          "minimum_self_h_m": null,
+          "samples": 14816
+        },
+        "21": {
+          "minimum_environment_h_m": 0.0020835528225318367,
+          "minimum_self_h_m": null,
+          "samples": 17904
+        },
+        "22": {
+          "minimum_environment_h_m": 0.0030689925165487894,
+          "minimum_self_h_m": null,
+          "samples": 18864
+        },
+        "23": {
+          "minimum_environment_h_m": 0.0040059945274823,
+          "minimum_self_h_m": null,
+          "samples": 15840
+        },
+        "24": {
+          "minimum_environment_h_m": 0.0036504437143653687,
+          "minimum_self_h_m": null,
+          "samples": 21664
+        },
+        "25": {
+          "minimum_environment_h_m": 0.00271513223555854,
+          "minimum_self_h_m": null,
+          "samples": 13152
+        },
+        "26": {
+          "minimum_environment_h_m": 0.0016857127626658808,
+          "minimum_self_h_m": null,
+          "samples": 19376
+        },
+        "27": {
+          "minimum_environment_h_m": 0.0016857151394588862,
+          "minimum_self_h_m": null,
+          "samples": 17104
+        }
+      },
+      "transport": "none"
+    },
+    "analytic_audit": {
+      "audit_passed": true,
+      "simulation_passed": true,
+      "cycles": 10784,
+      "accepted_targets": 10,
+      "ct_s": 172.544,
+      "physical_limits": {
+        "passed": true,
+        "cycles": 10784,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "samples_1ms": 172544,
+      "request_identical_to_hardware": true,
+      "network_opened": false,
+      "geometry_scope": "runtime complete 4N sphere/field and SHUA; no new original convex audit",
+      "failure": "",
+      "result_sha256": "0b8f8299ed0c0c2817e53a7c11543c9f844db293770371464a36aa51cd44bc3f"
+    },
+    "targets": [
+      {
+        "target": 18,
+        "ct_s": 13.696,
+        "baseline_ct_s": 27.856
+      },
+      {
+        "target": 19,
+        "ct_s": 20.128,
+        "baseline_ct_s": 43.952
+      },
+      {
+        "target": 20,
+        "ct_s": 14.816,
+        "baseline_ct_s": 30.464000000000002
+      },
+      {
+        "target": 21,
+        "ct_s": 17.904,
+        "baseline_ct_s": 38.768
+      },
+      {
+        "target": 22,
+        "ct_s": 18.864,
+        "baseline_ct_s": 39.248
+      },
+      {
+        "target": 23,
+        "ct_s": 15.84,
+        "baseline_ct_s": 33.008
+      },
+      {
+        "target": 24,
+        "ct_s": 21.664,
+        "baseline_ct_s": 49.168
+      },
+      {
+        "target": 25,
+        "ct_s": 13.152000000000001,
+        "baseline_ct_s": 25.216
+      },
+      {
+        "target": 26,
+        "ct_s": 19.376,
+        "baseline_ct_s": 43.76
+      },
+      {
+        "target": 27,
+        "ct_s": 17.104,
+        "baseline_ct_s": 36.0
+      }
+    ]
+  },
+  "trials": [
+    {
+      "label": "baseline_paced_first",
+      "passed": true,
+      "failure": "",
+      "cycles": 1741,
+      "ct_s": 27.856,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 1741,
+          "ct_s": 27.856
+        }
+      ],
+      "maximum_work_ms": 10.607337999999999,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/baseline_paced_first/summary.json",
+          "sha256": "6735b39a71d8f0094b76daa6e98885f61558b89b1a976371c3bcd8d2fd7cc785"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/baseline_paced_first/result.json",
+          "sha256": "a8fcd0201963b3669891d0f4297034a56c4cd4cc25b13898a0e526b15130f0f9"
+        }
+      ]
+    },
+    {
+      "label": "baseline_w1e3",
+      "passed": false,
+      "failure": "prediction deadline after QP",
+      "cycles": 150,
+      "ct_s": 2.4,
+      "accepted": 0,
+      "cost": {
+        "weight": 0.001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [],
+      "maximum_work_ms": 10.310443,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/baseline_w1e3/summary.json",
+          "sha256": "5bcc16487625bcb62c551331eb8fec79872757e13641a1d1b7e1d3ed859b98fc"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/baseline_w1e3/result.json",
+          "sha256": "286bc337504a1afe665fd4a710798862d5fdfb0185e392bbee3202196ce8e46a"
+        }
+      ]
+    },
+    {
+      "label": "full_w0",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 4521,
+      "ct_s": 72.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 21.006997000000002,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w0/summary.json",
+          "sha256": "d847cafefdb5d27de642e8e9efa9037719e593a8cc110ed34c313da0bceaeff4"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w0/result.json",
+          "sha256": "dca8f8984ea756acc7cc3705a55206e76a6acb6c27e8ca2d2e821431c0aec475"
+        }
+      ]
+    },
+    {
+      "label": "full_w1e4",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 7750,
+      "ct_s": 124.0,
+      "accepted": 5,
+      "cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 594,
+          "ct_s": 9.504
+        },
+        {
+          "target": 19,
+          "cycles": 833,
+          "ct_s": 13.328
+        },
+        {
+          "target": 20,
+          "cycles": 756,
+          "ct_s": 12.096
+        },
+        {
+          "target": 21,
+          "cycles": 750,
+          "ct_s": 12.0
+        },
+        {
+          "target": 22,
+          "cycles": 817,
+          "ct_s": 13.072000000000001
+        }
+      ],
+      "maximum_work_ms": 20.143597,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w1e4/summary.json",
+          "sha256": "2e55b2b708809bc25574b36b9e4f75497550370adff3b79dd13800696c801118"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w1e4/result.json",
+          "sha256": "96a1ea14610aa34f583b07890439fc5111e8af18aebfa3a4f15a32ab898af5fa"
+        }
+      ]
+    },
+    {
+      "label": "full_w3e4",
+      "passed": true,
+      "failure": "",
+      "cycles": 10784,
+      "ct_s": 172.544,
+      "accepted": 10,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 856,
+          "ct_s": 13.696
+        },
+        {
+          "target": 19,
+          "cycles": 1258,
+          "ct_s": 20.128
+        },
+        {
+          "target": 20,
+          "cycles": 926,
+          "ct_s": 14.816
+        },
+        {
+          "target": 21,
+          "cycles": 1119,
+          "ct_s": 17.904
+        },
+        {
+          "target": 22,
+          "cycles": 1179,
+          "ct_s": 18.864
+        },
+        {
+          "target": 23,
+          "cycles": 990,
+          "ct_s": 15.84
+        },
+        {
+          "target": 24,
+          "cycles": 1354,
+          "ct_s": 21.664
+        },
+        {
+          "target": 25,
+          "cycles": 822,
+          "ct_s": 13.152000000000001
+        },
+        {
+          "target": 26,
+          "cycles": 1211,
+          "ct_s": 19.376
+        },
+        {
+          "target": 27,
+          "cycles": 1069,
+          "ct_s": 17.104
+        }
+      ],
+      "maximum_work_ms": 31.441951999999997,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/summary.json",
+          "sha256": "fb05d4279fc8ae094226ee7683b7379f262386877e4b7bb4908facda2786a232"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/result.json",
+          "sha256": "0b8f8299ed0c0c2817e53a7c11543c9f844db293770371464a36aa51cd44bc3f"
+        }
+      ]
+    },
+    {
+      "label": "full_w3e5",
+      "passed": false,
+      "failure": "target observation cap exhausted",
+      "cycles": 7162,
+      "ct_s": 114.592,
+      "accepted": 5,
+      "cost": {
+        "weight": 3e-05,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": false,
+      "returncode": 1,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 515,
+          "ct_s": 8.24
+        },
+        {
+          "target": 19,
+          "cycles": 707,
+          "ct_s": 11.312
+        },
+        {
+          "target": 20,
+          "cycles": 592,
+          "ct_s": 9.472
+        },
+        {
+          "target": 21,
+          "cycles": 637,
+          "ct_s": 10.192
+        },
+        {
+          "target": 22,
+          "cycles": 711,
+          "ct_s": 11.376
+        }
+      ],
+      "maximum_work_ms": 19.404775,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w3e5/summary.json",
+          "sha256": "9cc147ebc01b6abf6b47e5a159253eb0555078d968d0c75b627671db9d3f446d"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/full_w3e5/result.json",
+          "sha256": "dda73c22fddfd1b3605ea69ccc7526646158a2da2456e5121dabe0cf510c67dd"
+        }
+      ]
+    },
+    {
+      "label": "screen_w0",
+      "passed": true,
+      "failure": "",
+      "cycles": 521,
+      "ct_s": 8.336,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 521,
+          "ct_s": 8.336
+        }
+      ],
+      "maximum_work_ms": 11.621212000000002,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w0/summary.json",
+          "sha256": "fb4c811a05896bf867beb49b799361b381475e250043360ce34512cc3bdba02c"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w0/result.json",
+          "sha256": "ebe881590f13c38c4383fd7fb1e7961a9303eb9ef8e92db8b230149de898b572"
+        }
+      ]
+    },
+    {
+      "label": "screen_w1e4",
+      "passed": true,
+      "failure": "",
+      "cycles": 594,
+      "ct_s": 9.504,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 594,
+          "ct_s": 9.504
+        }
+      ],
+      "maximum_work_ms": 10.140896000000001,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w1e4/summary.json",
+          "sha256": "2e25e5168d65687eeb33341144c1bf34946395c85afdfbaa965b08ce11e1c360"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w1e4/result.json",
+          "sha256": "abe8ae0d3de2b460bdd73f30fd3b334a596330a83293fefc7d0d2d5defb5d020"
+        }
+      ]
+    },
+    {
+      "label": "screen_w3e4",
+      "passed": true,
+      "failure": "",
+      "cycles": 856,
+      "ct_s": 13.696,
+      "accepted": 1,
+      "cost": {
+        "weight": 0.0003,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 856,
+          "ct_s": 13.696
+        }
+      ],
+      "maximum_work_ms": 13.535530999999999,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w3e4/summary.json",
+          "sha256": "e8306290c5403db3d6e621f17818cdc09983d44888dbb0f80459b419f8d36f5d"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w3e4/result.json",
+          "sha256": "1402a1ac2741c0d29d9f42727165159a6be301b6666dac95dace2c9a62bda666"
+        }
+      ]
+    },
+    {
+      "label": "screen_w3e5",
+      "passed": true,
+      "failure": "",
+      "cycles": 515,
+      "ct_s": 8.24,
+      "accepted": 1,
+      "cost": {
+        "weight": 3e-05,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "first_only": true,
+      "returncode": 0,
+      "targets": [
+        {
+          "target": 18,
+          "cycles": 515,
+          "ct_s": 8.24
+        }
+      ],
+      "maximum_work_ms": 11.823222999999999,
+      "tcp_connection_attempted": false,
+      "analytic_audit_passed": true,
+      "files": [
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w3e5/summary.json",
+          "sha256": "e042e78658684f0e7373c4b02e2ff6e74445b574669578c16b2716069b506754"
+        },
+        {
+          "path": "build-deps/c12b-tail-damping-20261125/screen_w3e5/result.json",
+          "sha256": "12723113b5e76b62fcdd37e94ed331e4dadc81e8c513f7f0754c20f2956ffd1e"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Unpaced baseline hit54ms wall deadline and is retained as failure; subsequent trials keep local16ms playback timing and32ms work cap.",
+    "One complete weight0.0003 trial passed; no repeated-run robustness guarantee.",
+    "No fixed weight trajectory proves a not-yet-implemented adaptive policy.",
+    "Original proxy sampled at1ms is not continuous collision or physical CAD certification."
+  ],
+  "files": [
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/identity.json",
+      "sha256": "defb35b307c38a52033cfe8740c43a25da0bd2311ae5c2f8014c0e6f9fd2699d"
+    },
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/offline_guard_checks.json",
+      "sha256": "b89a81b0b05923ee0fc86fa401e38a745d989b2c6ebf2b8e3980092e53fa39ce"
+    },
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/session.json",
+      "sha256": "d60e12acb4a8f0424911e9cd5ecd79277613345017970fd5e7407d4f1634a139"
+    },
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/audit.json",
+      "sha256": "d12718e20437b19b12687d365f6e984a0dfc1efb4626a12995bcb6053cd14077"
+    },
+    {
+      "path": "build-deps/c12b-tail-damping-20261125/full_w3e4/original_audit.json",
+      "sha256": "60e149eaa428bd5af81629eec373e4bde8a380d7ddd800af9148e93dfc8bcbaa"
+    },
+    {
+      "path": "tools/run_c12b_tail_damping_tuning.py",
+      "sha256": "93d83d4fc86a27c2e028c0a34996414fe6d802cd70532fbc71bc90e64be7982f"
+    },
+    {
+      "path": "tools/audit_c12b_tail_damping_tuning.py",
+      "sha256": "4e42a42cc93ff5aa71c2e945a05b10f698a97f1260b9050282b394907b0f58c3"
+    },
+    {
+      "path": "tools/c12b_tail_damping/original_audit.cpp",
+      "sha256": "a6136544891c5e604ece8e95f3b874c51f8c96f913994bd464b08b26beb7442e"
+    }
+  ]
+}

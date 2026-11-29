@@ -1,0 +1,89 @@
+{
+  "schema": "microimpc.c12b-terminal-query-context-validation.v1",
+  "date": "2026-11-25",
+  "passed": true,
+  "scope": "First dangerous target only, identical full analytic command CSV and native runtime. This is not complete ten-target or WCET validation.",
+  "cause": "One provider caches one verified scene environment. Alternating MPC and probe scenes rebuilds object/path verification each cycle.",
+  "fix": "Independent serial diagnostic provider and CollisionQuery; MPC retains its original seven lanes. Identical declared field/sphere/SHUA geometry.",
+  "original_hard_gates_unchanged": true,
+  "hardware_actions": false,
+  "max_command_difference": 0.0,
+  "runtime_sha256": "f5a775a858d86cb1afb01d4906ef181635352af26d4ef948890b4623d7b7e8bc",
+  "mean_work_reduction_percent": 43.27863443573463,
+  "measurements": [
+    {
+      "case": "build-deps/c12b-terminal-profile-20261125/shared_first",
+      "result_sha256": "5a76a9e87af214a4025b7cd4d1518ffd8376dd368ce08011e9ddd4434a4db278",
+      "command_csv_sha256": "4c3df782807da1d2a2464559a1ad6afc94230c5ccc8bd9174759e62ead3f3a0d",
+      "build_identity_sha256": "9bf8d408da78f834a969619dfc95c0b7387c02d8772de65460346e5a17c8a89e",
+      "cycles": 521,
+      "ct_s": 8.336,
+      "timing_ms": {
+        "work_ms": {
+          "mean": 12.627356775431862,
+          "max": 16.475333
+        },
+        "selection_ms": {
+          "mean": 3.0617242994241844,
+          "max": 3.9639719999999996
+        },
+        "current_geometry_ms": {
+          "mean": 3.004644671785029,
+          "max": 3.933458
+        },
+        "prediction_geometry_ms": {
+          "mean": 1.8579880652591172,
+          "max": 2.801145
+        },
+        "qp_chain_ms": {
+          "mean": 3.946368472168906,
+          "max": 6.945027
+        },
+        "main_cpu_ms": {
+          "mean": 12.600834487523981,
+          "max": 16.4566990000003
+        }
+      }
+    },
+    {
+      "case": "build-deps/c12b-terminal-isolated-20261125/independent_first",
+      "result_sha256": "09a5711a725c5b43f4611be804048c3bfcfa8f9a3e13ad702ac4e1867f694578",
+      "command_csv_sha256": "4c3df782807da1d2a2464559a1ad6afc94230c5ccc8bd9174759e62ead3f3a0d",
+      "build_identity_sha256": "485759121da2477dd527a6b3ab2cd9c973c682e00f938209d47aebd335c26119",
+      "cycles": 521,
+      "ct_s": 8.336,
+      "timing_ms": {
+        "work_ms": {
+          "mean": 7.1624091976967375,
+          "max": 11.542076
+        },
+        "selection_ms": {
+          "mean": 0.12357353358925144,
+          "max": 0.27657099999999996
+        },
+        "current_geometry_ms": {
+          "mean": 0.09928741842610364,
+          "max": 2.90858
+        },
+        "prediction_geometry_ms": {
+          "mean": 1.966211821497121,
+          "max": 3.20804
+        },
+        "qp_chain_ms": {
+          "mean": 4.1359090595009596,
+          "max": 7.087656
+        },
+        "main_cpu_ms": {
+          "mean": 7.159841994241843,
+          "max": 11.51256699999999
+        }
+      }
+    }
+  ],
+  "source_evidence": "tools/environment_bspline/experimental_bspline_provider.cpp::Impl::verify(verified_env) and queryBatch",
+  "source_files": {
+    "tools/run_c12b_terminal_damping.py": "be729fbc6597710b91320bdacf814c34c5882ffb0b2855e64e2e8df03a0221f8",
+    "tools/run_c12b_terminal_profile.py": "95c52867fa2f01d72a19e85bd3130ea861b1ca4e1036cfadd3cfd36fc4a9dcd8",
+    "tools/c12b_tail_damping/terminal_profile.h": "ce4004ee785337f0e59db028a2a10a743feea88fca3eee56609214dc306f28c6"
+  }
+}

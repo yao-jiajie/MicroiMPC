@@ -1,0 +1,1099 @@
+{
+  "schema": "microimpc.c12b-profile17-damping-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "scope": "exact saved 17-target acceleration options, 4N prediction geometry, original dangerous goals and 1 ms executed-model/original audits; no transport",
+  "profile_source": "example/python/output/c12b_openloop_accelerated/request.json",
+  "profile_sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826",
+  "profile_snapshot": {
+    "query_workers": 7,
+    "query_chunk_size": 1,
+    "query_dynamic_schedule": true,
+    "query_task_completion": true,
+    "query_caller_participates": true,
+    "fixed_query_selection": true,
+    "temporal_bounds": false,
+    "rows_per_link": 3,
+    "self_row_capacity": 12,
+    "bspline_row_capacity": 30,
+    "self_backend": "shua",
+    "shared_shua": true,
+    "clearance_validation": true,
+    "early_accept": true,
+    "compact_qp": true,
+    "feasibility_recovery": true,
+    "reuse_kinematics": true,
+    "reuse_self_rows": false,
+    "self_cache_admission": false,
+    "prefix_jacobians": true,
+    "fused_queries": true,
+    "reuse_supports": true,
+    "seeded_selection": true,
+    "vector_supports": true,
+    "pin_query_workers": false,
+    "query_thread_timing": true,
+    "field_shift_m": 0.0001,
+    "group_minima": true,
+    "environment_query_mode": "pure_bspline",
+    "accept_primal_feasible_qp": true,
+    "hpipm_speed_mode": true,
+    "hpipm_constraint_generation": true,
+    "hpipm_lqr_row_hint": true,
+    "max_solver_iterations": 8,
+    "hpipm_primal_polish_iterations": 32,
+    "step_tolerance_rad": 0.0005,
+    "near_stationary_cost_tolerance": 0.0001,
+    "pose_jacobians": false,
+    "relative_self_jacobians": false,
+    "start": [
+      2.23518,
+      1.361,
+      -0.94365,
+      0.693947,
+      -1.15733,
+      -0.56964
+    ],
+    "targets": [
+      {
+        "name": "original_goal",
+        "position": [
+          1.61787,
+          0.588721,
+          -1.46917,
+          2.68441,
+          1.54869,
+          -1.59173
+        ]
+      },
+      {
+        "name": "left_upper_outside",
+        "position": [
+          1.9210497108573277,
+          1.2223427364173158,
+          -0.8562411871781048,
+          1.768806475362914,
+          -1.2656923947935945,
+          -0.5839189823997093
+        ]
+      },
+      {
+        "name": "left_upper_inside",
+        "position": [
+          1.6722914920595704,
+          1.2778462816343685,
+          -1.5390082347368135,
+          1.8016695513038483,
+          -0.9440656167585475,
+          -0.4905126926673069
+        ]
+      },
+      {
+        "name": "left_lower_outside",
+        "position": [
+          2.2205154083180307,
+          1.151740395588825,
+          -1.9649930773072906,
+          2.034286412755348,
+          -1.2337698424911419,
+          0.23229190044730608
+        ]
+      },
+      {
+        "name": "left_lower_inside",
+        "position": [
+          1.6881742312683823,
+          1.2380166226097602,
+          -1.587026445310864,
+          2.120774857344414,
+          -1.2979205443633837,
+          0.23232379351321297
+        ]
+      },
+      {
+        "name": "left_back_outside",
+        "position": [
+          1.8353973283385772,
+          0.6826973740143543,
+          -0.8354872240492419,
+          1.826503035467736,
+          -1.2822264839448154,
+          -0.5839189823997093
+        ]
+      },
+      {
+        "name": "left_back_inside",
+        "position": [
+          1.7006569970739962,
+          1.0863762607417915,
+          -1.3416351913751436,
+          0.7178616365659476,
+          -1.2665634995864163,
+          -0.5696400000000001
+        ]
+      },
+      {
+        "name": "right_upper_outside",
+        "position": [
+          1.4441223754380559,
+          0.9015930796000936,
+          -0.49141163075334937,
+          1.5043891107409202,
+          -1.4491343752912513,
+          -0.47330275151485157
+        ]
+      },
+      {
+        "name": "right_upper_inside",
+        "position": [
+          1.5955098671117742,
+          1.1219974937756685,
+          -1.2659940278798918,
+          1.6304556505495587,
+          -1.3262033837494849,
+          -0.5839189823997093
+        ]
+      },
+      {
+        "name": "left_front_outside",
+        "position": [
+          2.100917014601345,
+          1.4844362757273313,
+          -1.7376568474475391,
+          0.3748965556090873,
+          1.6896493147801097,
+          2.3102776631690336
+        ]
+      },
+      {
+        "name": "left_front_inside",
+        "position": [
+          1.6194586746392687,
+          0.932411833373326,
+          -1.1950819737361258,
+          -0.5308045760532902,
+          0.25044900817465443,
+          2.8854413642799095
+        ]
+      },
+      {
+        "name": "right_front_outside",
+        "position": [
+          1.2243924839970814,
+          1.648687976676655,
+          -1.8909899134832127,
+          0.31565955987333183,
+          1.8176026434776098,
+          2.3102776631690336
+        ]
+      },
+      {
+        "name": "right_front_inside",
+        "position": [
+          1.64821060749472,
+          1.1216489832259464,
+          -1.6884655004979843,
+          0.41744114520845477,
+          1.753344914220409,
+          2.3102776631690336
+        ]
+      },
+      {
+        "name": "right_lower_outside",
+        "position": [
+          1.1756806551677332,
+          1.3363521070846716,
+          -2.184366451816452,
+          0.28037464888241415,
+          1.8245229273965888,
+          2.3102776631690336
+        ]
+      },
+      {
+        "name": "right_lower_inside",
+        "position": [
+          1.6478500528523439,
+          1.3173477463201655,
+          -1.5714275880148416,
+          0.43522767781762983,
+          1.7506706750066332,
+          2.3102776631690336
+        ]
+      },
+      {
+        "name": "right_back_outside",
+        "position": [
+          1.2535755100778185,
+          0.9460165515629477,
+          -0.3494553290924694,
+          1.4147356129483164,
+          0.4061320817532583,
+          4.090875247007376
+        ]
+      },
+      {
+        "name": "right_back_inside",
+        "position": [
+          1.6087552167503718,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.049237311563792296,
+          -0.024470010903701045,
+          3.604266087807706
+        ]
+      }
+    ],
+    "settle_position_rad": 0.0001,
+    "settle_velocity_rad_s": 0.0002,
+    "settle_acceleration_rad_s2": 0.001,
+    "settle_cycles": 5,
+    "maximum_cycles_per_target": 450,
+    "horizon": 32,
+    "segment_samples": 4,
+    "repo_root": "/home/yjj/MicroiStream",
+    "manifest": "/home/yjj/MicroiStream/assets/environment_fields/c12b_proxy_30mm/manifest.json",
+    "tile_metadata": "/home/yjj/MicroiStream/build-deps/environment-bspline/fields/expanded_1f58927a0ccef81524a6/selection_tiles_8/bounds.json",
+    "reference_points_binary": "/home/yjj/MicroiStream/build-deps/environment-bspline/bindings/7bb34d00b2f3722285f8/safe_30mm/query_points.float64.bin",
+    "scene_dir": "/home/yjj/MicroiStream/assets/machine_c12b_virtual",
+    "arm_urdf": "/home/yjj/MicroiStream/assets/machine_c12b_virtual/device_c12b_v3/robot_link.urdf",
+    "safe_distance_m": 0.03,
+    "weight_track_jerk": 0.0,
+    "terminal_environment_clearance_m": 0.03,
+    "environment_clearance_full_steps": 1,
+    "backtracking_steps": 3,
+    "output_json": "/home/yjj/MicroiStream/example/python/output/c12b_openloop_accelerated/native_result.json",
+    "shua_minimum_kernel": true,
+    "shua_paired_bounds": true,
+    "shua_scalar_refit": true,
+    "shua_sah_bvh": true,
+    "borrow_jacobians": true,
+    "inplace_rows": true,
+    "shua_sphere_bounds": true,
+    "shua_tight_spheres": true,
+    "dense_field_evaluation": true,
+    "vector_field_gradient": true,
+    "vector_field_weights": true,
+    "kinematics_only": true,
+    "batch_snapshot_check": true,
+    "prefetch_supports": true,
+    "aligned_support_rows": true,
+    "uniform_cap_tiles": true,
+    "vector_sphere_centers": true,
+    "shua_near_first": true,
+    "shua_lazy_world": true,
+    "single_minimum_seed": true,
+    "shua_fused_centers": true,
+    "environment_affine_bounds": true,
+    "environment_world_planes": true,
+    "environment_compact_keys": true,
+    "environment_direct_affine": true,
+    "environment_ordered_minimum": true,
+    "field_detail_timing": false,
+    "prefetch_bounds": true,
+    "lazy_supports": true,
+    "original_audit_mode": "deferred",
+    "offline_period_s": 0.016,
+    "query_affinity_cpus": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "offline_execution_profile": "paced-rr1-residency",
+    "runtime_profile": "openloop_low_latency",
+    "query_realtime_priority": 1,
+    "cpu_residency": true,
+    "tiled_controls": "/home/yjj/MicroiStream/build-deps/environment-bspline/fields/expanded_1f58927a0ccef81524a6/tiled8/tiled_controls.json"
+  },
+  "identity": {
+    "base_identity_sha256": "84a0aa97013b4bfa24ed539825a534ea32f5c7a9a0c8639a48d626e9cfcc92ce",
+    "base_directory": "build-deps/c12b-damping-cost",
+    "base_product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "files": [
+      {
+        "path": "tools/run_c12b_damping_latency.py",
+        "sha256": "bf544be3016e0010f3dd80aaa104943c93e527d51a466caf2223c0ddb835f329"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/source/CMakeLists.txt",
+        "sha256": "ec7b91f38ffcdb38ef22038a8bbb43aa5bfd25a3c74b80eedaac643e4deafcd1"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/source/main.cpp",
+        "sha256": "6dab9a5bfc905cb29e1928700a868acf14497ab063232ec68c39e1b6e50cd7a8"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/source/nearest_safe_stop.h",
+        "sha256": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/source/safe_stop.h",
+        "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/native/c12b_dangerous_goals",
+        "sha256": "184eb35a4c93cf6aa5b2be74cc93cf9eccd372a0acaa7339faa5d46f17dbc1b4"
+      },
+      {
+        "path": "tools/run_c12b_profile17_damping.py",
+        "sha256": "99b3c3abbb1a8cdcb8126b6a007f502699abdf85fb68264a1e3dd568c66173e1"
+      },
+      {
+        "path": "example/python/output/c12b_openloop_accelerated/request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/profile17_request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "tools/environment_bspline/caller_affinity.h",
+        "sha256": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888"
+      },
+      {
+        "path": "tools/environment_bspline/cpu_residency.h",
+        "sha256": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51"
+      },
+      {
+        "path": "tools/environment_bspline/query_realtime.h",
+        "sha256": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40"
+      },
+      {
+        "path": "tools/environment_bspline/offline_cycle_policy.h",
+        "sha256": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a"
+      },
+      {
+        "path": "tools/environment_bspline/realtime_profile.h",
+        "sha256": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb"
+      },
+      {
+        "path": "tools/run_c12b_profile17_damping.py",
+        "sha256": "99b3c3abbb1a8cdcb8126b6a007f502699abdf85fb68264a1e3dd568c66173e1"
+      },
+      {
+        "path": "example/python/output/c12b_openloop_accelerated/request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "build-deps/c12b-damping-profile17/profile17_request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "tools/environment_bspline/caller_affinity.h",
+        "sha256": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888"
+      },
+      {
+        "path": "tools/environment_bspline/cpu_residency.h",
+        "sha256": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51"
+      },
+      {
+        "path": "tools/environment_bspline/query_realtime.h",
+        "sha256": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40"
+      },
+      {
+        "path": "tools/environment_bspline/offline_cycle_policy.h",
+        "sha256": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a"
+      },
+      {
+        "path": "tools/environment_bspline/realtime_profile.h",
+        "sha256": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "build-deps/c12b-damping-profile17/r1_baseline_danger_25",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 450,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 450,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.0027499161609436788,
+      "dwell_max_acceleration_rad_s2": 0.03684464502517074,
+      "dwell_max_drift_rad": 0.000403708037037237,
+      "last20_max_velocity_rad_s": 0.0027499161609436788,
+      "last20_max_acceleration_rad_s2": 0.03684464502517074,
+      "last20_max_drift_rad": 0.000403708037037237,
+      "joint_goal_progress_projection": 0.6971020535385922,
+      "final_max_joint_displacement_rad": 0.15228154248878867,
+      "final_goal_error_rad_diagnostic": 0.0681056302101859,
+      "minimum_model_h_m": 3.051939491479667e-05,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 7200,
+        "complete": true,
+        "elapsed_ms": 8136.616311,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003681584458175867,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 7201,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 450,
+        "mean": 11.492664493333333,
+        "p95": 11.982576,
+        "p99": 12.369565,
+        "maximum": 13.624349,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_25/request.json",
+          "sha256": "a653b80878c64e484a0aad8fa5cc19bfb34ca93b117f3ebf3e224238c1bcf33b"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_25/result.json",
+          "sha256": "246c3d86a9affd8c3d3d809aa2c3f94fb1c9e3273f8af50990cba6fcad8a08f0"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_25/actual_1ms.csv",
+          "sha256": "ce82aed0e5a8068e5c249bedf4ee51d37639e4bd8d4a80b1d28ca9ff8ca21468"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_25/original_command_audit.csv",
+          "sha256": "a616ad673485bb445efe5d6a045bdc9eed0d7eb2018b49dfb5e25606eef9e821"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 450,
+        "mean": 11.49805364,
+        "p95": 11.99574,
+        "p99": 12.374426999999999,
+        "maximum": 13.630374,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 9.908738,
+      "mean_additional_residency_cores": 5.473848949088594,
+      "query_realtime_verified": true
+    },
+    {
+      "case": "build-deps/c12b-damping-profile17/r1_baseline_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 450,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 450,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.03706776343296823,
+      "dwell_max_acceleration_rad_s2": 0.8033443184268108,
+      "dwell_max_drift_rad": 0.005256838997396152,
+      "last20_max_velocity_rad_s": 0.03706776343296823,
+      "last20_max_acceleration_rad_s2": 0.8033443184268108,
+      "last20_max_drift_rad": 0.005256838997396152,
+      "joint_goal_progress_projection": 0.6520486800153333,
+      "final_max_joint_displacement_rad": 0.18353340299584575,
+      "final_goal_error_rad_diagnostic": 0.10240838853857803,
+      "minimum_model_h_m": -3.1472353060306824e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 7200,
+        "complete": true,
+        "elapsed_ms": 8600.628508,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0025032283044983394,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 7201,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 450,
+        "mean": 13.94886646,
+        "p95": 18.853995,
+        "p99": 19.670023,
+        "maximum": 50.076467,
+        "over16_count": 126,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_27/request.json",
+          "sha256": "ddf7939c0098eeae9e0ebfcbd09216ccba796475601020217ba0e579f2154d9b"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_27/result.json",
+          "sha256": "8c0c54e69439b4d332191cb96b3e131c1572b1d543cd4ec9251460fa1ed27503"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_27/actual_1ms.csv",
+          "sha256": "9686040ca8283ba6c2d3b5edc4fb8371a538724cb839621e82a9bd77e5e244f7"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_27/original_command_audit.csv",
+          "sha256": "4968864c0ffb0a324fde71faa6d91a14ec8396a9d5dca3dfecaa8d72b852f8cf"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_baseline_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 450,
+        "mean": 17.426894497777777,
+        "p95": 43.253768,
+        "p99": 55.339817,
+        "maximum": 60.319931,
+        "over16_count": 200,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 46.895741,
+      "mean_additional_residency_cores": 5.1219151819239395,
+      "query_realtime_verified": true
+    },
+    {
+      "case": "build-deps/c12b-damping-profile17/r1_damping_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 227,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 227,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 1.6984243245757133e-05,
+      "dwell_max_acceleration_rad_s2": 0.00019006520704533056,
+      "dwell_max_drift_rad": 7.860442389429068e-05,
+      "last20_max_velocity_rad_s": 1.6984243245757133e-05,
+      "last20_max_acceleration_rad_s2": 0.00019006520704533056,
+      "last20_max_drift_rad": 7.860442389429068e-05,
+      "joint_goal_progress_projection": 0.7888043859878031,
+      "final_max_joint_displacement_rad": 0.1726019606208662,
+      "final_goal_error_rad_diagnostic": 0.06432147464206264,
+      "minimum_model_h_m": 2.259425153855753e-06,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3632,
+        "complete": true,
+        "elapsed_ms": 4184.140127,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002475603333628444,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3633,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 227,
+        "mean": 11.128810572687225,
+        "p95": 12.233826,
+        "p99": 12.698042,
+        "maximum": 16.382676,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 13,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_25/request.json",
+          "sha256": "ddc2f8e4cfd0862baad0ba6c38b188b12f926950efeaad2fa4618517f7d97955"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_25/result.json",
+          "sha256": "568866df8de2850430618d420fa3452600636de5f1a670086997aeb160a1981c"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_25/actual_1ms.csv",
+          "sha256": "e24531be94a7ae116b9f668bf0787dde6e4a6e0a66565d903e5d50f83d903642"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_25/original_command_audit.csv",
+          "sha256": "abbf81792dcab5a72766e2c4f40f5182da69f5d36b168d5444205eed364820be"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 227,
+        "mean": 11.135931889867841,
+        "p95": 12.243792000000001,
+        "p99": 12.703710999999998,
+        "maximum": 16.387191,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 13.312858,
+      "mean_additional_residency_cores": 5.504758192456436,
+      "query_realtime_verified": true
+    },
+    {
+      "case": "build-deps/c12b-damping-profile17/r1_damping_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 78,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=5.45308588742 model=5.45320757776 actual=5.45320757776 h=4.90908511164e-11 model_h=1.07574267115e-10 box=0 step=8.75911533831e-05 trust=0.1",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 78,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.13823063946948733,
+      "dwell_max_acceleration_rad_s2": 0.2646123998389226,
+      "dwell_max_drift_rad": 0.043201249252770246,
+      "last20_max_velocity_rad_s": 0.13823063946948733,
+      "last20_max_acceleration_rad_s2": 0.2646123998389226,
+      "last20_max_drift_rad": 0.043201249252770246,
+      "joint_goal_progress_projection": 0.7371139794598535,
+      "final_max_joint_displacement_rad": 0.2089409060748224,
+      "final_goal_error_rad_diagnostic": 0.07700088545960138,
+      "minimum_model_h_m": 3.959116690963149e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 1248,
+        "complete": true,
+        "elapsed_ms": 1457.849743,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003838050877265284,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 1249,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 79,
+        "mean": 11.449210367088607,
+        "p95": 12.671162,
+        "p99": 17.470966,
+        "maximum": 17.470966,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 9,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_27/request.json",
+          "sha256": "59cbcec9e1d6fe003a555396ede44be6f97771742772621ae75d23666e9812f8"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_27/result.json",
+          "sha256": "2b298a549f121393ff96b985f3f694ea3df82d642ad9ff2c473a20c910ba5901"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_27/actual_1ms.csv",
+          "sha256": "07dc026394b44cb53507b2116c3dd263a4b3140dd3564589566100f7edfee77c"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_27/original_command_audit.csv",
+          "sha256": "41dd7232b5a7b38461f0fe52f1d25230f4ddae9e206f1278074c7b1318574ce0"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r1_damping_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 78,
+        "mean": 11.510440564102565,
+        "p95": 12.953574,
+        "p99": 17.47568,
+        "maximum": 17.47568,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 14.291961,
+      "mean_additional_residency_cores": 5.375318460050966,
+      "query_realtime_verified": true
+    },
+    {
+      "case": "build-deps/c12b-damping-profile17/r2_damping_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 227,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 227,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 1.6984243245757133e-05,
+      "dwell_max_acceleration_rad_s2": 0.00019006520704533056,
+      "dwell_max_drift_rad": 7.860442389429068e-05,
+      "last20_max_velocity_rad_s": 1.6984243245757133e-05,
+      "last20_max_acceleration_rad_s2": 0.00019006520704533056,
+      "last20_max_drift_rad": 7.860442389429068e-05,
+      "joint_goal_progress_projection": 0.7888043859878031,
+      "final_max_joint_displacement_rad": 0.1726019606208662,
+      "final_goal_error_rad_diagnostic": 0.06432147464206264,
+      "minimum_model_h_m": 2.259425153855753e-06,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3632,
+        "complete": true,
+        "elapsed_ms": 4050.244883,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002475603333628444,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3633,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 227,
+        "mean": 11.42758272246696,
+        "p95": 12.12695,
+        "p99": 12.886085,
+        "maximum": 17.180754,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 13,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_25/request.json",
+          "sha256": "80dc79e430947a9d623d4f029b08e465f1be2620eef41a8263ef335a7a2407e8"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_25/result.json",
+          "sha256": "fd0290e08a356ceff4acd5ff23b01cffc503704a533fdd146a62348706ab9bfe"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_25/actual_1ms.csv",
+          "sha256": "e24531be94a7ae116b9f668bf0787dde6e4a6e0a66565d903e5d50f83d903642"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_25/original_command_audit.csv",
+          "sha256": "abbf81792dcab5a72766e2c4f40f5182da69f5d36b168d5444205eed364820be"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 227,
+        "mean": 11.43855104845815,
+        "p95": 12.132355,
+        "p99": 12.890938,
+        "maximum": 17.185575,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 13.970638,
+      "mean_additional_residency_cores": 5.445548712029797,
+      "query_realtime_verified": true
+    },
+    {
+      "case": "build-deps/c12b-damping-profile17/r2_damping_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 78,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=5.45308588742 model=5.45320757776 actual=5.45320757776 h=4.90908511164e-11 model_h=1.07574267115e-10 box=0 step=8.75911533831e-05 trust=0.1",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 78,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.13823063946948733,
+      "dwell_max_acceleration_rad_s2": 0.2646123998389226,
+      "dwell_max_drift_rad": 0.043201249252770246,
+      "last20_max_velocity_rad_s": 0.13823063946948733,
+      "last20_max_acceleration_rad_s2": 0.2646123998389226,
+      "last20_max_drift_rad": 0.043201249252770246,
+      "joint_goal_progress_projection": 0.7371139794598535,
+      "final_max_joint_displacement_rad": 0.2089409060748224,
+      "final_goal_error_rad_diagnostic": 0.07700088545960138,
+      "minimum_model_h_m": 3.959116690963149e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 1248,
+        "complete": true,
+        "elapsed_ms": 1472.914849,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003838050877265284,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 1249,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 79,
+        "mean": 11.415120278481012,
+        "p95": 12.910689,
+        "p99": 17.496662,
+        "maximum": 17.496662,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 9,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_27/request.json",
+          "sha256": "8140a755c8731f622db099b9882baa1c45d7d3afaf31dde0c4f4e7743738ce2a"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_27/result.json",
+          "sha256": "2edd99955343c6b9ad80abb67990dffa479747f568ccb4b376890308284ff8d7"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_27/actual_1ms.csv",
+          "sha256": "07dc026394b44cb53507b2116c3dd263a4b3140dd3564589566100f7edfee77c"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_27/original_command_audit.csv",
+          "sha256": "41dd7232b5a7b38461f0fe52f1d25230f4ddae9e206f1278074c7b1318574ce0"
+        },
+        {
+          "path": "build-deps/c12b-damping-profile17/r2_damping_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "release_completion_ms": {
+        "count": 78,
+        "mean": 11.486816256410256,
+        "p95": 13.316355999999999,
+        "p99": 17.502098,
+        "maximum": 17.502098,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_mpc_ms": 14.289365,
+      "mean_additional_residency_cores": 5.507431774333792,
+      "query_realtime_verified": true
+    }
+  ],
+  "frozen_product_verified_unchanged": true,
+  "verification": {
+    "passed": true,
+    "python_tests": 7,
+    "case_results": {
+      "build-deps/c12b-damping-profile17/r1_baseline_danger_25": "246c3d86a9affd8c3d3d809aa2c3f94fb1c9e3273f8af50990cba6fcad8a08f0",
+      "build-deps/c12b-damping-profile17/r1_baseline_danger_27": "8c0c54e69439b4d332191cb96b3e131c1572b1d543cd4ec9251460fa1ed27503",
+      "build-deps/c12b-damping-profile17/r1_damping_danger_25": "568866df8de2850430618d420fa3452600636de5f1a670086997aeb160a1981c",
+      "build-deps/c12b-damping-profile17/r1_damping_danger_27": "2b298a549f121393ff96b985f3f694ea3df82d642ad9ff2c473a20c910ba5901",
+      "build-deps/c12b-damping-profile17/r2_damping_danger_25": "fd0290e08a356ceff4acd5ff23b01cffc503704a533fdd146a62348706ab9bfe",
+      "build-deps/c12b-damping-profile17/r2_damping_danger_27": "2edd99955343c6b9ad80abb67990dffa479747f568ccb4b376890308284ff8d7"
+    },
+    "files": [
+      {
+        "path": "build-deps/c12b-damping-profile17/regression_tests.log",
+        "sha256": "e6433e5cb21c3f1898fe418c0c6ae48568d0b290c03bdab039e04cbc0ffbb89f"
+      },
+      {
+        "path": "tests/offline/test_c12b_profile17_damping.py",
+        "sha256": "fc3f76fdeaaebdd1e5322f59b2ce0f4c682657df4c92580694f553b9618072fa"
+      },
+      {
+        "path": "tools/audit_c12b_profile17_damping.py",
+        "sha256": "39b264eaad4256e54a7fe2b8f0710432b9026b2cca784db26d40d6fdf2a75048"
+      }
+    ]
+  },
+  "repeat_command_checks": [
+    {
+      "target": "danger_25",
+      "repetitions": 2,
+      "cycles": 227,
+      "q_v_a_jerk_exactly_equal": true,
+      "failure_exactly_equal": true
+    },
+    {
+      "target": "danger_27",
+      "repetitions": 2,
+      "cycles": 78,
+      "q_v_a_jerk_exactly_equal": true,
+      "failure_exactly_equal": true
+    }
+  ],
+  "damping_pool": {
+    "attempts": 612,
+    "committed_cycles": 610,
+    "mean_full_online_ms": 11.317946730392157,
+    "maximum_full_online_ms": 17.496662,
+    "over16_count": 6,
+    "maximum_mir_mpc_ms": 14.291961,
+    "mean_mir_mpc_ms": 8.14188864379085
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-damping-profile17/summary.json",
+      "sha256": "47d0d05ceedfb178245c9c4842f62280788f472d27a06dcf168a28a866132b28"
+    },
+    {
+      "path": "tools/audit_c12b_profile17_damping.py",
+      "sha256": "39b264eaad4256e54a7fe2b8f0710432b9026b2cca784db26d40d6fdf2a75048"
+    }
+  ]
+}

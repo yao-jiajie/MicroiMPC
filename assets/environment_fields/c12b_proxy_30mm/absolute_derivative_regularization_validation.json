@@ -1,0 +1,648 @@
+{
+  "schema": "microimpc.c12b-absolute-derivative-regularization-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "scope": "isolated direct targets; only absolute v/a stage costs added; no compensation, position, jerk, target reselection or physical-threshold changes",
+  "identity": {
+    "base_product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "public_headers_changed": false,
+    "frozen_prefix_modified": false,
+    "files": [
+      {
+        "path": "src/mpc/hpipm_solver.cpp",
+        "sha256": "22fe9e1b0f2f9058db48b8ac1cb012506da17aac8773026145b14a1d08993d7a"
+      },
+      {
+        "path": "tools/run_c12b_stop_regularization.py",
+        "sha256": "9f4599ae580ddc2d3744eedf782df040f9d9f8dbd102efe7436007aed8c9bf9b"
+      },
+      {
+        "path": "tools/c12b_stop_regularization/absolute_derivative_cost.h",
+        "sha256": "c46fe5474fc6a86c2cfc4a5d36ed567b8f320dc9b0679fd4d0118dee6459a163"
+      },
+      {
+        "path": "tools/c12b_stop_regularization/cost_checks.cpp",
+        "sha256": "d5de547b4ad0200824b9ff473c13990eeffd6e43f8b3bcb10d4fc66bed9e7141"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/source/CMakeLists.txt",
+        "sha256": "4e94dffc21d3b1fcc8ea248f532b5fec9925daa6a52257a88ef1ea4d3cde3a6c"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/source/hpipm_solver.cpp",
+        "sha256": "8127c6e1a73b368feab7cb81bc216db87584c21915efd6f35fb030777e9842a1"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/source/main.cpp",
+        "sha256": "bf09d2c1f49552c65f2acb27a0fa456af82d53ea51386eabcc848465c6df14fc"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/source/nearest_safe_stop.h",
+        "sha256": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/source/safe_stop.h",
+        "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/overlay/libmicroi_mpc.so",
+        "sha256": "3e294be2b02898b383366ff38cf36353f6adc503d73d25bc65b20b65311833d4"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/native/c12b_dangerous_goals",
+        "sha256": "78501b19c5e8aa08583ccaaaf4dfb21d69af0ed70c4cd6dac9e7cd9138c01efb"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/native/cost_checks",
+        "sha256": "59906f51f43eaae9801b33e7efc12bf32def0899c173fa39038b97ae6284ea66"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "build-deps/c12b-stop-regularization/baseline_danger_25",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0.0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 0.025156675917617843,
+      "last20_max_acceleration_rad_s2": 0.3668194621930129,
+      "last20_max_drift_rad": 0.003953580478290725,
+      "joint_goal_progress_projection": 0.6853895457789669,
+      "final_max_joint_displacement_rad": 0.14963548312471664,
+      "final_goal_error_rad_diagnostic": 0.07075168957425793,
+      "minimum_model_h_m": 3.664703889249006e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 18770.501165,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003655532061485882,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 36.431147392,
+        "p95": 39.313093,
+        "p99": 42.673876,
+        "maximum": 56.383424,
+        "over16_count": 1000,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_25/request.json",
+          "sha256": "fe8247feff8fe1ec68d9546a643e62e8b48da63008c89b45b8edbb7f65a5c089"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_25/result.json",
+          "sha256": "28ac629811effa1e003689d0984a80a3664c3944901e43e76e49a44003c667bd"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_25/actual_1ms.csv",
+          "sha256": "4674dd9528d6aa7f6671a7488910a552a70232e9e86509bca95705db43d43ce4"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_25/original_command_audit.csv",
+          "sha256": "e90a521593591fac532e864f383027bf1b02a8d6ba104744b62e887bbd92919c"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "historical_q_v_a_jerk_equal": true,
+      "historical_baseline": {
+        "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/result.json",
+        "sha256": "89e84aa230e9698e4dbbc219844b5e0b726e8cfa293b4b2c585f8581022a91ac"
+      }
+    },
+    {
+      "case": "build-deps/c12b-stop-regularization/baseline_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0.0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 0.23664140987655738,
+      "last20_max_acceleration_rad_s2": 1.884337724492764,
+      "last20_max_drift_rad": 0.0565896636928207,
+      "joint_goal_progress_projection": 0.7648413107670882,
+      "final_max_joint_displacement_rad": 0.21673542622823483,
+      "final_goal_error_rad_diagnostic": 0.07137051868994218,
+      "minimum_model_h_m": 1.8066627169399733e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 19391.856053,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002671912349619353,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 38.529873621,
+        "p95": 42.726682,
+        "p99": 67.674155,
+        "maximum": 83.373852,
+        "over16_count": 1000,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_27/request.json",
+          "sha256": "186256d86a61f48373c6dc6c47d249161b0ed181cd5971d2bad6c87cef49d029"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_27/result.json",
+          "sha256": "203a8715d3a6c4d90ec2439e6f6b39842b0d6834f9e8eae1583903316a313e0b"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_27/actual_1ms.csv",
+          "sha256": "5ccd1f458d08bca0d4bfd8a12b67f156f18029f60185394aecedade40a975237"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_27/original_command_audit.csv",
+          "sha256": "01a1b3844b8c3766a34f537c13e5852e97d5301b34298c71db271520fc8c2612"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/baseline_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "historical_q_v_a_jerk_equal": true,
+      "historical_baseline": {
+        "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/result.json",
+        "sha256": "110da62ce32f475f0872862c106a1b5f38d52d8130250a6fe1b7475816978351"
+      }
+    },
+    {
+      "case": "build-deps/c12b-stop-regularization/medium_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 136,
+      "failure": "",
+      "weights": {
+        "acceleration": 0.01,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0.1
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 136,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 2.3997904633471323e-05,
+      "last20_max_acceleration_rad_s2": 0.0009841701302044786,
+      "last20_max_drift_rad": 9.166679809995311e-06,
+      "joint_goal_progress_projection": 0.7884778697351327,
+      "final_max_joint_displacement_rad": 0.17253899602273481,
+      "final_goal_error_rad_diagnostic": 0.06437301134720633,
+      "minimum_model_h_m": 8.943191098260585e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 2176,
+        "complete": true,
+        "elapsed_ms": 2862.991689,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0029142558147266726,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 2177,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 136,
+        "mean": 26.119397772058825,
+        "p95": 30.835228,
+        "p99": 43.681942,
+        "maximum": 46.453764,
+        "over16_count": 136,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 11,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_25/request.json",
+          "sha256": "f13862e2a6bcb5cef466f5670c0563c76d60503dbb70d1c54761f628c85465d2"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_25/result.json",
+          "sha256": "5d019792efc951ea7d667f6a15487dcc765bd296950f98ff7986eb453df2ab86"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_25/actual_1ms.csv",
+          "sha256": "a4c62aee6ce075a520aed6d71a5779fa2ee351d554ba34e22a6dd932d8fbe757"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_25/original_command_audit.csv",
+          "sha256": "065d42bff2c2f8ea7799bb97ee97e281161c2c23ff87e4b8f5487800a5e37161"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    },
+    {
+      "case": "build-deps/c12b-stop-regularization/medium_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0.01,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0.1
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 5.1019615425217956e-05,
+      "last20_max_acceleration_rad_s2": 0.005669794077670674,
+      "last20_max_drift_rad": 1.4949928613394725e-06,
+      "joint_goal_progress_projection": 0.7935507179240116,
+      "final_max_joint_displacement_rad": 0.22528130462223372,
+      "final_goal_error_rad_diagnostic": 0.07456470234452728,
+      "minimum_model_h_m": 2.7099105814973424e-06,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 18895.626788,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0038383027468356576,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 26.049614666,
+        "p95": 28.283402,
+        "p99": 35.410901,
+        "maximum": 50.733778,
+        "over16_count": 1000,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 4,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_27/request.json",
+          "sha256": "6c63898657eb852b46ce3cec3deae6277bb8e9415e898178d5dc92fa57335b87"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_27/result.json",
+          "sha256": "65353a9612f438aea13c16939cafb5fcba189e4bebfb8cc2e2d740a8ad87034f"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_27/actual_1ms.csv",
+          "sha256": "e72001107abfb037fb680ffd46463e263116b6d4022d60537d777e2983fff01a"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_27/original_command_audit.csv",
+          "sha256": "1ee41fc716b268dd42d7dc2c9d044db4e351475021a88eed87f95bef3bccf85d"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/medium_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    },
+    {
+      "case": "build-deps/c12b-stop-regularization/strong_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 239,
+      "failure": "",
+      "weights": {
+        "acceleration": 0.1,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 1.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 239,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 4.9874399100020316e-05,
+      "last20_max_acceleration_rad_s2": 0.00025710215122356795,
+      "last20_max_drift_rad": 8.782650335770192e-05,
+      "joint_goal_progress_projection": 0.7887771488634233,
+      "final_max_joint_displacement_rad": 0.17259954614985307,
+      "final_goal_error_rad_diagnostic": 0.06432500322366028,
+      "minimum_model_h_m": 3.075727230712367e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3824,
+        "complete": true,
+        "elapsed_ms": 4870.258675,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0025199556586024963,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3825,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 239,
+        "mean": 25.557965556485357,
+        "p95": 28.724632,
+        "p99": 35.79752,
+        "maximum": 37.777174,
+        "over16_count": 238,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 30,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_25/request.json",
+          "sha256": "7cc5c32f35e0a90e5bda5e6a653293a49f039ea6daebb00abce40a66cf96b767"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_25/result.json",
+          "sha256": "b9e0443e39f34e1f0938fe8da310c0701aaabc58455e736457de2d7b025e91ee"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_25/actual_1ms.csv",
+          "sha256": "3b31950441e3707e1db0dd05725164ebe251996598b2909445b89035ea1d37f2"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_25/original_command_audit.csv",
+          "sha256": "a59d0027c97590f0d55c75805464a187b3170ee29f8b33b92f9548ff470d4327"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    },
+    {
+      "case": "build-deps/c12b-stop-regularization/strong_danger_27",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 239,
+      "failure": "",
+      "weights": {
+        "acceleration": 0.1,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 1.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 239,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "last20_max_velocity_rad_s": 0.00018798039186630053,
+      "last20_max_acceleration_rad_s2": 0.000735934636009329,
+      "last20_max_drift_rad": 9.55069390038421e-05,
+      "joint_goal_progress_projection": 0.7937611489278367,
+      "final_max_joint_displacement_rad": 0.22534443817534044,
+      "final_goal_error_rad_diagnostic": 0.07454747472945722,
+      "minimum_model_h_m": 1.767232182345413e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3824,
+        "complete": true,
+        "elapsed_ms": 4867.859548,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003901388193619154,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3825,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 239,
+        "mean": 25.779033468619247,
+        "p95": 29.173529,
+        "p99": 30.990953,
+        "maximum": 32.57226,
+        "over16_count": 238,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 33,
+      "files": [
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_27/request.json",
+          "sha256": "aa618d16898ff9e587cd64d491b59140327ce6a6809791c91cf76eff84ed300a"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_27/result.json",
+          "sha256": "51534dba65126da9746ecd6f492644b4e336089cbc170d6cd169ce93ea54ddda"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_27/actual_1ms.csv",
+          "sha256": "3742983552d16c8416bb294fee02c8fd0010467683192c3ee1416e12323c7eca"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_27/original_command_audit.csv",
+          "sha256": "f9d73b30acf7c3967ce7454f9cce6ba8e147d320ad8c98cc231570cf821d55cc"
+        },
+        {
+          "path": "build-deps/c12b-stop-regularization/strong_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    }
+  ],
+  "frozen_product_verified_unchanged": true,
+  "verification": {
+    "passed": true,
+    "python_checks_passed": 5,
+    "dense_ocp_cost_comparisons_passed": 5,
+    "entry_guards_passed": 2,
+    "case_results": {
+      "build-deps/c12b-stop-regularization/baseline_danger_25": "28ac629811effa1e003689d0984a80a3664c3944901e43e76e49a44003c667bd",
+      "build-deps/c12b-stop-regularization/baseline_danger_27": "203a8715d3a6c4d90ec2439e6f6b39842b0d6834f9e8eae1583903316a313e0b",
+      "build-deps/c12b-stop-regularization/medium_danger_25": "5d019792efc951ea7d667f6a15487dcc765bd296950f98ff7986eb453df2ab86",
+      "build-deps/c12b-stop-regularization/medium_danger_27": "65353a9612f438aea13c16939cafb5fcba189e4bebfb8cc2e2d740a8ad87034f",
+      "build-deps/c12b-stop-regularization/strong_danger_25": "b9e0443e39f34e1f0938fe8da310c0701aaabc58455e736457de2d7b025e91ee",
+      "build-deps/c12b-stop-regularization/strong_danger_27": "51534dba65126da9746ecd6f492644b4e336089cbc170d6cd169ce93ea54ddda"
+    },
+    "files": [
+      {
+        "path": "build-deps/c12b-stop-regularization/regression_tests.log",
+        "sha256": "1fab0b7dbb6d008ce421f13afcf8a6c5250fca6c3c130a66367d97806d426475"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/guard_checks.json",
+        "sha256": "6b836b2abe565f2e41fe7fbca07d6cc57fbd2f091f1bca72a4c433afb3c7fd9f"
+      },
+      {
+        "path": "tests/offline/test_c12b_stop_regularization.py",
+        "sha256": "eea6e3a32cfe2dbb4c4ceca16309873efc23115f45054def2ae14674f89bc82c"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/cost_checks.log",
+        "sha256": "c0e87591b5461594bc456253ba6998355065f52deadde4350cd232a70c46e6af"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/guard_safe_endpoint/request.json",
+        "sha256": "e7361b8de4ff6480e0f075b40b48a52a6e5934ad496ea5f0aca7c9163a4d17fa"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/guard_safe_endpoint/result.json",
+        "sha256": "93a05c4d6d571f90ee0197bed3c6770322585eb7b446aff65322a322bbb0a2e5"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/guard_nearest_policy/request.json",
+        "sha256": "37f328e76a1797e803f447fdf98ed6d5227cef17c2dd8572d2ebc3ac56e2f741"
+      },
+      {
+        "path": "build-deps/c12b-stop-regularization/guard_nearest_policy/result.json",
+        "sha256": "8abc3f0117984be1130f41730ca7b7814acc42afc41203e80da31927f5baba0f"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-stop-regularization/summary.json",
+      "sha256": "37ea52afc0ec8f68d204bd9f9b519158e9af0fa2b634022ba457368727e5314e"
+    },
+    {
+      "path": "build-deps/c12b-stop-regularization/identity.json",
+      "sha256": "147c778cda2df0d012deb4a01ce56eb9516ae67b4868f5bb01977813216893c5"
+    },
+    {
+      "path": "build-deps/c12b-stop-regularization/cost_checks.log",
+      "sha256": "c0e87591b5461594bc456253ba6998355065f52deadde4350cd232a70c46e6af"
+    },
+    {
+      "path": "build-deps/c12b-stop-regularization/loaded_libraries.txt",
+      "sha256": "551be029bde33952108038b52941f91822e0ec0571c1417a845642f4b8a56b91"
+    },
+    {
+      "path": "tools/audit_c12b_stop_regularization.py",
+      "sha256": "e45a4e56157974b1b412172e0e0bbfabde69629cd6afaada9abf939aa7b28b04"
+    }
+  ]
+}

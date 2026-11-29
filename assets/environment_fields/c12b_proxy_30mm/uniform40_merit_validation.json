@@ -1,0 +1,296 @@
+{
+  "audit_passed": true,
+  "passed": false,
+  "cycles": 974,
+  "samples_1ms": 15584,
+  "accepted_targets": 7,
+  "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.00590017307148 model=0.0679881119735 actual=0.0679881119735 h=0.0090741724646 model_h=0.00900483491347 box=1.73022174672e-14 step=0.00827103095943 trust=0.00832377691784",
+  "stops": [],
+  "physical_limits": {
+    "passed": true,
+    "cycles": 974,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 15584,
+    "complete": true,
+    "elapsed_ms": 11787.009902,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.002115196361203865,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 15611,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "validation_policy": {
+    "execution_geometry_queries_per_cycle": 0,
+    "execution_geometry_veto": false,
+    "execution_physical_sample_period_s": 0.001,
+    "original_geometry_audit": "after_run",
+    "prediction_geometry_samples_per_segment": 4,
+    "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+  },
+  "timing": {
+    "full_work_ms": {
+      "count": 974,
+      "mean": 6.756073313141684,
+      "p95": 9.328312,
+      "p99": 16.318383,
+      "maximum": 34.333893,
+      "over16_count": 10,
+      "percentile_method": "nearest rank"
+    },
+    "mir_mpc_ms": {
+      "count": 974,
+      "mean": 6.702954733059548,
+      "p95": 9.27975,
+      "p99": 16.266345,
+      "maximum": 34.285154,
+      "over16_count": 10,
+      "percentile_method": "nearest rank"
+    }
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-uniform40-merit/full_once/request.json",
+      "sha256": "01d2cfcee33464e8439a63812f784eb7d7243708eef748bdb57b011d4c073c81"
+    },
+    {
+      "path": "build-deps/c12b-uniform40-merit/full_once/result.json",
+      "sha256": "8691c8c08876de1ddf7de7ddb3f02e2b8d983e2af95e4ad9f669b47e7ff0043e"
+    },
+    {
+      "path": "build-deps/c12b-uniform40-merit/full_once/summary.json",
+      "sha256": "eb9c4b0fd558313101daadc9273b39609967d124b67327a3dde4f4e1408d03bf"
+    },
+    {
+      "path": "build-deps/c12b-uniform40-merit/full_once/actual_1ms.csv",
+      "sha256": "4cf919ba04d251294c914a22665eb75efebe2a385cc3a63a322fc9ac5af86f8e"
+    },
+    {
+      "path": "build-deps/c12b-uniform40-merit/full_once/original_command_audit.csv",
+      "sha256": "863c9eae7e9cc7103b315d7b6d342be6f02db6ad994995ff65d2cc7a0f3ed39e"
+    }
+  ],
+  "schema": "microimpc.c12b-uniform40-merit-validation.v1",
+  "date": "2026-11-24",
+  "scope": "uniform QP40; unchanged 4N/physical-only/post-audit protocol, bounded diagnostic events, task stops at first failure; no hardware",
+  "hardware_request": {
+    "path": "example/python/output/c12b_all_goals/20261119_172326_883343/request.json",
+    "sha256": "d576b720df837ace67c88f2f089de32a29773d485d95da803ef77c5aadafe877"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-uniform40-merit/identity.json",
+    "sha256": "d9a39cf43cf068078840f5c60006815e5aefb9143b6007e4079920e9b8176621"
+  },
+  "audit_source": {
+    "path": "tools/audit_c12b_uniform40_merit.py",
+    "sha256": "aae627bab50f5931575e0e0a8c95d7faa6a95946c7b0991643050e8fb01ab73b"
+  },
+  "requested_targets": 27,
+  "attempted_targets": 8,
+  "dangerous_phase_entered": false,
+  "numerical_control": {
+    "cycles": 974,
+    "q_v_a_jerk_exactly_equal": true,
+    "failure_exactly_equal": true,
+    "files": [
+      {
+        "path": "build-deps/c12b-uniform40/full_once/request.json",
+        "sha256": "3212b66c6ffd1595e23be1b233079748214f990ab49a52217b9e81e60c92c991"
+      },
+      {
+        "path": "build-deps/c12b-uniform40/full_once/result.json",
+        "sha256": "5f18e2b5e3eadbc78b0066a608f7571953c4898db4e41a2668764335bf61073f"
+      }
+    ]
+  },
+  "merit_statistics": {
+    "regular_checks": 990,
+    "geometry_rejections": 8,
+    "merit_only_rejections": 8,
+    "committed_cycle_routes": {
+      "ordinary": 571,
+      "small_step": 403
+    },
+    "backtrack_checks": 17,
+    "late_restoration_checks": 0,
+    "failed_cycle": {
+      "dropped": 0,
+      "events": [
+        {
+          "actual_gain": -0.8035943540265887,
+          "after": 0.8094945270980667,
+          "anchor_box": 1.7302217467161492e-14,
+          "anchor_cost": 0.005900155769260514,
+          "anchor_h": 1.5967083627169244e-06,
+          "before": 0.0059001730714779805,
+          "box": 1.7302217467161492e-14,
+          "correction_pending": false,
+          "cost": 0.8094945097958492,
+          "cost_allowance": 0.0001,
+          "feasibility_only": false,
+          "geometry_feasible": true,
+          "geometry_tolerance": 1e-05,
+          "h": 0.01880455142133029,
+          "iteration": 0,
+          "merit_pass": false,
+          "model": 0.8094945270980667,
+          "model_h": 0.01880455138866365,
+          "native_converged": false,
+          "native_iterations": 40,
+          "native_status": 1,
+          "ordinary": false,
+          "phase": 0,
+          "predicted_gain": -0.8035943540265887,
+          "projected": false,
+          "restoration": false,
+          "restoration_fraction": 0.05,
+          "small_step": false,
+          "step": 0.038041228788819215,
+          "step_tolerance": 0.0005,
+          "trust": 0.1
+        },
+        {
+          "actual_gain": -0.20562690901005154,
+          "after": 0.2115270820815295,
+          "anchor_box": 1.7302217467161492e-14,
+          "anchor_cost": 0.005900155769260514,
+          "anchor_h": 1.5967083627169244e-06,
+          "before": 0.0059001730714779805,
+          "box": 1.7302217467161492e-14,
+          "correction_pending": false,
+          "cost": 0.21152706477931205,
+          "cost_allowance": 0.0001,
+          "feasibility_only": false,
+          "geometry_feasible": true,
+          "geometry_tolerance": 1e-05,
+          "h": 0.01873334659931758,
+          "iteration": 1,
+          "merit_pass": false,
+          "model": 0.2115270820815295,
+          "model_h": 0.01834269451276915,
+          "native_converged": false,
+          "native_iterations": 40,
+          "native_status": 1,
+          "ordinary": false,
+          "phase": 0,
+          "predicted_gain": -0.20562690901005154,
+          "projected": false,
+          "restoration": false,
+          "restoration_fraction": 0.05,
+          "small_step": false,
+          "step": 0.01664755383567451,
+          "step_tolerance": 0.0005,
+          "trust": 0.019020614394409607
+        },
+        {
+          "actual_gain": -0.06208793890204146,
+          "after": 0.06798811197351944,
+          "anchor_box": 1.7302217467161492e-14,
+          "anchor_cost": 0.005900155769260514,
+          "anchor_h": 1.5967083627169244e-06,
+          "before": 0.0059001730714779805,
+          "box": 1.7302217467161492e-14,
+          "correction_pending": false,
+          "cost": 0.06798809467130197,
+          "cost_allowance": 0.0001,
+          "feasibility_only": false,
+          "geometry_feasible": true,
+          "geometry_tolerance": 1e-05,
+          "h": 0.009074172464599255,
+          "iteration": 2,
+          "merit_pass": false,
+          "model": 0.06798811197351944,
+          "model_h": 0.00900483491347213,
+          "native_converged": false,
+          "native_iterations": 40,
+          "native_status": 1,
+          "ordinary": false,
+          "phase": 0,
+          "predicted_gain": -0.06208793890204146,
+          "projected": false,
+          "restoration": false,
+          "restoration_fraction": 0.05,
+          "small_step": false,
+          "step": 0.008271030959431158,
+          "step_tolerance": 0.0005,
+          "trust": 0.008323776917837256
+        }
+      ]
+    },
+    "small_tolerance_needed": [
+      {
+        "target_index": 0,
+        "cycle": 18,
+        "before": 1.0985472259801634,
+        "after": 1.0985640232264984,
+        "increase": 1.6797246334965266e-05,
+        "step": 0.000384166286405474
+      }
+    ],
+    "recovered_merit_rejections": [
+      {
+        "target_index": 4,
+        "cycle": 738,
+        "rejected_candidates": 2
+      },
+      {
+        "target_index": 4,
+        "cycle": 739,
+        "rejected_candidates": 2
+      },
+      {
+        "target_index": 7,
+        "cycle": 973,
+        "rejected_candidates": 1
+      }
+    ],
+    "anchor_h_scope": "initial horizon seed; current before-score uses its own current anchor violation"
+  },
+  "all_attempt_work_ms": {
+    "count": 975,
+    "mean": 6.78124604,
+    "p95": 9.335446,
+    "p99": 16.995531,
+    "maximum": 34.333893,
+    "over16_count": 11,
+    "percentile_method": "nearest rank"
+  },
+  "aggregate_iterations_above_40": 2,
+  "iteration_cap_scope": "40 per native IPM call; working-set refinement iterations are accumulated in solver_iterations",
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "python_tests": 7,
+    "case_result_sha256": "8691c8c08876de1ddf7de7ddb3f02e2b8d983e2af95e4ad9f669b47e7ff0043e",
+    "files": [
+      {
+        "path": "tools/audit_c12b_uniform40_merit.py",
+        "sha256": "aae627bab50f5931575e0e0a8c95d7faa6a95946c7b0991643050e8fb01ab73b"
+      },
+      {
+        "path": "tests/offline/test_c12b_uniform40_merit.py",
+        "sha256": "239d0321fa3279bc3f74dfcc8822a985c62f84197726b01c3978233dafc7cfa0"
+      },
+      {
+        "path": "build-deps/c12b-uniform40-merit/verification.log",
+        "sha256": "f6a6240782eabe5709c9d56a8a33daf03f46f977f4885e2006102e26639c7812"
+      }
+    ]
+  }
+}

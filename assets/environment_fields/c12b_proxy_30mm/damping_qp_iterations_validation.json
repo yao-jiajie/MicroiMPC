@@ -1,0 +1,1378 @@
+{
+  "schema": "microimpc.c12b-damping-qp-iterations-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "scope": "only QP cap 8/12/20 changes; original goals, per-cycle MIR, damping, 2e-4 performance allowance, 4N geometry, original hard gates, 200-cycle observation and RR1/residency remain fixed; no hardware",
+  "identity": {
+    "base_identity_sha256": "84a0aa97013b4bfa24ed539825a534ea32f5c7a9a0c8639a48d626e9cfcc92ce",
+    "base_directory": "build-deps/c12b-damping-cost",
+    "base_product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "files": [
+      {
+        "path": "tools/run_c12b_damping_latency.py",
+        "sha256": "bf544be3016e0010f3dd80aaa104943c93e527d51a466caf2223c0ddb835f329"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/source/CMakeLists.txt",
+        "sha256": "ec7b91f38ffcdb38ef22038a8bbb43aa5bfd25a3c74b80eedaac643e4deafcd1"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/source/main.cpp",
+        "sha256": "66397cfcd635fe74fcf5d56f07ef99bbf8e343936a47b5d5694b8849df1eb231"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/source/nearest_safe_stop.h",
+        "sha256": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/source/safe_stop.h",
+        "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/native/c12b_dangerous_goals",
+        "sha256": "4a1289b6c62fcfe3f1a5bce49fe2c577f1b83f5a5314c1f5a801eb6fb347299a"
+      },
+      {
+        "path": "tools/run_c12b_profile17_damping.py",
+        "sha256": "99b3c3abbb1a8cdcb8126b6a007f502699abdf85fb68264a1e3dd568c66173e1"
+      },
+      {
+        "path": "example/python/output/c12b_openloop_accelerated/request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/profile17_request.json",
+        "sha256": "0b8c1cfe6cc498adca05981f761ce366847d64c6bf5472633205980cc80e8826"
+      },
+      {
+        "path": "tools/environment_bspline/caller_affinity.h",
+        "sha256": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888"
+      },
+      {
+        "path": "tools/environment_bspline/cpu_residency.h",
+        "sha256": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51"
+      },
+      {
+        "path": "tools/environment_bspline/query_realtime.h",
+        "sha256": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40"
+      },
+      {
+        "path": "tools/environment_bspline/offline_cycle_policy.h",
+        "sha256": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a"
+      },
+      {
+        "path": "tools/environment_bspline/realtime_profile.h",
+        "sha256": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb"
+      },
+      {
+        "path": "tools/run_c12b_damping_qp_iterations.py",
+        "sha256": "2013c7bbb853fbecdd29e20e7dee33b2d3ae9f2bb932d2d778e60b4f56b8398b"
+      },
+      {
+        "path": "tools/run_c12b_merit_allowance.py",
+        "sha256": "912843aa0bc2a1a0ab47c52eb2f0e54a3f617724d50b2c89edb80a0a969d9a8e"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp8_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 8,
+      "maximum_consecutive_qualifying_cycles": 106,
+      "dwell_max_velocity_rad_s": 2.7850710416920924e-05,
+      "dwell_max_acceleration_rad_s2": 0.0021464154732353143,
+      "dwell_max_drift_rad": 0.0001918869901151631,
+      "last20_max_velocity_rad_s": 2.7850710416920924e-05,
+      "last20_max_acceleration_rad_s2": 0.0021464154732353143,
+      "last20_max_drift_rad": 2.824002109769186e-06,
+      "joint_goal_progress_projection": 0.7938079746375799,
+      "final_max_joint_displacement_rad": 0.22535904595070644,
+      "final_goal_error_rad_diagnostic": 0.07456014755177143,
+      "minimum_model_h_m": 3.959116690963149e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 17677.384394,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0038391047136520223,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 11.08779865,
+        "p95": 11.617565,
+        "p99": 12.276704,
+        "maximum": 16.503244,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 9,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_27/request.json",
+          "sha256": "75062935bdb6d52fb4247724f835af123506218376ff70c5fecfc60ebfb03129"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_27/result.json",
+          "sha256": "863c7b9f055fb29559c751ab16845365e127a1f8691d14c59d253e5adf8a7742"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_27/actual_1ms.csv",
+          "sha256": "9fc36228d5649acd838880659a576a9530eaef7716a34f49f801b3bcb81e731b"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_27/original_command_audit.csv",
+          "sha256": "69534a4d7d631c4def1c81b5152bcf6a66ebeddcdf733cee2604d9fbeb35f9c3"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 9,
+          "1": 991
+        },
+        "converged_cycles": 9,
+        "last200_native_status_counts": {
+          "1": 200
+        },
+        "last200_converged_cycles": 0,
+        "maximum_native_iterations_per_accepted_plan": 8,
+        "mean_native_iterations_per_accepted_plan": 7.976,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 0.12977672807871093,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 0.04190330580827914,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 1000,
+        "mean": 11.093407119,
+        "p95": 11.622665000000001,
+        "p99": 12.281324,
+        "maximum": 16.508232999999997,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 1000,
+        "mean": 7.9191215,
+        "p95": 8.367131,
+        "p99": 8.853281,
+        "maximum": 13.324456,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "historical_qp8_command_and_result_exactly_equal": true,
+      "historical_result": {
+        "path": "build-deps/c12b-damping-merit-allowance/hold200_danger_27/result.json",
+        "sha256": "4336b2e29e1a2c7a2d987cf8b69b42c6e3873f5214fd806c4617efd3863e1d15"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp12_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 12,
+      "maximum_consecutive_qualifying_cycles": 49,
+      "dwell_max_velocity_rad_s": 3.210070311086439e-05,
+      "dwell_max_acceleration_rad_s2": 0.0020282695267670988,
+      "dwell_max_drift_rad": 0.0001918535764778885,
+      "last20_max_velocity_rad_s": 2.23665988100106e-05,
+      "last20_max_acceleration_rad_s2": 0.0011952709671984051,
+      "last20_max_drift_rad": 2.2533142761405056e-06,
+      "joint_goal_progress_projection": 0.7938018653805309,
+      "final_max_joint_displacement_rad": 0.2253573282248411,
+      "final_goal_error_rad_diagnostic": 0.07455734213039555,
+      "minimum_model_h_m": 1.4656186483359312e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 17740.12061,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003836101252862087,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 12.04683368,
+        "p95": 13.029481,
+        "p99": 14.023843,
+        "maximum": 16.653466,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 35,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_27/request.json",
+          "sha256": "54b82175bf046a774a8752fdecd47027d3f6738e32111c518f496bafc7059640"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_27/result.json",
+          "sha256": "a0286f629e4fa288022b8f09edb47b067220d0114edc4ba34ac48ef0f4ee69fc"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_27/actual_1ms.csv",
+          "sha256": "f08613d0c73f0863e5bae277ee536731f7e2a6cf74e4af1bcaef75c251a7c081"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_27/original_command_audit.csv",
+          "sha256": "6f52972359f84a174f12639add58f17827da443186ec9f377fda75558131abb7"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 35,
+          "1": 965
+        },
+        "converged_cycles": 35,
+        "last200_native_status_counts": {
+          "1": 200
+        },
+        "last200_converged_cycles": 0,
+        "maximum_native_iterations_per_accepted_plan": 12,
+        "mean_native_iterations_per_accepted_plan": 11.893,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 0.108460471423855,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 0.01474439521795,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 1000,
+        "mean": 12.052656397,
+        "p95": 13.037575,
+        "p99": 14.030643999999999,
+        "maximum": 16.657975,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 1000,
+        "mean": 8.843573153,
+        "p95": 9.651975,
+        "p99": 10.431728,
+        "maximum": 13.58543,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp20_danger_27",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 557,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 557,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 20,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 3.772407363673794e-09,
+      "dwell_max_acceleration_rad_s2": 2.1579524010019384e-07,
+      "dwell_max_drift_rad": 9.383256342809787e-05,
+      "last20_max_velocity_rad_s": 2.961463097684245e-10,
+      "last20_max_acceleration_rad_s2": 5.933010116776508e-10,
+      "last20_max_drift_rad": 2.006101494124446e-09,
+      "joint_goal_progress_projection": 0.7938004327437858,
+      "final_max_joint_displacement_rad": 0.22535692457382694,
+      "final_goal_error_rad_diagnostic": 0.07455681506064171,
+      "minimum_model_h_m": 1.4784860918355291e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 8912,
+        "complete": true,
+        "elapsed_ms": 9956.144846,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0038361075818312204,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 8913,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 557,
+        "mean": 13.281757777378814,
+        "p95": 14.853889,
+        "p99": 15.984598,
+        "maximum": 17.484589,
+        "over16_count": 5,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 498,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_27/request.json",
+          "sha256": "fa97b97fca9b3f9f173e0f3f6840c9f500a3fb46f1634650fd32fcbc85bac6ac"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_27/result.json",
+          "sha256": "932dc509f0c425b29be12ad77792d7df93d97b4dbb2bb46b28db3ae0fa948feb"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_27/actual_1ms.csv",
+          "sha256": "91a45ea83a6033efe2322e2942ad9b6fdc70da1806496830a9d15dfb75220fdf"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_27/original_command_audit.csv",
+          "sha256": "b26ab4387dcfa0d7d6c97c15aeb461e9c0ab06d46519182137aebf617b5b5ce2"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 498,
+          "1": 59
+        },
+        "converged_cycles": 498,
+        "last200_native_status_counts": {
+          "0": 200
+        },
+        "last200_converged_cycles": 200,
+        "maximum_native_iterations_per_accepted_plan": 20,
+        "mean_native_iterations_per_accepted_plan": 17.425493716337524,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 1.3486979225666713e-05,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 1.7730876267388462e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 557,
+        "mean": 13.292445919210055,
+        "p95": 14.889696,
+        "p99": 16.102455,
+        "maximum": 17.489666,
+        "over16_count": 6,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 557,
+        "mean": 10.084637434470377,
+        "p95": 11.44099,
+        "p99": 12.411502,
+        "maximum": 14.341786,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp8_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 8,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 3.8296606663954315e-09,
+      "dwell_max_acceleration_rad_s2": 2.2310188807571352e-07,
+      "dwell_max_drift_rad": 7.835701185654464e-05,
+      "last20_max_velocity_rad_s": 1.51096222291842e-11,
+      "last20_max_acceleration_rad_s2": 4.9403372864663785e-11,
+      "last20_max_drift_rad": 6.124610887892068e-10,
+      "joint_goal_progress_projection": 0.7888052885022525,
+      "final_max_joint_displacement_rad": 0.17260197674751288,
+      "final_goal_error_rad_diagnostic": 0.06432140573962361,
+      "minimum_model_h_m": 2.259425153855753e-06,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10621.077682,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002475603333628444,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 11.162907662691653,
+        "p95": 11.899876,
+        "p99": 13.39552,
+        "maximum": 16.245055,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 13,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_25/request.json",
+          "sha256": "d283446dd33ff03f65e30d1a59506e07a814142dc55f4dd08db72a1d97439769"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_25/result.json",
+          "sha256": "efc9b7c207066fd3a7c65e06eaaa09be6ded31ff6fd8bedf35a59364a7944d6c"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_25/actual_1ms.csv",
+          "sha256": "3c7097802812a2260ef69b4357ea42c54d01af3f0565ce989f15532f69d4ca42"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_25/original_command_audit.csv",
+          "sha256": "9bb00c9d8d9db0938319646ced1c31cf1777126c97007be70a33fdac8b4afb84"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp8_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 13,
+          "1": 574
+        },
+        "converged_cycles": 13,
+        "last200_native_status_counts": {
+          "1": 200
+        },
+        "last200_converged_cycles": 0,
+        "maximum_native_iterations_per_accepted_plan": 8,
+        "mean_native_iterations_per_accepted_plan": 7.936967632027257,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 1.3943868004732095e-05,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 1.8557897275584824e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 587,
+        "mean": 11.16847665076661,
+        "p95": 11.904631,
+        "p99": 13.40782,
+        "maximum": 16.249597,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 587,
+        "mean": 7.975035681431005,
+        "p95": 8.595075,
+        "p99": 9.77443,
+        "maximum": 13.090505,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "historical_qp8_command_and_result_exactly_equal": true,
+      "historical_result": {
+        "path": "build-deps/c12b-damping-merit-allowance/hold200_danger_25/result.json",
+        "sha256": "f045d278f74893b6775d0c21bcb3f61d6f67b8f7b59e21c5e066fe2aeb6229d8"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp12_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 12,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 6.011439113456365e-09,
+      "dwell_max_acceleration_rad_s2": 3.2604408559227563e-07,
+      "dwell_max_drift_rad": 8.537118681983813e-05,
+      "last20_max_velocity_rad_s": 2.6082043108812457e-09,
+      "last20_max_acceleration_rad_s2": 3.260349714190563e-07,
+      "last20_max_drift_rad": 6.056743058480141e-10,
+      "joint_goal_progress_projection": 0.7888107995953271,
+      "final_max_joint_displacement_rad": 0.17260323337476424,
+      "final_goal_error_rad_diagnostic": 0.0643194177397618,
+      "minimum_model_h_m": -5.7613531284351755e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10596.498975,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0024637972204783684,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 12.403892120954003,
+        "p95": 13.861786,
+        "p99": 14.294103,
+        "maximum": 16.099618,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 26,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_25/request.json",
+          "sha256": "71ca2f2b341923ddcb55b93e614e24c6b646884c95a204a8ca8e14dd9142d831"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_25/result.json",
+          "sha256": "1e8fc4f008ff8d5032a0ae9bf0277a6770154350e181616c09a0aa54f950df10"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_25/actual_1ms.csv",
+          "sha256": "e609e086345fb8962e6d093dac8edac1ba883d0070cd3105875427c90dde5eee"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_25/original_command_audit.csv",
+          "sha256": "8efecaed09aed02d02989f1ca83a76d91ce331d2b76dba044d55553226d52862"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp12_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 26,
+          "1": 561
+        },
+        "converged_cycles": 26,
+        "last200_native_status_counts": {
+          "1": 200
+        },
+        "last200_converged_cycles": 0,
+        "maximum_native_iterations_per_accepted_plan": 12,
+        "mean_native_iterations_per_accepted_plan": 11.798977853492334,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 2.03776955991355e-05,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 3.734895909667201e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 587,
+        "mean": 12.409303473594548,
+        "p95": 13.866336,
+        "p99": 14.299484,
+        "maximum": 16.104109,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 587,
+        "mean": 9.125296044293016,
+        "p95": 10.291373,
+        "p99": 10.675799,
+        "maximum": 13.023307,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/qp20_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 20,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 2.72597444979927e-09,
+      "dwell_max_acceleration_rad_s2": 1.54979754942978e-07,
+      "dwell_max_drift_rad": 8.557856450552848e-05,
+      "last20_max_velocity_rad_s": 1.4959612713680706e-11,
+      "last20_max_acceleration_rad_s2": 4.913905967463617e-11,
+      "last20_max_drift_rad": 6.064905591629532e-10,
+      "joint_goal_progress_projection": 0.7888110667381645,
+      "final_max_joint_displacement_rad": 0.17260329437960564,
+      "final_goal_error_rad_diagnostic": 0.06431929977017906,
+      "minimum_model_h_m": -6.138291222367419e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10642.275503,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0024631412717824805,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 13.248962170357752,
+        "p95": 14.289428,
+        "p99": 15.025345,
+        "maximum": 17.068356,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 575,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_25/request.json",
+          "sha256": "922568017bf1c166378500bccab8e043988524a88267958981b77da2473d6b9e"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_25/result.json",
+          "sha256": "37ffef99abb23b94b4b57f21ab29bd169e6dc8dc201daa6ea342eb33be5b9b0e"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_25/actual_1ms.csv",
+          "sha256": "f246ce5023971e1a68e088019d256cbdd8a0396ede6268161d313000101a2d73"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_25/original_command_audit.csv",
+          "sha256": "9782d8b9a68a2b9211db8274df67a47922b7b8856e9be3595977553e953502f9"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/qp20_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 575,
+          "1": 12
+        },
+        "converged_cycles": 575,
+        "last200_native_status_counts": {
+          "0": 200
+        },
+        "last200_converged_cycles": 200,
+        "maximum_native_iterations_per_accepted_plan": 20,
+        "mean_native_iterations_per_accepted_plan": 15.821124361158432,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 9.686382135431583e-06,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 1.199103030646062e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 587,
+        "mean": 13.256255211243612,
+        "p95": 14.302852,
+        "p99": 15.193605,
+        "maximum": 17.073244000000003,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 587,
+        "mean": 9.966136790459966,
+        "p95": 10.89986,
+        "p99": 11.607183,
+        "maximum": 13.806752,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 557,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 557,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 20,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 3.772407363673794e-09,
+      "dwell_max_acceleration_rad_s2": 2.1579524010019384e-07,
+      "dwell_max_drift_rad": 9.383256342809787e-05,
+      "last20_max_velocity_rad_s": 2.961463097684245e-10,
+      "last20_max_acceleration_rad_s2": 5.933010116776508e-10,
+      "last20_max_drift_rad": 2.006101494124446e-09,
+      "joint_goal_progress_projection": 0.7938004327437858,
+      "final_max_joint_displacement_rad": 0.22535692457382694,
+      "final_goal_error_rad_diagnostic": 0.07455681506064171,
+      "minimum_model_h_m": 1.4784860918355291e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 8912,
+        "complete": true,
+        "elapsed_ms": 9955.801464,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0038361075818312204,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 8913,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 557,
+        "mean": 13.329607894075403,
+        "p95": 14.111407,
+        "p99": 14.795406,
+        "maximum": 17.721161,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 498,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27/request.json",
+          "sha256": "a98f6dba814db850d38fa91d5916ded4d09a56ebb608cb422e10a670bb36509b"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27/result.json",
+          "sha256": "925e00e1643f94e93535a814010a503ffd2c7fea0a81da7a19151340ee0559f9"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27/actual_1ms.csv",
+          "sha256": "91a45ea83a6033efe2322e2942ad9b6fdc70da1806496830a9d15dfb75220fdf"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27/original_command_audit.csv",
+          "sha256": "b26ab4387dcfa0d7d6c97c15aeb461e9c0ab06d46519182137aebf617b5b5ce2"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 498,
+          "1": 59
+        },
+        "converged_cycles": 498,
+        "last200_native_status_counts": {
+          "0": 200
+        },
+        "last200_converged_cycles": 200,
+        "maximum_native_iterations_per_accepted_plan": 20,
+        "mean_native_iterations_per_accepted_plan": 17.425493716337524,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 1.3486979225666713e-05,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 1.7730876267388462e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 557,
+        "mean": 13.337732797127469,
+        "p95": 14.136737,
+        "p99": 14.801237,
+        "maximum": 17.725859999999997,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 557,
+        "mean": 10.126760552962297,
+        "p95": 10.833661,
+        "p99": 11.325158,
+        "maximum": 14.58481,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "repeat_command_and_result_exactly_equal": true
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 12,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 6.011439113456365e-09,
+      "dwell_max_acceleration_rad_s2": 3.2604408559227563e-07,
+      "dwell_max_drift_rad": 8.537118681983813e-05,
+      "last20_max_velocity_rad_s": 2.6082043108812457e-09,
+      "last20_max_acceleration_rad_s2": 3.260349714190563e-07,
+      "last20_max_drift_rad": 6.056743058480141e-10,
+      "joint_goal_progress_projection": 0.7888107995953271,
+      "final_max_joint_displacement_rad": 0.17260323337476424,
+      "final_goal_error_rad_diagnostic": 0.0643194177397618,
+      "minimum_model_h_m": -5.7613531284351755e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10655.726224,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0024637972204783684,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 12.322509497444633,
+        "p95": 13.3768,
+        "p99": 14.260167,
+        "maximum": 16.139581,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 26,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25/request.json",
+          "sha256": "817388441575a4c6cb7b08bc7ff7aeea2338ce4d4a6e7d09224eadd554dbc28e"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25/result.json",
+          "sha256": "0aed993475e1850421d2a1dd2882b1dbef6eac64e5924ace1d86821d3e81c8af"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25/actual_1ms.csv",
+          "sha256": "e609e086345fb8962e6d093dac8edac1ba883d0070cd3105875427c90dde5eee"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25/original_command_audit.csv",
+          "sha256": "8efecaed09aed02d02989f1ca83a76d91ce331d2b76dba044d55553226d52862"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 26,
+          "1": 561
+        },
+        "converged_cycles": 26,
+        "last200_native_status_counts": {
+          "1": 200
+        },
+        "last200_converged_cycles": 0,
+        "maximum_native_iterations_per_accepted_plan": 12,
+        "mean_native_iterations_per_accepted_plan": 11.798977853492334,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 2.03776955991355e-05,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 3.734895909667201e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 587,
+        "mean": 12.328037194207836,
+        "p95": 13.382843,
+        "p99": 14.265887,
+        "maximum": 16.144041,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 587,
+        "mean": 9.056537090289607,
+        "p95": 9.940364,
+        "p99": 10.662453,
+        "maximum": 12.996829,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "repeat_command_and_result_exactly_equal": true
+    },
+    {
+      "case": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "cost_allowance": 0.0002,
+      "qp_cap": 20,
+      "maximum_consecutive_qualifying_cycles": 200,
+      "dwell_max_velocity_rad_s": 2.72597444979927e-09,
+      "dwell_max_acceleration_rad_s2": 1.54979754942978e-07,
+      "dwell_max_drift_rad": 8.557856450552848e-05,
+      "last20_max_velocity_rad_s": 1.4959612713680706e-11,
+      "last20_max_acceleration_rad_s2": 4.913905967463617e-11,
+      "last20_max_drift_rad": 6.064905591629532e-10,
+      "joint_goal_progress_projection": 0.7888110667381645,
+      "final_max_joint_displacement_rad": 0.17260329437960564,
+      "final_goal_error_rad_diagnostic": 0.06431929977017906,
+      "minimum_model_h_m": -6.138291222367419e-08,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10758.510329,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0024631412717824805,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 13.251583388415673,
+        "p95": 14.28273,
+        "p99": 14.958444,
+        "maximum": 16.664361,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 575,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25/request.json",
+          "sha256": "fefefc02002c20c818545bb7014ce701643eb26513ee402d10449564b088ebf6"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25/result.json",
+          "sha256": "a0d1300d1f846ee57b80c2a38d4bec9efc26ab46e1155ebcdbe767228fd920d3"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25/actual_1ms.csv",
+          "sha256": "f246ce5023971e1a68e088019d256cbdd8a0396ede6268161d313000101a2d73"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25/original_command_audit.csv",
+          "sha256": "9782d8b9a68a2b9211db8274df67a47922b7b8856e9be3595977553e953502f9"
+        },
+        {
+          "path": "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "solver": {
+        "native_status_counts": {
+          "0": 575,
+          "1": 12
+        },
+        "converged_cycles": 575,
+        "last200_native_status_counts": {
+          "0": 200
+        },
+        "last200_converged_cycles": 200,
+        "maximum_native_iterations_per_accepted_plan": 20,
+        "mean_native_iterations_per_accepted_plan": 15.821124361158432,
+        "last200_maximum_first_segment_feedback_residual_rad_s3": 9.686382135431583e-06,
+        "last200_mean_first_segment_feedback_residual_rad_s3": 1.199103030646062e-07,
+        "status_scope": "last accepted QP status; iteration count may include working-set refinements; convergence flag additionally requires no primal projection"
+      },
+      "release_completion_ms": {
+        "count": 587,
+        "mean": 13.25784836967632,
+        "p95": 14.311109,
+        "p99": 14.971103,
+        "maximum": 16.66882,
+        "over16_count": 1,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 587,
+        "mean": 9.966538086882453,
+        "p95": 10.926015,
+        "p99": 11.517019,
+        "maximum": 13.39669,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "repeat_command_and_result_exactly_equal": true
+    }
+  ],
+  "frozen_product_verified_unchanged": true,
+  "verification": {
+    "passed": true,
+    "python_tests": 16,
+    "new_python_tests": 8,
+    "previous_python_tests": 8,
+    "case_results": {
+      "build-deps/c12b-damping-qp-iterations/qp8_danger_27": "863c7b9f055fb29559c751ab16845365e127a1f8691d14c59d253e5adf8a7742",
+      "build-deps/c12b-damping-qp-iterations/qp12_danger_27": "a0286f629e4fa288022b8f09edb47b067220d0114edc4ba34ac48ef0f4ee69fc",
+      "build-deps/c12b-damping-qp-iterations/qp20_danger_27": "932dc509f0c425b29be12ad77792d7df93d97b4dbb2bb46b28db3ae0fa948feb",
+      "build-deps/c12b-damping-qp-iterations/qp8_danger_25": "efc9b7c207066fd3a7c65e06eaaa09be6ded31ff6fd8bedf35a59364a7944d6c",
+      "build-deps/c12b-damping-qp-iterations/qp12_danger_25": "1e8fc4f008ff8d5032a0ae9bf0277a6770154350e181616c09a0aa54f950df10",
+      "build-deps/c12b-damping-qp-iterations/qp20_danger_25": "37ffef99abb23b94b4b57f21ab29bd169e6dc8dc201daa6ea342eb33be5b9b0e",
+      "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_27": "925e00e1643f94e93535a814010a503ffd2c7fea0a81da7a19151340ee0559f9",
+      "build-deps/c12b-damping-qp-iterations/repeat_qp12_danger_25": "0aed993475e1850421d2a1dd2882b1dbef6eac64e5924ace1d86821d3e81c8af",
+      "build-deps/c12b-damping-qp-iterations/repeat_qp20_danger_25": "a0d1300d1f846ee57b80c2a38d4bec9efc26ab46e1155ebcdbe767228fd920d3"
+    },
+    "files": [
+      {
+        "path": "build-deps/c12b-damping-qp-iterations/regression_tests.log",
+        "sha256": "af981051237b7f3e9f95c9d1473863129d6dcc51d0d05ac9cb54f78638033822"
+      },
+      {
+        "path": "tests/offline/test_c12b_damping_qp_iterations.py",
+        "sha256": "149c75f0dc90162bf5d0a5237f6fc6800d74fd59d531ab6f81f5372a7d532fa6"
+      },
+      {
+        "path": "tools/audit_c12b_damping_qp_iterations.py",
+        "sha256": "b7f20143dd75957d2a8ec08c05692394f09b5af5f7c824c98ffc6b60b311afb5"
+      }
+    ]
+  },
+  "pools_by_qp_cap": {
+    "8": {
+      "runs": 2,
+      "committed_cycles": 1587,
+      "all_long_observations_passed": false,
+      "full_online_ms": {
+        "count": 1587,
+        "mean": 11.115579992438564,
+        "p95": 11.737367,
+        "p99": 12.930467,
+        "maximum": 16.503244,
+        "over16_count": 2,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 1587,
+        "mean": 7.939803052930056,
+        "p95": 8.437497,
+        "p99": 9.374863,
+        "maximum": 13.324456,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "scope": "pool of the recorded workloads and repeats for this cap; target counts differ across caps, compare matching cases for gains"
+    },
+    "12": {
+      "runs": 3,
+      "committed_cycles": 2174,
+      "all_long_observations_passed": false,
+      "full_online_ms": {
+        "count": 2174,
+        "mean": 12.217677750689973,
+        "p95": 13.588276,
+        "p99": 14.201282,
+        "maximum": 16.653466,
+        "over16_count": 3,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 2174,
+        "mean": 8.977143147654093,
+        "p95": 10.04358,
+        "p99": 10.592348,
+        "maximum": 13.58543,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "scope": "pool of the recorded workloads and repeats for this cap; target counts differ across caps, compare matching cases for gains"
+    },
+    "20": {
+      "runs": 4,
+      "committed_cycles": 2288,
+      "all_long_observations_passed": true,
+      "full_online_ms": {
+        "count": 2288,
+        "mean": 13.277251277097902,
+        "p95": 14.295201,
+        "p99": 15.458745,
+        "maximum": 17.721161,
+        "over16_count": 8,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 2288,
+        "mean": 10.034190923076924,
+        "p95": 10.933573,
+        "p99": 11.962582,
+        "maximum": 14.58481,
+        "over16_count": 0,
+        "percentile_method": "nearest rank"
+      },
+      "scope": "pool of the recorded workloads and repeats for this cap; target counts differ across caps, compare matching cases for gains"
+    }
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-damping-qp-iterations/summary.json",
+      "sha256": "e2214ee5d656dc81941546e6034e7469df3fd9fd433d491de4040259792c216e"
+    },
+    {
+      "path": "tools/audit_c12b_damping_qp_iterations.py",
+      "sha256": "b7f20143dd75957d2a8ec08c05692394f09b5af5f7c824c98ffc6b60b311afb5"
+    }
+  ]
+}

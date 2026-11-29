@@ -1,0 +1,1344 @@
+{
+  "audit_passed": true,
+  "passed": true,
+  "accepted_targets": 27,
+  "safe_targets_reached": 17,
+  "dangerous_targets_stopped": 10,
+  "cycles": 14505,
+  "samples_1ms": 232080,
+  "failure": "",
+  "stops": [
+    {
+      "target": "danger_18",
+      "accepted": true,
+      "cycles": 1039,
+      "requested_original_distance_mm": 25.0,
+      "tail_max_velocity_rad_s": 1.0806636066897257e-05,
+      "tail_max_acceleration_rad_s2": 6.312664933658588e-06,
+      "tail_max_drift_rad": 9.949168937561925e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 49,
+      "goal_error_rad_diagnostic": 0.016711901767621162,
+      "final_model_h_mm": 0.00014584454013395366
+    },
+    {
+      "target": "danger_19",
+      "accepted": true,
+      "cycles": 1057,
+      "requested_original_distance_mm": 15.0,
+      "tail_max_velocity_rad_s": 2.935243380268221e-05,
+      "tail_max_acceleration_rad_s2": 0.0007745829144110832,
+      "tail_max_drift_rad": 9.949560754931707e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 30,
+      "goal_error_rad_diagnostic": 0.021412847989307204,
+      "final_model_h_mm": 5.681809450875819e-05
+    },
+    {
+      "target": "danger_20",
+      "accepted": true,
+      "cycles": 1087,
+      "requested_original_distance_mm": 5.0,
+      "tail_max_velocity_rad_s": 1.1760696601228887e-05,
+      "tail_max_acceleration_rad_s2": 6.375389483368674e-06,
+      "tail_max_drift_rad": 9.942448607561105e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 31,
+      "goal_error_rad_diagnostic": 0.044874545090774154,
+      "final_model_h_mm": 0.00016798078065511813
+    },
+    {
+      "target": "danger_21",
+      "accepted": true,
+      "cycles": 1158,
+      "requested_original_distance_mm": -2.0,
+      "tail_max_velocity_rad_s": 0.00010300199034769155,
+      "tail_max_acceleration_rad_s2": 0.0005769307847325193,
+      "tail_max_drift_rad": 5.490532759437096e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 30,
+      "goal_error_rad_diagnostic": 0.04688639189551824,
+      "final_model_h_mm": 5.393134754228979e-05
+    },
+    {
+      "target": "danger_22",
+      "accepted": true,
+      "cycles": 1104,
+      "requested_original_distance_mm": -5.0,
+      "tail_max_velocity_rad_s": 1.2221701107202263e-05,
+      "tail_max_acceleration_rad_s2": 6.418796843565986e-06,
+      "tail_max_drift_rad": 9.987805931949839e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 32,
+      "goal_error_rad_diagnostic": 0.05891786771791829,
+      "final_model_h_mm": 0.0001613712318718308
+    },
+    {
+      "target": "danger_23",
+      "accepted": true,
+      "cycles": 1323,
+      "requested_original_distance_mm": -10.0,
+      "tail_max_velocity_rad_s": 0.00014897413459338823,
+      "tail_max_acceleration_rad_s2": 0.0008344802134398621,
+      "tail_max_drift_rad": 5.729361003531386e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 30,
+      "goal_error_rad_diagnostic": 0.059004092827277255,
+      "final_model_h_mm": 5.516408591200617e-05
+    },
+    {
+      "target": "danger_24",
+      "accepted": true,
+      "cycles": 1130,
+      "requested_original_distance_mm": -20.0,
+      "tail_max_velocity_rad_s": 1.2736263342214845e-05,
+      "tail_max_acceleration_rad_s2": 6.408495348328915e-06,
+      "tail_max_drift_rad": 9.960972681594821e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 30,
+      "goal_error_rad_diagnostic": 0.07994275554070662,
+      "final_model_h_mm": 0.00012012483889018876
+    },
+    {
+      "target": "danger_25",
+      "accepted": true,
+      "cycles": 1810,
+      "requested_original_distance_mm": -30.0,
+      "tail_max_velocity_rad_s": 4.218933186294632e-06,
+      "tail_max_acceleration_rad_s2": 2.2316619275132124e-06,
+      "tail_max_drift_rad": 9.329618560172115e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 32,
+      "goal_error_rad_diagnostic": 0.06431610090689249,
+      "final_model_h_mm": 0.0001384339693935688
+    },
+    {
+      "target": "danger_26",
+      "accepted": true,
+      "cycles": 1265,
+      "requested_original_distance_mm": -40.0,
+      "tail_max_velocity_rad_s": 1.3860855556544865e-05,
+      "tail_max_acceleration_rad_s2": 6.376567000322477e-06,
+      "tail_max_drift_rad": 9.963615829652883e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 57,
+      "goal_error_rad_diagnostic": 0.10791741125570198,
+      "final_model_h_mm": 7.137012598441462e-05
+    },
+    {
+      "target": "danger_27",
+      "accepted": true,
+      "cycles": 1489,
+      "requested_original_distance_mm": -50.0,
+      "tail_max_velocity_rad_s": 1.1029949313828424e-05,
+      "tail_max_acceleration_rad_s2": 6.320760518587515e-06,
+      "tail_max_drift_rad": 9.932405774626396e-05,
+      "tail_native_status_counts": {
+        "0": 200
+      },
+      "tail_native_converged_cycles": 200,
+      "maximum_native_iterations": 30,
+      "goal_error_rad_diagnostic": 0.07455646446633035,
+      "final_model_h_mm": 0.00029322632227353094
+    }
+  ],
+  "configuration": {
+    "control_period_s": 0.016,
+    "dangerous_maximum_cycles_per_target": 2000,
+    "environment_clearance_m": 0.03,
+    "goal_error_is_diagnostic_only": true,
+    "horizon": 32,
+    "hpipm_inset_tolerance_fraction": 0.01,
+    "jerk_has_only_physical_limit": true,
+    "minimum_response_cycles": 200,
+    "motion_limit_scales": {
+      "acceleration": 1.0,
+      "jerk": 1.0,
+      "velocity": 0.5
+    },
+    "near_stationary_cost_tolerance": 0.001,
+    "nearest_stop_reserve_m": 0.0005,
+    "online_geometry": "spheres/B-spline + SHUA",
+    "original_geometry_policy": "deferred",
+    "prediction_horizon_s": 0.512,
+    "prediction_samples_per_segment": 16,
+    "realtime_deadline_enforced": false,
+    "safe_stop_acceleration_rad_s2": 0.001,
+    "safe_stop_drift_rad": 0.0001,
+    "safe_stop_dwell_cycles": 200,
+    "safe_stop_velocity_rad_s": 0.0002,
+    "self_clearance_m": 0.001,
+    "tcp_distance_is_diagnostic_only": true,
+    "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test",
+    "unsafe_goal_policy": "direct"
+  },
+  "safe_phase_policy": {
+    "damping_weight": 0.0,
+    "max_solver_iterations": 12,
+    "near_stationary_cost_tolerance": 0.001
+  },
+  "dangerous_phase_policy": {
+    "damping_weight": 0.001,
+    "max_solver_iterations": 40,
+    "near_stationary_cost_tolerance": 0.0002
+  },
+  "phase_transitions": [
+    {
+      "after": {
+        "a": [
+          3.219136242293974e-05,
+          -7.55552038034929e-05,
+          0.0001195369046802508,
+          5.339695699491109e-12,
+          -0.0001571112957207731,
+          -0.00014518746101199742
+        ],
+        "q": [
+          1.6087550149875607,
+          -0.14894431553405846,
+          1.2546666476426545,
+          -0.04914354553849804,
+          -0.024471472367201746,
+          3.6042647231134612
+        ],
+        "v": [
+          1.6573904193517563e-06,
+          1.229943644848186e-05,
+          -1.9117174149263505e-05,
+          -2.47198095326695e-14,
+          2.5923245241393778e-05,
+          2.4150538430189883e-05
+        ]
+      },
+      "analytic_state_preserved": true,
+      "before": {
+        "a": [
+          3.219136242293974e-05,
+          -7.55552038034929e-05,
+          0.0001195369046802508,
+          5.339695699491109e-12,
+          -0.0001571112957207731,
+          -0.00014518746101199742
+        ],
+        "q": [
+          1.6087550149875607,
+          -0.14894431553405846,
+          1.2546666476426545,
+          -0.04914354553849804,
+          -0.024471472367201746,
+          3.6042647231134612
+        ],
+        "v": [
+          1.6573904193517563e-06,
+          1.229943644848186e-05,
+          -1.9117174149263505e-05,
+          -2.47198095326695e-14,
+          2.5923245241393778e-05,
+          2.4150538430189883e-05
+        ]
+      },
+      "damping_weight": 0.001,
+      "duration_ms": 48.062677,
+      "global_cycle": 2043,
+      "included_in_first_cycle_work": true,
+      "max_solver_iterations": 40,
+      "near_stationary_cost_tolerance": 0.0002,
+      "qp_warm_start_reset": true,
+      "target_index": 17
+    }
+  ],
+  "timing": {
+    "all": {
+      "full_online_ms": {
+        "count": 14505,
+        "mean": 28.167119899069288,
+        "p95": 30.811002,
+        "p99": 76.301062,
+        "maximum": 119.757327,
+        "over16_count": 14504,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 14505,
+        "mean": 24.44084435897966,
+        "p95": 26.956345,
+        "p99": 72.746941,
+        "maximum": 116.170346,
+        "over16_count": 14316,
+        "percentile_method": "nearest rank"
+      },
+      "completion_from_release_ms": {
+        "count": 14505,
+        "mean": 85342.25592938745,
+        "p95": 167827.57306,
+        "p99": 175714.33576699998,
+        "maximum": 177747.811002,
+        "over16_count": 14504,
+        "percentile_method": "nearest rank"
+      }
+    },
+    "safe17": {
+      "full_online_ms": {
+        "count": 2043,
+        "mean": 25.54941348702888,
+        "p95": 34.362551,
+        "p99": 72.679841,
+        "maximum": 119.757327,
+        "over16_count": 2042,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 2043,
+        "mean": 21.725691803230543,
+        "p95": 29.90124,
+        "p99": 67.404345,
+        "maximum": 116.170346,
+        "over16_count": 1893,
+        "percentile_method": "nearest rank"
+      },
+      "completion_from_release_ms": {
+        "count": 2043,
+        "mean": 10772.392063044053,
+        "p95": 18905.720345,
+        "p99": 19645.921159,
+        "maximum": 19747.096734,
+        "over16_count": 2042,
+        "percentile_method": "nearest rank"
+      }
+    },
+    "dangerous10": {
+      "full_online_ms": {
+        "count": 12462,
+        "mean": 28.59626242834216,
+        "p95": 30.41,
+        "p99": 76.379309,
+        "maximum": 80.211809,
+        "over16_count": 12462,
+        "percentile_method": "nearest rank"
+      },
+      "mir_mpc_ms": {
+        "count": 12462,
+        "mean": 24.885962050473438,
+        "p95": 26.641431,
+        "p99": 72.879995,
+        "maximum": 76.678328,
+        "over16_count": 12423,
+        "percentile_method": "nearest rank"
+      },
+      "completion_from_release_ms": {
+        "count": 12462,
+        "mean": 97567.11806058144,
+        "p95": 169229.908172,
+        "p99": 176027.116791,
+        "maximum": 177747.811002,
+        "over16_count": 12462,
+        "percentile_method": "nearest rank"
+      }
+    }
+  },
+  "physical_limits": {
+    "passed": true,
+    "cycles": 14505,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 232080,
+    "complete": true,
+    "elapsed_ms": 247243.240659,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.001565404735625442,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 232107,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-full27-damping-extended/full_once/request.json",
+      "sha256": "a093b5ae7b0cfbd1fd1184dd632ca3b81048a0320da9e15af0b81167b65392f7"
+    },
+    {
+      "path": "build-deps/c12b-full27-damping-extended/full_once/result.json",
+      "sha256": "a7d794c23b797118e04397758731a2b9d99b1e86abe8b1133ec38c37da848bd5"
+    },
+    {
+      "path": "build-deps/c12b-full27-damping-extended/full_once/actual_1ms.csv",
+      "sha256": "83c420a33b598b0f54805950ce1514d427da8a20972699c55e4631e91e0b16c9"
+    },
+    {
+      "path": "build-deps/c12b-full27-damping-extended/full_once/original_command_audit.csv",
+      "sha256": "96d49a6a6ee6a563df00cf4adbed2affc7bb407063186dc52f05b1abc79f72ba"
+    }
+  ],
+  "schema": "microimpc.c12b-full27-damping-validation.v1",
+  "date": "2026-11-23",
+  "verified_date": "2026-11-24",
+  "scope": "continuous offline original17+dangerous10; no transport; finite 200-cycle stopping observations",
+  "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+  "build_identity": {
+    "path": "build-deps/c12b-full27-damping-extended/identity.json",
+    "sha256": "40e8a6d69cfdccef9db98c1f80c8a1773350010d8002da164fec7dc394b4af8c"
+  },
+  "native_execution_summary": {
+    "path": "build-deps/c12b-full27-damping-extended/full_once/summary.json",
+    "sha256": "1b8090dc660995d398d2a9e2cb20e62b89b89dbc824595ac5e8ee48896034a28"
+  },
+  "safe_prefix_comparison": {
+    "targets": 17,
+    "cycles": 2043,
+    "q_v_a_jerk_exactly_equal": true,
+    "scope": "same numerical safe-prefix configuration; scheduling/timing not compared",
+    "control": [
+      {
+        "path": "build-deps/c12b-dangerous-goals/provider-online/full_once/request.json",
+        "sha256": "88b7b74c82e8b5ae0bbf179ef40ff922afb8a8558b158e389caa20b13fc8f247"
+      },
+      {
+        "path": "build-deps/c12b-dangerous-goals/provider-online/full_once/result.json",
+        "sha256": "d50566aa7e0179bb71d8d66d56231965303aae19ac183fd5303d067a6cc1a258"
+      }
+    ]
+  },
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "tests": 10,
+    "command": "C12B_FULL27_CASES=/home/yjj/MicroiStream/build-deps/c12b-full27-damping-extended python3 -m unittest discover -s tests/offline -p test_c12b_full27_damping.py -v",
+    "case_result_sha256": "a7d794c23b797118e04397758731a2b9d99b1e86abe8b1133ec38c37da848bd5",
+    "files": [
+      {
+        "path": "tools/audit_c12b_full27_damping.py",
+        "sha256": "4ab371bcdf3fe112cd535f2e917be42d505457abad3f88774f8c4bcd82056c39"
+      },
+      {
+        "path": "tests/offline/test_c12b_full27_damping.py",
+        "sha256": "52e11b3a8d1beaf5fb74db26463a096d00533038bda20adcf324e7454875e4b8"
+      },
+      {
+        "path": "build-deps/c12b-full27-damping-extended/verification.log",
+        "sha256": "591fc1add2c0650a8365572d104058a2ba4ef813bbdddeace17304325560defe"
+      }
+    ]
+  },
+  "audit_source": {
+    "path": "tools/audit_c12b_full27_damping.py",
+    "sha256": "4ab371bcdf3fe112cd535f2e917be42d505457abad3f88774f8c4bcd82056c39"
+  },
+  "prior_attempts": [
+    {
+      "audit_passed": true,
+      "passed": false,
+      "accepted_targets": 19,
+      "safe_targets_reached": 17,
+      "dangerous_targets_stopped": 2,
+      "cycles": 4258,
+      "samples_1ms": 68128,
+      "failure": "target did not settle",
+      "stops": [
+        {
+          "target": "danger_18",
+          "accepted": true,
+          "cycles": 507,
+          "requested_original_distance_mm": 25.0,
+          "tail_max_velocity_rad_s": 4.895560150716148e-05,
+          "tail_max_acceleration_rad_s2": 0.0009398465659028804,
+          "tail_max_drift_rad": 4.47419107773156e-05,
+          "tail_native_status_counts": {
+            "0": 200
+          },
+          "tail_native_converged_cycles": 200,
+          "maximum_native_iterations": 20,
+          "goal_error_rad_diagnostic": 0.016713672967196835,
+          "final_model_h_mm": 0.001457969019480764
+        },
+        {
+          "target": "danger_19",
+          "accepted": true,
+          "cycles": 708,
+          "requested_original_distance_mm": 15.0,
+          "tail_max_velocity_rad_s": 7.00635701680271e-05,
+          "tail_max_acceleration_rad_s2": 0.0008968180625558395,
+          "tail_max_drift_rad": 3.518604080987586e-05,
+          "tail_native_status_counts": {
+            "1": 100,
+            "0": 100
+          },
+          "tail_native_converged_cycles": 100,
+          "maximum_native_iterations": 20,
+          "goal_error_rad_diagnostic": 0.021416022231235177,
+          "final_model_h_mm": 0.0005679558854696054
+        },
+        {
+          "target": "danger_20",
+          "accepted": false,
+          "cycles": 1000,
+          "requested_original_distance_mm": 5.0,
+          "tail_max_velocity_rad_s": 0.0007192233388906055,
+          "tail_max_acceleration_rad_s2": 0.021483559720662494,
+          "tail_max_drift_rad": 0.0001092990700392732,
+          "tail_native_status_counts": {
+            "1": 200
+          },
+          "tail_native_converged_cycles": 0,
+          "maximum_native_iterations": 20,
+          "goal_error_rad_diagnostic": 0.044876519537452975,
+          "final_model_h_mm": 0.0016786360484635878
+        }
+      ],
+      "configuration": {
+        "control_period_s": 0.016,
+        "environment_clearance_m": 0.03,
+        "goal_error_is_diagnostic_only": true,
+        "horizon": 32,
+        "hpipm_inset_tolerance_fraction": 0.01,
+        "jerk_has_only_physical_limit": true,
+        "minimum_response_cycles": 200,
+        "motion_limit_scales": {
+          "acceleration": 1.0,
+          "jerk": 1.0,
+          "velocity": 0.5
+        },
+        "near_stationary_cost_tolerance": 0.001,
+        "nearest_stop_reserve_m": 0.0005,
+        "online_geometry": "spheres/B-spline + SHUA",
+        "original_geometry_policy": "deferred",
+        "prediction_horizon_s": 0.512,
+        "prediction_samples_per_segment": 16,
+        "realtime_deadline_enforced": false,
+        "safe_stop_acceleration_rad_s2": 0.001,
+        "safe_stop_drift_rad": 0.0001,
+        "safe_stop_dwell_cycles": 200,
+        "safe_stop_velocity_rad_s": 0.0002,
+        "self_clearance_m": 0.001,
+        "tcp_distance_is_diagnostic_only": true,
+        "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test",
+        "unsafe_goal_policy": "direct"
+      },
+      "safe_phase_policy": {
+        "damping_weight": 0.0,
+        "max_solver_iterations": 12,
+        "near_stationary_cost_tolerance": 0.001
+      },
+      "dangerous_phase_policy": {
+        "damping_weight": 0.0001,
+        "max_solver_iterations": 20,
+        "near_stationary_cost_tolerance": 0.0002
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "damping_weight": 0.0001,
+          "duration_ms": 50.317344,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "timing": {
+        "all": {
+          "full_online_ms": {
+            "count": 4258,
+            "mean": 27.455650784405826,
+            "p95": 31.113694,
+            "p99": 75.904239,
+            "maximum": 84.037978,
+            "over16_count": 4257,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 4258,
+            "mean": 23.694925150070457,
+            "p95": 27.220639,
+            "p99": 72.371802,
+            "maximum": 78.146414,
+            "over16_count": 4131,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 4258,
+            "mean": 22685.916906137387,
+            "p95": 46249.323601000004,
+            "p99": 48610.403115,
+            "maximum": 49164.596732,
+            "over16_count": 4257,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "safe17": {
+          "full_online_ms": {
+            "count": 2043,
+            "mean": 25.517903142437593,
+            "p95": 31.621519,
+            "p99": 72.82616,
+            "maximum": 81.673816,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 2043,
+            "mean": 21.693286770435634,
+            "p95": 27.458572,
+            "p99": 68.633973,
+            "maximum": 78.146414,
+            "over16_count": 1916,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 2043,
+            "mean": 10243.180805416545,
+            "p95": 18645.672724,
+            "p99": 19466.958592,
+            "maximum": 19631.402958,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "dangerous10": {
+          "full_online_ms": {
+            "count": 2215,
+            "mean": 29.24292772911964,
+            "p95": 30.864767,
+            "p99": 76.261029,
+            "maximum": 84.037978,
+            "over16_count": 2215,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 2215,
+            "mean": 25.54113156523702,
+            "p95": 27.100194,
+            "p99": 72.805425,
+            "maximum": 74.730681,
+            "over16_count": 2215,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 2215,
+            "mean": 34162.44505682483,
+            "p95": 47649.621989,
+            "p99": 48853.968101,
+            "maximum": 49164.596732,
+            "over16_count": 2215,
+            "percentile_method": "nearest rank"
+          }
+        }
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 4258,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 68128,
+        "complete": true,
+        "elapsed_ms": 62200.879055,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.001565404735625442,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 68155,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-full27-damping-dense/full_resumed/request.json",
+          "sha256": "596dc9ea4b156df9ecd19d502460fd97457edf41c528eb0cdfa44419e6ef5992"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-dense/full_resumed/result.json",
+          "sha256": "4e2f34439391c45d0f27bd6da62d85c3292c0186754005d6d08477c31bb3f9af"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-dense/full_resumed/actual_1ms.csv",
+          "sha256": "98378ad874d12ae834746db805960d5e3c595622f945d62055c18f2ae39aa89b"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-dense/full_resumed/original_command_audit.csv",
+          "sha256": "dda817d4b9cf430fd34ce965f2d846a10810fbfdc7457745975917fc2ce66ace"
+        }
+      ],
+      "changed_parameters_to_selected": {
+        "dangerous_qp_cap": {
+          "from": 20,
+          "to": 40
+        },
+        "dangerous_damping_weight": {
+          "from": 0.0001,
+          "to": 0.001
+        },
+        "dangerous_diagnostic_cycle_cap": {
+          "from": 1000,
+          "to": 2000
+        }
+      }
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "accepted_targets": 17,
+      "safe_targets_reached": 17,
+      "dangerous_targets_stopped": 0,
+      "cycles": 3043,
+      "samples_1ms": 48688,
+      "failure": "target did not settle",
+      "stops": [
+        {
+          "target": "danger_18",
+          "accepted": false,
+          "cycles": 1000,
+          "requested_original_distance_mm": 25.0,
+          "tail_max_velocity_rad_s": 0.00015987159628985702,
+          "tail_max_acceleration_rad_s2": 0.004777791623896197,
+          "tail_max_drift_rad": 2.407500147343783e-05,
+          "tail_native_status_counts": {
+            "0": 200
+          },
+          "tail_native_converged_cycles": 200,
+          "maximum_native_iterations": 25,
+          "goal_error_rad_diagnostic": 0.016713672967511695,
+          "final_model_h_mm": 0.0014579692432323368
+        }
+      ],
+      "configuration": {
+        "control_period_s": 0.016,
+        "environment_clearance_m": 0.03,
+        "goal_error_is_diagnostic_only": true,
+        "horizon": 32,
+        "hpipm_inset_tolerance_fraction": 0.01,
+        "jerk_has_only_physical_limit": true,
+        "minimum_response_cycles": 200,
+        "motion_limit_scales": {
+          "acceleration": 1.0,
+          "jerk": 1.0,
+          "velocity": 0.5
+        },
+        "near_stationary_cost_tolerance": 0.001,
+        "nearest_stop_reserve_m": 0.0005,
+        "online_geometry": "spheres/B-spline + SHUA",
+        "original_geometry_policy": "deferred",
+        "prediction_horizon_s": 0.512,
+        "prediction_samples_per_segment": 16,
+        "realtime_deadline_enforced": false,
+        "safe_stop_acceleration_rad_s2": 0.001,
+        "safe_stop_drift_rad": 0.0001,
+        "safe_stop_dwell_cycles": 200,
+        "safe_stop_velocity_rad_s": 0.0002,
+        "self_clearance_m": 0.001,
+        "tcp_distance_is_diagnostic_only": true,
+        "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test",
+        "unsafe_goal_policy": "direct"
+      },
+      "safe_phase_policy": {
+        "damping_weight": 0.0,
+        "max_solver_iterations": 12,
+        "near_stationary_cost_tolerance": 0.001
+      },
+      "dangerous_phase_policy": {
+        "damping_weight": 0.0001,
+        "max_solver_iterations": 40,
+        "near_stationary_cost_tolerance": 0.0002
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "damping_weight": 0.0001,
+          "duration_ms": 53.32394,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 40,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "timing": {
+        "all": {
+          "full_online_ms": {
+            "count": 3043,
+            "mean": 26.974800976996384,
+            "p95": 32.777199,
+            "p99": 75.145723,
+            "maximum": 83.980468,
+            "over16_count": 3042,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 3043,
+            "mean": 23.134653131449227,
+            "p95": 28.73287,
+            "p99": 71.201834,
+            "maximum": 80.443694,
+            "over16_count": 2912,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 3043,
+            "mean": 16608.981851149194,
+            "p95": 31601.153993,
+            "p99": 33227.671518,
+            "maximum": 33673.354065,
+            "over16_count": 3042,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "safe17": {
+          "full_online_ms": {
+            "count": 2043,
+            "mean": 26.169172317180617,
+            "p95": 33.464586,
+            "p99": 72.973971,
+            "maximum": 83.980468,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 2043,
+            "mean": 22.371375343122857,
+            "p95": 29.222388,
+            "p99": 68.568213,
+            "maximum": 80.443694,
+            "over16_count": 1912,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 2043,
+            "mean": 11379.453133809104,
+            "p95": 19909.456626,
+            "p99": 20778.194304,
+            "maximum": 20965.765536,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "dangerous10": {
+          "full_online_ms": {
+            "count": 1000,
+            "mean": 28.620700329,
+            "p95": 31.345842,
+            "p99": 75.64764,
+            "maximum": 77.917835,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 1000,
+            "mean": 24.694029653,
+            "p95": 27.41614,
+            "p99": 71.880671,
+            "maximum": 73.81208,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 1000,
+            "mean": 27292.909020675,
+            "p95": 32917.187008,
+            "p99": 33504.314001,
+            "maximum": 33673.354065,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          }
+        }
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 3043,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 48688,
+        "complete": true,
+        "elapsed_ms": 40383.165489,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.001565404735625442,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 48715,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-full27-damping-budget/full_once/request.json",
+          "sha256": "994e97c9f80add69c8923c3264cef198beec43ce8b4ed1f8e9f5ac8dd6390eb5"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-budget/full_once/result.json",
+          "sha256": "0c525df3871a1ce3cf46f59d000d4ad7e6d40868d6ca5c78bd2417021ab3a060"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-budget/full_once/actual_1ms.csv",
+          "sha256": "c24916d99198b88f8770ba9b2e5b448f667f442f5f740ce624aa9259fa489a38"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-budget/full_once/original_command_audit.csv",
+          "sha256": "f6868f4cca717b0e0c9355df48f9469445dd36bec6ace39151f99f4a760ffb77"
+        }
+      ],
+      "changed_parameters_to_selected": {
+        "dangerous_damping_weight": {
+          "from": 0.0001,
+          "to": 0.001
+        },
+        "dangerous_diagnostic_cycle_cap": {
+          "from": 1000,
+          "to": 2000
+        }
+      }
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "accepted_targets": 17,
+      "safe_targets_reached": 17,
+      "dangerous_targets_stopped": 0,
+      "cycles": 3043,
+      "samples_1ms": 48688,
+      "failure": "target did not settle",
+      "stops": [
+        {
+          "target": "danger_18",
+          "accepted": false,
+          "cycles": 1000,
+          "requested_original_distance_mm": 25.0,
+          "tail_max_velocity_rad_s": 1.555990669709854e-05,
+          "tail_max_acceleration_rad_s2": 9.090703539759165e-06,
+          "tail_max_drift_rad": 0.00014328192926384153,
+          "tail_native_status_counts": {
+            "0": 200
+          },
+          "tail_native_converged_cycles": 200,
+          "maximum_native_iterations": 49,
+          "goal_error_rad_diagnostic": 0.016711902113338617,
+          "final_model_h_mm": 0.00014584990882555605
+        }
+      ],
+      "configuration": {
+        "control_period_s": 0.016,
+        "environment_clearance_m": 0.03,
+        "goal_error_is_diagnostic_only": true,
+        "horizon": 32,
+        "hpipm_inset_tolerance_fraction": 0.01,
+        "jerk_has_only_physical_limit": true,
+        "minimum_response_cycles": 200,
+        "motion_limit_scales": {
+          "acceleration": 1.0,
+          "jerk": 1.0,
+          "velocity": 0.5
+        },
+        "near_stationary_cost_tolerance": 0.001,
+        "nearest_stop_reserve_m": 0.0005,
+        "online_geometry": "spheres/B-spline + SHUA",
+        "original_geometry_policy": "deferred",
+        "prediction_horizon_s": 0.512,
+        "prediction_samples_per_segment": 16,
+        "realtime_deadline_enforced": false,
+        "safe_stop_acceleration_rad_s2": 0.001,
+        "safe_stop_drift_rad": 0.0001,
+        "safe_stop_dwell_cycles": 200,
+        "safe_stop_velocity_rad_s": 0.0002,
+        "self_clearance_m": 0.001,
+        "tcp_distance_is_diagnostic_only": true,
+        "timing_scope": "prepareStep wall time excludes dense 1 ms audit and commit; functional offline test",
+        "unsafe_goal_policy": "direct"
+      },
+      "safe_phase_policy": {
+        "damping_weight": 0.0,
+        "max_solver_iterations": 12,
+        "near_stationary_cost_tolerance": 0.001
+      },
+      "dangerous_phase_policy": {
+        "damping_weight": 0.001,
+        "max_solver_iterations": 40,
+        "near_stationary_cost_tolerance": 0.0002
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              3.219136242293974e-05,
+              -7.55552038034929e-05,
+              0.0001195369046802508,
+              5.339695699491109e-12,
+              -0.0001571112957207731,
+              -0.00014518746101199742
+            ],
+            "q": [
+              1.6087550149875607,
+              -0.14894431553405846,
+              1.2546666476426545,
+              -0.04914354553849804,
+              -0.024471472367201746,
+              3.6042647231134612
+            ],
+            "v": [
+              1.6573904193517563e-06,
+              1.229943644848186e-05,
+              -1.9117174149263505e-05,
+              -2.47198095326695e-14,
+              2.5923245241393778e-05,
+              2.4150538430189883e-05
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 52.398876,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 40,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "timing": {
+        "all": {
+          "full_online_ms": {
+            "count": 3043,
+            "mean": 27.39723204502136,
+            "p95": 32.242812,
+            "p99": 76.744198,
+            "maximum": 107.505663,
+            "over16_count": 3042,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 3043,
+            "mean": 23.57886640979297,
+            "p95": 28.198584,
+            "p99": 73.08616,
+            "maximum": 104.112409,
+            "over16_count": 2930,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 3043,
+            "mean": 16348.765716280644,
+            "p95": 32700.277031999998,
+            "p99": 34520.435528,
+            "maximum": 34957.46606,
+            "over16_count": 3042,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "safe17": {
+          "full_online_ms": {
+            "count": 2043,
+            "mean": 25.75530458247675,
+            "p95": 32.853953,
+            "p99": 75.556339,
+            "maximum": 107.505663,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 2043,
+            "mean": 21.907753021536955,
+            "p95": 28.655246,
+            "p99": 68.943186,
+            "maximum": 104.112409,
+            "over16_count": 1930,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 2043,
+            "mean": 10865.825825770436,
+            "p95": 19140.063242999997,
+            "p99": 20008.280785,
+            "maximum": 20119.150356,
+            "over16_count": 2042,
+            "percentile_method": "nearest rank"
+          }
+        },
+        "dangerous10": {
+          "full_online_ms": {
+            "count": 1000,
+            "mean": 30.751689851,
+            "p95": 31.744512,
+            "p99": 77.958766,
+            "maximum": 80.688742,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          },
+          "mir_mpc_ms": {
+            "count": 1000,
+            "mean": 26.992951062,
+            "p95": 27.882163,
+            "p99": 74.517601,
+            "maximum": 76.66904,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          },
+          "completion_from_release_ms": {
+            "count": 1000,
+            "mean": 27550.411912593,
+            "p95": 34215.123506,
+            "p99": 34828.175243,
+            "maximum": 34957.46606,
+            "over16_count": 1000,
+            "percentile_method": "nearest rank"
+          }
+        }
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 3043,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 48688,
+        "complete": true,
+        "elapsed_ms": 41363.972011,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.001565404735625442,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 48715,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-full27-damping-tuning/full_once/request.json",
+          "sha256": "764321ddd1535543fde2223003cdc8c56671d4271bd9d892ca8b0148bef9359b"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-tuning/full_once/result.json",
+          "sha256": "047320d23b1e78a3867ee8d616fbb53c3cf61c32512a42e3aaa2af49404366ac"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-tuning/full_once/actual_1ms.csv",
+          "sha256": "1fb289e130ad86826b75b29c0e87937dd807e9b095a83c5e8f494b752f90ab36"
+        },
+        {
+          "path": "build-deps/c12b-full27-damping-tuning/full_once/original_command_audit.csv",
+          "sha256": "28a9a71380e601f079f05c546239a264017e5305453ac4a0f0603bfd4d5b5676"
+        }
+      ],
+      "changed_parameters_to_selected": {
+        "dangerous_diagnostic_cycle_cap": {
+          "from": 1000,
+          "to": 2000
+        }
+      },
+      "common_command_prefix_exactly_equal": {
+        "cycles": 3043,
+        "passed": true
+      }
+    }
+  ]
+}

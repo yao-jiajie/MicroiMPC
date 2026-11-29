@@ -1,0 +1,695 @@
+{
+  "schema": "microimpc.c12b-damping-feedback-cost-validation.v1",
+  "date": "2026-11-23",
+  "audit_passed": true,
+  "scope": "original dangerous goal and per-cycle MIR preserved; only lambda*||j+k_a*a+k_v*v||^2 added at segment start; no hardware",
+  "frozen_product_verified_unchanged": true,
+  "identity": {
+    "base_product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "public_headers_changed": false,
+    "frozen_prefix_modified": false,
+    "structured_diagonal_curvature_shortcut": "dense exact fallback when damping is active",
+    "files": [
+      {
+        "path": "src/mpc/hpipm_solver.cpp",
+        "sha256": "22fe9e1b0f2f9058db48b8ac1cb012506da17aac8773026145b14a1d08993d7a"
+      },
+      {
+        "path": "tools/run_c12b_damping_cost.py",
+        "sha256": "0cb3ff7684b93700f817a4eae66d42ebe58b4dc89fff7fdd6a04c2809952ee65"
+      },
+      {
+        "path": "tools/run_c12b_stop_regularization.py",
+        "sha256": "9f4599ae580ddc2d3744eedf782df040f9d9f8dbd102efe7436007aed8c9bf9b"
+      },
+      {
+        "path": "tools/c12b_stop_regularization/damping_feedback_cost.h",
+        "sha256": "04a7e88824ec95b713746a2b4b62a070244344e0e4fa067bd151733769225d71"
+      },
+      {
+        "path": "tools/c12b_stop_regularization/damping_cost_checks.cpp",
+        "sha256": "5af9c5bb2df0668302310c6dc01f5268251cdf3ced3c159e7699dee5a5bdc2b8"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/source/CMakeLists.txt",
+        "sha256": "097b50c0601db2a473c354492b9a5531d812214ad87120c8725d2d2b5d5c0a29"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/source/hpipm_solver.cpp",
+        "sha256": "6dba3722ada22a857ee973193fe9bbd5c6daf11b525453c2b7dc110bb5d4ea23"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/source/main.cpp",
+        "sha256": "e143dcda9f1edfe86733228f535b891c75b39d07576088e0a08ff558ae4c6fd2"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/source/nearest_safe_stop.h",
+        "sha256": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/source/safe_stop.h",
+        "sha256": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/overlay/libmicroi_mpc.so",
+        "sha256": "4aef76ec87103fec383ca16a57b9b0706fab51c7ad93df7ab88d041aa36928e2"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/native/c12b_dangerous_goals",
+        "sha256": "13e429e3212f397cfc3e60dda965f9c70a6f37b326d4f680084d8cc11834d3bd"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/native/cost_checks",
+        "sha256": "a8144f2b86a925b68f0aa3cad4c90955458ada73785169417753adef07c983f5"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "build-deps/c12b-damping-cost/baseline_danger_25",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.025156675917617843,
+      "dwell_max_acceleration_rad_s2": 0.3668194621930129,
+      "dwell_max_drift_rad": 0.003953580478290725,
+      "last20_max_velocity_rad_s": 0.025156675917617843,
+      "last20_max_acceleration_rad_s2": 0.3668194621930129,
+      "last20_max_drift_rad": 0.003953580478290725,
+      "joint_goal_progress_projection": 0.6853895457789669,
+      "final_max_joint_displacement_rad": 0.14963548312471664,
+      "final_goal_error_rad_diagnostic": 0.07075168957425793,
+      "minimum_model_h_m": 3.664703889249006e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 17942.674105,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003655532061485882,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 36.21006682,
+        "p95": 38.975326,
+        "p99": 41.822585,
+        "maximum": 57.2797,
+        "over16_count": 1000,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_25/request.json",
+          "sha256": "8ce78e882e3ff7ac9023f43c622bd14dad43dacffaa1b7631a63ad0b0bd3ef27"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_25/result.json",
+          "sha256": "07e055285d87798eb9246f41719fabd08e0e2a2069e2d028c6e2066d3207c8d6"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_25/actual_1ms.csv",
+          "sha256": "4674dd9528d6aa7f6671a7488910a552a70232e9e86509bca95705db43d43ce4"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_25/original_command_audit.csv",
+          "sha256": "e90a521593591fac532e864f383027bf1b02a8d6ba104744b62e887bbd92919c"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "historical_command_prefix_equal": true,
+      "historical_baseline": {
+        "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_25/result.json",
+        "sha256": "89e84aa230e9698e4dbbc219844b5e0b726e8cfa293b4b2c585f8581022a91ac"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-cost/baseline_danger_27",
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1000,
+      "failure": "target did not settle",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1000,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.23664140987655738,
+      "dwell_max_acceleration_rad_s2": 1.884337724492764,
+      "dwell_max_drift_rad": 0.0565896636928207,
+      "last20_max_velocity_rad_s": 0.23664140987655738,
+      "last20_max_acceleration_rad_s2": 1.884337724492764,
+      "last20_max_drift_rad": 0.0565896636928207,
+      "joint_goal_progress_projection": 0.7648413107670882,
+      "final_max_joint_displacement_rad": 0.21673542622823483,
+      "final_goal_error_rad_diagnostic": 0.07137051868994218,
+      "minimum_model_h_m": 1.8066627169399733e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 16000,
+        "complete": true,
+        "elapsed_ms": 18149.718557,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002671912349619353,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 16001,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 1000,
+        "mean": 37.508725607,
+        "p95": 40.737037,
+        "p99": 66.731037,
+        "maximum": 76.046773,
+        "over16_count": 999,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 0,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_27/request.json",
+          "sha256": "8090ec19b14c2872c158c408f58cf8a42944c01b4b6d2159971ab7dff56de5d6"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_27/result.json",
+          "sha256": "e1254d9f5be40c146b7b3a636968faa5deccd7671ea3612441b015095669822c"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_27/actual_1ms.csv",
+          "sha256": "5ccd1f458d08bca0d4bfd8a12b67f156f18029f60185394aecedade40a975237"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_27/original_command_audit.csv",
+          "sha256": "01a1b3844b8c3766a34f537c13e5852e97d5301b34298c71db271520fc8c2612"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/baseline_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "historical_command_prefix_equal": true,
+      "historical_baseline": {
+        "path": "build-deps/c12b-dangerous-goals/isolated_depths50/danger_27/result.json",
+        "sha256": "110da62ce32f475f0872862c106a1b5f38d52d8130250a6fe1b7475816978351"
+      }
+    },
+    {
+      "case": "build-deps/c12b-damping-cost/damping0001_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 227,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 227,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 1.684008458410861e-05,
+      "dwell_max_acceleration_rad_s2": 0.0001883426499723654,
+      "dwell_max_drift_rad": 8.85195030670971e-05,
+      "last20_max_velocity_rad_s": 1.684008458410861e-05,
+      "last20_max_acceleration_rad_s2": 0.0001883426499723654,
+      "last20_max_drift_rad": 8.85195030670971e-05,
+      "joint_goal_progress_projection": 0.7888101179528059,
+      "final_max_joint_displacement_rad": 0.17260326563523076,
+      "final_goal_error_rad_diagnostic": 0.06431970636084194,
+      "minimum_model_h_m": 3.0437184941989396e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3632,
+        "complete": true,
+        "elapsed_ms": 4085.871679,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002464047938813857,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3633,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 227,
+        "mean": 25.362401955947135,
+        "p95": 29.425617,
+        "p99": 31.933662,
+        "maximum": 37.723513,
+        "over16_count": 225,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 16,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_25/request.json",
+          "sha256": "17fe5bc77229923bbac4855360a3fec215998a2188fcb40373453f73ee563341"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_25/result.json",
+          "sha256": "64c3a401696344858c377f72e902d4f6e52f5dd54d50f50647ec9a4a62d583a4"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_25/actual_1ms.csv",
+          "sha256": "cc0cd6448e2fdf90e6b7fec3a274e80417ac5864dcb32a0cde0bd4236087fb05"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_25/original_command_audit.csv",
+          "sha256": "87b7650a01c2650874b2d634669eea96e506530a5ea68c07b60e4f1ea7e5b8be"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    },
+    {
+      "case": "build-deps/c12b-damping-cost/damping0001_danger_27",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 192,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 192,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 20,
+      "dwell_max_velocity_rad_s": 0.00016385471699753045,
+      "dwell_max_acceleration_rad_s2": 0.0007480608290416925,
+      "dwell_max_drift_rad": 9.62215642603681e-05,
+      "last20_max_velocity_rad_s": 0.00016385471699753045,
+      "last20_max_acceleration_rad_s2": 0.0007480608290416925,
+      "last20_max_drift_rad": 9.62215642603681e-05,
+      "joint_goal_progress_projection": 0.793771233534467,
+      "final_max_joint_displacement_rad": 0.22534896850589403,
+      "final_goal_error_rad_diagnostic": 0.07454726002597023,
+      "minimum_model_h_m": 1.9932077629542966e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 3072,
+        "complete": true,
+        "elapsed_ms": 3607.645573,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003836410180827095,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 3073,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 192,
+        "mean": 24.993550348958333,
+        "p95": 26.957227,
+        "p99": 30.902905,
+        "maximum": 33.763146,
+        "over16_count": 191,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 15,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_27/request.json",
+          "sha256": "450bf25778c739bb12fc0d13c368b31196318cb263734ea7635800e27432584e"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_27/result.json",
+          "sha256": "af800bb0a440f4aa91571e049a077388246f6b629d7ba7ad341f4e4af7204e0e"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_27/actual_1ms.csv",
+          "sha256": "087b1a7c7fe4525652d8772ca199e89404e0d71b3937496b0c936e0b2fc4a380"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_27/original_command_audit.csv",
+          "sha256": "27428a9f88d89bee3d7b7f4bfe68179ea5383fa3c208e7418037037bbb2603c9"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/damping0001_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ]
+    },
+    {
+      "case": "build-deps/c12b-damping-cost/hold200_danger_25",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 587,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 587,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "dwell_max_velocity_rad_s": 3.2209442392218833e-09,
+      "dwell_max_acceleration_rad_s2": 1.7513567655184178e-07,
+      "dwell_max_drift_rad": 8.825682019319991e-05,
+      "last20_max_velocity_rad_s": 5.464157138029706e-11,
+      "last20_max_acceleration_rad_s2": 1.6705299929039332e-10,
+      "last20_max_drift_rad": 6.220100164100462e-10,
+      "joint_goal_progress_projection": 0.7888110547393651,
+      "final_max_joint_displacement_rad": 0.1726032897109886,
+      "final_goal_error_rad_diagnostic": 0.0643196401159655,
+      "minimum_model_h_m": 3.0437184941989396e-09,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 9392,
+        "complete": true,
+        "elapsed_ms": 10678.111888,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002464047938813857,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 9393,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 587,
+        "mean": 25.474188143100513,
+        "p95": 27.363639,
+        "p99": 32.521424,
+        "maximum": 40.739086,
+        "over16_count": 586,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 16,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_25/request.json",
+          "sha256": "2137481f57bf1449960e50698696899261436e06dad073fa217470225abb1b7d"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_25/result.json",
+          "sha256": "0c8df394f7987dd82442aaab3b85cfc60d12bc54104540b7186e69a99d868978"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_25/actual_1ms.csv",
+          "sha256": "cc28bf71f6af0928e3a6ad5df9d25770ef78d8f8b4d59d02803fe251a885915c"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_25/original_command_audit.csv",
+          "sha256": "21f7bec546826d657729b1ea99627fec0c0a4c4896b2cfffd94af5af2ecfd424"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_25/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "short_command_prefix_equal_cycles": 227
+    },
+    {
+      "case": "build-deps/c12b-damping-cost/hold200_danger_27",
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 557,
+      "failure": "",
+      "weights": {
+        "acceleration": 0,
+        "jerk": 0,
+        "position": 0,
+        "reference_compensation": false,
+        "velocity": 0
+      },
+      "damping_feedback_cost": {
+        "weight": 0.0001,
+        "acceleration_gain": 20.0,
+        "velocity_gain": 100.0
+      },
+      "physical_limits": {
+        "passed": true,
+        "cycles": 557,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "required_dwell_cycles": 200,
+      "dwell_max_velocity_rad_s": 7.479389402640995e-07,
+      "dwell_max_acceleration_rad_s2": 9.972664546729654e-05,
+      "dwell_max_drift_rad": 9.383140837626591e-05,
+      "last20_max_velocity_rad_s": 7.205554414400967e-07,
+      "last20_max_acceleration_rad_s2": 9.972664546729654e-05,
+      "last20_max_drift_rad": 2.590785888600955e-08,
+      "joint_goal_progress_projection": 0.7938020580052393,
+      "final_max_joint_displacement_rad": 0.2253573898815584,
+      "final_goal_error_rad_diagnostic": 0.07455698917039699,
+      "minimum_model_h_m": 1.9932077629542966e-07,
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 8912,
+        "complete": true,
+        "elapsed_ms": 10076.590578,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.003836410180827095,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 8913,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "full_online_ms": {
+        "count": 557,
+        "mean": 25.322539856373428,
+        "p95": 27.411509,
+        "p99": 31.021778,
+        "maximum": 38.057885,
+        "over16_count": 556,
+        "percentile_method": "nearest rank"
+      },
+      "maximum_mir_seed_error": 0.0,
+      "qp_converged_cycles": 15,
+      "files": [
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_27/request.json",
+          "sha256": "0054e39954bf9ec6ebda0b1a1847c70e3573bd169c30fe24a5f00207c9bd6883"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_27/result.json",
+          "sha256": "3de2767d546c1d2892278bd2a725b4491b728b0fdfe3d1b9e9e216f824d8f730"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_27/actual_1ms.csv",
+          "sha256": "44e0dec47bd8af2596e9f511d5dccddef2b766b94640bbbbada4486b608bce9a"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_27/original_command_audit.csv",
+          "sha256": "9c3725ae3d818bf1d8ed63a94f5f3c98e62f2069e7900ded477af68bdc1f9eae"
+        },
+        {
+          "path": "build-deps/c12b-damping-cost/hold200_danger_27/original_parking_audit.csv",
+          "sha256": "f4956910a489b78756b603c70c040e3c3b4bdd64526aa892ba59ba256100c61d"
+        }
+      ],
+      "short_command_prefix_equal_cycles": 192
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "python_tests": 17,
+    "new_python_tests": 7,
+    "previous_python_tests": 10,
+    "native_dense_ocp_comparisons": 21,
+    "case_results": {
+      "build-deps/c12b-damping-cost/baseline_danger_25": "07e055285d87798eb9246f41719fabd08e0e2a2069e2d028c6e2066d3207c8d6",
+      "build-deps/c12b-damping-cost/baseline_danger_27": "e1254d9f5be40c146b7b3a636968faa5deccd7671ea3612441b015095669822c",
+      "build-deps/c12b-damping-cost/damping0001_danger_25": "64c3a401696344858c377f72e902d4f6e52f5dd54d50f50647ec9a4a62d583a4",
+      "build-deps/c12b-damping-cost/damping0001_danger_27": "af800bb0a440f4aa91571e049a077388246f6b629d7ba7ad341f4e4af7204e0e",
+      "build-deps/c12b-damping-cost/hold200_danger_25": "0c8df394f7987dd82442aaab3b85cfc60d12bc54104540b7186e69a99d868978",
+      "build-deps/c12b-damping-cost/hold200_danger_27": "3de2767d546c1d2892278bd2a725b4491b728b0fdfe3d1b9e9e216f824d8f730"
+    },
+    "files": [
+      {
+        "path": "build-deps/c12b-damping-cost/regression_tests.log",
+        "sha256": "a2185441a090e633d7e0dea28bfe7743f284d67204e366fb04542720d95dd1b6"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/cost_checks.log",
+        "sha256": "dfb127bd1355f7aba5b6f23be98055652ca344488fe1ffa7afb9244e67a35fa1"
+      },
+      {
+        "path": "tests/offline/test_c12b_damping_cost.py",
+        "sha256": "40d0e59da54c620728c6b12d624f90efedc35dc195863ef0c345b8423e73dad1"
+      },
+      {
+        "path": "tools/audit_c12b_damping_cost.py",
+        "sha256": "2ca3829ac4483b786fd73cb82622f1e00e0bf2b20473ec6764aa0cc51d9054e7"
+      },
+      {
+        "path": "build-deps/c12b-damping-cost/sealed_regression_tests.log",
+        "sha256": "4bff5ecc1e9881b09976ffc72bc4d3c8e0ff3bf5d34a4cc94fd792804cf54142"
+      }
+    ],
+    "sealed_evidence_recheck_tests": 7
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-damping-cost/summary.json",
+      "sha256": "de763e6528984f0abbc98d73fcf79557a59c8105ba6e810c5de34bba6c6320a9"
+    },
+    {
+      "path": "build-deps/c12b-damping-cost/identity.json",
+      "sha256": "84a0aa97013b4bfa24ed539825a534ea32f5c7a9a0c8639a48d626e9cfcc92ce"
+    },
+    {
+      "path": "build-deps/c12b-damping-cost/cost_checks.log",
+      "sha256": "dfb127bd1355f7aba5b6f23be98055652ca344488fe1ffa7afb9244e67a35fa1"
+    },
+    {
+      "path": "tools/audit_c12b_damping_cost.py",
+      "sha256": "2ca3829ac4483b786fd73cb82622f1e00e0bf2b20473ec6764aa0cc51d9054e7"
+    }
+  ]
+}

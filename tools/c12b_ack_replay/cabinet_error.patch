@@ -1,0 +1,50 @@
+diff --git a/src/transport/agilebot_client.cpp b/src/transport/agilebot_client.cpp
+index 15be5d5..eded2d0 100644
+--- a/src/transport/agilebot_client.cpp
++++ b/src/transport/agilebot_client.cpp
+@@ -66,9 +66,35 @@ namespace microi_mpc::transport
+             return Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(timeout_s));
+         }
+ 
+-        Result<std::string> recvAckUntil(int fd, std::string& buffer, Clock::time_point deadline)
++        std::optional<Result<std::string>> bufferedAckOrError(std::string& buffer)
+         {
++            const auto error = buffer.find("ERR:");
++            if (error != std::string::npos)
++            {
++                // TCP can join a final numbered ACK and a cabinet error.
++                // Return the preceding ACK first and retain the error for
++                // the next receive, without counting it as a stop reply.
++                const auto prefix = buffer.substr(0, error);
++                if (error > 0 && parseAck(prefix).ok)
++                {
++                    buffer.erase(0, error);
++                    return Result<std::string>::success(prefix);
++                }
++                if (error == buffer.find_first_not_of(" \t\r\n"))
++                {
++                    auto message = buffer.substr(error, 512);
++                    buffer.clear();
++                    return Result<std::string>::failure(ErrorCode::kProtocolError,
++                                                        "cabinet response: " + message);
++                }
++            }
+             if (auto ack = popAck(buffer)) return Result<std::string>::success(std::move(*ack));
++            return std::nullopt;
++        }
++
++        Result<std::string> recvAckUntil(int fd, std::string& buffer, Clock::time_point deadline)
++        {
++            if (auto reply = bufferedAckOrError(buffer)) return std::move(*reply);
+             char bytes[256];
+             while (Clock::now() < deadline)
+             {
+@@ -96,7 +122,7 @@ namespace microi_mpc::transport
+                 buffer.append(bytes, static_cast<size_t>(count));
+                 if (buffer.size() > 4096)
+                     return Result<std::string>::failure(ErrorCode::kProtocolError, "ACK buffer exceeds 4096 bytes");
+-                if (auto ack = popAck(buffer)) return Result<std::string>::success(std::move(*ack));
++                if (auto reply = bufferedAckOrError(buffer)) return std::move(*reply);
+             }
+             return Result<std::string>::failure(ErrorCode::kTimeout, "ACK timeout");
+         }

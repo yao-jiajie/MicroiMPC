@@ -1,0 +1,206 @@
+{
+  "schema": "microimpc.c12b-hold-window-progress-validation.v1",
+  "date": "2026-11-24",
+  "local_preparation_passed": true,
+  "hardware_run_performed_by_agent": false,
+  "hardware_result_available": true,
+  "hardware_parameters_changed": false,
+  "operator_command": "python3 example/python/c12b_hold_window.py --mode send --ack-policy progress20",
+  "default_ack_policy": "packet20",
+  "new_ack_policy": "progress20",
+  "scope": "independent static hold only; no MIR/MPC/reset integration",
+  "motivation": {
+    "trace_analysis": "assets/environment_fields/c12b_proxy_30mm/hold_window_trace_analysis.json",
+    "ack1_age_ms": 31.454,
+    "ack_interval_ms": 15.968,
+    "limit": "two observed ACKs do not identify cabinet internal ACK or FIFO semantics"
+  },
+  "timing_policy": {
+    "first_ack_budget_ms": 40,
+    "pending_ordered_ack_progress_budget_ms": 20,
+    "maximum_packet_ack_age_ms": 52,
+    "subsequent_progress_origin": "later of previous ordered ACK observation and current packet send completion",
+    "absolute_deadline": "minimum of first/progress deadline and send completion + 52 ms; never restarted",
+    "maximum_unacknowledged_packets": 3,
+    "prefill_packets": 2,
+    "send_period_ms": 16,
+    "missed_complete_send_slot_policy": "stop rather than catch-up burst",
+    "retry": false,
+    "cache_setting_rpc": false
+  },
+  "loopback": {
+    "model": "independent synthetic serial ACK service every 16 ms, first service 16 ms after first packet; not cabinet telemetry",
+    "strict_packet20": {
+      "passed": false,
+      "sent_packets": 3,
+      "acknowledged_packets": 1,
+      "error": "ACK seq=1: unacknowledged packet exceeded 20 ms",
+      "stop_requested": true,
+      "stop_acknowledged": true
+    },
+    "progress20": {
+      "passed": true,
+      "sent_packets": 63,
+      "acknowledged_packets": 62,
+      "maximum_unacknowledged_packets": 3,
+      "maximum_successful_ack_age_ms": 35.394959,
+      "maximum_send_lateness_ms": 2.330377,
+      "motion_packets_sent": 0
+    },
+    "model_gap_count": 0,
+    "played_before_close": true
+  },
+  "checks": {
+    "methods": 13,
+    "passed": true,
+    "cases": [
+      "strict default retained",
+      "no-network validation",
+      "auto stationary feedback and motion/cache/address refusal",
+      "original immediate/captured ACK modes",
+      "serial16 strict rejection and progress completion",
+      "first ACK exceeds 40 ms",
+      "post-ACK progress stalls over 20 ms",
+      "total age limited to 52 ms even after slow first ACK",
+      "missing/wrong ACK",
+      "ERR/disconnect",
+      "SIGINT joins reader before stop"
+    ]
+  },
+  "binary_sha256": "78c291a3ac169233073dfc7531e757841276eb67d7f7623953b6cea7ed7bcabe",
+  "validated_binary": "build-deps/c12b-hold-window/validated_progress_executable",
+  "unchanged_original_sender": {
+    "path": "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/comm-native/agilebot_comm_test",
+    "sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+  },
+  "limits": [
+    "operator progress20 hardware trial failed with peer reset before deadline; local checks do not establish recovery",
+    "diagnostic timeout values are not a manufacturer guarantee",
+    "fixed send times and host window do not prove physical queue headroom",
+    "cannot infer that stop caused observed reset or that all historical failures were early timeout decisions",
+    "no movement or higher-speed hardware entry enabled"
+  ],
+  "files": [
+    {
+      "path": "example/python/c12b_hold_window.py",
+      "sha256": "e424ee29cf8707e90dc2cddc20b161249647df839a7853dd87c357b4a98503c3"
+    },
+    {
+      "path": "tools/c12b_ack_replay/hold_window.cpp",
+      "sha256": "d84009bcebb47242809786c3354e1c6eaa49308aa6400448861c71e23f5fd31e"
+    },
+    {
+      "path": "tools/c12b_ack_replay/CMakeLists.txt",
+      "sha256": "0afda9557ac8ae2106e7884f5b2905727c3b394a8ec6d382cdb5ac119e33fd5d"
+    },
+    {
+      "path": "tools/c12b_ack_replay/cabinet_error.patch",
+      "sha256": "444ba7622116f4ad89629d84606cbf6ed44f5177c788a29abf0dca11342c063c"
+    },
+    {
+      "path": "tools/c12b_ack_replay/mock_window_controller.py",
+      "sha256": "c0234ac2b6161f4c86ae052ddd6cafeb67f6f56d43df1376513eb1b85b8d40d3"
+    },
+    {
+      "path": "tests/offline/test_c12b_hold_window.py",
+      "sha256": "0ced0acff9c6a51d11949bff234f47a06bfad582324a93c58d8aaf4be9820ef5"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/identity.json",
+      "sha256": "e42b99f956ba4dd4377257035d18fe1e15eadd72a57c09c0c29271b37ec360a8"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_tests.log",
+      "sha256": "bf6288489b784b2c894cce6187f5f7d7597c1fce4916cfe6969de72410575441"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/window_client.cpp",
+      "sha256": "72d6e90348edad5d4d0f2d39e14bf24a78b85e778411be12445f49edac5bef79"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/support/microi_mpc/transport/agilebot_client.h",
+      "sha256": "e03a443f856d416e484d0cbd22a8e1922500f7761675bdfc70e4730c449a8b98"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/validated_progress_executable",
+      "sha256": "78c291a3ac169233073dfc7531e757841276eb67d7f7623953b6cea7ed7bcabe"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_preparation/build_identity.json",
+      "sha256": "d4a2fd5f087d97267c36c837a2cda5ce3990858c1da4f5617f18a38706fd2434"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_preparation/native_result.json",
+      "sha256": "31530d79e1a2f590e89150b3e6435bd20cdf29423fe69a70d8c0501535070837"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_preparation/packet_timing.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_preparation/request.json",
+      "sha256": "62c79330f8053ee186697642556b04b265494ad37d45badb8fc13935ddb5649b"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/progress_preparation/result.json",
+      "sha256": "31530d79e1a2f590e89150b3e6435bd20cdf29423fe69a70d8c0501535070837"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/build_identity.json",
+      "sha256": "d4a2fd5f087d97267c36c837a2cda5ce3990858c1da4f5617f18a38706fd2434"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/mock.json",
+      "sha256": "c15dffbe5d8b79952057260aa832c405ee5871c3a2ec6d69d176b7865c100d2d"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/native_result.json",
+      "sha256": "1d200981322be23e485f200edb99f2009bb7d8584a9435b2275aef0959f153a7"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/packet_timing.json",
+      "sha256": "5bdb7d2a8af0dd770c64a4d782d59a2a6c5f84b6158c2c51dd3d5228ab7bf6db"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/request.json",
+      "sha256": "d3255ce9ed4aecf4dab2fb1aaef557e8d446a3a17868774df3a63deac07a223f"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_packet20/result.json",
+      "sha256": "1d200981322be23e485f200edb99f2009bb7d8584a9435b2275aef0959f153a7"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/build_identity.json",
+      "sha256": "d4a2fd5f087d97267c36c837a2cda5ce3990858c1da4f5617f18a38706fd2434"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/mock.json",
+      "sha256": "559e6d65485da7cd742f8669cfb10fa18de1c0d89efe200d5679d76d765b4daf"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/native_result.json",
+      "sha256": "ad4aea87a7bfdeff4cddb80b2905921028d0101e432adf1d35581aec8ee84b0f"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/packet_timing.json",
+      "sha256": "376882db2e714088b384dda1f54a53ac991e1a1dbf2601ffc45b479edc8bb22d"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/request.json",
+      "sha256": "3dad73ed2e9bf9fd617c6ff93293fecf97d83baccf62a1e2d39f5ef3baf90ef6"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/serial16_progress20/result.json",
+      "sha256": "ad4aea87a7bfdeff4cddb80b2905921028d0101e432adf1d35581aec8ee84b0f"
+    }
+  ],
+  "hardware_recovery_passed": false,
+  "operator_hardware_run": {
+    "run": "example/python/output/c12b_hold_window/20261124_183328_657403",
+    "passed": false,
+    "sent_packets": 49,
+    "acknowledged_packets": 48,
+    "error": "ACK seq=48: TCP recv failed: Connection reset by peer",
+    "analysis": "assets/environment_fields/c12b_proxy_30mm/hold_progress_failure_analysis.json"
+  }
+}

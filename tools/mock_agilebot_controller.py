@@ -16,10 +16,17 @@ import time
 class MockAgilebotController:
     def __init__(self, codec, *, fault=None, fault_seq=3, fifo_size=2, diagnostic_timing=False,
                  retain_segments=True, servo=None, compact_recording=False, points_per_segment=16,
-                 connection_timeout_s=5, tcp_no_delay=False, ack_delays_s=None):
+                 connection_timeout_s=5, tcp_no_delay=False, ack_delays_s=None,
+                 startup_ack_after_packets=1):
         if type(points_per_segment) is not int or not 1 <= points_per_segment <= 50:
             raise ValueError('points_per_segment must be an integer in 1..50')
         self.points_per_segment = points_per_segment
+        if type(startup_ack_after_packets) is not int or startup_ack_after_packets not in (1,2):
+            raise ValueError('startup ACK fixture requires one or two packets')
+        # Opt-in fixture only: hold initial ACKs until both startup packets
+        # arrive. This does not claim a particular cabinet firmware policy.
+        self.startup_ack_after_packets = startup_ack_after_packets
+        self.startup_deferred_acks = []
         self.connection_timeout_s = connection_timeout_s
         self.tcp_no_delay = tcp_no_delay
         # Explicit loopback timing fixture; omitted sequences add no delay.
@@ -215,6 +222,18 @@ class MockAgilebotController:
                         if segment['last_fragment']:
                             continue  # Cabinet does not ACK the final fragment.
                         if segment['seq'] == self.fault_seq:
+                            if self.fault in ('controller_error','split_controller_error'):
+                                if self.fault=='split_controller_error':
+                                    connection.sendall(b'ER')
+                                    time.sleep(.001)
+                                    connection.sendall(b'R: Error level triggered')
+                                else:
+                                    connection.sendall(b'ERR: Error level triggered')
+                                break
+                            if self.fault=='coalesced_controller_error':
+                                connection.sendall(f"ACK{segment['seq']}ERR: Error level triggered".encode())
+                                self.acknowledged.append(segment['seq'])
+                                continue
                             if self.fault in ('late_ack', 'late_ack_no_stop_ack'):
                                 time.sleep(.030)
                             if self.fault == 'late_ack_coalesced':
@@ -232,6 +251,14 @@ class MockAgilebotController:
                         delay = self.ack_delays_s.get(segment['seq'],0)
                         if delay:
                             time.sleep(delay)
+                        if segment['seq'] < self.startup_ack_after_packets:
+                            self.startup_deferred_acks.append(segment['seq'])
+                            if len(self.startup_deferred_acks) < self.startup_ack_after_packets:
+                                continue
+                            connection.sendall(''.join(f'ACK{seq}' for seq in self.startup_deferred_acks).encode())
+                            self.acknowledged.extend(self.startup_deferred_acks)
+                            self.startup_deferred_acks.clear()
+                            continue
                         connection.sendall(f"ACK{segment['seq']}".encode())
                         self.acknowledged.append(segment['seq'])
         except ConnectionResetError:

@@ -1,0 +1,279 @@
+{
+  "schema": "microimpc.c12b-ack-replay-testing.v1",
+  "date": "2026-11-24",
+  "local_tests_passed": true,
+  "hardware_recovery_validated": false,
+  "hardware_connections_opened_by_test": false,
+  "hardware_parameter_changes": false,
+  "scope": "captured ACK counterfactual schedule model plus native loopback response handling; no cabinet repair claim",
+  "preserved_hardware_entry": {
+    "binary_sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3",
+    "source_and_product_verification_passed": true,
+    "reset_and_helper_unchanged": true
+  },
+  "model": {
+    "successful_ack_packets": 53,
+    "scope": "offline deterministic model; not cabinet occupancy or a hardware repair validation",
+    "assumptions": [
+      "write completion approximates admission; playback starts immediately at 1 ms/sample",
+      "observed host receive lag reused as synthetic ACK availability lag",
+      "ordered ACKs; no injected cabinet ERR or internal forwarding stall",
+      "only ACK0 through the last observed successful ACK are modeled"
+    ],
+    "captured_gap_proxy": {
+      "count": 17,
+      "total_ms": 12.108322143554174,
+      "maximum_ms": 4.035982131958008,
+      "events": [
+        {
+          "seq": 1,
+          "gap_ms": 4.035982131958008
+        },
+        {
+          "seq": 2,
+          "gap_ms": 0.16811752319335904
+        },
+        {
+          "seq": 5,
+          "gap_ms": 0.33817481994628806
+        },
+        {
+          "seq": 6,
+          "gap_ms": 0.04199409484863248
+        },
+        {
+          "seq": 8,
+          "gap_ms": 0.8428745269775384
+        },
+        {
+          "seq": 11,
+          "gap_ms": 0.5720634460448792
+        },
+        {
+          "seq": 12,
+          "gap_ms": 0.17503166198729048
+        },
+        {
+          "seq": 15,
+          "gap_ms": 0.5048294067382386
+        },
+        {
+          "seq": 18,
+          "gap_ms": 0.9172935485839417
+        },
+        {
+          "seq": 22,
+          "gap_ms": 0.42379951477045097
+        },
+        {
+          "seq": 26,
+          "gap_ms": 0.6920204162597088
+        },
+        {
+          "seq": 29,
+          "gap_ms": 0.9199161529540589
+        },
+        {
+          "seq": 31,
+          "gap_ms": 0.10425376892087002
+        },
+        {
+          "seq": 32,
+          "gap_ms": 1.0459747314452983
+        },
+        {
+          "seq": 36,
+          "gap_ms": 0.5918846130370525
+        },
+        {
+          "seq": 40,
+          "gap_ms": 0.15390968322748222
+        },
+        {
+          "seq": 44,
+          "gap_ms": 0.580202102661076
+        }
+      ]
+    },
+    "results": {
+      "serial": {
+        "gap_proxy": {
+          "count": 17,
+          "total_ms": 12.108224868773984,
+          "maximum_ms": 4.035982131958008,
+          "events": [
+            {
+              "seq": 1,
+              "gap_ms": 4.035982131958008
+            },
+            {
+              "seq": 2,
+              "gap_ms": 0.16808509826660156
+            },
+            {
+              "seq": 5,
+              "gap_ms": 0.3381099700927731
+            },
+            {
+              "seq": 6,
+              "gap_ms": 0.04199409484863248
+            },
+            {
+              "seq": 8,
+              "gap_ms": 0.8428745269775106
+            },
+            {
+              "seq": 11,
+              "gap_ms": 0.5720634460448792
+            },
+            {
+              "seq": 12,
+              "gap_ms": 0.17503166198729048
+            },
+            {
+              "seq": 15,
+              "gap_ms": 0.5048294067382386
+            },
+            {
+              "seq": 18,
+              "gap_ms": 0.9172935485839417
+            },
+            {
+              "seq": 22,
+              "gap_ms": 0.42379951477045097
+            },
+            {
+              "seq": 26,
+              "gap_ms": 0.6920204162597088
+            },
+            {
+              "seq": 29,
+              "gap_ms": 0.9199161529540589
+            },
+            {
+              "seq": 31,
+              "gap_ms": 0.10425376892098104
+            },
+            {
+              "seq": 32,
+              "gap_ms": 1.0459747314452983
+            },
+            {
+              "seq": 36,
+              "gap_ms": 0.5918846130370525
+            },
+            {
+              "seq": 40,
+              "gap_ms": 0.15390968322748222
+            },
+            {
+              "seq": 44,
+              "gap_ms": 0.580202102661076
+            }
+          ]
+        },
+        "maximum_unacknowledged_packets": 1,
+        "maximum_send_to_visible_ack_ms": 19.82712745666504
+      },
+      "prefill2": {
+        "gap_proxy": {
+          "count": 0,
+          "total_ms": 0,
+          "maximum_ms": 0,
+          "events": []
+        },
+        "maximum_unacknowledged_packets": 2,
+        "maximum_send_to_visible_ack_ms": 19.82712745666504
+      },
+      "window3": {
+        "gap_proxy": {
+          "count": 0,
+          "total_ms": 0,
+          "maximum_ms": 0,
+          "events": []
+        },
+        "maximum_unacknowledged_packets": 3,
+        "maximum_send_to_visible_ack_ms": 19.82712745666504
+      }
+    },
+    "native_windowed_sender_implemented": false,
+    "interpretation": "only a scheduling counterfactual supports a prefill/window candidate; internal forwarding stalls and actual consumption remain unmodeled",
+    "result": {
+      "path": "build-deps/c12b-ack-replay/schedule.json",
+      "sha256": "9214934f4dddbead5c01239c3b82abb809271a35077065e30495d6c2658de109"
+    }
+  },
+  "native_receive_fix": {
+    "deployment": "isolated executable only, generated patched copy of original client source; not installed in cabinet entry",
+    "base_source_sha256": "689bcafecbac2e53cac30abb87bc41a97d5c3e6109b34c4cb5d3e7fdf4f83283",
+    "behavior": "ERR prefix returns explicit protocol error rather than waiting for EOF; preserve preceding numbered ACK when coalesced",
+    "tests": [
+      "whole ERR",
+      "split ERR",
+      "numbered ACK coalesced with ERR",
+      "frozen baseline still masks ERR",
+      "missing ACK",
+      "wrong numbered ACK",
+      "late ACK and separate stop reply",
+      "existing communication and reset regressions"
+    ],
+    "patch": {
+      "path": "tools/c12b_ack_replay/cabinet_error.patch",
+      "sha256": "444ba7622116f4ad89629d84606cbf6ed44f5177c788a29abf0dca11342c063c"
+    },
+    "generated_client": {
+      "path": "build-deps/c12b-ack-replay/native/agilebot_client_diagnostic.cpp",
+      "sha256": "3aeff13a31b3943e86696434d1ead37c4bfd808b9df2399d7a760a73a7cf77b7"
+    },
+    "binary": {
+      "path": "build-deps/c12b-ack-replay/native/c12b_ack_error_test",
+      "sha256": "9543e287f85dd045680fcf4a26371fa240cdf3d5f4dec07443f71a85ae5dbfc0"
+    }
+  },
+  "checks": {
+    "error_regression_methods": 3,
+    "communication_regression_methods": 26,
+    "reset_regression_methods": 17,
+    "total": 46,
+    "passed": true,
+    "initial_identity_guard": "initial direct product-source edit correctly made default launcher reject; isolated source generation restored and verified frozen source/entry before final passing round"
+  },
+  "files": [
+    {
+      "path": "tools/c12b_ack_replay/CMakeLists.txt",
+      "sha256": "8a85f6b28b5bde46baa78628df0b36b5aa15dc48f72018570e6a110b0d3a9079"
+    },
+    {
+      "path": "tools/c12b_ack_replay/cabinet_error.patch",
+      "sha256": "444ba7622116f4ad89629d84606cbf6ed44f5177c788a29abf0dca11342c063c"
+    },
+    {
+      "path": "tools/replay_c12b_ack_schedule.py",
+      "sha256": "de25175be5b1097bcbf88f1edf6293265dbeeb4c4c025212553d3d02e1fedd5c"
+    },
+    {
+      "path": "tests/offline/test_c12b_ack_errors.py",
+      "sha256": "1347a4d9c8bed148da2a3f80e738d07dd2bf961ff9f26877d3309b23e2e11620"
+    },
+    {
+      "path": "tools/mock_agilebot_controller.py",
+      "sha256": "05e33e4546800546c1e383be2a7bbdf0449ff34b7b8c0660da996dbb792c7f6b"
+    },
+    {
+      "path": "build-deps/c12b-ack-replay/regression_final.log",
+      "sha256": "2a3530230a2662a6cfce46a53f1d4d444886da9f66fd40c959ff8ced5d0ea8de"
+    },
+    {
+      "path": "build-deps/c12b-ack-replay/build.log",
+      "sha256": "c12291257a9c195da7ea48575893c95e3bd9c8752fd245bf0c989ade0db3ef17"
+    },
+    {
+      "path": "build-deps/c12b-ack-replay/schedule.json",
+      "sha256": "9214934f4dddbead5c01239c3b82abb809271a35077065e30495d6c2658de109"
+    },
+    {
+      "path": "assets/environment_fields/c12b_proxy_30mm/cabinet_error_trace_analysis.json",
+      "sha256": "0331222b9c3f5b0f9963c28c110e4c5fb7a4d8054268344423e6eda68e9437af"
+    }
+  ]
+}

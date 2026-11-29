@@ -1,0 +1,274 @@
+{
+  "schema": "microimpc.c12b-hold-ack-observe-validation.v1",
+  "date": "2026-11-25",
+  "local_preparation_passed": true,
+  "hardware_run_performed_by_agent": false,
+  "hardware_result_available": true,
+  "hardware_parameters_changed": false,
+  "operator_command": "python3 example/python/c12b_hold_window.py --mode send --ack-policy observe",
+  "default_policy_unchanged": "packet20",
+  "new_policy": "observe",
+  "scope": "independent finite static hold only; not reset/MPC movement",
+  "stream": {
+    "packets": 63,
+    "points_per_packet": 16,
+    "sample_period_ms": 1,
+    "data_duration_s": 1.008,
+    "startup_packets": 2,
+    "packet_period_ms": 16,
+    "ack_age_send_gate": false,
+    "pending_ack_count_send_gate": false,
+    "cabinet_fifo_rpc": false,
+    "bounded_receive_poll_ms": 20,
+    "receive_poll_timeout_action": "continue observing; never defer a send or stop just for ACK timeout",
+    "normal_end": "last fragment then conservative 1.258 s extra drain estimate; join observer and exit; no playback telemetry",
+    "bounded_scope": "fixed total packets/data duration; no unbounded streaming or claim about cabinet capacity"
+  },
+  "response_handling": {
+    "late_or_missing_ack": "record; do not block packet releases",
+    "valid_sent_sequence_gap_or_duplicate": "record anomaly; continue fixed stream; fail ACK supervision at end",
+    "invalid_or_unsent_ack_sequence": "fault and stop",
+    "cabinet_ERR_or_TCP_error": "fault and stop",
+    "missed_full_send_slot": "fault and stop; no catch-up burst",
+    "SIGINT": "join ACK observer before sending protocol stop",
+    "observations": "parsed protocol replies and host steady-clock observation times, not a raw packet capture"
+  },
+  "reporting": {
+    "data_stream_completed": "all 63 data packets written, distinct from cabinet execution or acceptance",
+    "ack_supervision_passed": "all 62 non-final sequences acknowledged without detected duplicate/order anomalies",
+    "overall_passed": "native/ACK checks and, for hardware, subsequent stationary/state/alarms postcheck; late ACK alone does not fail"
+  },
+  "checks": {
+    "test_methods": 19,
+    "passed": true,
+    "new_cases": [
+      "80 ms ACKs with over three pending never gate packet releases",
+      "no ACKs still finish finite stream then report missing confirmations",
+      "one missing ACK still sends later packets",
+      "ERR/wrong future sequence/disconnect fault exit",
+      "SIGINT while no ACKs",
+      "SIGSTOP over one send period faults instead of catching up"
+    ],
+    "earlier_packet20_and_progress20_regressions_passed": true
+  },
+  "loopback_runs": {
+    "serial16": {
+      "passed": true,
+      "data_stream_completed": true,
+      "ack_supervision_passed": true,
+      "sent_packets": 63,
+      "acknowledged_packets": 62,
+      "maximum_unacknowledged_packets": 3,
+      "maximum_successful_ack_age_ms": 32.784344,
+      "maximum_send_lateness_ms": 0.146987,
+      "stop_requested": false,
+      "ack_over_20ms": 61,
+      "profile": "serial16",
+      "returncode": 0,
+      "model_gaps": 0,
+      "mean_send_interval_ms": 16.00153980327869,
+      "minimum_send_interval_ms": 15.942734000000002,
+      "maximum_send_interval_ms": 16.085438
+    },
+    "delayed80": {
+      "passed": true,
+      "data_stream_completed": true,
+      "ack_supervision_passed": true,
+      "sent_packets": 63,
+      "acknowledged_packets": 62,
+      "maximum_unacknowledged_packets": 7,
+      "maximum_successful_ack_age_ms": 83.12527,
+      "maximum_send_lateness_ms": 1.330608,
+      "stop_requested": false,
+      "ack_over_20ms": 62,
+      "profile": "delayed80",
+      "returncode": 0,
+      "model_gaps": 0,
+      "mean_send_interval_ms": 16.001033786885248,
+      "minimum_send_interval_ms": 14.748234999999909,
+      "maximum_send_interval_ms": 17.267292999999995
+    },
+    "drop_ack": {
+      "passed": false,
+      "data_stream_completed": true,
+      "ack_supervision_passed": false,
+      "sent_packets": 63,
+      "acknowledged_packets": 2,
+      "maximum_unacknowledged_packets": 60,
+      "maximum_successful_ack_age_ms": 0.388794,
+      "maximum_send_lateness_ms": 0.160072,
+      "stop_requested": false,
+      "ack_over_20ms": 0,
+      "profile": "drop_ack",
+      "returncode": 1,
+      "model_gaps": 0,
+      "mean_send_interval_ms": 16.000986459016392,
+      "minimum_send_interval_ms": 15.910278000000005,
+      "maximum_send_interval_ms": 16.086091
+    }
+  },
+  "binary_sha256": "59c8bd13b19aed18b93a0b2feaa980f37a5336c58f0444e8e1bae2790306386a",
+  "validated_binary": "build-deps/c12b-hold-window/validated_observe_executable",
+  "unchanged_frozen_sender": {
+    "path": "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/comm-native/agilebot_comm_test",
+    "sha256": "2f8f08f724ab63d76ef6f83a47a42d399d863ee265c4b99e1329840db6ac57b3"
+  },
+  "limits": [
+    "operator observe hardware test still failed after 49 acknowledged packets on explicit cabinet ERR; hardware recovery not demonstrated",
+    "constant-position diagnostic only; no movement entry or MPC commit logic changed",
+    "host queue counts are not cabinet queue occupancy",
+    "missing ACKs finish finite test but never count as acknowledged success",
+    "finite observed timing does not establish WCET or a 16 ms bound"
+  ],
+  "files": [
+    {
+      "path": "example/python/c12b_hold_window.py",
+      "sha256": "9e71248df0ccddc28dd18f4a1ab580e15059948017a30ba0f3b8d9cf28d1cb89"
+    },
+    {
+      "path": "tools/c12b_ack_replay/hold_window.cpp",
+      "sha256": "a9fc9f1aa4373b4dbd2f74439edf50e94b77d16d22f445eb68b6995a731d6edf"
+    },
+    {
+      "path": "tools/c12b_ack_replay/CMakeLists.txt",
+      "sha256": "67a567223bb686070cdb4ababf36bc97983c16f180c4898f0df04bf072a5b484"
+    },
+    {
+      "path": "tools/c12b_ack_replay/cabinet_error.patch",
+      "sha256": "444ba7622116f4ad89629d84606cbf6ed44f5177c788a29abf0dca11342c063c"
+    },
+    {
+      "path": "tools/c12b_ack_replay/mock_window_controller.py",
+      "sha256": "5eeb066709625a327881a719a247a7c279ad5dfc40e63a9a3c51d1e8fc9eeba3"
+    },
+    {
+      "path": "tests/offline/test_c12b_hold_window.py",
+      "sha256": "72954c32c64f7deb5a69f4a91d751ae7377dc371e3dd3c70b4d532949d18360c"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/identity.json",
+      "sha256": "d592570d39be15148e33d98c4bb9501c478a308e6318c49e9e343cbf0066a871"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_tests_20261125.log",
+      "sha256": "e0aac18a0574285c34c9b98533be091533a54197afbab09bd2ed4de628232376"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/window_client.cpp",
+      "sha256": "600c485657c9bd3cfef0642b9f2e4f4f55ed41e4af67bce97ee7c58a5ff445dd"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/native/support/microi_mpc/transport/agilebot_client.h",
+      "sha256": "b68860142195463fc7360c750295bc406fc5de0219f767f00837bcde67e0ca82"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/validated_observe_executable",
+      "sha256": "59c8bd13b19aed18b93a0b2feaa980f37a5336c58f0444e8e1bae2790306386a"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/ack_observations.json",
+      "sha256": "3e8955f6d8854ff9e722e9ff95406cd946fcc0ae8136a499ea48476e7939e075"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/build_identity.json",
+      "sha256": "e51e80ffa53d5da8e3a834695d8b3adb930c29e62cbd25d1c8c1eb004ab577fd"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/mock.json",
+      "sha256": "559e6d65485da7cd742f8669cfb10fa18de1c0d89efe200d5679d76d765b4daf"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/native_result.json",
+      "sha256": "f22c9fb571b3a7e8b44b1929b167ca6bc343d25bee9bb21468296376df8c7c93"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/packet_timing.json",
+      "sha256": "e444a97cb15c1b0a0e99453e4e854ae09684b64edf4eede42807272bb574d66b"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/request.json",
+      "sha256": "eef832f878d712adb93ab03cea76cc6909029dee9f9fcf66a2eddf21aaf8714a"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/result.json",
+      "sha256": "f22c9fb571b3a7e8b44b1929b167ca6bc343d25bee9bb21468296376df8c7c93"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_serial16_20261125/timing_summary.json",
+      "sha256": "13f8680efde76c9f0aa70f085d76b055a40d9dec3ce6b0022b2bdbbfc1a90e70"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/ack_observations.json",
+      "sha256": "f49530b852efdfca534f94caa6a70cfa1adb3ffecb7a1b6c3c0dba4e428e64bd"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/build_identity.json",
+      "sha256": "e51e80ffa53d5da8e3a834695d8b3adb930c29e62cbd25d1c8c1eb004ab577fd"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/mock.json",
+      "sha256": "559e6d65485da7cd742f8669cfb10fa18de1c0d89efe200d5679d76d765b4daf"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/native_result.json",
+      "sha256": "d0418a888498209d3579f8b4df23ba5757f76b848377c45421928787a343cd6d"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/packet_timing.json",
+      "sha256": "4bb77fdffc17be7dbcb1165e3c8b9e6148ca17089d0d745ece67857452ff4fab"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/request.json",
+      "sha256": "be82450779180efaf054581da140e067ea36bf6cc5e006338cb3d6a157b2d89e"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/result.json",
+      "sha256": "d0418a888498209d3579f8b4df23ba5757f76b848377c45421928787a343cd6d"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_delayed80_20261125/timing_summary.json",
+      "sha256": "a283637907c2afa76c724c95b6ae0a53bb0da9e1746acb25992da99c5d6e2545"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/ack_observations.json",
+      "sha256": "ba7e1410f957dded3f94aeac89a4762758f5998e33506c4b5390e4bc0139b521"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/build_identity.json",
+      "sha256": "e51e80ffa53d5da8e3a834695d8b3adb930c29e62cbd25d1c8c1eb004ab577fd"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/mock.json",
+      "sha256": "dd848df121a2d3b1899fe240569019de1e8050297e4b9279924e47ba1efdd268"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/native_result.json",
+      "sha256": "6d58ace146cd98d0b0f25ebd283565d7333af411ba06b98cb372f41bfeedf43a"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/packet_timing.json",
+      "sha256": "78a94f8eb9711172a33ce124f0a59d6fdca94edabe8f440a806918f42afa4e72"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/request.json",
+      "sha256": "6c69c7085b58aa26fd9f7ada4caf359a81962c521f2c302a9944116f56a42b61"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/result.json",
+      "sha256": "6d58ace146cd98d0b0f25ebd283565d7333af411ba06b98cb372f41bfeedf43a"
+    },
+    {
+      "path": "build-deps/c12b-hold-window/observe_drop_ack_20261125/timing_summary.json",
+      "sha256": "7df44cc53b9ad8ecb3a34c95174543b08e9094a15b4709f63b01ff886bee1672"
+    }
+  ],
+  "hardware_recovery_passed": false,
+  "operator_hardware_run": {
+    "run": "example/python/output/c12b_hold_window/20261125_105408_175766",
+    "passed": false,
+    "sent_packets": 49,
+    "acknowledged_packets": 49,
+    "error": "ACK observer: cabinet response: ERR: Error level triggered",
+    "analysis": "assets/environment_fields/c12b_proxy_30mm/hold_ack_observe_failure_analysis.json"
+  }
+}

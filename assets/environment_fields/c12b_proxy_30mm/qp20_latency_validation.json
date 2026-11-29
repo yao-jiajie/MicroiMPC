@@ -1,0 +1,4638 @@
+{
+  "schema": "microimpc.c12b-qp20-latency-validation.v1",
+  "date": "2026-11-24",
+  "audit_passed": true,
+  "scope": "same QP20 and hard acceptance, offline trials, planned prefixes distinct from complete 27-target runs",
+  "auditor": {
+    "path": "tools/audit_c12b_qp20_latency.py",
+    "sha256": "c604b78ae89c2510526dea85748e9c5b67dc0a61a1d70a76775846d1b8ab3bba"
+  },
+  "cases": [
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 7,
+          "maximum_velocity_rad_s": 0.008557564715463598,
+          "maximum_acceleration_rad_s2": 0.09846656380711818,
+          "maximum_drift_rad": 0.0003900429781891687,
+          "native_converged_cycles": 7
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20684.233833,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017044906935376955,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.9645005565853655,
+        "p95": 9.668502,
+        "p99": 13.066302,
+        "maximum": 30.229486,
+        "over16_count": 12,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_a/request.json",
+          "sha256": "b85452e95684bf2a7276dba929df5fe9b155e5d80f97bb466d7db5fdf226a288"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_a/result.json",
+          "sha256": "98d21aa7180e5c5dcf140be39dc76da77e6f96c9eb74572cae3fcce4618a617c"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_a/summary.json",
+          "sha256": "8cb1ae71c70a8b2dcfee93198295b4335d93a72b614ae7c95aa0d316ce9ff761"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_a/actual_1ms.csv",
+          "sha256": "97c1e3c9ca91856fb934cc8aee1724e0dd525dc3d338e12817ecc4ed8c3a4a0d"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_a/original_command_audit.csv",
+          "sha256": "846ea6fdae864b3651c1dd85608921d4a47dfe5881d3d344ef05845ed42258eb"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-latency/baseline_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": false,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-latency/identity.json",
+        "sha256": "5be6ae91cd611bf348c18e5e770143055cf7e53702372f4bbf198fb28adbc2d7"
+      },
+      "committed_routes": {
+        "ordinary": 955,
+        "small_step": 1082,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 13.814175,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 0.0,
+      "largest_cycles": [
+        {
+          "cycle": 1932,
+          "target_index": 16,
+          "full_online_ms": 30.229486,
+          "latency": {
+            "critical_environment_ms": 3.9778420000000647,
+            "critical_fk_ms": 0.8549449999997183,
+            "critical_self_ms": 2.7994290000012967,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 8.23325699999966,
+            "qp_assembly_ms": 2.7777280000000246,
+            "qp_ipm_ms": 9.386773000001085,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.11470300000001998,
+            "qp_scan_ms": 0.12384199999999623,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 30.04068,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 11,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.553179,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 7.872276000001399,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1935,
+          "target_index": 16,
+          "full_online_ms": 25.124623,
+          "latency": {
+            "critical_environment_ms": 3.1913740000002466,
+            "critical_fk_ms": 0.6793619999999612,
+            "critical_self_ms": 2.2620779999988905,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 6.588643000000172,
+            "qp_assembly_ms": 1.642985999999837,
+            "qp_ipm_ms": 6.185675000000629,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06697900000000345,
+            "qp_scan_ms": 0.10198799999999153,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 24.900118,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.854032999999999,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 6.320385000000428,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 2043,
+          "target_index": 17,
+          "full_online_ms": 20.038583000000003,
+          "latency": {
+            "critical_environment_ms": 0.7371569999998773,
+            "critical_fk_ms": 0.17320299999989963,
+            "critical_self_ms": 0.519720999999862,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5488559999998763,
+            "qp_assembly_ms": 1.223504000000048,
+            "qp_ipm_ms": 1.226434000000154,
+            "qp_iterations": 5,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.05935099999999238,
+            "qp_scan_ms": 0.05152800000000468,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 6.1648879999999995,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 327,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 1,
+            "pool_critical_cpu_ms": 1.4864130000002973,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 19.747779,
+          "latency": {
+            "critical_environment_ms": 1.5863289999997754,
+            "critical_fk_ms": 0.3357820000000622,
+            "critical_self_ms": 1.0427680000000272,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.208107999999932,
+            "qp_assembly_ms": 2.4499969999999394,
+            "qp_ipm_ms": 10.179881999999907,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.18158999999999992,
+            "qp_scan_ms": 0.12273800000000179,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.659499999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 18,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 3.0784689999993065,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 19.709984,
+          "latency": {
+            "critical_environment_ms": 0.7260770000001582,
+            "critical_fk_ms": 0.1538740000000538,
+            "critical_self_ms": 0.5125789999999575,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 384,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.4928530000000162,
+            "qp_assembly_ms": 1.5445640000000367,
+            "qp_ipm_ms": 11.039428999999473,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.8993659999999863,
+            "qp_scan_ms": 0.11954300000000018,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.692570999999997,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 1,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4382340000000937,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 28,
+          "maximum_velocity_rad_s": 0.02124995281742196,
+          "maximum_acceleration_rad_s2": 0.098466563807147,
+          "maximum_drift_rad": 0.006328325825229512,
+          "native_converged_cycles": 28
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20951.737363,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0016957310177350415,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.398219102926829,
+        "p95": 8.986678,
+        "p99": 12.560232,
+        "maximum": 26.587204,
+        "over16_count": 10,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-latency/metric_a/request.json",
+          "sha256": "2ea9b8b71594267b56944430bab8e063ea88f1498ec383310b7681fb2f4dd5f7"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/metric_a/result.json",
+          "sha256": "347bdee32d53f7fab987fcda001e8a50267c9968679f166686a2ef09e429f226"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/metric_a/summary.json",
+          "sha256": "3fe8a637c02683547c34d220c6cfde0476dc1b2db71949ff4cf9d40dde0cde0e"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/metric_a/actual_1ms.csv",
+          "sha256": "a6ed2546543c10b4b26f867b5d00ed65c7a72d1a806f7bfd2a7f90c90374b706"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/metric_a/original_command_audit.csv",
+          "sha256": "0824498acac4dc4b65781b887a6e390ec03cb57071b7136ccb1e6d35ba28b16d"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-latency/metric_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": false,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": true
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-latency/identity.json",
+        "sha256": "5be6ae91cd611bf348c18e5e770143055cf7e53702372f4bbf198fb28adbc2d7"
+      },
+      "committed_routes": {
+        "ordinary": 954,
+        "small_step": 1083,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 14.913926,
+          "global_cycle": 2022,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 0.0,
+      "largest_cycles": [
+        {
+          "cycle": 1911,
+          "target_index": 16,
+          "full_online_ms": 26.587204,
+          "latency": {
+            "critical_environment_ms": 3.6774600000004654,
+            "critical_fk_ms": 0.813517999999902,
+            "critical_self_ms": 2.6384110000002847,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 7.612185000000604,
+            "qp_assembly_ms": 2.165119999999888,
+            "qp_ipm_ms": 9.037521000000197,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07789800000000469,
+            "qp_scan_ms": 0.11792599999998288,
+            "riccati_hint_solves": 18,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 26.356908999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 11,
+            "caller_voluntary_switches": 11,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.198519,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 7.326926000000178,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1914,
+          "target_index": 16,
+          "full_online_ms": 23.718279,
+          "latency": {
+            "critical_environment_ms": 3.1178700000003,
+            "critical_fk_ms": 0.6649920000000309,
+            "critical_self_ms": 2.2565759999997326,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 6.435478999999855,
+            "qp_assembly_ms": 1.4768499999997857,
+            "qp_ipm_ms": 6.058141999999862,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.053105999999999653,
+            "qp_scan_ms": 0.10123299999999347,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.516226,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 10,
+            "caller_voluntary_switches": 8,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.538589,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 6.219040000003506,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 21.956416,
+          "latency": {
+            "critical_environment_ms": 0.7806399999999991,
+            "critical_fk_ms": 0.1690289999999317,
+            "critical_self_ms": 0.5455109999998875,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.6415149999999823,
+            "qp_assembly_ms": 1.8976410000000214,
+            "qp_ipm_ms": 12.16147700000056,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 4.097743000000001,
+            "qp_scan_ms": 0.15178300000000178,
+            "riccati_hint_solves": 6,
+            "riccati_metric_directions": 384,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 21.937582,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.5513710000001346,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 2022,
+          "target_index": 17,
+          "full_online_ms": 20.653122,
+          "latency": {
+            "critical_environment_ms": 0.6895539999998146,
+            "critical_fk_ms": 0.15467699999988094,
+            "critical_self_ms": 0.5161629999999029,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.4810480000000403,
+            "qp_assembly_ms": 1.0655300000000807,
+            "qp_ipm_ms": 1.1526919999996608,
+            "qp_iterations": 5,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.05274699999999655,
+            "qp_scan_ms": 0.04851399999999728,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 5.677016,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 317,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 1,
+            "pool_critical_cpu_ms": 1.4217209999998204,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 18.872373,
+          "latency": {
+            "critical_environment_ms": 1.4941959999999477,
+            "critical_fk_ms": 0.3022919999999957,
+            "critical_self_ms": 0.9930970000001094,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.032436000000027,
+            "qp_assembly_ms": 2.3714550000000827,
+            "qp_ipm_ms": 10.02146700000003,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.1537140000000008,
+            "qp_scan_ms": 0.10642299999999949,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.788356,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 17,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 2.885136000000066,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 28,
+          "maximum_velocity_rad_s": 0.02124995281742196,
+          "maximum_acceleration_rad_s2": 0.098466563807147,
+          "maximum_drift_rad": 0.006328325825229512,
+          "native_converged_cycles": 28
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20731.94742,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0016957310177350415,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.401124835121951,
+        "p95": 9.245972,
+        "p99": 11.644828,
+        "maximum": 25.26134,
+        "over16_count": 11,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_a/request.json",
+          "sha256": "425cb43ab7e98a29bae4f4c2944f35e9e152504d868f34a76648817a1ee6cc7d"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_a/result.json",
+          "sha256": "ebcc8eb090913b34457f9a8cc7da574d7d6d63a7b76a35d0f7f1c809be6b3d20"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_a/summary.json",
+          "sha256": "0f8ca401a11fa57b4db1ef205a77d86abed10a5ffa3122644130997293ab8314"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_a/actual_1ms.csv",
+          "sha256": "a6ed2546543c10b4b26f867b5d00ed65c7a72d1a806f7bfd2a7f90c90374b706"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_a/original_command_audit.csv",
+          "sha256": "0824498acac4dc4b65781b887a6e390ec03cb57071b7136ccb1e6d35ba28b16d"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-latency/prepared_metric_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": true
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-latency/identity.json",
+        "sha256": "5be6ae91cd611bf348c18e5e770143055cf7e53702372f4bbf198fb28adbc2d7"
+      },
+      "committed_routes": {
+        "ordinary": 954,
+        "small_step": 1083,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.006298,
+          "global_cycle": 2022,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 56.490334,
+      "largest_cycles": [
+        {
+          "cycle": 1911,
+          "target_index": 16,
+          "full_online_ms": 25.26134,
+          "latency": {
+            "critical_environment_ms": 3.5243340000004064,
+            "critical_fk_ms": 0.7889999999998176,
+            "critical_self_ms": 2.5309520000000862,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 7.307610999999881,
+            "qp_assembly_ms": 1.9593979999999647,
+            "qp_ipm_ms": 8.420844999999645,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.08298999999999523,
+            "qp_scan_ms": 0.11166399999999044,
+            "riccati_hint_solves": 18,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 25.011861999999997,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 10,
+            "caller_voluntary_switches": 10,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.09172,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 7.039434000000622,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1914,
+          "target_index": 16,
+          "full_online_ms": 24.551432,
+          "latency": {
+            "critical_environment_ms": 3.1069110000010447,
+            "critical_fk_ms": 0.6852159999999885,
+            "critical_self_ms": 2.2224449999995732,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 6.424099999999822,
+            "qp_assembly_ms": 1.5416449999997894,
+            "qp_ipm_ms": 6.192442999999912,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06367000000000189,
+            "qp_scan_ms": 0.10336000000000922,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 24.323964999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 10,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.6575880000000005,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 6.190692999999747,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 20.308794,
+          "latency": {
+            "critical_environment_ms": 1.5984090000000784,
+            "critical_fk_ms": 0.318641999999994,
+            "critical_self_ms": 1.0695159999998816,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.2246599999998793,
+            "qp_assembly_ms": 2.60979999999995,
+            "qp_ipm_ms": 10.159646000000066,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.14684700000000106,
+            "qp_scan_ms": 0.10729500000000058,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.259736,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 18,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 3.104989999999197,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 18.966006,
+          "latency": {
+            "critical_environment_ms": 0.694156999999862,
+            "critical_fk_ms": 0.14451100000001382,
+            "critical_self_ms": 0.5095070000001867,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.4663599999999999,
+            "qp_assembly_ms": 1.3648469999999406,
+            "qp_ipm_ms": 10.863118000000213,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.7600150000000028,
+            "qp_scan_ms": 0.09964000000000084,
+            "riccati_hint_solves": 6,
+            "riccati_metric_directions": 384,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.951786,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 5,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4013510000001617,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 166,
+          "target_index": 1,
+          "full_online_ms": 18.391972,
+          "latency": {
+            "critical_environment_ms": 0.6917090000000126,
+            "critical_fk_ms": 0.15973700000000007,
+            "critical_self_ms": 0.5920670000000017,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5623499999999901,
+            "qp_assembly_ms": 1.5937959999999975,
+            "qp_ipm_ms": 11.179083999999989,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.1721699999999995,
+            "qp_scan_ms": 0.06709999999999994,
+            "riccati_hint_solves": 6,
+            "riccati_metric_directions": 192,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.328528,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 1.498742999999969,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 7,
+          "maximum_velocity_rad_s": 0.008557564715463598,
+          "maximum_acceleration_rad_s2": 0.09846656380711818,
+          "maximum_drift_rad": 0.0003900429781891687,
+          "native_converged_cycles": 7
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20996.912229,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017044906935376955,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.535831312682927,
+        "p95": 9.23917,
+        "p99": 13.153037,
+        "maximum": 26.736237,
+        "over16_count": 11,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_b/request.json",
+          "sha256": "e2495eab11768259a59e58c5509e92a484aa9335a76fc5453df0cac0d6c31b36"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_b/result.json",
+          "sha256": "7085d1820d90fbd50861fe03f9e52d26b5e39dcf7b8295059362c9ef98317b00"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_b/summary.json",
+          "sha256": "e43afbf15266e51edd34ab34f6c93af12fea72508fae5d3e7a5040c6c515f50b"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_b/actual_1ms.csv",
+          "sha256": "97c1e3c9ca91856fb934cc8aee1724e0dd525dc3d338e12817ecc4ed8c3a4a0d"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/baseline_b/original_command_audit.csv",
+          "sha256": "846ea6fdae864b3651c1dd85608921d4a47dfe5881d3d344ef05845ed42258eb"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-latency/baseline_b",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": false,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-latency/identity.json",
+        "sha256": "5be6ae91cd611bf348c18e5e770143055cf7e53702372f4bbf198fb28adbc2d7"
+      },
+      "committed_routes": {
+        "ordinary": 955,
+        "small_step": 1082,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 14.379466,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 0.0,
+      "largest_cycles": [
+        {
+          "cycle": 1932,
+          "target_index": 16,
+          "full_online_ms": 26.736237,
+          "latency": {
+            "critical_environment_ms": 3.7154350000003777,
+            "critical_fk_ms": 0.7976869999999914,
+            "critical_self_ms": 2.599021999999618,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 7.589797999999703,
+            "qp_assembly_ms": 2.5183620000000246,
+            "qp_ipm_ms": 8.873517999999422,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.0753700000000066,
+            "qp_scan_ms": 0.11764799999998843,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 26.512725,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 11,
+            "caller_voluntary_switches": 10,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.147157,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 7.319126999999703,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1935,
+          "target_index": 16,
+          "full_online_ms": 26.67038,
+          "latency": {
+            "critical_environment_ms": 3.366835999999207,
+            "critical_fk_ms": 0.7208179999997344,
+            "critical_self_ms": 2.4335979999998703,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 7.0584459999998295,
+            "qp_assembly_ms": 1.8634669999999005,
+            "qp_ipm_ms": 6.3709060000001045,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07342900000000441,
+            "qp_scan_ms": 0.1065709999999882,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 26.401094,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 10,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.958736,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 6.778984000000321,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 2043,
+          "target_index": 17,
+          "full_online_ms": 20.380769,
+          "latency": {
+            "critical_environment_ms": 0.6927560000005162,
+            "critical_fk_ms": 0.1696970000000242,
+            "critical_self_ms": 0.5183720000005998,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5391469999999075,
+            "qp_assembly_ms": 1.1483499999999367,
+            "qp_ipm_ms": 1.2097080000003189,
+            "qp_iterations": 5,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.08060500000000559,
+            "qp_scan_ms": 0.051411999999999125,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 5.985323,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 323,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 1,
+            "pool_critical_cpu_ms": 1.4631500000001907,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 19.751226,
+          "latency": {
+            "critical_environment_ms": 0.73737900000026,
+            "critical_fk_ms": 0.16184400000002208,
+            "critical_self_ms": 0.5164819999999293,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 384,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.523938000000058,
+            "qp_assembly_ms": 1.4706059999999752,
+            "qp_ipm_ms": 11.245492000000013,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.924868999999994,
+            "qp_scan_ms": 0.11359600000000114,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.739653,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 5,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4688420000004143,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 166,
+          "target_index": 1,
+          "full_online_ms": 19.491529,
+          "latency": {
+            "critical_environment_ms": 0.7456419999999631,
+            "critical_fk_ms": 0.19135999999999806,
+            "critical_self_ms": 0.6179699999999816,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.6938160000000146,
+            "qp_assembly_ms": 1.6011270000000195,
+            "qp_ipm_ms": 11.994558999999981,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.3777559999999998,
+            "qp_scan_ms": 0.08161800000000063,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.471584000000007,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 1.624942000000018,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 28,
+          "maximum_velocity_rad_s": 0.02124995281742196,
+          "maximum_acceleration_rad_s2": 0.098466563807147,
+          "maximum_drift_rad": 0.006328325825229512,
+          "native_converged_cycles": 28
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 21247.714434,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0016957310177350415,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.384554282926829,
+        "p95": 9.028773,
+        "p99": 12.00721,
+        "maximum": 33.446671,
+        "over16_count": 9,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_b/request.json",
+          "sha256": "34ce9dc9013a5571779de36267ebe046181c4fd4d91da1b737c05443289277da"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_b/result.json",
+          "sha256": "d940715022258a417f8f4e9536a5ac801f700310783a642548917f52e8449e09"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_b/summary.json",
+          "sha256": "bea258ad053eeea4702ea9c71727debf947429e96dc6f80bc7911b62123288dd"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_b/actual_1ms.csv",
+          "sha256": "a6ed2546543c10b4b26f867b5d00ed65c7a72d1a806f7bfd2a7f90c90374b706"
+        },
+        {
+          "path": "build-deps/c12b-qp20-latency/prepared_metric_b/original_command_audit.csv",
+          "sha256": "0824498acac4dc4b65781b887a6e390ec03cb57071b7136ccb1e6d35ba28b16d"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-latency/prepared_metric_b",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": true
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-latency/identity.json",
+        "sha256": "5be6ae91cd611bf348c18e5e770143055cf7e53702372f4bbf198fb28adbc2d7"
+      },
+      "committed_routes": {
+        "ordinary": 954,
+        "small_step": 1083,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.656337286914393e-05,
+              -8.485858760468035e-05,
+              0.0001476148535003996,
+              3.060160631840336e-11,
+              -0.00019445591385486467,
+              -0.00016170855279828977
+            ],
+            "q": [
+              1.6087559322451472,
+              -0.14894461412321816,
+              1.2546662866028602,
+              -0.04914354553849787,
+              -0.024471252875415198,
+              3.6042658619420247
+            ],
+            "v": [
+              -1.2319413308925498e-05,
+              1.6789083304158403e-05,
+              -1.5092260857718642e-05,
+              -1.465841337200402e-13,
+              2.419801468402094e-05,
+              8.902190484771921e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.005923,
+          "global_cycle": 2022,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 56.262816,
+      "largest_cycles": [
+        {
+          "cycle": 1911,
+          "target_index": 16,
+          "full_online_ms": 33.446671,
+          "latency": {
+            "critical_environment_ms": 3.9919059999991013,
+            "critical_fk_ms": 0.9347889999999359,
+            "critical_self_ms": 2.8891120000006376,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 8.537355000000524,
+            "qp_assembly_ms": 3.222911999999951,
+            "qp_ipm_ms": 9.563896999999997,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.18161500000000785,
+            "qp_scan_ms": 0.13910800000000734,
+            "riccati_hint_solves": 18,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 33.255708,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 10,
+            "caller_voluntary_switches": 8,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.886742,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 8.117976000000304,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1914,
+          "target_index": 16,
+          "full_online_ms": 26.028484,
+          "latency": {
+            "critical_environment_ms": 3.385914000000545,
+            "critical_fk_ms": 0.7467750000000883,
+            "critical_self_ms": 2.4127800000008914,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 7.0215520000003195,
+            "qp_assembly_ms": 1.5800729999998566,
+            "qp_ipm_ms": 6.511696999999913,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.0699249999999978,
+            "qp_scan_ms": 0.11495599999999229,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 25.826266,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.977130000000001,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 6.7723070000003105,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1909,
+          "target_index": 16,
+          "full_online_ms": 20.987342,
+          "latency": {
+            "critical_environment_ms": 2.0531219999997408,
+            "critical_fk_ms": 0.48221100000001016,
+            "critical_self_ms": 1.515283000000367,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.3942769999998355,
+            "qp_assembly_ms": 2.6934269999999287,
+            "qp_ipm_ms": 8.999410999999782,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.1480929999999887,
+            "qp_scan_ms": 0.07416500000000781,
+            "riccati_hint_solves": 18,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.87085,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 22,
+            "caller_voluntary_switches": 6,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 4.188073999999098,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 19.034934,
+          "latency": {
+            "critical_environment_ms": 0.705794999999676,
+            "critical_fk_ms": 0.1582099999999642,
+            "critical_self_ms": 0.528598999999963,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5005089999999832,
+            "qp_assembly_ms": 1.4251170000000002,
+            "qp_ipm_ms": 10.851615999999922,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.7492969999999985,
+            "qp_scan_ms": 0.10106900000000252,
+            "riccati_hint_solves": 6,
+            "riccati_metric_directions": 384,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.000298,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 5,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4452649999998624,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 18.18133,
+          "latency": {
+            "critical_environment_ms": 1.4787690000001574,
+            "critical_fk_ms": 0.30608300000001254,
+            "critical_self_ms": 0.9637650000001163,
+            "dense_hint_solves": 0,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 2.9950819999999823,
+            "qp_assembly_ms": 2.2122329999999693,
+            "qp_ipm_ms": 9.958397000000105,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.13803899999999913,
+            "qp_scan_ms": 0.10506000000000171,
+            "riccati_hint_solves": 12,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.061747,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 17,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 2.8865280000001103,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1917,
+      "samples_1ms": 30672,
+      "accepted_targets": 16,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=4.58017285773 model=4.55349821071 actual=1209.17719523 h=-0.00121462369702 model_h=1.1687247828e-08 box=1.12083934382e-10 step=0.00628350118981 trust=0.00628375471694",
+      "stops": [],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1917,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 30672,
+        "complete": true,
+        "elapsed_ms": 19728.902641,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0014714162649346121,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 30699,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 1918,
+        "mean": 6.94329514181439,
+        "p95": 9.718235,
+        "p99": 13.074251,
+        "maximum": 43.530905,
+        "over16_count": 9,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a/request.json",
+          "sha256": "cb30f8b1c4bbc9fcc63d9bb04733cd6cffb4e5214e25b380b811473827d5fe00"
+        },
+        {
+          "path": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a/result.json",
+          "sha256": "323b3f1cb4314bb1754f6213d3fcbac31b6090d2093dfcb686bc8b19c9efe03e"
+        },
+        {
+          "path": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a/summary.json",
+          "sha256": "eda640f7dc0db9f16f081c9fc09ab2149abe89a485e6947dc9f641782fe6a0d8"
+        },
+        {
+          "path": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a/actual_1ms.csv",
+          "sha256": "fd1961180cbdea192efdfcdd03f65d9cb19589a3e026369e334dc1f1ac314173"
+        },
+        {
+          "path": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a/original_command_audit.csv",
+          "sha256": "9cbfa1173789b9d3c50e53ed3d5214c259c1a13f1c6cc6d18d4310740a463965"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-restoration-latency/eager_prebuild_a",
+      "planned_prefix_complete": false,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": false,
+        "latency_eager_correction": true,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-restoration-latency/identity.json",
+        "sha256": "1025d895867e51179f4596393416bf40d21b78a00d6c634fdcb9d8b10b776b45"
+      },
+      "committed_routes": {
+        "ordinary": 929,
+        "small_step": 976,
+        "restoration": 12
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [],
+      "startup_phase_preparation_ms": 57.34532,
+      "largest_cycles": [
+        {
+          "cycle": 698,
+          "target_index": 4,
+          "full_online_ms": 26.894669,
+          "latency": {
+            "critical_environment_ms": 2.1851269999996203,
+            "critical_fk_ms": 0.4095840000000184,
+            "critical_self_ms": 1.5237059999997915,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.403990999999996,
+            "qp_assembly_ms": 2.734658999999965,
+            "qp_ipm_ms": 10.884092000000237,
+            "qp_iterations": 33,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.22466900000000578,
+            "qp_scan_ms": 0.15034299999999945,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 26.802042,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 4.734477999999999,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 4.246037999999341,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 701,
+          "target_index": 4,
+          "full_online_ms": 25.946737,
+          "latency": {
+            "critical_environment_ms": 2.242890999999636,
+            "critical_fk_ms": 0.3948820000000408,
+            "critical_self_ms": 1.5078229999999082,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.434492000000123,
+            "qp_assembly_ms": 2.745337999999947,
+            "qp_ipm_ms": 10.030917999999929,
+            "qp_iterations": 30,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.1791249999999991,
+            "qp_scan_ms": 0.12820999999999572,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 25.808944,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 5,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 4.694763999999999,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 4.277883000000093,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 700,
+          "target_index": 4,
+          "full_online_ms": 23.969043,
+          "latency": {
+            "critical_environment_ms": 2.2484089999998957,
+            "critical_fk_ms": 0.4180329999999982,
+            "critical_self_ms": 1.5376130000001043,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.506327000000088,
+            "qp_assembly_ms": 2.3926099999999906,
+            "qp_ipm_ms": 8.328418000000056,
+            "qp_iterations": 25,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.19041500000000156,
+            "qp_scan_ms": 0.13204300000000302,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.829409,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 10,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 4.704388000000002,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 4.342813999999695,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 883,
+          "target_index": 6,
+          "full_online_ms": 20.943781,
+          "latency": {
+            "critical_environment_ms": 0.7590540000000923,
+            "critical_fk_ms": 0.15883200000005315,
+            "critical_self_ms": 0.524572000000112,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 384,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5638769999999358,
+            "qp_assembly_ms": 1.9839009999999462,
+            "qp_ipm_ms": 11.272075000000314,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 4.021557000000001,
+            "qp_scan_ms": 0.14626499999999965,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.901132,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4948200000000078,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 164,
+          "target_index": 1,
+          "full_online_ms": 17.839204,
+          "latency": {
+            "critical_environment_ms": 1.5116789999999463,
+            "critical_fk_ms": 0.2976370000000068,
+            "critical_self_ms": 1.097080000000028,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.1346489999999894,
+            "qp_assembly_ms": 1.3782799999999895,
+            "qp_ipm_ms": 5.992973000000006,
+            "qp_iterations": 20,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.10411599999999943,
+            "qp_scan_ms": 0.1323439999999998,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.745669,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 4.610395999999999,
+            "ipm_calls": 1,
+            "pool_critical_cpu_ms": 3.0127110000000012,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 1
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 7,
+          "maximum_velocity_rad_s": 0.008557564715463598,
+          "maximum_acceleration_rad_s2": 0.09846656380711818,
+          "maximum_drift_rad": 0.0003900429781891687,
+          "native_converged_cycles": 7
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 21172.895678,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017044906935376955,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.627851476097561,
+        "p95": 9.521312,
+        "p99": 13.09881,
+        "maximum": 24.389896,
+        "over16_count": 13,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_a/request.json",
+          "sha256": "cdebb1da876534e6fd5cff82fc4e21754402ef3d0d6f2a8c59b48b518243d5f1"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_a/result.json",
+          "sha256": "574c827ec10769f88ca09a026faf63ac2e26d765762370df7b3361e46c5cf1b3"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_a/summary.json",
+          "sha256": "833fa7216998c8e162c06b5d2fe59b7ffd61f403a30ff565bd01bd19e93ceaaa"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_a/actual_1ms.csv",
+          "sha256": "97c1e3c9ca91856fb934cc8aee1724e0dd525dc3d338e12817ecc4ed8c3a4a0d"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_a/original_command_audit.csv",
+          "sha256": "846ea6fdae864b3651c1dd85608921d4a47dfe5881d3d344ef05845ed42258eb"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-rows-latency/rows_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": 4,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-rows-latency/identity.json",
+        "sha256": "d9771649c55a7953c16b7f1d9d0f8817cc75e24e138495ed34aca67ec554ade6"
+      },
+      "committed_routes": {
+        "ordinary": 955,
+        "small_step": 1082,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.006846,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 54.859907,
+      "largest_cycles": [
+        {
+          "cycle": 1932,
+          "target_index": 16,
+          "full_online_ms": 24.389896,
+          "latency": {
+            "critical_environment_ms": 3.1695460000005227,
+            "critical_fk_ms": 0.6245019999995827,
+            "critical_self_ms": 2.3974129999995153,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 6.573852999999907,
+            "qp_assembly_ms": 2.2470730000000003,
+            "qp_ipm_ms": 8.455197000000226,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07630100000000084,
+            "qp_scan_ms": 0.11063000000000045,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 24.21679,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 11,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.085058,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 6.363915999998859,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1935,
+          "target_index": 16,
+          "full_online_ms": 23.311875,
+          "latency": {
+            "critical_environment_ms": 2.4087499999998485,
+            "critical_fk_ms": 0.5287689999996514,
+            "critical_self_ms": 1.8224029999989177,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.092611999999885,
+            "qp_assembly_ms": 1.7916079999999965,
+            "qp_ipm_ms": 6.286409000000276,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07482399999999245,
+            "qp_scan_ms": 0.10320199999999602,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.121848999999997,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 2,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.721854999999998,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 4.901703000000701,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 20.085904,
+          "latency": {
+            "critical_environment_ms": 0.7379360000002722,
+            "critical_fk_ms": 0.15141600000004307,
+            "critical_self_ms": 0.5092550000000973,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 384,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.4988209999999835,
+            "qp_assembly_ms": 1.4956970000000638,
+            "qp_ipm_ms": 11.341295999999602,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.997371000000001,
+            "qp_scan_ms": 0.10543799999999948,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.032899999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.4426119999999543,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 19.265857,
+          "latency": {
+            "critical_environment_ms": 1.5555590000000397,
+            "critical_fk_ms": 0.3163819999999623,
+            "critical_self_ms": 1.0460310000001138,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.1875590000001175,
+            "qp_assembly_ms": 2.3962589999999864,
+            "qp_ipm_ms": 10.351589000000104,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.1607929999999982,
+            "qp_scan_ms": 0.11276399999999853,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.191478,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 18,
+            "caller_voluntary_switches": 5,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 3.0606670000001834,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 166,
+          "target_index": 1,
+          "full_online_ms": 19.242692,
+          "latency": {
+            "critical_environment_ms": 0.7048960000000382,
+            "critical_fk_ms": 0.19374400000000958,
+            "critical_self_ms": 0.6162710000000432,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.649956000000008,
+            "qp_assembly_ms": 1.4882399999999905,
+            "qp_ipm_ms": 11.926919999999996,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.3156169999999996,
+            "qp_scan_ms": 0.07181399999999982,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.207774999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 1.5737490000000132,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 7,
+          "maximum_velocity_rad_s": 0.008557564715463598,
+          "maximum_acceleration_rad_s2": 0.09846656380711818,
+          "maximum_drift_rad": 0.0003900429781891687,
+          "native_converged_cycles": 7
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 21310.985514,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017044906935376955,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 6.264251384878049,
+        "p95": 8.967381,
+        "p99": 11.297126,
+        "maximum": 24.071639,
+        "over16_count": 8,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_b/request.json",
+          "sha256": "64c92c4ffd2537c66c84a3dce49242a5d5ff5932b65f666e5585ec87a1ebce06"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_b/result.json",
+          "sha256": "815aede11cb9c0ef00efd29ef05c534fe5f0a4d946e05c1fd9ca0abc92633dfc"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_b/summary.json",
+          "sha256": "160e84fc17be014619c95860fefd95914d449af4fcc126e439b292005a127e6c"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_b/actual_1ms.csv",
+          "sha256": "97c1e3c9ca91856fb934cc8aee1724e0dd525dc3d338e12817ecc4ed8c3a4a0d"
+        },
+        {
+          "path": "build-deps/c12b-qp20-rows-latency/rows_b/original_command_audit.csv",
+          "sha256": "846ea6fdae864b3651c1dd85608921d4a47dfe5881d3d344ef05845ed42258eb"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-rows-latency/rows_b",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": 4,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": false,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-rows-latency/identity.json",
+        "sha256": "d9771649c55a7953c16b7f1d9d0f8817cc75e24e138495ed34aca67ec554ade6"
+      },
+      "committed_routes": {
+        "ordinary": 955,
+        "small_step": 1082,
+        "restoration": 13
+      },
+      "globalization_statistics": {},
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              6.659101395301015e-05,
+              -8.466106353292868e-05,
+              0.0001476481107515193,
+              3.071002653565191e-11,
+              -0.00019447692390403386,
+              -0.00016172449664175748
+            ],
+            "q": [
+              1.6087559331760344,
+              -0.14894461510483165,
+              1.2546662871878043,
+              -0.04914354553849787,
+              -0.02447125210938862,
+              3.604265862703273
+            ],
+            "v": [
+              -1.2333356613769553e-05,
+              1.6795715911815945e-05,
+              -1.5101585815191498e-05,
+              -1.470178145890344e-13,
+              2.4188097744572493e-05,
+              8.892376196500962e-06
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.005652,
+          "global_cycle": 2043,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 53.774303,
+      "largest_cycles": [
+        {
+          "cycle": 1932,
+          "target_index": 16,
+          "full_online_ms": 24.071639,
+          "latency": {
+            "critical_environment_ms": 3.1452099999995653,
+            "critical_fk_ms": 0.6235470000000021,
+            "critical_self_ms": 2.3613980000003476,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 6.536945000000127,
+            "qp_assembly_ms": 2.045037999999977,
+            "qp_ipm_ms": 8.40798199999972,
+            "qp_iterations": 40,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07810399999999618,
+            "qp_scan_ms": 0.10997699999998645,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.961109,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 8,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.247865,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 6.31920299999944,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 2
+        },
+        {
+          "cycle": 1935,
+          "target_index": 16,
+          "full_online_ms": 21.297353,
+          "latency": {
+            "critical_environment_ms": 2.2547850000009806,
+            "critical_fk_ms": 0.46682100000006166,
+            "critical_self_ms": 1.6705000000004633,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.682210000000353,
+            "qp_assembly_ms": 1.5858290000001034,
+            "qp_ipm_ms": 5.914522000000034,
+            "qp_iterations": 26,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06925699999999324,
+            "qp_scan_ms": 0.10074699999999837,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 21.180142,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 2,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 5.391825000000001,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 4.520154000000165,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 667,
+          "target_index": 4,
+          "full_online_ms": 19.959227,
+          "latency": {
+            "critical_environment_ms": 1.4271149999998123,
+            "critical_fk_ms": 0.2969960000000077,
+            "critical_self_ms": 0.929397000000165,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 2.849631000000019,
+            "qp_assembly_ms": 3.251455999999962,
+            "qp_ipm_ms": 9.912597999999889,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.22046799999999678,
+            "qp_scan_ms": 0.1299430000000008,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 19.881286,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 17,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 2.74454199999985,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 876,
+          "target_index": 6,
+          "full_online_ms": 18.230816,
+          "latency": {
+            "critical_environment_ms": 0.6744750000002853,
+            "critical_fk_ms": 0.14182299999998538,
+            "critical_self_ms": 0.4721490000000883,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 384,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.3913109999998952,
+            "qp_assembly_ms": 1.4371750000000247,
+            "qp_ipm_ms": 10.181520999999975,
+            "qp_iterations": 49,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 3.5164140000000046,
+            "qp_scan_ms": 0.09468599999999583,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.199507999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 3,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 1,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 3,
+            "pool_critical_cpu_ms": 1.3358590000001058,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 696,
+          "target_index": 4,
+          "full_online_ms": 17.79724,
+          "latency": {
+            "critical_environment_ms": 1.834065999999912,
+            "critical_fk_ms": 0.28394600000000714,
+            "critical_self_ms": 1.3026320000000258,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.57981400000007,
+            "qp_assembly_ms": 2.5082060000000865,
+            "qp_ipm_ms": 8.606410000000096,
+            "qp_iterations": 28,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.1360700000000037,
+            "qp_scan_ms": 0.11433900000000108,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.719162,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 7,
+            "caller_voluntary_switches": 4,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 2,
+            "pool_critical_cpu_ms": 3.493685000000135,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 1
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 21,
+          "maximum_velocity_rad_s": 0.02036282841807048,
+          "maximum_acceleration_rad_s2": 0.09833342934206941,
+          "maximum_drift_rad": 0.003969155262653179,
+          "native_converged_cycles": 21
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20290.235514,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0011118570479214697,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 5.3948275624390245,
+        "p95": 7.167736,
+        "p99": 11.364394,
+        "maximum": 23.521936,
+        "over16_count": 7,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a/request.json",
+          "sha256": "92ad7978412539e5c3b082c52ea81e7155f99ac46e88c6c4ce434a07ab2cfb85"
+        },
+        {
+          "path": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a/result.json",
+          "sha256": "9934e06e7cfff3ef6ef966a34fdf23101dfef74946f618fb0ea33cd9f8786946"
+        },
+        {
+          "path": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a/summary.json",
+          "sha256": "d87fc82aedd605639765ca9b15e63d961007c48ad5dc3c7edf2fbceb3ec8f37e"
+        },
+        {
+          "path": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a/actual_1ms.csv",
+          "sha256": "8802c0c542019261cc13d8fe4da8ad7b17264e13df60925b0e24462af48898b9"
+        },
+        {
+          "path": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a/original_command_audit.csv",
+          "sha256": "e06e510b10b7179b5e2e9fd955bbdb2412d8667d86ba5898dd95c2a96fa87206"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-checkpoint-latency/checkpoint_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": false,
+        "latency_rows_hold": false,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": 8,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-checkpoint-latency/identity.json",
+        "sha256": "42837147ebe5021cb052205ef1b04ab16298ce37659041b9b4c5868dd274d9e7"
+      },
+      "committed_routes": {
+        "ordinary": 953,
+        "small_step": 1084,
+        "restoration": 13
+      },
+      "globalization_statistics": {
+        "events": 5,
+        "non_descent_directions": 5
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.005848,
+          "global_cycle": 2029,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 54.839663,
+      "largest_cycles": [
+        {
+          "cycle": 1934,
+          "target_index": 16,
+          "full_online_ms": 23.521936,
+          "latency": {
+            "critical_environment_ms": 2.766448999999893,
+            "critical_fk_ms": 0.6620699999995705,
+            "critical_self_ms": 1.938761000000011,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.761773999999331,
+            "qp_assembly_ms": 2.2879140000000007,
+            "qp_ipm_ms": 7.970643000000109,
+            "qp_iterations": 34,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.028659000000004653,
+            "qp_scan_ms": 0.15538599999999292,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.430698,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 4,
+            "caller_voluntary_switches": 11,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 3.2580100000000023,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 5.529827999999792,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1918,
+          "target_index": 16,
+          "full_online_ms": 21.154283,
+          "latency": {
+            "critical_environment_ms": 2.7799910000003702,
+            "critical_fk_ms": 0.6053769999996295,
+            "critical_self_ms": 2.002185999999795,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.709402999999558,
+            "qp_assembly_ms": 2.000303000000031,
+            "qp_ipm_ms": 7.480211000000054,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06889900000000182,
+            "qp_scan_ms": 0.08986499999998898,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 21.066983999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 11,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 1.07775,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 5.520386999999793,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 1924,
+          "target_index": 16,
+          "full_online_ms": 20.643773,
+          "latency": {
+            "critical_environment_ms": 2.62364100000001,
+            "critical_fk_ms": 0.6103330000002405,
+            "critical_self_ms": 1.8713630000005699,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.446928999999212,
+            "qp_assembly_ms": 1.5182940000001963,
+            "qp_ipm_ms": 5.803619000000253,
+            "qp_iterations": 24,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.02747200000000305,
+            "qp_scan_ms": 0.1297349999999966,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.529704,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 7,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 4.0532319999999995,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 5.235326000000207,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 163,
+          "target_index": 1,
+          "full_online_ms": 18.372913,
+          "latency": {
+            "critical_environment_ms": 0.6860500000000214,
+            "critical_fk_ms": 0.16388400000001344,
+            "critical_self_ms": 0.5633329999999714,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5212760000000158,
+            "qp_assembly_ms": 1.4626749999999902,
+            "qp_ipm_ms": 11.173292000000004,
+            "qp_iterations": 37,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.2266910000000006,
+            "qp_scan_ms": 0.05875299999999939,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 18.32637,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 1.4644300000000166,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 1923,
+          "target_index": 16,
+          "full_online_ms": 16.73558,
+          "latency": {
+            "critical_environment_ms": 1.9962399999995384,
+            "critical_fk_ms": 0.4581659999995935,
+            "critical_self_ms": 1.392257000000452,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.1143170000004226,
+            "qp_assembly_ms": 1.4678989999999885,
+            "qp_ipm_ms": 5.668124999999236,
+            "qp_iterations": 25,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.026177000000004114,
+            "qp_scan_ms": 0.09898100000000909,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 16.635006999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.3846290000000003,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 3.949728999999902,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 2
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 21,
+          "maximum_velocity_rad_s": 0.02036282841807048,
+          "maximum_acceleration_rad_s2": 0.09833342934206941,
+          "maximum_drift_rad": 0.003969155262653179,
+          "native_converged_cycles": 21
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20461.235919,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0011118570479214697,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 5.834821979512195,
+        "p95": 7.808562,
+        "p99": 11.211823,
+        "maximum": 22.2921,
+        "over16_count": 9,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_a/request.json",
+          "sha256": "3d398dfe2de258c95964c0ea9d3e247b291dc58c076c950a78f4782e9aed5cb9"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_a/result.json",
+          "sha256": "5db02ea5fe3419f1beb7648ecd8ced599443b958db4d34279f303ebbc477c231"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_a/summary.json",
+          "sha256": "dd131aa9d89f482179b73493899c821711057d120a0f6f9cf55b723df30a8f88"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_a/actual_1ms.csv",
+          "sha256": "8802c0c542019261cc13d8fe4da8ad7b17264e13df60925b0e24462af48898b9"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_a/original_command_audit.csv",
+          "sha256": "e06e510b10b7179b5e2e9fd955bbdb2412d8667d86ba5898dd95c2a96fa87206"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-combo-latency/combo_a",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": 4,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": 8,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-combo-latency/identity.json",
+        "sha256": "457bd60ac23f2558515870565036a06d93e57523e0bada0992f81a049fd2e141"
+      },
+      "committed_routes": {
+        "ordinary": 953,
+        "small_step": 1084,
+        "restoration": 13
+      },
+      "globalization_statistics": {
+        "events": 5,
+        "non_descent_directions": 5
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.006355,
+          "global_cycle": 2029,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 55.153878,
+      "largest_cycles": [
+        {
+          "cycle": 1934,
+          "target_index": 16,
+          "full_online_ms": 22.2921,
+          "latency": {
+            "critical_environment_ms": 2.223507000000513,
+            "critical_fk_ms": 0.49136400000004965,
+            "critical_self_ms": 1.6694230000000587,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.722275999999415,
+            "qp_assembly_ms": 2.4375209999998333,
+            "qp_ipm_ms": 7.625919000000067,
+            "qp_iterations": 34,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.026756000000005997,
+            "qp_scan_ms": 0.1491840000000053,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 22.217708,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 3.217054000000001,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 4.545600000000594,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1918,
+          "target_index": 16,
+          "full_online_ms": 21.728718,
+          "latency": {
+            "critical_environment_ms": 2.5364670000000977,
+            "critical_fk_ms": 0.5244729999999143,
+            "critical_self_ms": 2.0494100000000293,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.413585999999526,
+            "qp_assembly_ms": 2.3133909999999105,
+            "qp_ipm_ms": 7.640712999999778,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.0797939999999926,
+            "qp_scan_ms": 0.09166200000001368,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 21.592237,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 1.120933,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 5.250117000001442,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 1924,
+          "target_index": 16,
+          "full_online_ms": 20.50434,
+          "latency": {
+            "critical_environment_ms": 2.3597899999989735,
+            "critical_fk_ms": 0.5221159999999059,
+            "critical_self_ms": 1.7111100000001267,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.907377999999962,
+            "qp_assembly_ms": 1.7170510000000831,
+            "qp_ipm_ms": 5.58908399999973,
+            "qp_iterations": 24,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.026376999999996542,
+            "qp_scan_ms": 0.12542200000000037,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.387997,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 7,
+            "caller_voluntary_switches": 6,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 4.217582999999999,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 4.728635000000647,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 163,
+          "target_index": 1,
+          "full_online_ms": 17.965326,
+          "latency": {
+            "critical_environment_ms": 0.6711159999999577,
+            "critical_fk_ms": 0.1574849999999954,
+            "critical_self_ms": 0.5467949999999888,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.485972000000002,
+            "qp_assembly_ms": 1.491185999999999,
+            "qp_ipm_ms": 10.734152999999992,
+            "qp_iterations": 37,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.166322000000001,
+            "qp_scan_ms": 0.056511999999999674,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.910519,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 1.4255670000000165,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 1923,
+          "target_index": 16,
+          "full_online_ms": 17.915665,
+          "latency": {
+            "critical_environment_ms": 1.8205110000011349,
+            "critical_fk_ms": 0.3923769999999993,
+            "critical_self_ms": 1.370222000000143,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.834274999999998,
+            "qp_assembly_ms": 1.8645339999998214,
+            "qp_ipm_ms": 5.901429999999891,
+            "qp_iterations": 25,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.02610799999999358,
+            "qp_scan_ms": 0.1015080000000097,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.815222,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 2,
+            "geometry_projection_ms": 2.717588000000001,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 3.6968580000000806,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 2
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 2050,
+      "samples_1ms": 32800,
+      "accepted_targets": 17,
+      "failure": "planned latency benchmark prefix finished",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": false,
+          "cycles": 21,
+          "maximum_velocity_rad_s": 0.02036282841807048,
+          "maximum_acceleration_rad_s2": 0.09833342934206941,
+          "maximum_drift_rad": 0.003969155262653179,
+          "native_converged_cycles": 21
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 2050,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 32800,
+        "complete": true,
+        "elapsed_ms": 20839.667572,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0011118570479214697,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 32827,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 2050,
+        "mean": 5.627104095121951,
+        "p95": 7.264429,
+        "p99": 11.909828,
+        "maximum": 23.835965,
+        "over16_count": 7,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_b/request.json",
+          "sha256": "5056289131961420ad0abf3c26a5d14510e361a990b2cc4e401e4bd747e27bc6"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_b/result.json",
+          "sha256": "bb455fbee19c1554c8ae61bae818cadd5b109bd450970ce5df6187988a0125ab"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_b/summary.json",
+          "sha256": "f954b7fdc5e4505d5397c8103cd2562a49dc591b0d459f010281bdf1cfa45536"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_b/actual_1ms.csv",
+          "sha256": "8802c0c542019261cc13d8fe4da8ad7b17264e13df60925b0e24462af48898b9"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/combo_b/original_command_audit.csv",
+          "sha256": "e06e510b10b7179b5e2e9fd955bbdb2412d8667d86ba5898dd95c2a96fa87206"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-combo-latency/combo_b",
+      "planned_prefix_complete": true,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": 4,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 2050,
+        "latency_primal_checkpoint": 8,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-combo-latency/identity.json",
+        "sha256": "457bd60ac23f2558515870565036a06d93e57523e0bada0992f81a049fd2e141"
+      },
+      "committed_routes": {
+        "ordinary": 953,
+        "small_step": 1084,
+        "restoration": 13
+      },
+      "globalization_statistics": {
+        "events": 5,
+        "non_descent_directions": 5
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.008102,
+          "global_cycle": 2029,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 53.83324,
+      "largest_cycles": [
+        {
+          "cycle": 1934,
+          "target_index": 16,
+          "full_online_ms": 23.835965,
+          "latency": {
+            "critical_environment_ms": 2.3864600000007563,
+            "critical_fk_ms": 0.5338599999999971,
+            "critical_self_ms": 1.798069999999652,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.063373000000038,
+            "qp_assembly_ms": 2.672281000000112,
+            "qp_ipm_ms": 8.10637800000086,
+            "qp_iterations": 34,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.027733999999995262,
+            "qp_scan_ms": 0.15724600000000066,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 23.727078,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 7,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 3.358129999999999,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 4.864612999998741,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1924,
+          "target_index": 16,
+          "full_online_ms": 22.321226,
+          "latency": {
+            "critical_environment_ms": 2.553836999999781,
+            "critical_fk_ms": 0.5773670000000508,
+            "critical_self_ms": 1.899478000000121,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.426860000000033,
+            "qp_assembly_ms": 1.9942650000000413,
+            "qp_ipm_ms": 5.924471000000267,
+            "qp_iterations": 24,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.03155200000000491,
+            "qp_scan_ms": 0.13131799999999316,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 22.208218,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 5,
+            "caller_voluntary_switches": 6,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 4.396904000000001,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 5.197638000000282,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1918,
+          "target_index": 16,
+          "full_online_ms": 20.318212,
+          "latency": {
+            "critical_environment_ms": 2.483089999999688,
+            "critical_fk_ms": 0.51241599999996,
+            "critical_self_ms": 1.9798030000000022,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.30180700000038,
+            "qp_assembly_ms": 2.0805870000001505,
+            "qp_ipm_ms": 7.566916000000219,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07108399999999904,
+            "qp_scan_ms": 0.0897809999999879,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.218059999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 1.094812,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 5.117130999999109,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 163,
+          "target_index": 1,
+          "full_online_ms": 17.985491,
+          "latency": {
+            "critical_environment_ms": 0.6738659999999674,
+            "critical_fk_ms": 0.15923599999999663,
+            "critical_self_ms": 0.5455150000000103,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.4974690000000013,
+            "qp_assembly_ms": 1.4234380000000044,
+            "qp_ipm_ms": 10.935554000000081,
+            "qp_iterations": 37,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.1437240000000006,
+            "qp_scan_ms": 0.0566399999999998,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.974982999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 2,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 1.4255370000000045,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 1916,
+          "target_index": 16,
+          "full_online_ms": 17.893246,
+          "latency": {
+            "critical_environment_ms": 1.6965329999989454,
+            "critical_fk_ms": 0.4038719999995277,
+            "critical_self_ms": 1.2882399999998295,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.680642999999595,
+            "qp_assembly_ms": 2.244989999999916,
+            "qp_ipm_ms": 7.857675000000199,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06617399999998952,
+            "qp_scan_ms": 0.05676800000000526,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.782875,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 22,
+            "caller_voluntary_switches": 8,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 3.5204339999999057,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 0
+        }
+      ]
+    },
+    {
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 14323,
+      "samples_1ms": 229168,
+      "accepted_targets": 27,
+      "failure": "",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": true,
+          "cycles": 1039,
+          "maximum_velocity_rad_s": 1.0784461397862368e-05,
+          "maximum_acceleration_rad_s2": 6.2997066691852516e-06,
+          "maximum_drift_rad": 9.928740297060479e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_19",
+          "passed": true,
+          "cycles": 1057,
+          "maximum_velocity_rad_s": 1.0879992452529386e-05,
+          "maximum_acceleration_rad_s2": 6.440062721806398e-06,
+          "maximum_drift_rad": 9.949560692030027e-05,
+          "native_converged_cycles": 124
+        },
+        {
+          "name": "danger_20",
+          "passed": true,
+          "cycles": 1087,
+          "maximum_velocity_rad_s": 1.176069271259606e-05,
+          "maximum_acceleration_rad_s2": 3.980920665703325e-05,
+          "maximum_drift_rad": 9.942452349556014e-05,
+          "native_converged_cycles": 27
+        },
+        {
+          "name": "danger_21",
+          "passed": true,
+          "cycles": 1089,
+          "maximum_velocity_rad_s": 1.1847195784872986e-05,
+          "maximum_acceleration_rad_s2": 6.3914799226258755e-06,
+          "maximum_drift_rad": 9.964055768802577e-05,
+          "native_converged_cycles": 1
+        },
+        {
+          "name": "danger_22",
+          "passed": true,
+          "cycles": 1104,
+          "maximum_velocity_rad_s": 1.2221230407513986e-05,
+          "maximum_acceleration_rad_s2": 6.418549530025023e-06,
+          "maximum_drift_rad": 9.987420957498216e-05,
+          "native_converged_cycles": 0
+        },
+        {
+          "name": "danger_23",
+          "passed": true,
+          "cycles": 1224,
+          "maximum_velocity_rad_s": 1.713809425078525e-05,
+          "maximum_acceleration_rad_s2": 3.1625000338242275e-05,
+          "maximum_drift_rad": 9.982097601410334e-05,
+          "native_converged_cycles": 1
+        },
+        {
+          "name": "danger_24",
+          "passed": true,
+          "cycles": 1130,
+          "maximum_velocity_rad_s": 1.2736000275160445e-05,
+          "maximum_acceleration_rad_s2": 6.408362818354654e-06,
+          "maximum_drift_rad": 9.96076673606544e-05,
+          "native_converged_cycles": 178
+        },
+        {
+          "name": "danger_25",
+          "passed": true,
+          "cycles": 1810,
+          "maximum_velocity_rad_s": 4.218818987411318e-06,
+          "maximum_acceleration_rad_s2": 2.231601979155788e-06,
+          "maximum_drift_rad": 9.330868309653795e-05,
+          "native_converged_cycles": 0
+        },
+        {
+          "name": "danger_26",
+          "passed": true,
+          "cycles": 1265,
+          "maximum_velocity_rad_s": 1.3860878159746439e-05,
+          "maximum_acceleration_rad_s2": 6.376756684238374e-06,
+          "maximum_drift_rad": 9.963615884289734e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_27",
+          "passed": true,
+          "cycles": 1489,
+          "maximum_velocity_rad_s": 1.1028723493844079e-05,
+          "maximum_acceleration_rad_s2": 6.326018848345468e-06,
+          "maximum_drift_rad": 9.93243089890683e-05,
+          "native_converged_cycles": 0
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 14323,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 229168,
+        "complete": true,
+        "elapsed_ms": 252891.567219,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0011118570479214697,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 229195,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "count": 14323,
+        "mean": 7.352363810514557,
+        "p95": 8.667162,
+        "p99": 9.351828,
+        "maximum": 22.678763,
+        "over16_count": 9,
+        "percentile_method": "nearest rank"
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/full_combo/request.json",
+          "sha256": "cd1c0b7883022a53f481962526f8cdf2900a9a38165c7fed9d68634ce78d3488"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/full_combo/result.json",
+          "sha256": "aefb964e652ea56ad8be3b9029adb6657c75bd7a03abd1d5db2da35921aa14a7"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/full_combo/summary.json",
+          "sha256": "c0d90b11a41b88f0aabfb2b6fd795e73cf07b3255b070b63977a9437b5201228"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/full_combo/actual_1ms.csv",
+          "sha256": "f8eb47529b14eeefc82678e1f2a64c527463f41833eb03fd82e409d4ccfefd05"
+        },
+        {
+          "path": "build-deps/c12b-qp20-combo-latency/full_combo/original_command_audit.csv",
+          "sha256": "51bc7a8779c4386cad31083574a0b1cc99addd7c237a0b46e361d43ec5ae3797"
+        }
+      ],
+      "case": "build-deps/c12b-qp20-combo-latency/full_combo",
+      "planned_prefix_complete": false,
+      "options": {
+        "latency_retain_failed_rows": true,
+        "latency_rows_hold": 4,
+        "latency_eager_correction": false,
+        "latency_prebuild_phase": true,
+        "latency_benchmark_commits": 0,
+        "latency_primal_checkpoint": 8,
+        "latency_riccati_metric": false
+      },
+      "build_identity": {
+        "path": "build-deps/c12b-qp20-combo-latency/identity.json",
+        "sha256": "457bd60ac23f2558515870565036a06d93e57523e0bada0992f81a049fd2e141"
+      },
+      "committed_routes": {
+        "ordinary": 1773,
+        "small_step": 12537,
+        "restoration": 13
+      },
+      "globalization_statistics": {
+        "events": 5,
+        "non_descent_directions": 5
+      },
+      "phase_transitions": [
+        {
+          "after": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "analytic_state_preserved": true,
+          "before": {
+            "a": [
+              0.00019450664950210195,
+              -3.0357660829594124e-12,
+              -1.8810827895343607e-05,
+              -6.057921728814218e-05,
+              1.2870127232282765e-05,
+              -9.645322734952444e-05
+            ],
+            "q": [
+              1.6087556065939046,
+              -0.1488873648788107,
+              1.2546653147143723,
+              -0.0492381725093933,
+              -0.024469403690713588,
+              3.604264718833345
+            ],
+            "v": [
+              -1.2351025688306372e-05,
+              1.0408340855860843e-14,
+              4.343558041020046e-06,
+              1.4124404174899186e-05,
+              -8.896496877294074e-06,
+              2.2473127886390998e-05
+            ]
+          },
+          "damping_weight": 0.001,
+          "duration_ms": 0.006198,
+          "global_cycle": 2029,
+          "included_in_first_cycle_work": true,
+          "max_solver_iterations": 20,
+          "near_stationary_cost_tolerance": 0.0002,
+          "qp_warm_start_reset": true,
+          "target_index": 17
+        }
+      ],
+      "startup_phase_preparation_ms": 54.266044,
+      "largest_cycles": [
+        {
+          "cycle": 1934,
+          "target_index": 16,
+          "full_online_ms": 22.678763,
+          "latency": {
+            "critical_environment_ms": 2.271344000000841,
+            "critical_fk_ms": 0.5052829999999675,
+            "critical_self_ms": 1.704535000000007,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.815606000000194,
+            "qp_assembly_ms": 2.475150999999869,
+            "qp_ipm_ms": 7.621103999999832,
+            "qp_iterations": 34,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.027269000000003984,
+            "qp_scan_ms": 0.1547430000000105,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 22.569947,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 5,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 3.3767619999999994,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 4.628709999999536,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1924,
+          "target_index": 16,
+          "full_online_ms": 20.654309,
+          "latency": {
+            "critical_environment_ms": 2.3914970000000757,
+            "critical_fk_ms": 0.5057360000002009,
+            "critical_self_ms": 1.7165819999998,
+            "dense_hint_solves": 12,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 4.930779000000385,
+            "qp_assembly_ms": 1.865400000000136,
+            "qp_ipm_ms": 5.649115000000165,
+            "qp_iterations": 24,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.03386799999999823,
+            "qp_scan_ms": 0.1251489999999933,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.550086999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 6,
+            "caller_voluntary_switches": 9,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 3,
+            "geometry_projection_ms": 4.195295999999999,
+            "ipm_calls": 5,
+            "pool_critical_cpu_ms": 4.746633999999528,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 2,
+          "nonlinear_restorations": 3
+        },
+        {
+          "cycle": 1918,
+          "target_index": 16,
+          "full_online_ms": 20.134307,
+          "latency": {
+            "critical_environment_ms": 2.4771050000003125,
+            "critical_fk_ms": 0.48173700000025965,
+            "critical_self_ms": 1.9330860000004169,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 5.1661900000001815,
+            "qp_assembly_ms": 2.129430000000184,
+            "qp_ipm_ms": 7.522240999999667,
+            "qp_iterations": 35,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.07001499999999794,
+            "qp_scan_ms": 0.09106199999999376,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 20.00703,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 9,
+            "caller_voluntary_switches": 5,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 1,
+            "geometry_projection_ms": 1.09089,
+            "ipm_calls": 7,
+            "pool_critical_cpu_ms": 5.012043999999882,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 1
+        },
+        {
+          "cycle": 163,
+          "target_index": 1,
+          "full_online_ms": 17.953588,
+          "latency": {
+            "critical_environment_ms": 0.6942630000000422,
+            "critical_fk_ms": 0.160690000000005,
+            "critical_self_ms": 0.5787200000000048,
+            "dense_hint_solves": 6,
+            "dense_metric_directions": 192,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 1.5445359999999853,
+            "qp_assembly_ms": 1.4541830000000004,
+            "qp_ipm_ms": 10.907175000000052,
+            "qp_iterations": 37,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 2.1371979999999997,
+            "qp_scan_ms": 0.05805600000000055,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.932807999999998,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 0,
+            "caller_voluntary_switches": 3,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 1.4898519999999582,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 1,
+          "nonlinear_restorations": 0
+        },
+        {
+          "cycle": 1916,
+          "target_index": 16,
+          "full_online_ms": 17.777534,
+          "latency": {
+            "critical_environment_ms": 1.7659140000003681,
+            "critical_fk_ms": 0.395285000000023,
+            "critical_self_ms": 1.2722800000004586,
+            "dense_hint_solves": 18,
+            "dense_metric_directions": 0,
+            "execution_geometry_ms": 0.0,
+            "pool_prepare_ms": 3.676700999999838,
+            "qp_assembly_ms": 2.0868330000000697,
+            "qp_ipm_ms": 8.168149999999969,
+            "qp_iterations": 39,
+            "qp_optimality_ms": 0.0,
+            "qp_polish_ms": 0.06737399999998672,
+            "qp_scan_ms": 0.06152699999999811,
+            "riccati_hint_solves": 0,
+            "riccati_metric_directions": 0,
+            "shadow_maximum_clearance_error_m": 0.0
+          },
+          "detail": {
+            "caller_cpu_ms": 17.711147,
+            "caller_involuntary_switches": 0,
+            "caller_major_faults": 0,
+            "caller_minor_faults": 21,
+            "caller_voluntary_switches": 5,
+            "constraint_refinements": 0,
+            "geometry_projection_calls": 0,
+            "geometry_projection_ms": 0.0,
+            "ipm_calls": 8,
+            "pool_critical_cpu_ms": 3.5417649999986978,
+            "pool_major_faults": 0,
+            "pool_minor_faults": 0
+          },
+          "geometry_iterations": 3,
+          "nonlinear_restorations": 0
+        }
+      ]
+    }
+  ],
+  "paired_prefix_trials": {
+    "prepared_metric": [
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_a",
+        "candidate": "build-deps/c12b-qp20-latency/prepared_metric_a",
+        "baseline_maximum_ms": 30.229486,
+        "candidate_maximum_ms": 25.26134,
+        "maximum_reduction_fraction": 0.16434768358284357
+      },
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_b",
+        "candidate": "build-deps/c12b-qp20-latency/prepared_metric_b",
+        "baseline_maximum_ms": 26.736237,
+        "candidate_maximum_ms": 33.446671,
+        "maximum_reduction_fraction": -0.2509864795109351
+      }
+    ],
+    "rows": [
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_a",
+        "candidate": "build-deps/c12b-qp20-rows-latency/rows_a",
+        "baseline_maximum_ms": 30.229486,
+        "candidate_maximum_ms": 24.389896,
+        "maximum_reduction_fraction": 0.1931752991102793
+      },
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_b",
+        "candidate": "build-deps/c12b-qp20-rows-latency/rows_b",
+        "baseline_maximum_ms": 26.736237,
+        "candidate_maximum_ms": 24.071639,
+        "maximum_reduction_fraction": 0.09966241696615719
+      }
+    ],
+    "combo": [
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_a",
+        "candidate": "build-deps/c12b-qp20-combo-latency/combo_a",
+        "baseline_maximum_ms": 30.229486,
+        "candidate_maximum_ms": 22.2921,
+        "maximum_reduction_fraction": 0.26257098780971666
+      },
+      {
+        "baseline": "build-deps/c12b-qp20-latency/baseline_b",
+        "candidate": "build-deps/c12b-qp20-combo-latency/combo_b",
+        "baseline_maximum_ms": 26.736237,
+        "candidate_maximum_ms": 23.835965,
+        "maximum_reduction_fraction": 0.10847719520140386
+      }
+    ]
+  },
+  "prefix_pooled_maxima_ms": {
+    "prepared_metric": {
+      "baseline": 30.229486,
+      "candidate": 33.446671
+    },
+    "rows": {
+      "baseline": 30.229486,
+      "candidate": 24.389896
+    },
+    "combo": {
+      "baseline": 30.229486,
+      "candidate": 23.835965
+    }
+  },
+  "repeat_commands_exactly_equal": {
+    "prepared_metric": true,
+    "rows": true,
+    "combo": true
+  },
+  "full_task_passed_cases": [
+    "build-deps/c12b-qp20-combo-latency/full_combo"
+  ],
+  "selected_case": "build-deps/c12b-qp20-combo-latency/full_combo",
+  "selected_passed": true,
+  "selected_all_observed_maximum_ms": 23.835965,
+  "all_experimental_maximum_ms": 43.530905,
+  "historical_full_qp20": {
+    "path": "assets/environment_fields/c12b_proxy_30mm/merit_qp20_validation.json",
+    "sha256": "d650767a82dd945c58cf2d476a56cc99cba52a10e707c3be0dd63a737dab1158"
+  },
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "python_tests": 10,
+    "repeat_configuration_pairs_verified": [
+      [
+        "baseline_a",
+        "baseline_b"
+      ],
+      [
+        "prepared_metric_a",
+        "prepared_metric_b"
+      ],
+      [
+        "rows_a",
+        "rows_b"
+      ],
+      [
+        "combo_a",
+        "combo_b"
+      ]
+    ],
+    "full_and_short_combo_settings_equal_except_benchmark_limit": true,
+    "selected_result_sha256": "aefb964e652ea56ad8be3b9029adb6657c75bd7a03abd1d5db2da35921aa14a7",
+    "files": [
+      {
+        "path": "tools/run_c12b_qp20_latency.py",
+        "sha256": "dd69a0657b416f07a5466b1e6b9881082f46f8ed806e6d0c516923657895e57a"
+      },
+      {
+        "path": "tools/run_c12b_qp20_restoration_latency.py",
+        "sha256": "94aa857ecde28dbd068935fb0bec92799e08abdf6462f6560a05e7e3fb49400c"
+      },
+      {
+        "path": "tools/run_c12b_qp20_rows_latency.py",
+        "sha256": "89c1d75bf371ac3ae7b94bf827095d8e24bf679e772afe5b2c93cb07e2b88c12"
+      },
+      {
+        "path": "tools/run_c12b_qp20_checkpoint_latency.py",
+        "sha256": "4cece42bc2e41d2f430eb3fe1351dd524ee82b20d0e19c49f2fba491decb0759"
+      },
+      {
+        "path": "tools/run_c12b_qp20_combo_latency.py",
+        "sha256": "812c277a6b95959e0b590387d4d2f7052e7d61ea9575a61f268accb4a6ed723c"
+      },
+      {
+        "path": "tools/audit_c12b_qp20_latency.py",
+        "sha256": "c604b78ae89c2510526dea85748e9c5b67dc0a61a1d70a76775846d1b8ab3bba"
+      },
+      {
+        "path": "tests/offline/test_c12b_qp20_latency.py",
+        "sha256": "9ae09fc81dd06d782a14b87e2ed248ccad06e194e7b29ed88d7234f614484c50"
+      },
+      {
+        "path": "build-deps/c12b-qp20-combo-latency/verification.log",
+        "sha256": "5f6ee46cf9695fd367b7a59bff77eddc51f3bd030333c359acd601348baa6cb2"
+      },
+      {
+        "path": "build-deps/c12b-qp20-combo-latency/prefix_case_list.json",
+        "sha256": "2e550562569b578f7663e6bb83d9cd833a7aac561cb53818e869ffc2ef8597d5"
+      }
+    ]
+  }
+}

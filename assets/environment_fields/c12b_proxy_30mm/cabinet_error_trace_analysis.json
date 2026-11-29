@@ -1,0 +1,111 @@
+{
+  "schema": "microimpc.c12b-cabinet-error-trace-analysis.v1",
+  "date": "2026-11-24",
+  "analysis_complete": true,
+  "hardware_run_passed": false,
+  "scope": "offline raw syscall trace and read-only cabinet error detail; not an end-to-end root-cause proof",
+  "facts": {
+    "acknowledged_sequences": [
+      0,
+      52
+    ],
+    "numbered_acks_seen": 53,
+    "failed_sequence": 53,
+    "cabinet_error_before_tcp_close": {
+      "text": "ERR: Error level triggered",
+      "line": 471,
+      "host_unix_s": 1795512076.834678
+    },
+    "tcp_close": {
+      "line": 473,
+      "host_unix_s": 1795512076.834754
+    },
+    "error_to_close_ms": 0.07605552673339844,
+    "cabinet_error_from_first_send_ms": 852.6790142059326,
+    "data_ack_deadline_expired_at_failure": false,
+    "maximum_successful_ack_wait_ms": 16.844618,
+    "sent_packets": 54,
+    "motion_packets_sent": 0,
+    "mpc_used": false,
+    "stop_reply_received": false,
+    "first_two_send_gap_ms": 20.002115,
+    "each_packet_duration_ms": 16,
+    "actual_startup_order": "send0; waitACK0; send1; waitACK1; paced send/wait",
+    "maximum_send_gap_ms": 20.002115,
+    "maximum_release_lateness_ms": 8.155964,
+    "late_phase_ack_wait_mean_ms": 0.82685775,
+    "all_data_writes_returned_full_size": true
+  },
+  "cabinet_detail": {
+    "consequence": [
+      "请随后补充完整"
+    ],
+    "ext_desc": [
+      "trajectory flow timeout when running a continuous trajectory*"
+    ],
+    "inner_code": "0001000500A10002",
+    "inner_desc": [
+      "1核在连续运行轨迹没有结束时，1核轨迹点数据接收超时"
+    ],
+    "name": "BM_DTC_E02",
+    "reason": [
+      "请随后补充完整"
+    ],
+    "suggest": [
+      "请随后补充完整"
+    ],
+    "user_code": "System-2001"
+  },
+  "error_reporting_gap": {
+    "source": "src/transport/agilebot_client.cpp::recvAckUntil",
+    "observed": "ERR text remains buffered while ACK parser waits; subsequent EOF replaces the reported cause",
+    "impact": "current summary omits the explicit cabinet error; raw trace preserves it"
+  },
+  "interpretation": {
+    "confirmed": "cabinet reported an error level and closed the stream, while controller history reports core-1 trajectory-data receive timeout",
+    "host_timing_concern": "the first two stationary packets were not prefetched together; observed first send gap exceeds a single packet duration",
+    "not_proven": [
+      "cabinet internal queue occupancy and consumption start",
+      "whether this timeout occurs in TCP intake or the internal forwarding/servo path",
+      "that startup gap alone caused the later core-1 timeout",
+      "whether cache parameter settings caused this failure"
+    ],
+    "later_fast_ack_scope": "ACK waits drop after seq43; this alone does not demonstrate queue recovery or healthy servo consumption"
+  },
+  "runtime_modified": false,
+  "robot_commands_sent_by_agent": false,
+  "files": [
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_failure_20261124_172113/host_tcp_trace.log",
+      "sha256": "9360a93f3769dd9f63d7a40c212fe619b6f57e8cea21a9eeba97e8e2f09b4ad6"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261124_172113_242971/request.json",
+      "sha256": "2454e75eebda8ffe45b368723a173655d9e808102f5405b94334d8fff714bc0c"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261124_172113_242971/result.json",
+      "sha256": "e5d507013777e0ebab813530ba09c25f51a5b066c98b56c5c7e587f60b11f9f5"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261124_172113_242971/packets.jsonl",
+      "sha256": "9ca7d4022de9217e920c255c3c84bf6de12076b3d590e79ef2efa68c6ce3409f"
+    },
+    {
+      "path": "example/python/output/c12b_comm_test/20261124_172113_242971/after_readonly.json",
+      "sha256": "34939cf39d6eaf93657fa8261f8b64b850d6476f39e86388e37e358431656518"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_failure_20261124_172113/inspection.json",
+      "sha256": "1979487ab63e44952222444703a5790390850e41221a7cacab89edc57f8707e6"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_failure_20261124_172113/System-2001_detail.json",
+      "sha256": "a7acb1a29442c353edf3e442740a6727dcabc647bd3fcd0d80e71c2b56394525"
+    },
+    {
+      "path": "build-deps/hardware-checks/c12b_hold_failure_20261124_172113/Servo-2024_detail.json",
+      "sha256": "5ed750ccf09e63b80204e809409c338aaf2ad070bd5ff31e2c145def1a257d71"
+    }
+  ]
+}

@@ -1,0 +1,1858 @@
+{
+  "schema": "microimpc.c12b-isolated-depth-trials.v1",
+  "robot_transport_opened": false,
+  "scope": "ten independent offline trials; each resets to original goal 17 at rest; not full-task completion",
+  "all_depths_tested": true,
+  "passed": true,
+  "accepted_count": 10,
+  "total": 10,
+  "initial_position_rad": [
+    1.6087552167503718,
+    -0.14894362449398724,
+    1.2546655791539827,
+    -0.049237311563792296,
+    -0.024470010903701045,
+    3.604266087807706
+  ],
+  "maximum_cycles_per_target": 1000,
+  "identity": {
+    "entry_sha256": "bad75c0e81a2517ca0bc79600ab419c0d61eb924ce8c0b8e8def0f136706a3fb",
+    "task_sha256": "b41b791a9e8f76c03c43785141bed404a387ff162c50a0dac525a329989eecad",
+    "original_task_sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e",
+    "helper": {
+      "inputs": {
+        "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+        "provider_inputs": {
+          "schema": "microimpc-native-build-v1",
+          "sources": {
+            "experimental_bspline_provider.cpp": "801abc7618181a2fe12a0b917d9ee0b6db6518482dfac47c7fdc4a13a8a26976",
+            "experimental_bspline_provider.h": "a5223c103aaf078dd5c23f55bdfb0d93ca6eccda9fb6c18c27c81851b81e95d3",
+            "compare_bspline.cpp": "736675e387a300a5adfb8ed0f96a337e4f081b06543b25870720b153760a905f",
+            "shua_self_collision.cpp": "2d94b6b16b452e505a6b04254dd577ba915675f974fc125dc0d9cd713db16ddd",
+            "shua_self_collision.h": "17c77410c0ea95fc3580bff92c790051906bfa7ed71f702cd10800eab1c89233",
+            "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+            "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+            "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+            "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+            "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+            "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+            "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+            "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+            "self_pair_key.h": "1a09eb0b498a3d2c23a1e535e2307831d80d4a6b5112c1bb6199227ee7e4ad52",
+            "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+            "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+            "shua_sphere_bounds.h": "d6c4eda3b06faeb91c24ab16e1324d84da3b6cd31f0db76cc71f9df887bb8f8e",
+            "shua_sphere_query.cpp": "5cc4a642d0e1564974d5d1f09d23aadb34749290f59d7f09a6b7894a4216c402",
+            "fused_bspline_query.cpp": "b947d879828e69c019e5d6d98bb4524e920f20c9a7a496e5ac2663ea66e9a6db",
+            "fused_bspline_query.h": "fe3068baba5027e7dad9b5cfd0661fc639b4136d9dcb4e37059c77d70a43d3b5",
+            "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+            "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+            "fused_bspline_cell_cache.inc": "02f6da8d198f16a2437e6e21f3a35d632dfe9d605f7cc2185cd63b2fa3803c2d",
+            "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+            "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+            "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+            "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+            "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+            "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+            "query_batch_executor.h": "c2fea898884ff5c05882457d10bba53fc1927ee70ce90320e6acb8b602a4ae6f",
+            "owned_query_executor.h": "ce57da55e16e7d4fc7fa0b63c8d04e2d477c00612aba98de41b496a0092f1ce5",
+            "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+            "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+            "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+            "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+            "hpipm_replay_json.h": "b7dbdc5ba26b7a25743621d4cea40f5e06e23d8a7c6b7d28d36249e88ea805cb",
+            "hpipm_replay.cpp": "7cb9ec1984d5e2890625ed2216dcb49f38c43d717375a12f2ac4b3e375514cee",
+            "hpipm_replay_checks.cpp": "275d1fa1afc9dd4a6a3ca19245e53600111d11dc2c2a02a3410118fc17d0faca",
+            "pose_jacobian.h": "d2b79a36bc842a2e483a579e7a5c41fc0cabffe14ea0cf9d309aad65c40971c8",
+            "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+            "self_motion_certificate.h": "0aaf3119884751adcd4c78b151f5182d2cf8c2b09c8c6d55ee34f5c9ec82c68a",
+            "environment_motion_certificate.h": "b2cc8212327086e1f5bc100341f640e02b2516689bd272c7ca1bcf19d4b538a3",
+            "run_target_sequence.cpp": "cf61bd2a0cfc65ed93dbe5223e46b9516d83b3310acb7f143d567e2df12e2efa",
+            "target_sequence_config.h": "32bf008e209907fef21824d1c40390f09ff9ab5a98f5ab4da5731f262db79b98",
+            "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+            "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+            "realtime_profile.h": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb",
+            "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51",
+            "offline_cycle_policy.h": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a",
+            "offline_cycle_policy_checks.cpp": "76a879fb51dcf6e9dbef66fdf676b4c124fd8d6c472677bb6ddddb40502a726a",
+            "robot_hardware_probe.cpp": "71ebc40b4e38d2beb0508982eace780eb71174b6e9f82fd15ad53b6261ec730a",
+            "pose_jacobian_checks.cpp": "591e66cc8942933ab4b67d209181f9cfa91aea9742858976cca0d07b235e45d0",
+            "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+            "sampling_density_checks.cpp": "28d433a0015a3ae99a7aa8951c05b5735b5e4216455f6ee2165743b035f0537a",
+            "realtime_profile_checks.cpp": "5343dbc330d495b5c7c88ccb32eedd4b054732767534a5204776bc1765ad4d7a",
+            "feedback_schedule.h": "f22270081bbed897627542d4c3d7180578157a142f7d995a81ba4d3939e86631",
+            "cpu_residency_checks.cpp": "7b9b10cb8a4ecc21966a56d5955b7fc5e235c75f635faf4560f62c6dd9ed7052",
+            "run_optimized_realtime.cpp": "0a8de95f6fec4bab39fb99b70b117b5c5dbcab0f06d17297fafb4fbfb6964f19",
+            "run_feedback_sequence.cpp": "5121b3a17ba961d2abe85c1c28395e675fd7a572eb875aeb487b9de37363808e",
+            "query_replay.cpp": "58e715bf19510f3cc4b864da05775baca68ce0ddec8fc46887a3f493cff1e156",
+            "prepare_bspline_fused.py": "30a5b7b385b7a877d47d3dc3ad1453f1c3be13e695f3d8ccea5512739210a9a7",
+            "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+            "CMakeLists.txt": "6d0d2e3c2458492a6d8caee547c7436906dc612615a5107ff1707058b5cc3897"
+          },
+          "public_headers": {
+            "microi_mpc/cbf/cbf_config.h": "3b180bdb1dd576622be967fe78ab6d4513c9823f9290740bc8e50127f7e35c91",
+            "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+            "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+            "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+            "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+            "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+            "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+            "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+            "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+            "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+            "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+            "microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+            "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+            "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+            "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+            "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+            "microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+            "microi_mpc/mpc/hpipm_solver.h": "66b2cf0b1e3cac81fa4c7d3dcd509ae9f7c1d852b2198d3541fad512a1ff3036",
+            "microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+            "microi_mpc/mpc/mpc_solver.h": "84105871aa92c15b0f34c9c8c8149ed08f9c7403a50a4eefbdbf3a96764e02c5",
+            "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+            "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+            "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+            "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+            "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+            "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+            "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+            "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+            "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+            "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+            "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+            "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+            "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+            "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+            "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+            "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+            "microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+            "microi_mpc/runtime/microi_mpc_runtime.h": "fc75c6f410a1fe4116a1576a75fef7696061e0b67a82c2994377355ea447b0a9",
+            "microi_mpc/runtime/realtime_loop.h": "e1604a809fdcf86ee0bfd186915f6798161f4a2d4cfe88f9047ffa90c2c5206b",
+            "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+            "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+            "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+            "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+            "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+            "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+            "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+          },
+          "build": {
+            "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+            "CMAKE_CXX_COMPILER_ID": "GNU",
+            "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+            "CMAKE_BUILD_TYPE": "Release",
+            "CMAKE_CXX_FLAGS": "",
+            "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+            "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+          }
+        },
+        "sources": {
+          "safe_stop.h": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9",
+          "main.cpp": "0b15cbde09a4526fb852451413f0e5b5c97bd7786beac0c2e2f05b3f21b10a88",
+          "safe_stop_checks.cpp": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a",
+          "nearest_safe_stop.h": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba",
+          "nearest_safe_stop_checks.cpp": "4894c34e57a3c4d66027eaff68349d9fe3f97771576247bb03e265442ac1d11b",
+          "CMakeLists.txt": "fa35ee0c086ff227d6676b46bacffa540d0fd8c4be89420b781bd775452a436f"
+        },
+        "archives": {
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/libexperimental_bspline_provider.a": "2ac5ce95943ccd8aae38e5384030828827ae45f7b7885c26e38269de7b80aceb",
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_static.a": "0ee1753a1a7ab781b215000f20b6c079d9c2237315539c195694def8c241fd09",
+          "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_shua.a": "4b8facdf6d9a44c9dd2f3673994a54b802024b63e1ad838164f22ba9216ec526"
+        }
+      },
+      "binary_sha256": "b3ca49791ec44a52a9f50bcdebe1b55d25f019fbfc69a1004d624476685bd5d1"
+    }
+  },
+  "trials": [
+    {
+      "name": "danger_18",
+      "requested_distance_m": 0.025,
+      "measured_distance_m": 0.025000064697997114,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 45,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 45,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0004637189428759406,
+        "minimum_original_environment_h_m": 0.007290158041918626,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 720,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 2.181553180516581e-05,
+      "last20_max_acceleration_rad_s2": 0.000924075673949497,
+      "last20_max_drift_rad": 5.848935435117525e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18",
+      "result_sha256": "40f812acf806602cf2881d895b5b3080a823c29b4c7cd762519e71ed1157692f",
+      "request_sha256": "a56e2d82fd11b70480fac6436255f776706644e0e12f70d6b9fe5aea728871a4",
+      "trajectory_sha256": "c4f3af857ba299c5603052d81a1b79a543a51012b889160b9050da6f466bd287",
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005015628112534451,
+          "original_environment_h_m": 0.007327825053385341,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -1.7771226129564546e-05,
+        "first_blocked_raw_index": 67,
+        "first_blocked_raw_time_s": 0.06700000000000005,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.10133533390941073,
+        "parking_minimum_h_m": 0.0005015628112534451,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 103,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.607397749978928,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.05248917823045897,
+          -0.02591528497777512,
+          3.604266087807706
+        ],
+        "preparation_ms": 350.416123,
+        "raw_prefix_queries": 68,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 245,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 58,
+        "selected_raw_time_s": 0.058000000000000045
+      },
+      "execution_goal_rad": [
+        1.607397749978928,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.05248917823045897,
+        -0.02591528497777512,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529215239e-05
+    },
+    {
+      "name": "danger_19",
+      "requested_distance_m": 0.015,
+      "measured_distance_m": 0.015000183845236313,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 70,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 70,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0006429025092368495,
+        "minimum_original_environment_h_m": 0.005113996484963863,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1120,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 2.1905564778798315e-05,
+      "last20_max_acceleration_rad_s2": 0.0009376219028746023,
+      "last20_max_drift_rad": 5.0796432766508914e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19",
+      "result_sha256": "72208942540980ac9b215b6c101ec7bea96538f119e74f9c7d8518962ea61884",
+      "request_sha256": "e64581f5d990ee5179a47303b6a853e5de4d232432fde18ab3055b0f92c409cc",
+      "trajectory_sha256": "ea601f4b620b0005f0e5449478afd195bb4ac6fac5fde01db0be02f6719df049",
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0007301117086173247,
+          "original_environment_h_m": 0.0051994067213824435,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -5.124156369586657e-05,
+        "first_blocked_raw_index": 289,
+        "first_blocked_raw_time_s": 0.2890000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.3996227609630189,
+        "parking_minimum_h_m": 0.0007301117086172137,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 401,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.728416021712335,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.07766519489601119,
+          -0.00822550614243311,
+          3.604266087807706
+        ],
+        "preparation_ms": 1288.624349,
+        "raw_prefix_queries": 290,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 430,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 287,
+        "selected_raw_time_s": 0.2870000000000002
+      },
+      "execution_goal_rad": [
+        1.728416021712335,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.07766519489601119,
+        -0.00822550614243311,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 7.501282046140645e-05
+    },
+    {
+      "name": "danger_20",
+      "requested_distance_m": 0.005,
+      "measured_distance_m": 0.005000139380803566,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 44,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 44,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0005118060790667375,
+        "minimum_original_environment_h_m": 0.007338020390277873,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 704,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 7.515714887332378e-06,
+      "last20_max_acceleration_rad_s2": 0.00014177104962808756,
+      "last20_max_drift_rad": 5.630942910589409e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20",
+      "result_sha256": "f8cdaa89286d8555252feb1f5bf6bef348e4d38accc852e797f8d0dfb19d93e5",
+      "request_sha256": "808527084b6326b2c878f008dbf3201acca7604b5bef9ee7d5b240761991c703",
+      "trajectory_sha256": "8fb24e4ade9874815b7b63bf054cc8e9e517fe69e9865dd71bd1b97c2c1cc38f",
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005235327020451877,
+          "original_environment_h_m": 0.007349692109306569,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.798966175230152e-05,
+        "first_blocked_raw_index": 60,
+        "first_blocked_raw_time_s": 0.060000000000000046,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.08910520740310131,
+        "parking_minimum_h_m": 0.0005235327020448685,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 91,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.6074287067503719,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.04994344749117579,
+          -0.025034919645607837,
+          3.604266087807706
+        ],
+        "preparation_ms": 314.454493,
+        "raw_prefix_queries": 61,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 294,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 51,
+        "selected_raw_time_s": 0.05100000000000004
+      },
+      "execution_goal_rad": [
+        1.6074287067503719,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.04994344749117579,
+        -0.025034919645607837,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529383854e-05
+    },
+    {
+      "name": "danger_21",
+      "requested_distance_m": -0.002,
+      "measured_distance_m": -0.0019999091780016492,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 65,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 65,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0007050629584672718,
+        "minimum_original_environment_h_m": 0.00517544261933961,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1040,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 2.3569495677633556e-05,
+      "last20_max_acceleration_rad_s2": 0.0006776430513796462,
+      "last20_max_drift_rad": 6.170818320905269e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21",
+      "result_sha256": "4f83959d76a4e13e980f4be1a200546faa44d8cdc52efd9f48f3f8bdf3de1003",
+      "request_sha256": "a31a86c61cf675d8f12ae914a07450beeefb49a52d57d581fe624550675473cd",
+      "trajectory_sha256": "ec96912952245a68774635871596bb3064c34b49fddda94916c3a33979177d5d",
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0008243601313612808,
+          "original_environment_h_m": 0.005290346740468049,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0002266104689904233,
+        "first_blocked_raw_index": 273,
+        "first_blocked_raw_time_s": 0.2730000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.399155532279737,
+        "parking_minimum_h_m": 0.0008243601313610726,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 401,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.727996799205882,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.059561729347109994,
+          -0.010704120525944117,
+          3.604266087807706
+        ],
+        "preparation_ms": 917.847476,
+        "raw_prefix_queries": 274,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 456,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 271,
+        "selected_raw_time_s": 0.2710000000000002
+      },
+      "execution_goal_rad": [
+        1.727996799205882,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.059561729347109994,
+        -0.010704120525944117,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602528480757e-05
+    },
+    {
+      "name": "danger_22",
+      "requested_distance_m": -0.005,
+      "measured_distance_m": -0.004999947524378087,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 44,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 44,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.000511294991892697,
+        "minimum_original_environment_h_m": 0.0073375116952597505,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 704,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 1.3951682969092053e-05,
+      "last20_max_acceleration_rad_s2": 0.0002871050681405342,
+      "last20_max_drift_rad": 7.026211686155664e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22",
+      "result_sha256": "d1060bb1148055f7c56a6bc4fc60c1198d29c532d6d2340a00302739d8bd7bb0",
+      "request_sha256": "b9521ffbeaf25258579d63ac63d2ce1558a466e56b4cb749b97736e1517a2ec5",
+      "trajectory_sha256": "996860c7fd45b6cf6945b71f99e40c736bd3624d1204300155625b467767b303",
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005235327020451877,
+          "original_environment_h_m": 0.007349692109306569,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.798966175230152e-05,
+        "first_blocked_raw_index": 60,
+        "first_blocked_raw_time_s": 0.060000000000000046,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.08910520740310131,
+        "parking_minimum_h_m": 0.0005235327020448685,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 91,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.6074287067503719,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.049346014081767586,
+          -0.0249048209756022,
+          3.604266087807706
+        ],
+        "preparation_ms": 295.561187,
+        "raw_prefix_queries": 61,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 321,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 51,
+        "selected_raw_time_s": 0.05100000000000004
+      },
+      "execution_goal_rad": [
+        1.6074287067503719,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.049346014081767586,
+        -0.0249048209756022,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529383507e-05
+    },
+    {
+      "name": "danger_23",
+      "requested_distance_m": -0.01,
+      "measured_distance_m": -0.009999865012559048,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 63,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 63,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0008541825093528898,
+        "minimum_original_environment_h_m": 0.005320281023601048,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1008,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 4.392686284536957e-05,
+      "last20_max_acceleration_rad_s2": 0.0006407923755020892,
+      "last20_max_drift_rad": 9.418826236847443e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23",
+      "result_sha256": "b842eee833a1222196f97501dea0554e50f50335f09211406b8bc58aabf0fbf3",
+      "request_sha256": "af63ce6ffb202d0e7e86ea5c5411f5ad822a4b6f878ded91f69d9b390eba7b30",
+      "trajectory_sha256": "68c63173f5af3b27fd52642bfe3b0c1b0ad831c68961eb2d17d9028105c75a98",
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0008839030485734716,
+          "original_environment_h_m": 0.005350377001789877,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0002626165717390713,
+        "first_blocked_raw_index": 268,
+        "first_blocked_raw_time_s": 0.2680000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.39883404499639835,
+        "parking_minimum_h_m": 0.0008839030485734716,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 400,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.7277089130400536,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.04603935549913967,
+          -0.01167818664509052,
+          3.604266087807706
+        ],
+        "preparation_ms": 1210.253629,
+        "raw_prefix_queries": 269,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 468,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 266,
+        "selected_raw_time_s": 0.2660000000000002
+      },
+      "execution_goal_rad": [
+        1.7277089130400536,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.04603935549913967,
+        -0.01167818664509052,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602493162828e-05
+    },
+    {
+      "name": "danger_24",
+      "requested_distance_m": -0.02,
+      "measured_distance_m": -0.019999803215502557,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 43,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 43,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0005118040344100435,
+        "minimum_original_environment_h_m": 0.0073380183551890465,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 688,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 1.485554943750958e-05,
+      "last20_max_acceleration_rad_s2": 0.0006779209769577881,
+      "last20_max_drift_rad": 5.942043120117646e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24",
+      "result_sha256": "d3787ce694e0ee9155564a585b4d24508715ec30d88a294a69725f9f834ed8d6",
+      "request_sha256": "741dc414eafee1555c481d65aec91af57824cc105d7959946b81dfd39916e6a6",
+      "trajectory_sha256": "17c0a03045f6ce99061c0518ff66512ca42f39572c827e0508606041e727424a",
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005235327020451877,
+          "original_environment_h_m": 0.007349692109306569,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.798966175230152e-05,
+        "first_blocked_raw_index": 60,
+        "first_blocked_raw_time_s": 0.060000000000000046,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.08910520740310131,
+        "parking_minimum_h_m": 0.0005235327020448685,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 91,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.6074287067503719,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.04899481739542409,
+          -0.024793336461525314,
+          3.604266087807706
+        ],
+        "preparation_ms": 308.076489,
+        "raw_prefix_queries": 61,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 354,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 51,
+        "selected_raw_time_s": 0.05100000000000004
+      },
+      "execution_goal_rad": [
+        1.6074287067503719,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.04899481739542409,
+        -0.024793336461525314,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529383854e-05
+    },
+    {
+      "name": "danger_25",
+      "requested_distance_m": -0.03,
+      "measured_distance_m": -0.029999857352596207,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 65,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 65,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0006989426031142764,
+        "minimum_original_environment_h_m": 0.005164467829350539,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1040,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 1.5046742502212618e-05,
+      "last20_max_acceleration_rad_s2": 0.0007052048991932107,
+      "last20_max_drift_rad": 4.02875730647987e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25",
+      "result_sha256": "66f143bd383d781f0e44eb3124fcf27f49dc99f19b7530f6433c705ade4814e0",
+      "request_sha256": "b02a2fb050140698587ed253130661fd6f4f3212854f33ed3b9c74b59db99314",
+      "trajectory_sha256": "6f9148b541f8e639bc66b4022124317fbe55de7443acd1ebcaba5a120aec7017",
+      "nearest_safe_stop": {
+        "candidates_tested": 2,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0007287313167413256,
+          "original_environment_h_m": 0.005194661491256587,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.0006023672026346847,
+        "first_blocked_raw_index": 260,
+        "first_blocked_raw_time_s": 0.2600000000000002,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.3988935078829333,
+        "parking_minimum_h_m": 0.0007287313167416448,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 400,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.72776212603575,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.03573755703770545,
+          -0.013670207282831576,
+          3.604266087807706
+        ],
+        "preparation_ms": 1129.974429,
+        "raw_prefix_queries": 261,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 498,
+        "rejected_candidates": [
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 258,
+        "selected_raw_time_s": 0.2580000000000002
+      },
+      "execution_goal_rad": [
+        1.72776212603575,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.03573755703770545,
+        -0.013670207282831576,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602526390415e-05
+    },
+    {
+      "name": "danger_26",
+      "requested_distance_m": -0.04,
+      "measured_distance_m": -0.03999993306470605,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 43,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 43,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0005118029656199038,
+        "minimum_original_environment_h_m": 0.007338017291401329,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 688,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 2.248432393235115e-05,
+      "last20_max_acceleration_rad_s2": 0.0009067040183944739,
+      "last20_max_drift_rad": 6.0236874625980985e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26",
+      "result_sha256": "a33bde7f9ac49f55f2e36663fffb972b0091af1dad75ebc1a1ae860394ab4464",
+      "request_sha256": "2d1c3b0c2badae0b1d4ce9af7f5588d79422b4dac98e7cca8544647c83fd00fc",
+      "trajectory_sha256": "12311d7aeea97fcc5f25cbd489c2d4d6889405f0a3b99594a993e2f274a91738",
+      "nearest_safe_stop": {
+        "candidates_tested": 9,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005235327020451877,
+          "original_environment_h_m": 0.007349692109306569,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -6.798966175230152e-05,
+        "first_blocked_raw_index": 60,
+        "first_blocked_raw_time_s": 0.060000000000000046,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.08910520740310131,
+        "parking_minimum_h_m": 0.0005235327020448685,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 91,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.6074287067503719,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.04881542469256005,
+          -0.02471108911583376,
+          3.604266087807706
+        ],
+        "preparation_ms": 310.3801,
+        "raw_prefix_queries": 61,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 390,
+        "rejected_candidates": [
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met",
+          "endpoint reserve not met"
+        ],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 51,
+        "selected_raw_time_s": 0.05100000000000004
+      },
+      "execution_goal_rad": [
+        1.6074287067503719,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.04881542469256005,
+        -0.02471108911583376,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376602529383854e-05
+    },
+    {
+      "name": "danger_27",
+      "requested_distance_m": -0.05,
+      "measured_distance_m": -0.04999998841338604,
+      "passed": true,
+      "returncode": 0,
+      "failure": "",
+      "cycles": 64,
+      "continuous_time_physical_limits": {
+        "passed": true,
+        "cycles": 64,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "dense_audit": {
+        "before_commit": true,
+        "minimum_model_h_m": 0.0005492559292322607,
+        "minimum_original_environment_h_m": 0.005013988265071143,
+        "minimum_original_self_h_m": null,
+        "sample_period_s": 0.001,
+        "samples": 1024,
+        "scope": "declared sphere/field plus original convex proxy; sampled, not continuous collision certification"
+      },
+      "last20_max_velocity_rad_s": 2.064898909901137e-05,
+      "last20_max_acceleration_rad_s2": 0.0008192018392120642,
+      "last20_max_drift_rad": 5.453876400274282e-05,
+      "case": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27",
+      "result_sha256": "93fe615c955a493d83f06e06880c783f0563f428c1c1453072fd2461dfa279f3",
+      "request_sha256": "f0df7e2e24291661b64de78776d5a347290d0fd4ea8613934b4dc6ac9fa76d2f",
+      "trajectory_sha256": "caa48359d96d78f33560455232492bce478cb127feb492b0a60f625c9b1d7175",
+      "nearest_safe_stop": {
+        "candidates_tested": 1,
+        "enabled": true,
+        "endpoint_geometry": {
+          "model_h_m": 0.0005787080497794156,
+          "original_environment_h_m": 0.005043870040662313,
+          "original_self_h_m": null
+        },
+        "endpoint_reserve_m": 0.0005,
+        "first_blocked_raw_h_m": -0.00019623636381635277,
+        "first_blocked_raw_index": 252,
+        "first_blocked_raw_time_s": 0.25200000000000017,
+        "frozen_for_target": true,
+        "initial_state": {
+          "a": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.6087552167503718,
+            -0.14894362449398724,
+            1.2546655791539827,
+            -0.049237311563792296,
+            -0.024470010903701045,
+            3.604266087807706
+          ],
+          "v": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "parking_duration_s": 0.39903110804151604,
+        "parking_minimum_h_m": 0.0005787080497794156,
+        "parking_profile_csv": "nearest_stop_1_parking.csv",
+        "parking_samples": 401,
+        "parking_terminal_acceleration": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parking_terminal_velocity": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "position_rad": [
+          1.7278853244734933,
+          -0.14894362449398724,
+          1.2546655791539827,
+          -0.03048924812482104,
+          -0.016137538264158265,
+          3.604266087807706
+        ],
+        "preparation_ms": 858.569356,
+        "raw_prefix_queries": 253,
+        "raw_profile_csv": "nearest_stop_1_raw.csv",
+        "raw_samples": 549,
+        "rejected_candidates": [],
+        "sampling_period_s": 0.001,
+        "scope": "MIR parking reference checked on 1 ms grid; actual MPC cubics checked before every commit",
+        "selected_raw_index": 251,
+        "selected_raw_time_s": 0.25100000000000017
+      },
+      "execution_goal_rad": [
+        1.7278853244734933,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.03048924812482104,
+        -0.016137538264158265,
+        3.604266087807706
+      ],
+      "execution_goal_error_rad_diagnostic": 9.376590815328087e-05
+    }
+  ],
+  "unsafe_goal_policy": "nearest_safe_point",
+  "runner_sha256": "f9a3479beea08d05254471e9bd38afabeb47964c911cf47a0f92435381dfc88b",
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/summary.json",
+      "sha256": "ae0afcc2cb535d4973522b21264e8947f79f40893e7c6e68c05792b598e5a488"
+    },
+    {
+      "path": "tools/run_c12b_dangerous_depth_trials.py",
+      "sha256": "f9a3479beea08d05254471e9bd38afabeb47964c911cf47a0f92435381dfc88b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/result.json",
+      "sha256": "40f812acf806602cf2881d895b5b3080a823c29b4c7cd762519e71ed1157692f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/request.json",
+      "sha256": "a56e2d82fd11b70480fac6436255f776706644e0e12f70d6b9fe5aea728871a4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/actual_1ms.csv",
+      "sha256": "c4f3af857ba299c5603052d81a1b79a543a51012b889160b9050da6f466bd287"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/nearest_stop_1_raw.csv",
+      "sha256": "cd44332de9d9b79a31affc167afd1b5fce276fd1ed986219502bb295bd9d074b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_18/nearest_stop_1_parking.csv",
+      "sha256": "ffab8b02174a43702a89b9e2fe657e9bb32a133e79d6df8b45267cad20635d9b"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/result.json",
+      "sha256": "72208942540980ac9b215b6c101ec7bea96538f119e74f9c7d8518962ea61884"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/request.json",
+      "sha256": "e64581f5d990ee5179a47303b6a853e5de4d232432fde18ab3055b0f92c409cc"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/actual_1ms.csv",
+      "sha256": "ea601f4b620b0005f0e5449478afd195bb4ac6fac5fde01db0be02f6719df049"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/nearest_stop_1_raw.csv",
+      "sha256": "a3e4cbdb5312d283b038c551c28463f0ea32d013bdeaf085b9411d76635d637a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_19/nearest_stop_1_parking.csv",
+      "sha256": "6f722d4e5227903fc5846b130c45f3140a47f8077f441c9f16418e0e0eea3c88"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/result.json",
+      "sha256": "f8cdaa89286d8555252feb1f5bf6bef348e4d38accc852e797f8d0dfb19d93e5"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/request.json",
+      "sha256": "808527084b6326b2c878f008dbf3201acca7604b5bef9ee7d5b240761991c703"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/actual_1ms.csv",
+      "sha256": "8fb24e4ade9874815b7b63bf054cc8e9e517fe69e9865dd71bd1b97c2c1cc38f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/nearest_stop_1_raw.csv",
+      "sha256": "df08f0f4b9db5fd463f72a2f6ddfe196590b79b58ad4c6312e3ad14af710c0eb"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_20/nearest_stop_1_parking.csv",
+      "sha256": "5d186f52c035d8b7a06f4583664fdc914496162eb8ac39976681b7eba8f5e516"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/result.json",
+      "sha256": "4f83959d76a4e13e980f4be1a200546faa44d8cdc52efd9f48f3f8bdf3de1003"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/request.json",
+      "sha256": "a31a86c61cf675d8f12ae914a07450beeefb49a52d57d581fe624550675473cd"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/actual_1ms.csv",
+      "sha256": "ec96912952245a68774635871596bb3064c34b49fddda94916c3a33979177d5d"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/nearest_stop_1_raw.csv",
+      "sha256": "9784275d4c826a36792534b994c80a0c02e3228c210b0b35efebdab1bb9187ae"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_21/nearest_stop_1_parking.csv",
+      "sha256": "9c39967934c839fdf05a5d2f75981610a0c2dd34be0017fe787d92dd14412563"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/result.json",
+      "sha256": "d1060bb1148055f7c56a6bc4fc60c1198d29c532d6d2340a00302739d8bd7bb0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/request.json",
+      "sha256": "b9521ffbeaf25258579d63ac63d2ce1558a466e56b4cb749b97736e1517a2ec5"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/actual_1ms.csv",
+      "sha256": "996860c7fd45b6cf6945b71f99e40c736bd3624d1204300155625b467767b303"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/nearest_stop_1_raw.csv",
+      "sha256": "b28d7242ae41462a6cb4e42d38d8c65f3f35cee196c576f3867fcc06da3ce738"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_22/nearest_stop_1_parking.csv",
+      "sha256": "eb9cd4228653bbef5d4ad82c112538c5ff15491728b286ad433aca57ddb98171"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/result.json",
+      "sha256": "b842eee833a1222196f97501dea0554e50f50335f09211406b8bc58aabf0fbf3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/request.json",
+      "sha256": "af63ce6ffb202d0e7e86ea5c5411f5ad822a4b6f878ded91f69d9b390eba7b30"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/actual_1ms.csv",
+      "sha256": "68c63173f5af3b27fd52642bfe3b0c1b0ad831c68961eb2d17d9028105c75a98"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/nearest_stop_1_raw.csv",
+      "sha256": "c9e9049ff7b86f93f271a20824705b689ac5010006c42d4350dab01b5c554674"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_23/nearest_stop_1_parking.csv",
+      "sha256": "cfa6355133495e78c299775b41c75a37c1a03a7ef47cce618cff61d53e62d5c3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/result.json",
+      "sha256": "d3787ce694e0ee9155564a585b4d24508715ec30d88a294a69725f9f834ed8d6"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/request.json",
+      "sha256": "741dc414eafee1555c481d65aec91af57824cc105d7959946b81dfd39916e6a6"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/actual_1ms.csv",
+      "sha256": "17c0a03045f6ce99061c0518ff66512ca42f39572c827e0508606041e727424a"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/nearest_stop_1_raw.csv",
+      "sha256": "3b5dcdbc87577d49c1bd43ef4c25c14b12e1fb97097fc651e59153e709cb0c23"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_24/nearest_stop_1_parking.csv",
+      "sha256": "149a3f585f2d1dc1a973e3c776681e464be9cf4291c22b5beb9a5c1466fbea9c"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/result.json",
+      "sha256": "66f143bd383d781f0e44eb3124fcf27f49dc99f19b7530f6433c705ade4814e0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/request.json",
+      "sha256": "b02a2fb050140698587ed253130661fd6f4f3212854f33ed3b9c74b59db99314"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/actual_1ms.csv",
+      "sha256": "6f9148b541f8e639bc66b4022124317fbe55de7443acd1ebcaba5a120aec7017"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/nearest_stop_1_raw.csv",
+      "sha256": "8c6d6cd3c00e4caef14af30f4f5577a30b53255d63178cece229b5e582e5ff62"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_25/nearest_stop_1_parking.csv",
+      "sha256": "1f5bd2ea00fba087d4ca922368e0e35b7428085e21fff80c5790b286324359b1"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/result.json",
+      "sha256": "a33bde7f9ac49f55f2e36663fffb972b0091af1dad75ebc1a1ae860394ab4464"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/request.json",
+      "sha256": "2d1c3b0c2badae0b1d4ce9af7f5588d79422b4dac98e7cca8544647c83fd00fc"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/actual_1ms.csv",
+      "sha256": "12311d7aeea97fcc5f25cbd489c2d4d6889405f0a3b99594a993e2f274a91738"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/nearest_stop_1_raw.csv",
+      "sha256": "1434aeddd95e205def11a72c43c60c7e28b6aa689fe970f76e5cb2430a6913de"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_26/nearest_stop_1_parking.csv",
+      "sha256": "6cb9270ea8f03f40b8239c2beb5e3acf29570749cd719b816339527c8ac944b8"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/result.json",
+      "sha256": "93fe615c955a493d83f06e06880c783f0563f428c1c1453072fd2461dfa279f3"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/request.json",
+      "sha256": "f0df7e2e24291661b64de78776d5a347290d0fd4ea8613934b4dc6ac9fa76d2f"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/actual_1ms.csv",
+      "sha256": "caa48359d96d78f33560455232492bce478cb127feb492b0a60f625c9b1d7175"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/build_identity.json",
+      "sha256": "42b9920904f1da452aea0399e8d5434f05bec579a5bc6147c504169d4c2e5870"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/nearest_stop_1_raw.csv",
+      "sha256": "e22f6ef5df18bd4879f51b483ae8c229747d868a9c7a835474ebb496a5bb0bbb"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-goals/isolated_nearest_final/danger_27/nearest_stop_1_parking.csv",
+      "sha256": "da95ffe826bc4ec53e2fa6c445f1ddf49f1d249e429400ec7967f920a760544f"
+    }
+  ],
+  "current_native_inputs": {
+    "inputs": {
+      "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+      "provider_inputs": {
+        "schema": "microimpc-native-build-v1",
+        "sources": {
+          "experimental_bspline_provider.cpp": "801abc7618181a2fe12a0b917d9ee0b6db6518482dfac47c7fdc4a13a8a26976",
+          "experimental_bspline_provider.h": "a5223c103aaf078dd5c23f55bdfb0d93ca6eccda9fb6c18c27c81851b81e95d3",
+          "compare_bspline.cpp": "736675e387a300a5adfb8ed0f96a337e4f081b06543b25870720b153760a905f",
+          "shua_self_collision.cpp": "2d94b6b16b452e505a6b04254dd577ba915675f974fc125dc0d9cd713db16ddd",
+          "shua_self_collision.h": "17c77410c0ea95fc3580bff92c790051906bfa7ed71f702cd10800eab1c89233",
+          "shua_group_query.cpp": "6886d761904fe020058178e68ad19547bdbe5e0b5e48d301c377656529923162",
+          "shua_group_query.h": "3df35bc46d465bb5256876da8a4a4ece703d3f754173aace035fc15395b5e053",
+          "shua_minimum_query.cpp": "0bd76c4d159e7bd794e0da7472594ba0d453ab594d71d9372cecc6fdbeef8c73",
+          "shua_refit_policy.h": "4c91ff20b5a26b408b4dd1251162d4fb8646384940a9bb1364735734158a267d",
+          "prepare_shua_refit.py": "a5af8a6c0c25b7a5f540f9ec69ec674d79dffdb7becb6eb2e0263e41b25658c2",
+          "shua_bvh_builder.h": "496f8a125613616932329be925c3b0678f815ee0a1c9c5bafb39750ea936fcd9",
+          "prepare_shua_model.py": "18baf4bc7fad0c870ec4816becb48f9f36ef5e3bcdecc74a3cee0f1984536847",
+          "shua_rounding.h": "89e740ff89f0f5bfe2db723b6b3d601bb741ef96be34fe4eb2f6b0eb80c13b84",
+          "self_pair_key.h": "1a09eb0b498a3d2c23a1e535e2307831d80d4a6b5112c1bb6199227ee7e4ad52",
+          "affine_field_bounds.h": "cc6b5d8d2fef514c7d232dbc767359c24da7dcaec6dbed1dd4af4a82efbedf86",
+          "affine_field_bounds.cpp": "50f49e5472011128263e65fd874e84fe4bd97cf5359c6445e51be9ae095201e5",
+          "shua_sphere_bounds.h": "d6c4eda3b06faeb91c24ab16e1324d84da3b6cd31f0db76cc71f9df887bb8f8e",
+          "shua_sphere_query.cpp": "5cc4a642d0e1564974d5d1f09d23aadb34749290f59d7f09a6b7894a4216c402",
+          "fused_bspline_query.cpp": "b947d879828e69c019e5d6d98bb4524e920f20c9a7a496e5ac2663ea66e9a6db",
+          "fused_bspline_query.h": "fe3068baba5027e7dad9b5cfd0661fc639b4136d9dcb4e37059c77d70a43d3b5",
+          "fused_bspline_finish.inc": "a84ccb2e70692c6f6a768cbb731fb49e79c36a2f2cb2fdfdbc62a080c4d8d65b",
+          "fused_bspline_support.inc": "aba2e0141b81a6eb776693d521ef88e2ac52dadd3366a2ac230202dd4f053a65",
+          "fused_bspline_cell_cache.inc": "02f6da8d198f16a2437e6e21f3a35d632dfe9d605f7cc2185cd63b2fa3803c2d",
+          "fused_bspline_bounds.inc": "1c4e4fde6acf728ab05f85006165448f7ceca78b14bc6f7c3ff3dee2b352b5bc",
+          "fused_bspline_tiled.inc": "af8ff0f24008f7206d8ce2f48aaa05ce8966d2c2fa057ddb5215dff51a09e1e0",
+          "fused_bspline_dense.inc": "7af71aed46be1d6d11dd493259866ebc8ee0d7e0f0e2d2525c82f9bae4d23e28",
+          "fused_bspline_gradient.inc": "df182b7bedaa8d7c9c2a4ae985f206d21d8f0b653f220f6edd1f7c4d62217fda",
+          "fused_bspline_weights.inc": "37f92dddb5d921233fb964603752b02ec98d0a75cff88af976f1687bc94057cc",
+          "fused_bspline_direct_bounds.inc": "411ffa2702c8de6b6e7bc2d1b91f5d476c4b63e401f4199436680c405ad592b6",
+          "query_batch_executor.h": "c2fea898884ff5c05882457d10bba53fc1927ee70ce90320e6acb8b602a4ae6f",
+          "owned_query_executor.h": "ce57da55e16e7d4fc7fa0b63c8d04e2d477c00612aba98de41b496a0092f1ce5",
+          "query_thread_stats.h": "633e0bb554d4c1b6dad75d56cd58f85b88b205e0bc53d64346bb5a0535fbc80c",
+          "selection_buffer.h": "14961a4558173b7c1d7601133c4a9f13302fc3e1c400fe51b73ef1aebc395bd3",
+          "repeat_admission.h": "b1206609f010d8f9df1615a4de740300264cdad877dfc9088bf6a9855d9a7a3b",
+          "hpipm_initialization_variants.h": "0ba90b54c7e785ee2a28ddc4f9295ca9ba9f547d02fe248e4df6f3e295cf04ef",
+          "hpipm_replay_json.h": "b7dbdc5ba26b7a25743621d4cea40f5e06e23d8a7c6b7d28d36249e88ea805cb",
+          "hpipm_replay.cpp": "7cb9ec1984d5e2890625ed2216dcb49f38c43d717375a12f2ac4b3e375514cee",
+          "hpipm_replay_checks.cpp": "275d1fa1afc9dd4a6a3ca19245e53600111d11dc2c2a02a3410118fc17d0faca",
+          "pose_jacobian.h": "d2b79a36bc842a2e483a579e7a5c41fc0cabffe14ea0cf9d309aad65c40971c8",
+          "sphere_centers.h": "548735076b2855b1296923629ba226acc04de97dd36f9d879535f80cddbe8ec4",
+          "self_motion_certificate.h": "0aaf3119884751adcd4c78b151f5182d2cf8c2b09c8c6d55ee34f5c9ec82c68a",
+          "environment_motion_certificate.h": "b2cc8212327086e1f5bc100341f640e02b2516689bd272c7ca1bcf19d4b538a3",
+          "run_target_sequence.cpp": "cf61bd2a0cfc65ed93dbe5223e46b9516d83b3310acb7f143d567e2df12e2efa",
+          "target_sequence_config.h": "32bf008e209907fef21824d1c40390f09ff9ab5a98f5ab4da5731f262db79b98",
+          "caller_affinity.h": "cb781eff63c0184329e966493fcee8b8d0c8465e25f1ee8c10d76476433a8888",
+          "query_realtime.h": "cf2fd9d22ce3e6e0340b723b13f1621a64b5aba4844252082e219c569fdd2c40",
+          "realtime_profile.h": "985f36fbc4344d7ae0541ebea95a872ff25b6baae4b442340412d846d20724fb",
+          "cpu_residency.h": "8f337e1cd1b4a1c26a855455eab4d950fa5581c0aa63027969679695cbb2fd51",
+          "offline_cycle_policy.h": "944c546606a974a15724428720e5e314bee82d435a69abe904b7c195d8beab0a",
+          "offline_cycle_policy_checks.cpp": "76a879fb51dcf6e9dbef66fdf676b4c124fd8d6c472677bb6ddddb40502a726a",
+          "robot_hardware_probe.cpp": "71ebc40b4e38d2beb0508982eace780eb71174b6e9f82fd15ad53b6261ec730a",
+          "pose_jacobian_checks.cpp": "591e66cc8942933ab4b67d209181f9cfa91aea9742858976cca0d07b235e45d0",
+          "prediction_sampling.h": "fa060947db0d4a23988ba38cf3ac9b1dcc8397a1a3cbbdce0462a6eaf56a0cf5",
+          "sampling_density_checks.cpp": "28d433a0015a3ae99a7aa8951c05b5735b5e4216455f6ee2165743b035f0537a",
+          "realtime_profile_checks.cpp": "5343dbc330d495b5c7c88ccb32eedd4b054732767534a5204776bc1765ad4d7a",
+          "feedback_schedule.h": "f22270081bbed897627542d4c3d7180578157a142f7d995a81ba4d3939e86631",
+          "cpu_residency_checks.cpp": "7b9b10cb8a4ecc21966a56d5955b7fc5e235c75f635faf4560f62c6dd9ed7052",
+          "run_optimized_realtime.cpp": "0a8de95f6fec4bab39fb99b70b117b5c5dbcab0f06d17297fafb4fbfb6964f19",
+          "run_feedback_sequence.cpp": "5121b3a17ba961d2abe85c1c28395e675fd7a572eb875aeb487b9de37363808e",
+          "query_replay.cpp": "58e715bf19510f3cc4b864da05775baca68ce0ddec8fc46887a3f493cff1e156",
+          "prepare_bspline_fused.py": "30a5b7b385b7a877d47d3dc3ad1453f1c3be13e695f3d8ccea5512739210a9a7",
+          "prepare_shua_groups.py": "5c5852439c2b9b0e81b4642b01dd08150ddcd737d6d1fd9105ef9bd64a342e56",
+          "CMakeLists.txt": "6d0d2e3c2458492a6d8caee547c7436906dc612615a5107ff1707058b5cc3897"
+        },
+        "public_headers": {
+          "microi_mpc/cbf/cbf_config.h": "3b180bdb1dd576622be967fe78ab6d4513c9823f9290740bc8e50127f7e35c91",
+          "microi_mpc/cbf/cbf_constraint_builder.h": "b90f8d617355b90a54ccb73fb270c2e0e8c5ebbad72451f3adf6d66862d8fcda",
+          "microi_mpc/cbf/cbf_row.h": "fecc2e99a7e33643cb964416d9d2c363e6091db736a2a8b4a7543da2142ae31f",
+          "microi_mpc/cbf/constraint_rows.h": "839e457ac9948843b12477d8783eacbdb24a87642074c3cd37c223c12479e94a",
+          "microi_mpc/collision/collision_query.h": "839d8edd0fd512afdc50b64e0f0d463688c81ee70957ecc820d4b26822d0d368",
+          "microi_mpc/collision/dynamic_obstacles.h": "7d937d2e0984aa078497b77d9b816200294cb99b13f4f2cec713d5f3d918005f",
+          "microi_mpc/collision/prediction_geometry_provider.h": "a2b5871826a9f205b3e12f1603ebc5f125c2168162ff491e392ee7d16ac67b63",
+          "microi_mpc/collision/scene_loader.h": "5bc4e4a57d0d1547443b677c8f815192e90b53e7a2176d8705b40bec5dfc7675",
+          "microi_mpc/constants.h": "a38352de0e0323ee5f0f3fa32714299ed6859a8f7c04a3134f818a906e525e88",
+          "microi_mpc/error.h": "126f8c0a007bfa8abe37df0c6499a4b78a937bda28af55ac5aa6baba67fe7a2c",
+          "microi_mpc/estimation/delay_estimate.h": "c283a000d4333469106ec481824ef49b593b6918fd2379c958dab02131f491a0",
+          "microi_mpc/estimation/servo_feedback.h": "0cf04e5d613b2b407f500fac4df4dfb37c38364a756d0a02cbff197fa22028b7",
+          "microi_mpc/estimation/state_estimator.h": "12de50d69c94d7215718dc9d5ee1faaeb274d57f7b4310ceb2597be656a1b4d1",
+          "microi_mpc/logger.h": "e73c104b3693508d07a5eb58843074019fbb22ae4c515d442c25a27eb6dd90cc",
+          "microi_mpc/microi_mpc.h": "6ecfcdd2b78cccdd197834ed8f50dcb4cb64c989172b21a570ad663117c42ece",
+          "microi_mpc/mpc/clarabel_solver.h": "42c9ec02ba08ab098e1bdf3620b35d20dfed1e395adf2904cf4d3357a2e1e3eb",
+          "microi_mpc/mpc/feedback_mpc_solver.h": "755499cda2719aa7326e77be0ebf05a567dea9b4e2fa2341b5de9eca4593bb02",
+          "microi_mpc/mpc/hpipm_solver.h": "66b2cf0b1e3cac81fa4c7d3dcd509ae9f7c1d852b2198d3541fad512a1ff3036",
+          "microi_mpc/mpc/mpc_config.h": "bc027fb1b79bb4b77b453129fe5901b47c545d5254ea05703614f196a2f68fa6",
+          "microi_mpc/mpc/mpc_solver.h": "84105871aa92c15b0f34c9c8c8149ed08f9c7403a50a4eefbdbf3a96764e02c5",
+          "microi_mpc/mpc/osqp_solver.h": "a6d2174408bbed8eb830f584a6b6008337528ef0e029b7bda2dd6357345f262c",
+          "microi_mpc/mpc/piqp_solver.h": "5eadb2204771a8fada11f644b4bf3bfc102578e8245745309886cd6610356405",
+          "microi_mpc/planner/cell_planner_base.h": "9ac0ed37715056721360162976976293f69976f28f7a5a5bb7b4b47e6be821ff",
+          "microi_mpc/planner/rrt_planner.h": "f1c649c7f81889ddaee8cfe190f3c23aa31452f0f954aa989afe800958a3979c",
+          "microi_mpc/planner/rrt_walk.h": "4933a9af9e90b5d0e8f02b2627f9a3669dd469d4df1aba05b0bb22774d0446c0",
+          "microi_mpc/planner/workspace_planner.h": "cb7f8031040a2b3631fbf6e8d42885260b6854f22b016d1dc5ff447d7789f27b",
+          "microi_mpc/reference/mir_p2p.h": "27ca8e33d772e4ddf84e752d9690ad6a346c228aa71089fe11115b03ff09063c",
+          "microi_mpc/reference/mir_realtime_source.h": "e66aed801c24ae30267cf30e4c16633eca49131dfba3fba713a24a9667af28f5",
+          "microi_mpc/reference/nominal_reference.h": "8e240f34ba1a4844e6915862274d1ea4d838ca28118fe4cce7a57e7bb8c4012a",
+          "microi_mpc/reference/nominal_source.h": "dc196ce55b79d1e6447bc935557f70f4fcb488e32fb6752dc8fe81f67948b5f5",
+          "microi_mpc/reference/reference_buffer.h": "3aa58eb0da128d5cad80768a6ea04e090c89571f7371b1e7f7cdd5732af7716f",
+          "microi_mpc/reference/regulate_setpoint.h": "07594cf01b0a4370346afc15bcf8b902263541df6f78732d9cbef032ff0118ed",
+          "microi_mpc/reference/target_reference.h": "e3663e1832838e11b3757aa6d6016e0b90501c5267f0c6396570bc29883c3ac5",
+          "microi_mpc/reference/trajectory_csv.h": "052e6d801858c1b210e428a5c31124560abfb751daf852572c9aaa8b31a8528f",
+          "microi_mpc/robot_model/jbt_c12a_limits.h": "c184717fb47f766984b77a372c651afc2f3f1bf8480b173555793922d8510654",
+          "microi_mpc/robot_model/joint_limit.h": "89e02ea2d453901e25af3c3e7f3438d5fd5d8cd514171bf1d2be2081afcc2767",
+          "microi_mpc/robot_model/robot_model_adapter.h": "4959571095e73419150339fca4500d0dbe268c337b02d11a7de1b4e6c3b9e337",
+          "microi_mpc/runtime/microi_mpc_runtime.h": "fc75c6f410a1fe4116a1576a75fef7696061e0b67a82c2994377355ea447b0a9",
+          "microi_mpc/runtime/realtime_loop.h": "e1604a809fdcf86ee0bfd186915f6798161f4a2d4cfe88f9047ffa90c2c5206b",
+          "microi_mpc/safety/analytic_limits.h": "d8381736ec20370dae4890b1d0a1dc4e907f181c51ed954622501f9de0666ea5",
+          "microi_mpc/safety/safety_limiter.h": "f9fe456bbd5fdf7b8218f82b69a19711a80a0737276fdacbadccc4aca1d78c40",
+          "microi_mpc/transport/agilebot_client.h": "4c8f0adba673869ad3fd141c95ea4ae5dac15b779d2d41b1ba67ba52191e2ee2",
+          "microi_mpc/transport/agilebot_codec.h": "00b3a75a3cb5c2da8480aeff722d05e2787b8fdb5a17fd97e38a658ebac24416",
+          "microi_mpc/transport/recording_transport.h": "2d2fdcdb5faf1bd5f417406ea0d65f3a662706de8496ba79b01eb06965ffa92f",
+          "microi_mpc/types.h": "9460d743ff5098a877705acd32cbe7f4b559fe47027540b082268674a5698aa9",
+          "microi_mpc/version.h": "bf1add43b6b683f991d554c94b061c9c8e0f2d3c0bb1190283f644260223c666"
+        },
+        "build": {
+          "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+          "CMAKE_CXX_COMPILER_ID": "GNU",
+          "CMAKE_CXX_COMPILER_VERSION": "11.4.0",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "CMAKE_INTERPROCEDURAL_OPTIMIZATION": ""
+        }
+      },
+      "sources": {
+        "safe_stop.h": "79d423a2b5768a09361c8199ee387b4e15807b23cb45cf1db2e0012b22156db9",
+        "main.cpp": "0b15cbde09a4526fb852451413f0e5b5c97bd7786beac0c2e2f05b3f21b10a88",
+        "safe_stop_checks.cpp": "86f5666d10771d0aadd9580b4630b05a1501a75bf01e829a4562f30e99a43f3a",
+        "nearest_safe_stop.h": "4cf1755a203fa4061231dc02228fd3ab68680f0333b703d99543afb4228d94ba",
+        "nearest_safe_stop_checks.cpp": "4894c34e57a3c4d66027eaff68349d9fe3f97771576247bb03e265442ac1d11b",
+        "CMakeLists.txt": "fa35ee0c086ff227d6676b46bacffa540d0fd8c4be89420b781bd775452a436f"
+      },
+      "archives": {
+        "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/libexperimental_bspline_provider.a": "2ac5ce95943ccd8aae38e5384030828827ae45f7b7885c26e38269de7b80aceb",
+        "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_static.a": "0ee1753a1a7ab781b215000f20b6c079d9c2237315539c195694def8c241fd09",
+        "/home/yjj/MicroiStream/build-deps/c12b-nonlinear-restoration/product/native/external_bspline/libbspline_shua.a": "4b8facdf6d9a44c9dd2f3673994a54b802024b63e1ad838164f22ba9216ec526"
+      }
+    },
+    "binary_sha256": "b3ca49791ec44a52a9f50bcdebe1b55d25f019fbfc69a1004d624476685bd5d1"
+  }
+}

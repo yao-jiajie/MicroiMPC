@@ -1,0 +1,332 @@
+{
+  "audit_passed": true,
+  "passed": true,
+  "cycles": 24994,
+  "samples_1ms": 399904,
+  "accepted_targets": 27,
+  "failure": "",
+  "stops": [
+    {
+      "name": "danger_18_left_upper_front",
+      "passed": true,
+      "cycles": 1741,
+      "maximum_velocity_rad_s": 1.2209533722458027e-05,
+      "maximum_acceleration_rad_s2": 6.424058603913931e-06,
+      "maximum_drift_rad": 9.999169168062316e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_19_right_lower_back",
+      "passed": true,
+      "cycles": 2747,
+      "maximum_velocity_rad_s": 1.6943983010600146e-05,
+      "maximum_acceleration_rad_s2": 2.4852964833655382e-05,
+      "maximum_drift_rad": 9.9929492752171e-05,
+      "native_converged_cycles": 92
+    },
+    {
+      "name": "danger_20_left_back",
+      "passed": true,
+      "cycles": 1904,
+      "maximum_velocity_rad_s": 1.0809360624680826e-05,
+      "maximum_acceleration_rad_s2": 6.328230916673507e-06,
+      "maximum_drift_rad": 9.941869300722495e-05,
+      "native_converged_cycles": 22
+    },
+    {
+      "name": "danger_21_right_upper_front",
+      "passed": true,
+      "cycles": 2423,
+      "maximum_velocity_rad_s": 1.2444083866519232e-05,
+      "maximum_acceleration_rad_s2": 6.402750133654925e-06,
+      "maximum_drift_rad": 9.952239682542441e-05,
+      "native_converged_cycles": 113
+    },
+    {
+      "name": "danger_22_left_lower_front",
+      "passed": true,
+      "cycles": 2453,
+      "maximum_velocity_rad_s": 1.7420939444701877e-05,
+      "maximum_acceleration_rad_s2": 5.938435967215383e-06,
+      "maximum_drift_rad": 9.969197137929542e-05,
+      "native_converged_cycles": 152
+    },
+    {
+      "name": "danger_23_right_upper_back",
+      "passed": true,
+      "cycles": 2063,
+      "maximum_velocity_rad_s": 1.1940992647106913e-05,
+      "maximum_acceleration_rad_s2": 6.736139421806457e-06,
+      "maximum_drift_rad": 9.933773713566296e-05,
+      "native_converged_cycles": 3
+    },
+    {
+      "name": "danger_24_left_front",
+      "passed": true,
+      "cycles": 3073,
+      "maximum_velocity_rad_s": 1.7645948044045518e-05,
+      "maximum_acceleration_rad_s2": 5.914893305690869e-06,
+      "maximum_drift_rad": 9.999886303591055e-05,
+      "native_converged_cycles": 14
+    },
+    {
+      "name": "danger_25_right_lower_front",
+      "passed": true,
+      "cycles": 1576,
+      "maximum_velocity_rad_s": 1.5903401611347805e-05,
+      "maximum_acceleration_rad_s2": 6.196259439451163e-06,
+      "maximum_drift_rad": 9.95384373108088e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_26_left_upper_back",
+      "passed": true,
+      "cycles": 2735,
+      "maximum_velocity_rad_s": 1.346450972656782e-05,
+      "maximum_acceleration_rad_s2": 6.3779689028451015e-06,
+      "maximum_drift_rad": 9.936211156480468e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_27_right_front",
+      "passed": true,
+      "cycles": 2250,
+      "maximum_velocity_rad_s": 1.3922174568795286e-05,
+      "maximum_acceleration_rad_s2": 6.3957350619714244e-06,
+      "maximum_drift_rad": 9.986792135707745e-05,
+      "native_converged_cycles": 0
+    }
+  ],
+  "physical_limits": {
+    "passed": true,
+    "cycles": 24994,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 399904,
+    "complete": true,
+    "elapsed_ms": 299556.525732,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.0011118570479214697,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 399931,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "validation_policy": {
+    "execution_geometry_queries_per_cycle": 0,
+    "execution_geometry_veto": false,
+    "execution_physical_sample_period_s": 0.001,
+    "original_geometry_audit": "after_run",
+    "prediction_geometry_samples_per_segment": 4,
+    "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+  },
+  "timing": {
+    "full_work_ms": {
+      "count": 24994,
+      "mean": 7.7803053425222055,
+      "p95": 9.882573,
+      "p99": 10.548146,
+      "maximum": 24.585609,
+      "over16_count": 14,
+      "percentile_method": "nearest rank"
+    },
+    "mir_mpc_ms": {
+      "count": 24994,
+      "mean": 7.718821533167961,
+      "p95": 9.818269,
+      "p99": 10.482789,
+      "maximum": 24.524038,
+      "over16_count": 14,
+      "percentile_method": "nearest rank"
+    }
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/result.json",
+      "sha256": "e34e681ccabcd69f47a8ecb8b733e54d6f49106580770852419b6ea9d878dcf5"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/summary.json",
+      "sha256": "53985207e82c3dab7b1bd848d1ee50295e11cccc92f203ac36f1805d203fb6bf"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/task_binding.json",
+      "sha256": "ef00db9b9fc576a92003a862f86fe55e96233d74c731507e5e9c884f2dc1de34"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/actual_1ms.csv",
+      "sha256": "133d46c274c4bea3a155ee61e29c8965961a1c1f2d62662e7c095ad0f5a69034"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-layout/full_spatial4000/original_command_audit.csv",
+      "sha256": "0a449b1e4b8b34669a8bea777c225e4656580f6f0f2479b30bdd808925e4325d"
+    }
+  ],
+  "schema": "microimpc.c12b-spatial-dangerous-goals-validation.v1",
+  "date": "2026-11-24",
+  "scope": "offline 17+10 spatial/orientation redesign; no cabinet transport",
+  "unchanged_request_except": [
+    "targets",
+    "output_json",
+    "dangerous_maximum_cycles_per_target"
+  ],
+  "offline_observation_cycles_per_dangerous_target": 4000,
+  "original17_commands_equal": true,
+  "adjacent_danger_orientation_deg": [
+    160.31817239145934,
+    138.8149548532517,
+    114.50164923230618,
+    166.62902447784327,
+    143.61121517903115,
+    74.90307719736217,
+    78.99783404029928,
+    112.27696399022619,
+    138.26663961488055
+  ],
+  "tcp_span_m": [
+    0.6141576557432188,
+    0.5175219266399591,
+    0.6851900625565006
+  ],
+  "targets": [
+    {
+      "name": "danger_18_left_upper_front",
+      "world_tcp_m": [
+        -0.46642542443026447,
+        0.7375470704810327,
+        0.745427733126084
+      ],
+      "original_distance_mm": 25.000000005464432
+    },
+    {
+      "name": "danger_19_right_lower_back",
+      "world_tcp_m": [
+        -0.10484237458704944,
+        1.0609206080259277,
+        0.1761478167513258
+      ],
+      "original_distance_mm": 15.000002546917
+    },
+    {
+      "name": "danger_20_left_back",
+      "world_tcp_m": [
+        -0.47769836120788034,
+        1.089286371112339,
+        0.44725892652844673
+      ],
+      "original_distance_mm": 5.000007499125711
+    },
+    {
+      "name": "danger_21_right_upper_front",
+      "world_tcp_m": [
+        0.046142933369993935,
+        0.6897501278019589,
+        0.6446011113275928
+      ],
+      "original_distance_mm": -1.999990916791046
+    },
+    {
+      "name": "danger_22_left_lower_front",
+      "world_tcp_m": [
+        -0.5327631354526822,
+        0.5873421790673499,
+        0.15363968907809733
+      ],
+      "original_distance_mm": -4.999976725946604
+    },
+    {
+      "name": "danger_23_right_upper_back",
+      "world_tcp_m": [
+        0.019688282008480856,
+        1.104864105707309,
+        0.8388297516345979
+      ],
+      "original_distance_mm": -9.999998855364831
+    },
+    {
+      "name": "danger_24_left_front",
+      "world_tcp_m": [
+        -0.46167980380489426,
+        0.658739274766857,
+        0.5146824473706159
+      ],
+      "original_distance_mm": -19.99998811500611
+    },
+    {
+      "name": "danger_25_right_lower_front",
+      "world_tcp_m": [
+        0.08139452029053665,
+        0.6652859258462158,
+        0.24277070517129926
+      ],
+      "original_distance_mm": -29.999990178519607
+    },
+    {
+      "name": "danger_26_left_upper_back",
+      "world_tcp_m": [
+        -0.41407437028623123,
+        1.0791957162211423,
+        0.6632257534609937
+      ],
+      "original_distance_mm": -39.99997005792388
+    },
+    {
+      "name": "danger_27_right_front",
+      "world_tcp_m": [
+        -0.006908018607467471,
+        0.7051698531389529,
+        0.46739904342672456
+      ],
+      "original_distance_mm": -49.999953774720105
+    }
+  ],
+  "task": {
+    "path": "example/python/c12b_dangerous_targets_spatial.json",
+    "sha256": "89b9e57949b20b3c664f0f3f652b0b99956af1936b07c89b78a8335e121daa90"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-qp20-combo-latency/identity.json",
+    "sha256": "457bd60ac23f2558515870565036a06d93e57523e0bada0992f81a049fd2e141"
+  },
+  "endpoint_verification": {
+    "path": "build-deps/c12b-dangerous-layout/verification.json",
+    "sha256": "0f7ae2d2e32ca5d34a82a51d8acfddbbfb32211ff929afc1f99af6c140a76c71"
+  },
+  "endpoint_inspector": {
+    "path": "build-deps/c12b-dangerous-layout/native/inspect_layout",
+    "sha256": "0694e793ba08024aacf7b8fed6afa8d97fca120a1e99c17822927ba1710f99a8"
+  },
+  "endpoint_inspector_sources": [
+    {
+      "path": "tools/c12b_dangerous_layout/main.cpp",
+      "sha256": "22dbb17cffb59396eaa4b25b44ae08f9227db19e60a42644cd9ce025a5156ec1"
+    },
+    {
+      "path": "tools/c12b_dangerous_layout/CMakeLists.txt",
+      "sha256": "9003d620e42679d5f47da70b29822e2a3554289651a9418205e654eb5114c5cd"
+    }
+  ],
+  "auditor": {
+    "path": "tools/audit_c12b_spatial_targets.py",
+    "sha256": "dae0b72656e66700a0e1b0e3df22bc704f2daff114c5b4b41f89dd4f8456c5c1"
+  }
+}

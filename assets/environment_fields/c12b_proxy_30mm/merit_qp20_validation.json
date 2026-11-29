@@ -1,0 +1,448 @@
+{
+  "audit_passed": true,
+  "passed": true,
+  "cycles": 14337,
+  "samples_1ms": 229392,
+  "accepted_targets": 27,
+  "failure": "",
+  "stops": [
+    {
+      "name": "danger_18",
+      "passed": true,
+      "cycles": 1039,
+      "maximum_velocity_rad_s": 1.0806635702929561e-05,
+      "maximum_acceleration_rad_s2": 6.312664610449535e-06,
+      "maximum_drift_rad": 9.949168587071455e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_19",
+      "passed": true,
+      "cycles": 1057,
+      "maximum_velocity_rad_s": 1.0879992383069321e-05,
+      "maximum_acceleration_rad_s2": 6.440062684486367e-06,
+      "maximum_drift_rad": 9.949560629521955e-05,
+      "native_converged_cycles": 123
+    },
+    {
+      "name": "danger_20",
+      "passed": true,
+      "cycles": 1087,
+      "maximum_velocity_rad_s": 1.1760697793633098e-05,
+      "maximum_acceleration_rad_s2": 6.617814695535974e-05,
+      "maximum_drift_rad": 9.942451746031838e-05,
+      "native_converged_cycles": 20
+    },
+    {
+      "name": "danger_21",
+      "passed": true,
+      "cycles": 1089,
+      "maximum_velocity_rad_s": 1.1847196363247538e-05,
+      "maximum_acceleration_rad_s2": 6.391480240857702e-06,
+      "maximum_drift_rad": 9.964056255422696e-05,
+      "native_converged_cycles": 1
+    },
+    {
+      "name": "danger_22",
+      "passed": true,
+      "cycles": 1104,
+      "maximum_velocity_rad_s": 1.2221230408381323e-05,
+      "maximum_acceleration_rad_s2": 6.418549530075579e-06,
+      "maximum_drift_rad": 9.987420957287274e-05,
+      "native_converged_cycles": 0
+    },
+    {
+      "name": "danger_23",
+      "passed": true,
+      "cycles": 1224,
+      "maximum_velocity_rad_s": 1.713760772961643e-05,
+      "maximum_acceleration_rad_s2": 4.1312291531763655e-05,
+      "maximum_drift_rad": 9.982246546511031e-05,
+      "native_converged_cycles": 0
+    },
+    {
+      "name": "danger_24",
+      "passed": true,
+      "cycles": 1130,
+      "maximum_velocity_rad_s": 1.2735997803938777e-05,
+      "maximum_acceleration_rad_s2": 6.408361625044071e-06,
+      "maximum_drift_rad": 9.960764803864514e-05,
+      "native_converged_cycles": 178
+    },
+    {
+      "name": "danger_25",
+      "passed": true,
+      "cycles": 1810,
+      "maximum_velocity_rad_s": 4.2188080168274585e-06,
+      "maximum_acceleration_rad_s2": 2.231597593861118e-06,
+      "maximum_drift_rad": 9.32974830714084e-05,
+      "native_converged_cycles": 0
+    },
+    {
+      "name": "danger_26",
+      "passed": true,
+      "cycles": 1265,
+      "maximum_velocity_rad_s": 1.3860878238022238e-05,
+      "maximum_acceleration_rad_s2": 6.376756474594398e-06,
+      "maximum_drift_rad": 9.963615946750881e-05,
+      "native_converged_cycles": 200
+    },
+    {
+      "name": "danger_27",
+      "passed": true,
+      "cycles": 1489,
+      "maximum_velocity_rad_s": 1.1028714898088258e-05,
+      "maximum_acceleration_rad_s2": 6.326010576720733e-06,
+      "maximum_drift_rad": 9.93242306901454e-05,
+      "native_converged_cycles": 0
+    }
+  ],
+  "physical_limits": {
+    "passed": true,
+    "cycles": 14337,
+    "dof": 6,
+    "comparison_tolerance": 1e-09,
+    "max_physical_violation": {
+      "q": 0.0,
+      "v": 0.0,
+      "a": 0.0,
+      "jerk": 0.0
+    },
+    "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+  },
+  "original_geometry_audit": {
+    "after_online": true,
+    "command_samples": 229392,
+    "complete": true,
+    "elapsed_ms": 254566.765782,
+    "first_failure": null,
+    "minimum_environment_h_m": 0.0017044906935376955,
+    "minimum_parking_environment_h_m": null,
+    "minimum_parking_self_h_m": null,
+    "minimum_self_h_m": null,
+    "parking_samples": 0,
+    "passed": true,
+    "performed": true,
+    "queries": 229419,
+    "sample_period_s": 0.001,
+    "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+  },
+  "validation_policy": {
+    "execution_geometry_queries_per_cycle": 0,
+    "execution_geometry_veto": false,
+    "execution_physical_sample_period_s": 0.001,
+    "original_geometry_audit": "after_run",
+    "prediction_geometry_samples_per_segment": 4,
+    "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+  },
+  "timing": {
+    "full_work_ms": {
+      "count": 14337,
+      "mean": 7.83823785045686,
+      "p95": 9.7839,
+      "p99": 10.943056,
+      "maximum": 27.86179,
+      "over16_count": 14,
+      "percentile_method": "nearest rank"
+    },
+    "mir_mpc_ms": {
+      "count": 14337,
+      "mean": 7.7793410761665625,
+      "p95": 9.719625,
+      "p99": 10.861752,
+      "maximum": 27.810111,
+      "over16_count": 13,
+      "percentile_method": "nearest rank"
+    }
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-merit-qp20/full_once/request.json",
+      "sha256": "e5da794ad7122e261ea339e53b363228dd091192540af01a18881981ef89ffe9"
+    },
+    {
+      "path": "build-deps/c12b-merit-qp20/full_once/result.json",
+      "sha256": "41ba1ace7696ae1835ef14581990041fbac0963d09ce127459e079483722b9fd"
+    },
+    {
+      "path": "build-deps/c12b-merit-qp20/full_once/summary.json",
+      "sha256": "6fba2b13e23c58dc6a6e3a152fd3c721b74efc4ac0faa7e6cad9d9c340cd0857"
+    },
+    {
+      "path": "build-deps/c12b-merit-qp20/full_once/actual_1ms.csv",
+      "sha256": "a67cabb78896dd5432dc9217798bab1a14eba5387acf082c75f7155b358dac43"
+    },
+    {
+      "path": "build-deps/c12b-merit-qp20/full_once/original_command_audit.csv",
+      "sha256": "1925c5f90fc44d2ea222af9aaada159ff9076d64f20e681f9875e8d704fa6e10"
+    }
+  ],
+  "merit_globalization": "combined",
+  "activation_cycle": 0,
+  "globalization_statistics": {},
+  "committed_routes": {
+    "ordinary": 1775,
+    "small_step": 12549,
+    "restoration": 13
+  },
+  "accepted_globalization": [],
+  "all_attempt_work_ms": {
+    "count": 14337,
+    "mean": 7.83823785045686,
+    "p95": 9.7839,
+    "p99": 10.943056,
+    "maximum": 27.86179,
+    "over16_count": 14,
+    "percentile_method": "nearest rank"
+  },
+  "dangerous_phase_entered": true,
+  "schema": "microimpc.c12b-merit-qp20-validation.v1",
+  "date": "2026-11-24",
+  "scope": "single offline 17+10 attempt, combined merit, native QP20 in both phases; unchanged 4N/physical-only/post-audit gates; no robot transport",
+  "comparison_variable": "normal and dangerous native iteration caps 40 -> 20",
+  "native_iteration_cap": 20,
+  "iteration_cap_scope": "per native IPM call, not summed SCP/refinement iterations",
+  "baseline_request": {
+    "path": "build-deps/c12b-merit-globalization/full_combined/request.json",
+    "sha256": "c1734f11510c770e3dc93e6e7b4ab78b15a9fbb5fc41252610fbd9762277acf5"
+  },
+  "baseline_result": {
+    "path": "build-deps/c12b-merit-globalization/full_combined/result.json",
+    "sha256": "a1c2283b5780d1ce04e68da1a743ae75908d8bb9398440b48cd06cb4c632a94c"
+  },
+  "previous_qp30_request": {
+    "path": "build-deps/c12b-merit-qp30/full_once/request.json",
+    "sha256": "8f1dadad0c0ca23713a8af8cb177e6e272c1aac23be0a6251197d0c24dc86d19"
+  },
+  "previous_qp30_result": {
+    "path": "build-deps/c12b-merit-qp30/full_once/result.json",
+    "sha256": "b68bc1d53da0fda4aa0df0a7c2729af232b2fee7fd4602eed9bf15ae79620e51"
+  },
+  "build_identity": {
+    "path": "build-deps/c12b-merit-qp20/identity.json",
+    "sha256": "3425c69c46f1ad12606443bc4ba96cbc1db95f05425ab870845635d3db6205ca"
+  },
+  "auditor": {
+    "path": "tools/audit_c12b_merit_qp20.py",
+    "sha256": "db3bbbd3abe3f20ff087131a5b6f9d671fa22834bf72f0c3251d520b50048ee9"
+  },
+  "aggregate_iterations_above_20": 4,
+  "native_converged_cycles": 8080,
+  "merit_event_statistics": {
+    "regular": 14351,
+    "backtrack": 22,
+    "late_restoration": 1
+  },
+  "small_tolerance_needed_cycles": 76,
+  "largest_work_cycles": [
+    {
+      "cycle": 1932,
+      "target_index": 16,
+      "target_name": "right_back_inside",
+      "full_online_ms": 27.86179,
+      "geometry_iterations": 3,
+      "qp_result": {
+        "projected_geometry_correction": true,
+        "solver_converged": false,
+        "solver_iterations": 0,
+        "solver_status": -2
+      },
+      "latency": {
+        "critical_environment_ms": 3.790351999999775,
+        "critical_fk_ms": 0.7985070000002259,
+        "critical_self_ms": 2.738277999998706,
+        "dense_hint_solves": 18,
+        "dense_metric_directions": 0,
+        "execution_geometry_ms": 0.0,
+        "pool_prepare_ms": 7.860150999999593,
+        "qp_assembly_ms": 2.413669000000027,
+        "qp_ipm_ms": 8.978556000000026,
+        "qp_iterations": 40,
+        "qp_optimality_ms": 0.0,
+        "qp_polish_ms": 0.10084599999999,
+        "qp_scan_ms": 0.11799899999999752,
+        "riccati_hint_solves": 0,
+        "riccati_metric_directions": 0,
+        "shadow_maximum_clearance_error_m": 0.0
+      },
+      "globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    },
+    {
+      "cycle": 1935,
+      "target_index": 16,
+      "target_name": "right_back_inside",
+      "full_online_ms": 26.090408,
+      "geometry_iterations": 2,
+      "qp_result": {
+        "projected_geometry_correction": true,
+        "solver_converged": false,
+        "solver_iterations": 0,
+        "solver_status": -2
+      },
+      "latency": {
+        "critical_environment_ms": 3.3130359999999914,
+        "critical_fk_ms": 0.6933949999998745,
+        "critical_self_ms": 2.3817220000015293,
+        "dense_hint_solves": 12,
+        "dense_metric_directions": 0,
+        "execution_geometry_ms": 0.0,
+        "pool_prepare_ms": 6.851498000000511,
+        "qp_assembly_ms": 1.764234000000215,
+        "qp_ipm_ms": 6.483594999999696,
+        "qp_iterations": 26,
+        "qp_optimality_ms": 0.0,
+        "qp_polish_ms": 0.0977190000000121,
+        "qp_scan_ms": 0.11111100000000818,
+        "riccati_hint_solves": 0,
+        "riccati_metric_directions": 0,
+        "shadow_maximum_clearance_error_m": 0.0
+      },
+      "globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    },
+    {
+      "cycle": 2043,
+      "target_index": 17,
+      "target_name": "danger_18",
+      "full_online_ms": 25.542323,
+      "geometry_iterations": 1,
+      "qp_result": {
+        "projected_geometry_correction": false,
+        "solver_converged": true,
+        "solver_iterations": 5,
+        "solver_status": 0
+      },
+      "latency": {
+        "critical_environment_ms": 0.6951950000002594,
+        "critical_fk_ms": 0.17381699999990952,
+        "critical_self_ms": 0.5315769999998388,
+        "dense_hint_solves": 6,
+        "dense_metric_directions": 0,
+        "execution_geometry_ms": 0.0,
+        "pool_prepare_ms": 1.5468089999997048,
+        "qp_assembly_ms": 1.3547170000001643,
+        "qp_ipm_ms": 1.1905960000003688,
+        "qp_iterations": 5,
+        "qp_optimality_ms": 0.0,
+        "qp_polish_ms": 0.05864800000000514,
+        "qp_scan_ms": 0.04907000000000039,
+        "riccati_hint_solves": 0,
+        "riccati_metric_directions": 0,
+        "shadow_maximum_clearance_error_m": 0.0
+      },
+      "globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    },
+    {
+      "cycle": 696,
+      "target_index": 4,
+      "target_name": "left_lower_inside",
+      "full_online_ms": 21.014041,
+      "geometry_iterations": 2,
+      "qp_result": {
+        "projected_geometry_correction": false,
+        "solver_converged": true,
+        "solver_iterations": 14,
+        "solver_status": 0
+      },
+      "latency": {
+        "critical_environment_ms": 1.686193000000169,
+        "critical_fk_ms": 0.33857300000003643,
+        "critical_self_ms": 1.0858389999998663,
+        "dense_hint_solves": 12,
+        "dense_metric_directions": 0,
+        "execution_geometry_ms": 0.0,
+        "pool_prepare_ms": 3.3463310000001467,
+        "qp_assembly_ms": 3.3764560000000756,
+        "qp_ipm_ms": 9.732586999999967,
+        "qp_iterations": 28,
+        "qp_optimality_ms": 0.0,
+        "qp_polish_ms": 0.24350700000000103,
+        "qp_scan_ms": 0.146060999999996,
+        "riccati_hint_solves": 0,
+        "riccati_metric_directions": 0,
+        "shadow_maximum_clearance_error_m": 0.0
+      },
+      "globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    },
+    {
+      "cycle": 667,
+      "target_index": 4,
+      "target_name": "left_lower_inside",
+      "full_online_ms": 20.436578,
+      "geometry_iterations": 2,
+      "qp_result": {
+        "projected_geometry_correction": false,
+        "solver_converged": true,
+        "solver_iterations": 17,
+        "solver_status": 0
+      },
+      "latency": {
+        "critical_environment_ms": 1.5968679999998625,
+        "critical_fk_ms": 0.33937100000003273,
+        "critical_self_ms": 1.088642000000084,
+        "dense_hint_solves": 12,
+        "dense_metric_directions": 0,
+        "execution_geometry_ms": 0.0,
+        "pool_prepare_ms": 3.29433400000001,
+        "qp_assembly_ms": 2.730228000000011,
+        "qp_ipm_ms": 10.50813600000015,
+        "qp_iterations": 35,
+        "qp_optimality_ms": 0.0,
+        "qp_polish_ms": 0.25434400000000323,
+        "qp_scan_ms": 0.13812099999999816,
+        "riccati_hint_solves": 0,
+        "riccati_metric_directions": 0,
+        "shadow_maximum_clearance_error_m": 0.0
+      },
+      "globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    }
+  ],
+  "last_target": {
+    "index": 26,
+    "name": "danger_27",
+    "accepted": true
+  },
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "python_tests": 7,
+    "case_result_sha256": "41ba1ace7696ae1835ef14581990041fbac0963d09ce127459e079483722b9fd",
+    "files": [
+      {
+        "path": "tools/run_c12b_merit_qp20.py",
+        "sha256": "6671d3f5933c3330975b4b918d83d91ebb7e2979660003fcc0c63be65f1f73ae"
+      },
+      {
+        "path": "tools/audit_c12b_merit_qp20.py",
+        "sha256": "db3bbbd3abe3f20ff087131a5b6f9d671fa22834bf72f0c3251d520b50048ee9"
+      },
+      {
+        "path": "tests/offline/test_c12b_merit_qp20.py",
+        "sha256": "4939eef22798a4ed232a2ed38d403c3df231f33df8adcbc90474e472c941a389"
+      },
+      {
+        "path": "build-deps/c12b-merit-qp20/verification.log",
+        "sha256": "2659eb44cf98c4cefb02ea2f0588f18f2b2ec1fe7134f0bcd0d2148904171048"
+      }
+    ]
+  }
+}

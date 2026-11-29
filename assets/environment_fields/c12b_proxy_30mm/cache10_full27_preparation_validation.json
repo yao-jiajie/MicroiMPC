@@ -1,0 +1,163 @@
+{
+  "schema": "microimpc.c12b-cache10-full27-preparation-validation.v1",
+  "date": "2026-11-25",
+  "passed": true,
+  "scope": "native build, preparation gates and full localhost TCP/NNG/ACK playback; physical full27 not run by agent",
+  "actual_hardware_motion_executed_by_agent": false,
+  "entry": "python3 example/python/c12b_dangerous_goals.py --mode send --target-count 27",
+  "configuration": {
+    "group": "open_loop",
+    "goals": {
+      "normal_reach": 17,
+      "dangerous_safe_stop": 10
+    },
+    "controller_parameter": "trajectory_fifo/trajectory_control_fifo_lower_limit",
+    "controller_parameter_value": 10,
+    "configuration_order": "NNG table, set lower limit 10 and require success, TCP connect, Enter, two hold packets, MPC",
+    "controller_parameter_is_playback_packet_capacity": false,
+    "mock_fifo_packets": 3,
+    "startup_hold_packets": 2,
+    "horizon": 32,
+    "prediction_horizon_ms": 512,
+    "control_period_ms": 16,
+    "qp_iterations": 20,
+    "motion_limit_scales": {
+      "velocity": 0.5,
+      "acceleration": 1,
+      "jerk": 1
+    },
+    "query_workers": 7,
+    "candidate_geometry": "complete 4N sphere/field + SHUA",
+    "motion_checks": "1 ms analytic states and continuous cubic extrema",
+    "reference": "MIR direct every cycle from committed command q/v/a",
+    "safe_stop_dwell_cycles": 200,
+    "ack_timeout_ms": 20,
+    "absolute_work_cap_ms": 32,
+    "queue_clock_policy": "nominal host timeline, fixed 5 ms reserve; not playback telemetry"
+  },
+  "unchanged": {
+    "request_exactly_matches_approved": true,
+    "product_sha256": "456b9a9c0ae9b25ba479f0f7c9d40b3b50734f763468fff9252b70aa36a89f41",
+    "qp_overlay_sha256": "72054b91d3cb8a1ca04ea0a0248827d71b756c65f628e4a75f3dc5739d6329f8",
+    "solver_goals_limits_geometry_and_merit_unchanged": true
+  },
+  "checks": {
+    "python_preparation_tests": 18,
+    "cpp_stop_and_queue_clock_tests": 2,
+    "all_passed": true,
+    "rejected_setting": {
+      "expected_rejection_verified": true,
+      "cycles": 0,
+      "sent_samples": 0,
+      "tcp_connection_attempted": false,
+      "rpc_requests": [
+        20389,
+        389616
+      ],
+      "error": "cache configuration before trajectory failed: setFifoSize returned 123"
+    }
+  },
+  "full_mock": {
+    "passed": true,
+    "cycles": 24994,
+    "accepted_targets": 27,
+    "sent_packets": 24996,
+    "acknowledged_packets": 24995,
+    "sent_samples_including_startup": 399936,
+    "mpc_samples_1ms": 399904,
+    "queue_gaps": 0,
+    "maximum_mock_queue": 3,
+    "played_before_disconnect": true,
+    "cache_state": {
+      "value": 10,
+      "tcp_open_during_rpc": false
+    },
+    "cache_requests": [
+      10
+    ],
+    "timing": {
+      "count": 24994,
+      "mean": 8.059082816475954,
+      "p95": 10.219821,
+      "p99": 11.215336999999998,
+      "maximum": 24.730097,
+      "over16_count": 11,
+      "percentile_method": "nearest rank"
+    },
+    "maximum_ack_ms": 15.354632,
+    "maximum_consecutive_work_overruns_16ms": 3
+  },
+  "offline_audit": {
+    "passed": true,
+    "scope": "analytic motion limits, 1 ms emitted states, stop dwell, original affine/geometry acceptance diagnostics and ACK/queue evidence",
+    "original_convex_evidence_reused": false,
+    "original_commands_match_approved_simulation": false,
+    "new_original_convex_queries_performed": false,
+    "limitation": "The complete wire sequence is not identical to the sealed offline simulation; this run does not reuse its original-convex sampling audit. Online complete 4N approximate-model geometry remains unchanged."
+  },
+  "operator_hardware_evidence": {
+    "hold_report": {
+      "path": "assets/environment_fields/c12b_proxy_30mm/cache10_hold_validation.json",
+      "sha256": "26bd78ab8f542ba05127f5688b42586c178ed5ce2cf56a24fd798cd79cb64d0e"
+    },
+    "successful_reset_result": {
+      "path": "example/python/output/c12b_reset/20261125_111949_052196/result.json",
+      "sha256": "d364fff8d1d2e9e0547f6ad6263315db6d65fea5bced474897993b64657d4c60"
+    },
+    "physical_full27_after_sync_pending": true
+  },
+  "files": [
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/identity.json",
+      "sha256": "2ef9f6e8a755af0e89f559f0fdaea9f3aeb53045aebe32674cbf95dcb7e75a67"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/preparation_tests.log",
+      "sha256": "e45a41b0286492feee2450491beb3eead353c81c5a9473cd62ea0d009709dfd0"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/audit.json",
+      "sha256": "543b5ae288cec89ec41d201387f193eac0c04019d406d2685001bb8240cf4ce5"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/session.json",
+      "sha256": "305d5ee34a4da4c21a43ef00aa46c914742743437d02a5882885b18194cd6225"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/request.json",
+      "sha256": "3538f5900650b9839796313245063541b5a6786923a5c5fcb69b61de9b2c55e4"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/native_result.json",
+      "sha256": "b0aefe680d41bbdd9fea5d6c1cac82240650bdc81d58ce725b2c5d87830852b9"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/result.json",
+      "sha256": "bea6e2d8dc716593f24ff38a14036fed4000a4c0d03fe22835c6de3be8430c54"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/full27/mock.json",
+      "sha256": "c429c9bc42dfe523151f6981bacddb62ed4f9d0e487d668a7ed8f4c05386d266"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/reject_cache/native_result.json",
+      "sha256": "eb1e87802d000a40ca189fe46f4f231e7e8fb96729bfcc77cffa26af113fab6e"
+    },
+    {
+      "path": "build-deps/c12b-dangerous-hardware-cache10/reject_cache/mock.json",
+      "sha256": "5f7d66ef3ec4cebe6e2c20fd5144d106c0a6b4475617e712f99208b2b94d715f"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware.py",
+      "sha256": "54896aa13d8c262d846934f2b84b68ba902176601222243abb19e32ef9b576e7"
+    },
+    {
+      "path": "tools/c12b_dangerous_hardware/main.cpp",
+      "sha256": "4a04b30610f9b7c0a6ec6d69025a1f1b11195e5d27638d06fd7438ad54800d38"
+    },
+    {
+      "path": "tools/audit_c12b_dangerous_hardware.py",
+      "sha256": "d80fc6c74728460fc32b3c3359540deb3b2d2a99ec2d63fbb9b9ea7a77540b5b"
+    }
+  ]
+}

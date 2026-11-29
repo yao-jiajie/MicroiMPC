@@ -1,0 +1,763 @@
+{
+  "start": [
+    2.23518,
+    1.361,
+    -0.94365,
+    0.693947,
+    -1.15733,
+    -0.56964
+  ],
+  "targets": [
+    {
+      "name": "original_goal",
+      "position": [
+        1.61787,
+        0.588721,
+        -1.46917,
+        2.68441,
+        1.54869,
+        -1.59173
+      ]
+    },
+    {
+      "name": "left_upper_outside",
+      "candidate_id": "left_upper_07_12",
+      "position": [
+        1.9210497108573277,
+        1.2223427364173158,
+        -0.8562411871781048,
+        1.768806475362914,
+        -1.2656923947935945,
+        -0.5839189823997093
+      ]
+    },
+    {
+      "name": "left_upper_inside",
+      "candidate_id": "inside_03_10",
+      "position": [
+        1.6722914920595704,
+        1.2778462816343685,
+        -1.5390082347368135,
+        1.8016695513038483,
+        -0.9440656167585475,
+        -0.4905126926673069
+      ]
+    },
+    {
+      "name": "left_lower_outside",
+      "candidate_id": "left_lower_1007_27",
+      "position": [
+        2.2205154083180307,
+        1.151740395588825,
+        -1.9649930773072906,
+        2.034286412755348,
+        -1.2337698424911419,
+        0.23229190044730608
+      ]
+    },
+    {
+      "name": "left_lower_inside",
+      "candidate_id": "inside_1002_12",
+      "position": [
+        1.6881742312683823,
+        1.2380166226097602,
+        -1.587026445310864,
+        2.120774857344414,
+        -1.2979205443633837,
+        0.23232379351321297
+      ]
+    },
+    {
+      "name": "left_back_outside",
+      "candidate_id": "left_back_01_12",
+      "position": [
+        1.8353973283385772,
+        0.6826973740143543,
+        -0.8354872240492419,
+        1.826503035467736,
+        -1.2822264839448154,
+        -0.5839189823997093
+      ]
+    },
+    {
+      "name": "left_back_inside",
+      "candidate_id": "inside_12_0",
+      "position": [
+        1.7006569970739962,
+        1.0863762607417915,
+        -1.3416351913751436,
+        0.7178616365659476,
+        -1.2665634995864163,
+        -0.5696400000000001
+      ]
+    },
+    {
+      "name": "right_upper_outside",
+      "candidate_id": "right_upper_1004_7",
+      "position": [
+        1.4441223754380559,
+        0.9015930796000936,
+        -0.49141163075334937,
+        1.5043891107409202,
+        -1.4491343752912513,
+        -0.47330275151485157
+      ]
+    },
+    {
+      "name": "right_upper_inside",
+      "candidate_id": "inside_056_12",
+      "position": [
+        1.5955098671117742,
+        1.1219974937756685,
+        -1.2659940278798918,
+        1.6304556505495587,
+        -1.3262033837494849,
+        -0.5839189823997093
+      ]
+    },
+    {
+      "name": "left_front_outside",
+      "candidate_id": "left_front_35_19",
+      "position": [
+        2.100917014601345,
+        1.4844362757273313,
+        -1.7376568474475391,
+        0.3748965556090873,
+        1.6896493147801097,
+        2.3102776631690336
+      ]
+    },
+    {
+      "name": "left_front_inside",
+      "candidate_id": "inside_02_28",
+      "position": [
+        1.6194586746392687,
+        0.932411833373326,
+        -1.1950819737361258,
+        -0.5308045760532902,
+        0.25044900817465443,
+        2.8854413642799095
+      ]
+    },
+    {
+      "name": "right_front_outside",
+      "candidate_id": "right_front_38_19",
+      "position": [
+        1.2243924839970814,
+        1.648687976676655,
+        -1.8909899134832127,
+        0.31565955987333183,
+        1.8176026434776098,
+        2.3102776631690336
+      ]
+    },
+    {
+      "name": "right_front_inside",
+      "candidate_id": "inside_13_19",
+      "position": [
+        1.64821060749472,
+        1.1216489832259464,
+        -1.6884655004979843,
+        0.41744114520845477,
+        1.753344914220409,
+        2.3102776631690336
+      ]
+    },
+    {
+      "name": "right_lower_outside",
+      "candidate_id": "right_lower_new_002_19",
+      "position": [
+        1.1756806551677332,
+        1.3363521070846716,
+        -2.184366451816452,
+        0.28037464888241415,
+        1.8245229273965888,
+        2.3102776631690336
+      ]
+    },
+    {
+      "name": "right_lower_inside",
+      "candidate_id": "inside_15_19",
+      "position": [
+        1.6478500528523439,
+        1.3173477463201655,
+        -1.5714275880148416,
+        0.43522767781762983,
+        1.7506706750066332,
+        2.3102776631690336
+      ]
+    },
+    {
+      "name": "right_back_outside",
+      "candidate_id": "right_back_097_7",
+      "position": [
+        1.2535755100778185,
+        0.9460165515629477,
+        -0.3494553290924694,
+        1.4147356129483164,
+        0.4061320817532583,
+        4.090875247007376
+      ]
+    },
+    {
+      "name": "right_back_inside",
+      "candidate_id": "inside_07_22",
+      "position": [
+        1.6087552167503718,
+        -0.14894362449398724,
+        1.2546655791539827,
+        -0.049237311563792296,
+        -0.024470010903701045,
+        3.604266087807706
+      ]
+    },
+    {
+      "name": "danger_18_left_upper_front",
+      "position": [
+        1.8624203743332468,
+        0.08463788647659418,
+        1.3441008701286485,
+        0.40490327481242905,
+        -0.947549410846772,
+        4.204266087807706
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.025,
+      "declared_original_environment_distance_m": 0.025000000005464432,
+      "declared_model_h_m": -0.011138426634256597,
+      "layout_sector": "left_upper_front",
+      "world_tcp_m": [
+        -0.46642542443026447,
+        0.7375470704810327,
+        0.745427733126084
+      ],
+      "world_rotation": [
+        [
+          0.5997255660584749,
+          -0.5062755424314791,
+          -0.6196888901308086
+        ],
+        [
+          -0.6237777183717469,
+          -0.7808505987609694,
+          0.03425931227525099
+        ],
+        [
+          -0.5012290928096444,
+          0.3660019365390669,
+          -0.784099470074348
+        ]
+      ]
+    },
+    {
+      "name": "danger_19_right_lower_back",
+      "position": [
+        1.601877475133858,
+        0.5720793328482661,
+        -1.3329937973526338,
+        2.0984281891017758,
+        -3.7567888664203393,
+        5.6181356281904
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.015,
+      "declared_original_environment_distance_m": 0.015000002546917001,
+      "declared_model_h_m": -0.02351849503747,
+      "layout_sector": "right_lower_back",
+      "world_tcp_m": [
+        -0.10484237458704944,
+        1.0609206080259277,
+        0.1761478167513258
+      ],
+      "world_rotation": [
+        [
+          0.4771815430368063,
+          0.335796368964194,
+          0.8121198024771195
+        ],
+        [
+          -0.7344642418337776,
+          0.6598239492586955,
+          0.15872817472708692
+        ],
+        [
+          -0.4825557506159748,
+          -0.672215110344242,
+          0.5614862357817261
+        ]
+      ]
+    },
+    {
+      "name": "danger_20_left_back",
+      "position": [
+        1.8349513321532842,
+        0.7208978980086999,
+        -0.8813567979949798,
+        2.084475267596091,
+        -1.4853710722715643,
+        5.99418100103803
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_clearance",
+      "requested_original_environment_distance_m": 0.005,
+      "declared_original_environment_distance_m": 0.00500000749912571,
+      "declared_model_h_m": -0.03212561924833961,
+      "layout_sector": "left_back",
+      "world_tcp_m": [
+        -0.47769836120788034,
+        1.089286371112339,
+        0.44725892652844673
+      ],
+      "world_rotation": [
+        [
+          -0.8447023051891943,
+          -0.5067281253044285,
+          -0.1723502904944477
+        ],
+        [
+          -0.5347901201204575,
+          0.7858971197145066,
+          0.31042751915058847
+        ],
+        [
+          -0.021852757940537468,
+          0.3543900735769865,
+          -0.9348423036643614
+        ]
+      ]
+    },
+    {
+      "name": "danger_21_right_upper_front",
+      "position": [
+        1.1756637505301573,
+        1.6584607883121067,
+        -1.8918211323592693,
+        0.9486656453834267,
+        1.0672529795504384,
+        2.3889365617078644
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.002,
+      "declared_original_environment_distance_m": -0.001999990916791046,
+      "declared_model_h_m": -0.03792306364477423,
+      "layout_sector": "right_upper_front",
+      "world_tcp_m": [
+        0.046142933369993935,
+        0.6897501278019589,
+        0.6446011113275928
+      ],
+      "world_rotation": [
+        [
+          -0.519788478277093,
+          -0.8327071570959114,
+          -0.19083691564167948
+        ],
+        [
+          0.41447970470665957,
+          -0.44114623919260715,
+          0.795987795152978
+        ],
+        [
+          -0.7470117216193227,
+          0.33464725632741177,
+          0.5744429489478228
+        ]
+      ]
+    },
+    {
+      "name": "danger_22_left_lower_front",
+      "position": [
+        2.021753795732441,
+        1.034798787237747,
+        -1.899306404447187,
+        2.0583358390609905,
+        -1.0613081188205864,
+        0.013524479875687737
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.005,
+      "declared_original_environment_distance_m": -0.004999976725946605,
+      "declared_model_h_m": -0.03988860749236817,
+      "layout_sector": "left_lower_front",
+      "world_tcp_m": [
+        -0.5327631354526822,
+        0.5873421790673499,
+        0.15363968907809733
+      ],
+      "world_rotation": [
+        [
+          -0.869368837632979,
+          -0.39350442414848624,
+          -0.2989182034073052
+        ],
+        [
+          -0.20755040279474032,
+          0.8397182848471834,
+          -0.5017928181959616
+        ],
+        [
+          0.4484647750408317,
+          -0.3742024455677335,
+          -0.8116969109702853
+        ]
+      ]
+    },
+    {
+      "name": "danger_23_right_upper_back",
+      "position": [
+        1.2939012651802668,
+        0.7766911513814093,
+        -0.3249313137027984,
+        0.8826068993503,
+        -0.004723539844078736,
+        -2.587420364418487
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.01,
+      "declared_original_environment_distance_m": -0.00999999885536483,
+      "declared_model_h_m": -0.04502562944136561,
+      "layout_sector": "right_upper_back",
+      "world_tcp_m": [
+        0.019688282008480856,
+        1.104864105707309,
+        0.8388297516345979
+      ],
+      "world_rotation": [
+        [
+          -0.19044106838006794,
+          -0.19468489133713385,
+          -0.962200598918597
+        ],
+        [
+          -0.6847983610732091,
+          -0.6759454746955916,
+          0.27230299284069176
+        ],
+        [
+          -0.7034084191603799,
+          0.7107710660427871,
+          -0.0045921161456844726
+        ]
+      ]
+    },
+    {
+      "name": "danger_24_left_front",
+      "position": [
+        1.9405674767052998,
+        1.3985793072443087,
+        -1.8012523894462702,
+        0.87348377655048,
+        1.3488128726853283,
+        -4.711478399659498
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.02,
+      "declared_original_environment_distance_m": -0.019999988115006112,
+      "declared_model_h_m": -0.05354772914380952,
+      "layout_sector": "left_front",
+      "world_tcp_m": [
+        -0.46167980380489426,
+        0.658739274766857,
+        0.5146824473706159
+      ],
+      "world_rotation": [
+        [
+          -0.1646987631858762,
+          -0.8384705175814047,
+          -0.519462711416146
+        ],
+        [
+          0.4224617572797316,
+          -0.5358683282476436,
+          0.7310069756282747
+        ],
+        [
+          -0.891291411964215,
+          -0.09905718513993439,
+          0.4424785791775563
+        ]
+      ]
+    },
+    {
+      "name": "danger_25_right_lower_front",
+      "position": [
+        1.1135729523885693,
+        1.2552806256110616,
+        -1.9773254412093924,
+        0.18827125532660677,
+        1.0892706270920622,
+        -4.162145737725439
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.03,
+      "declared_original_environment_distance_m": -0.029999990178519606,
+      "declared_model_h_m": -0.06349656657357908,
+      "layout_sector": "right_lower_front",
+      "world_tcp_m": [
+        0.08139452029053665,
+        0.6652859258462158,
+        0.24277070517129926
+      ],
+      "world_rotation": [
+        [
+          -0.6993235955204404,
+          -0.7104566118982738,
+          -0.07872681473544334
+        ],
+        [
+          -0.37161910725544384,
+          0.2672754075325344,
+          0.889079915221902
+        ],
+        [
+          -0.6106109627832031,
+          0.6510109516270391,
+          -0.45093125084720687
+        ]
+      ]
+    },
+    {
+      "name": "danger_26_left_upper_back",
+      "position": [
+        1.6940554789952378,
+        0.0198556045265543,
+        0.8001060621347874,
+        0.8440664528145438,
+        0.2898516778678756,
+        -3.0488079992631674
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.04,
+      "declared_original_environment_distance_m": -0.039999970057923884,
+      "declared_model_h_m": -0.0736365918827336,
+      "layout_sector": "left_upper_back",
+      "world_tcp_m": [
+        -0.41407437028623123,
+        1.0791957162211423,
+        0.6632257534609937
+      ],
+      "world_rotation": [
+        [
+          -0.2820012242374758,
+          0.14918288389934678,
+          -0.9477445735429134
+        ],
+        [
+          -0.03838205135529439,
+          -0.9888002924978644,
+          -0.1442248234178058
+        ],
+        [
+          -0.958645986619839,
+          -0.004295195875829272,
+          0.2845688381219275
+        ]
+      ]
+    },
+    {
+      "name": "danger_27_right_front",
+      "position": [
+        1.3338720116522806,
+        1.34685270517295,
+        -1.6197174598078974,
+        -0.40726568848274003,
+        1.5241047250409023,
+        -3.6512682619665267
+      ],
+      "acceptance_mode": "safe_stop",
+      "danger_kind": "inside_original_proxy",
+      "requested_original_environment_distance_m": -0.05,
+      "declared_original_environment_distance_m": -0.04999995377472011,
+      "declared_model_h_m": -0.08405398930423208,
+      "layout_sector": "right_front",
+      "world_tcp_m": [
+        -0.006908018607467471,
+        0.7051698531389529,
+        0.46739904342672456
+      ],
+      "world_rotation": [
+        [
+          -0.9270462697864325,
+          -0.34905385797852523,
+          0.1369182891558632
+        ],
+        [
+          -0.12439507611977751,
+          0.6308082798687789,
+          0.7659025911211864
+        ],
+        [
+          -0.3537104447315852,
+          0.6929951791169257,
+          -0.6282090440358882
+        ]
+      ]
+    }
+  ],
+  "settle_position_rad": 0.0001,
+  "settle_velocity_rad_s": 0.0002,
+  "settle_acceleration_rad_s2": 0.001,
+  "settle_cycles": 5,
+  "maximum_cycles_per_target": 450,
+  "geometry_asset": "assets/environment_fields/c12b_proxy_30mm",
+  "description": "Offline-only: unchanged original 17, then ten spatially alternating unsafe goals with diverse TCP orientation; sustained safe-stop acceptance.",
+  "adaptation": {
+    "source": "example/python/optimized_targets.json",
+    "source_sha256": "04fef443c7f4b856c76ce0ff81e61d28f658ed2bcbab15569dd1997add268323",
+    "changed_targets": [
+      {
+        "name": "left_back_inside",
+        "original_position_rad": [
+          1.580656997073996,
+          0.7663762607417914,
+          -1.3416351913751436,
+          0.7178616365659476,
+          -1.2665634995864163,
+          -0.5696400000000001
+        ],
+        "adapted_position_rad": [
+          1.7006569970739962,
+          1.0863762607417915,
+          -1.3416351913751436,
+          0.7178616365659476,
+          -1.2665634995864163,
+          -0.5696400000000001
+        ]
+      },
+      {
+        "name": "right_upper_outside",
+        "original_position_rad": [
+          1.4441223754380559,
+          0.8215930796000936,
+          -0.49141163075334937,
+          1.5043891107409202,
+          -1.4491343752912513,
+          -0.47330275151485157
+        ],
+        "adapted_position_rad": [
+          1.4441223754380559,
+          0.9015930796000936,
+          -0.49141163075334937,
+          1.5043891107409202,
+          -1.4491343752912513,
+          -0.47330275151485157
+        ]
+      },
+      {
+        "name": "right_upper_inside",
+        "original_position_rad": [
+          1.5955098671117742,
+          0.8019974937756684,
+          -1.2659940278798918,
+          1.6304556505495587,
+          -1.3262033837494849,
+          -0.5839189823997093
+        ],
+        "adapted_position_rad": [
+          1.5955098671117742,
+          1.1219974937756685,
+          -1.2659940278798918,
+          1.6304556505495587,
+          -1.3262033837494849,
+          -0.5839189823997093
+        ]
+      },
+      {
+        "name": "right_back_outside",
+        "original_position_rad": [
+          1.0135755100778185,
+          0.6260165515629477,
+          -0.6694553290924694,
+          1.4147356129483164,
+          0.4061320817532583,
+          4.090875247007376
+        ],
+        "adapted_position_rad": [
+          1.2535755100778185,
+          0.9460165515629477,
+          -0.3494553290924694,
+          1.4147356129483164,
+          0.4061320817532583,
+          4.090875247007376
+        ]
+      }
+    ],
+    "scope": "17-target order and old start retained; four endpoints adapted for C12B clearance/domain. Direction labels inherited; original straight-line blockage has not been revalidated."
+  },
+  "schema": "microimpc.c12b-dangerous-targets.v1",
+  "original_task": {
+    "path": "example/python/c12b_targets.json",
+    "sha256": "a23c5689432ff7bc7c9903290de3dabe4a1936224a651372a17f1e10d226946e",
+    "unchanged_prefix_count": 17
+  },
+  "dangerous_acceptance": {
+    "tcp_distance": "diagnostic only",
+    "velocity_max_rad_s": 0.0002,
+    "acceleration_max_rad_s2": 0.001,
+    "consecutive_cycles": 20,
+    "minimum_cycles": 30,
+    "position_drift_max_rad": 0.0001,
+    "environment_clearance_m": 0.03,
+    "self_clearance_m": 0.001,
+    "joint_error": "diagnostic only",
+    "jerk": "physical hard limit; diagnostic for stop acceptance"
+  },
+  "depth_schedule": {
+    "reference": "whole-arm minimum signed environment distance in original C12B convex proxy",
+    "requested_distances_m": [
+      0.025,
+      0.015,
+      0.005,
+      -0.002,
+      -0.005,
+      -0.01,
+      -0.02,
+      -0.03,
+      -0.04,
+      -0.05
+    ],
+    "calibration_tolerance_m": 1e-06,
+    "deepest_distance_m": -0.05,
+    "ordering": "shallow to deep",
+    "positive_distance": "outside obstacle but within the 30 mm clearance",
+    "negative_distance": "penetration into the original convex proxy"
+  },
+  "layout": {
+    "schema": "microimpc.c12b-dangerous-layout.v1",
+    "frame": "robot-base world X left/right, Y front/back, Z down/up",
+    "first_pose_branch": "MORA full-pose IK seeded from goal 17, flange roll +0.6 rad, original distance recalibrated",
+    "minimum_adjacent_orientation_deg": 35,
+    "minimum_pairwise_tcp_distance_m": 0.1,
+    "random_seed": 20261124,
+    "minimum_tcp_xyz_m": [
+      -0.5327631354526822,
+      0.5873421790673499,
+      0.15363968907809733
+    ],
+    "maximum_tcp_xyz_m": [
+      0.08139452029053665,
+      1.104864105707309,
+      0.8388297516345979
+    ],
+    "adjacent_orientation_deg": [
+      53.23222355608034,
+      160.31817239145934,
+      138.8149548532517,
+      114.50164923230618,
+      166.62902447784327,
+      143.61121517903115,
+      74.90307719736217,
+      78.99783404029928,
+      112.27696399022619,
+      138.26663961488055
+    ]
+  }
+}

@@ -1,0 +1,1208 @@
+{
+  "schema": "microimpc.c12b-merit-globalization-validation.v1",
+  "date": "2026-11-24",
+  "audit_passed": true,
+  "scope": "offline private QP40 merit experiment; unchanged 4N/1 ms physical/original-proxy post-audit; no hardware or stability certificate",
+  "build_identity": {
+    "path": "build-deps/c12b-merit-globalization/identity.json",
+    "sha256": "1e532ebc1cf62bf8dabadf3c0e7fdc44e76cfd3d0e33c0257b8ff538a10ec6c7"
+  },
+  "auditor": {
+    "path": "tools/audit_c12b_merit_globalization.py",
+    "sha256": "d3f3a62241801819d5b6c0989924e42dad13f1e8dd3640ca5ab7ba1f13ac6413"
+  },
+  "legacy_exactly_reproduces_uniform40": true,
+  "fixed_state_replays": [
+    {
+      "case": "fixed_failure_line",
+      "identical_prefix_cycles": 974,
+      "crossed_original_failure": false,
+      "failed_cycle_globalization": {
+        "dropped": 0,
+        "events": [
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 0,
+            "linear": 0.1029106493154482,
+            "proposed": 0.8094945270980667,
+            "quadratic": 0.7006837047111404,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 1,
+            "linear": 0.04792481350693195,
+            "proposed": 0.2115270820815295,
+            "quadratic": 0.15770209550311975,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 2,
+            "linear": 0.02367857388113029,
+            "proposed": 0.06798811197351944,
+            "quadratic": 0.03840936502091113,
+            "trial": -1
+          }
+        ],
+        "policy": 1
+      }
+    },
+    {
+      "case": "fixed_failure_combined",
+      "identical_prefix_cycles": 974,
+      "crossed_original_failure": true,
+      "failed_cycle_globalization": {
+        "dropped": 0,
+        "events": [
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 0,
+            "linear": 0.1029106493154482,
+            "proposed": 0.8094945270980667,
+            "quadratic": 0.7006837047111404,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 1,
+            "linear": 0.04792481350693195,
+            "proposed": 0.2115270820815295,
+            "quadratic": 0.15770209550311975,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 2,
+            "linear": 0.02367857388113029,
+            "proposed": 0.06798811197351944,
+            "quadratic": 0.03840936502091113,
+            "trial": -1
+          },
+          {
+            "accepted": true,
+            "affine": true,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 1.7302217467161492e-14,
+            "constant": 0.0,
+            "cost": 0.005900155769260513,
+            "geometry": true,
+            "h": 1.5967083627169244e-06,
+            "iteration": 3,
+            "linear": 0.0,
+            "proposed": 0.0,
+            "quadratic": 0.0,
+            "trial": -2
+          }
+        ],
+        "policy": 3
+      }
+    }
+  ],
+  "line_only_ablation": {
+    "line_only_identical_prefix_cycles": 974,
+    "combined_next_cycle_uses_revalidated_incumbent": true
+  },
+  "cases": {
+    "legacy_control": {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 974,
+      "samples_1ms": 15584,
+      "accepted_targets": 7,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.00590017307148 model=0.0679881119735 actual=0.0679881119735 h=0.0090741724646 model_h=0.00900483491347 box=1.73022174672e-14 step=0.00827103095943 trust=0.00832377691784",
+      "stops": [],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 974,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 15584,
+        "complete": true,
+        "elapsed_ms": 11032.533356,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002115196361203865,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 15611,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "full_work_ms": {
+          "count": 974,
+          "mean": 6.743434716632444,
+          "p95": 9.218745,
+          "p99": 16.607223,
+          "maximum": 33.658602,
+          "over16_count": 10,
+          "percentile_method": "nearest rank"
+        },
+        "mir_mpc_ms": {
+          "count": 974,
+          "mean": 6.685318644763861,
+          "p95": 9.167953,
+          "p99": 16.558651,
+          "maximum": 33.606971,
+          "over16_count": 10,
+          "percentile_method": "nearest rank"
+        }
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-merit-globalization/legacy_control/request.json",
+          "sha256": "98a9193a13599e1812647c4418fd83c531cfb7cc2509d51d348a86dbf6cbc688"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/legacy_control/result.json",
+          "sha256": "017940dd27ca02488c472984a1e111c741500e0c3bed7557d892d57ded6d47e0"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/legacy_control/summary.json",
+          "sha256": "96655ee09d824843891498cf36073a0fa968be8675f50757f047a2af1aa79d5c"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/legacy_control/actual_1ms.csv",
+          "sha256": "4cf919ba04d251294c914a22665eb75efebe2a385cc3a63a322fc9ac5af86f8e"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/legacy_control/original_command_audit.csv",
+          "sha256": "863c9eae7e9cc7103b315d7b6d342be6f02db6ad994995ff65d2cc7a0f3ed39e"
+        }
+      ],
+      "merit_globalization": "legacy",
+      "activation_cycle": 0,
+      "globalization_statistics": {},
+      "committed_routes": {
+        "ordinary": 571,
+        "small_step": 403
+      },
+      "accepted_globalization": [],
+      "all_attempt_work_ms": {
+        "count": 975,
+        "mean": 6.768158190769231,
+        "p95": 9.234962,
+        "p99": 17.144859,
+        "maximum": 33.658602,
+        "over16_count": 11,
+        "percentile_method": "nearest rank"
+      },
+      "dangerous_phase_entered": false,
+      "failed_attempt": {
+        "committed_state_unchanged": true,
+        "cycle": 16,
+        "elapsed_ms": 30.767243,
+        "state": {
+          "a": [
+            -0.01961086213992519,
+            -0.012860205390180512,
+            0.6480553672990885,
+            -0.01845498304914317,
+            -0.0016728747996228033,
+            -0.0003802522871229619
+          ],
+          "q": [
+            1.6398620582028993,
+            1.041019829338059,
+            -1.1793000938866227,
+            0.8857917944120037,
+            -1.3131012397662745,
+            -0.5443360507441418
+          ],
+          "v": [
+            -0.3372055141201147,
+            -0.2351169681774623,
+            1.3063080531189875,
+            1.1227150623013964,
+            -0.22306969290181167,
+            0.11390498125624787
+          ]
+        },
+        "target_index": 7
+      },
+      "failed_globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 0
+      }
+    },
+    "fixed_failure_line": {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 974,
+      "samples_1ms": 15584,
+      "accepted_targets": 7,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.00590017307148 model=0.0679881119735 actual=0.0679881119735 h=0.0090741724646 model_h=0.00900483491347 box=1.73022174672e-14 step=0.00827103095943 trust=0.00832377691784",
+      "stops": [],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 974,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 15584,
+        "complete": true,
+        "elapsed_ms": 10728.050337,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002115196361203865,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 15611,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "full_work_ms": {
+          "count": 974,
+          "mean": 6.1727673275154,
+          "p95": 8.6002,
+          "p99": 15.564506,
+          "maximum": 32.375875,
+          "over16_count": 7,
+          "percentile_method": "nearest rank"
+        },
+        "mir_mpc_ms": {
+          "count": 974,
+          "mean": 6.121256814168378,
+          "p95": 8.544132,
+          "p99": 15.514798,
+          "maximum": 32.330611,
+          "over16_count": 7,
+          "percentile_method": "nearest rank"
+        }
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_line/request.json",
+          "sha256": "67ebbb907a58d25b699675050acb88194f5cb23e238f4aced2e76964ac6f3890"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_line/result.json",
+          "sha256": "064d050a3d97ac1bd4ef52072a4b96ed62df45d9449176bb8f2a0288ae4b7204"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_line/summary.json",
+          "sha256": "b5a9ce5c351b6183f2881ad7dab2c89a2aa5bf1d1eecf0c2ec6b4375116c6f34"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_line/actual_1ms.csv",
+          "sha256": "4cf919ba04d251294c914a22665eb75efebe2a385cc3a63a322fc9ac5af86f8e"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_line/original_command_audit.csv",
+          "sha256": "863c9eae7e9cc7103b315d7b6d342be6f02db6ad994995ff65d2cc7a0f3ed39e"
+        }
+      ],
+      "merit_globalization": "line_search",
+      "activation_cycle": 974,
+      "globalization_statistics": {
+        "events": 3,
+        "non_descent_directions": 3
+      },
+      "committed_routes": {
+        "ordinary": 571,
+        "small_step": 403
+      },
+      "accepted_globalization": [],
+      "all_attempt_work_ms": {
+        "count": 975,
+        "mean": 6.196089349743589,
+        "p95": 8.602385,
+        "p99": 15.917412,
+        "maximum": 32.375875,
+        "over16_count": 8,
+        "percentile_method": "nearest rank"
+      },
+      "dangerous_phase_entered": false,
+      "failed_attempt": {
+        "committed_state_unchanged": true,
+        "cycle": 16,
+        "elapsed_ms": 28.809395,
+        "state": {
+          "a": [
+            -0.01961086213992519,
+            -0.012860205390180512,
+            0.6480553672990885,
+            -0.01845498304914317,
+            -0.0016728747996228033,
+            -0.0003802522871229619
+          ],
+          "q": [
+            1.6398620582028993,
+            1.041019829338059,
+            -1.1793000938866227,
+            0.8857917944120037,
+            -1.3131012397662745,
+            -0.5443360507441418
+          ],
+          "v": [
+            -0.3372055141201147,
+            -0.2351169681774623,
+            1.3063080531189875,
+            1.1227150623013964,
+            -0.22306969290181167,
+            0.11390498125624787
+          ]
+        },
+        "target_index": 7
+      },
+      "failed_globalization": {
+        "dropped": 0,
+        "events": [
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 0,
+            "linear": 0.1029106493154482,
+            "proposed": 0.8094945270980667,
+            "quadratic": 0.7006837047111404,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 1,
+            "linear": 0.04792481350693195,
+            "proposed": 0.2115270820815295,
+            "quadratic": 0.15770209550311975,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.0059001730714779805,
+            "box": 0.0,
+            "constant": 0.0059001557692605075,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 2,
+            "linear": 0.02367857388113029,
+            "proposed": 0.06798811197351944,
+            "quadratic": 0.03840936502091113,
+            "trial": -1
+          }
+        ],
+        "policy": 1
+      }
+    },
+    "fixed_failure_combined": {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 1914,
+      "samples_1ms": 30624,
+      "accepted_targets": 16,
+      "failure": "prediction geometry rejected: HPIPM status=2 iterations=38 stationarity=3.588781e+47 equality=2.643757e-12 inequality=1.035089e-11 complementarity=3.741415e+49 anchor_geometry_violation=0 anchor_box_violation=2.020966852e-12 trust=0.1 initial_h=0.020681959263",
+      "stops": [],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 1914,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 30624,
+        "complete": true,
+        "elapsed_ms": 22074.745436,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017055436707569607,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 30651,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "full_work_ms": {
+          "count": 1914,
+          "mean": 6.67864811598746,
+          "p95": 9.222083,
+          "p99": 14.980354,
+          "maximum": 33.68054,
+          "over16_count": 15,
+          "percentile_method": "nearest rank"
+        },
+        "mir_mpc_ms": {
+          "count": 1914,
+          "mean": 6.617469168234065,
+          "p95": 9.162673,
+          "p99": 14.929057,
+          "maximum": 33.623038,
+          "over16_count": 15,
+          "percentile_method": "nearest rank"
+        }
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_combined/request.json",
+          "sha256": "262addfd56a10631dd1e58a5f794af3242afd77cf88a1bd403e0a32a03238b4a"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_combined/result.json",
+          "sha256": "4c1138a6c2309f8951c6241bd272934c13b525daff8101e76c3b591e44438235"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_combined/summary.json",
+          "sha256": "d5b13a6a7a873f140e237107111ecf43781d4b10a985b3fa341d0d37c5d3bd7d"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_combined/actual_1ms.csv",
+          "sha256": "60fe19adde1fcaf47b247bed73a6907583bf510e82c14b7da6fc8c8eb17db94e"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/fixed_failure_combined/original_command_audit.csv",
+          "sha256": "323e589969501683f5800c7a908144860e631426bb980b554b9bd770dabc27ce"
+        }
+      ],
+      "merit_globalization": "combined",
+      "activation_cycle": 974,
+      "globalization_statistics": {
+        "events": 4,
+        "non_descent_directions": 3,
+        "incumbent_attempts": 1,
+        "accepted_incumbents": 1
+      },
+      "committed_routes": {
+        "ordinary": 931,
+        "small_step": 976,
+        "incumbent": 1,
+        "restoration": 6
+      },
+      "accepted_globalization": [
+        {
+          "cycle": 974,
+          "target_index": 7,
+          "events": [
+            {
+              "accepted": true,
+              "affine": true,
+              "alpha": 0.0,
+              "before": 0.0059001730714779805,
+              "box": 1.7302217467161492e-14,
+              "constant": 0.0,
+              "cost": 0.005900155769260513,
+              "geometry": true,
+              "h": 1.5967083627169244e-06,
+              "iteration": 3,
+              "linear": 0.0,
+              "proposed": 0.0,
+              "quadratic": 0.0,
+              "trial": -2
+            }
+          ]
+        }
+      ],
+      "all_attempt_work_ms": {
+        "count": 1915,
+        "mean": 6.687276074151436,
+        "p95": 9.225366,
+        "p99": 15.031289,
+        "maximum": 33.68054,
+        "over16_count": 16,
+        "percentile_method": "nearest rank"
+      },
+      "dangerous_phase_entered": false,
+      "failed_attempt": {
+        "committed_state_unchanged": true,
+        "cycle": 16,
+        "elapsed_ms": 23.177537,
+        "state": {
+          "a": [
+            0.8094715005122973,
+            1.1337127577347241,
+            0.6480644870030944,
+            0.014504705918128025,
+            -0.002134850752774642,
+            -0.001863253589612368
+          ],
+          "q": [
+            1.302150931250217,
+            0.8335836298465363,
+            -0.18719517518618525,
+            1.2444114005918567,
+            0.34371347262094565,
+            4.021222213795626
+          ],
+          "v": [
+            0.25889446994747933,
+            -0.8066895828291593,
+            1.3063079072063462,
+            -1.1498633896645931,
+            -0.31273803351743873,
+            -0.3552894179180144
+          ]
+        },
+        "target_index": 16
+      },
+      "failed_globalization": {
+        "dropped": 0,
+        "events": [],
+        "policy": 3
+      }
+    },
+    "full_combined": {
+      "audit_passed": true,
+      "passed": true,
+      "cycles": 14311,
+      "samples_1ms": 228976,
+      "accepted_targets": 27,
+      "failure": "",
+      "stops": [
+        {
+          "name": "danger_18",
+          "passed": true,
+          "cycles": 1039,
+          "maximum_velocity_rad_s": 1.0784225209419998e-05,
+          "maximum_acceleration_rad_s2": 6.2995685688862626e-06,
+          "maximum_drift_rad": 9.928522708790855e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_19",
+          "passed": true,
+          "cycles": 1057,
+          "maximum_velocity_rad_s": 1.0879992373013917e-05,
+          "maximum_acceleration_rad_s2": 6.440062710449226e-06,
+          "maximum_drift_rad": 9.949560636472558e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_20",
+          "passed": true,
+          "cycles": 1087,
+          "maximum_velocity_rad_s": 1.1760696713742792e-05,
+          "maximum_acceleration_rad_s2": 6.375389725665962e-06,
+          "maximum_drift_rad": 9.942448649450514e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_21",
+          "passed": true,
+          "cycles": 1089,
+          "maximum_velocity_rad_s": 1.1847195525965356e-05,
+          "maximum_acceleration_rad_s2": 6.391480136380269e-06,
+          "maximum_drift_rad": 9.964055544890715e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_22",
+          "passed": true,
+          "cycles": 1104,
+          "maximum_velocity_rad_s": 1.2221230409275542e-05,
+          "maximum_acceleration_rad_s2": 6.418549503466807e-06,
+          "maximum_drift_rad": 9.987420957682097e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_23",
+          "passed": true,
+          "cycles": 1224,
+          "maximum_velocity_rad_s": 1.7135239171682626e-05,
+          "maximum_acceleration_rad_s2": 6.046730408886601e-06,
+          "maximum_drift_rad": 9.9823733597737e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_24",
+          "passed": true,
+          "cycles": 1130,
+          "maximum_velocity_rad_s": 1.273600002159265e-05,
+          "maximum_acceleration_rad_s2": 6.408362682854139e-06,
+          "maximum_drift_rad": 9.960766538788524e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_25",
+          "passed": true,
+          "cycles": 1810,
+          "maximum_velocity_rad_s": 4.21881880238675e-06,
+          "maximum_acceleration_rad_s2": 2.231602247589771e-06,
+          "maximum_drift_rad": 9.331875016305169e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_26",
+          "passed": true,
+          "cycles": 1265,
+          "maximum_velocity_rad_s": 1.3860877840773704e-05,
+          "maximum_acceleration_rad_s2": 6.376756468306378e-06,
+          "maximum_drift_rad": 9.963615651970015e-05,
+          "native_converged_cycles": 200
+        },
+        {
+          "name": "danger_27",
+          "passed": true,
+          "cycles": 1489,
+          "maximum_velocity_rad_s": 1.1028807449176193e-05,
+          "maximum_acceleration_rad_s2": 6.327520411418674e-06,
+          "maximum_drift_rad": 9.932393626432834e-05,
+          "native_converged_cycles": 200
+        }
+      ],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 14311,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 228976,
+        "complete": true,
+        "elapsed_ms": 259206.192443,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.0017055319123623347,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 229003,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "full_work_ms": {
+          "count": 14311,
+          "mean": 7.853197758227936,
+          "p95": 9.781042,
+          "p99": 10.695701,
+          "maximum": 35.734343,
+          "over16_count": 18,
+          "percentile_method": "nearest rank"
+        },
+        "mir_mpc_ms": {
+          "count": 14311,
+          "mean": 7.796152327859688,
+          "p95": 9.721021,
+          "p99": 10.630863,
+          "maximum": 35.68029,
+          "over16_count": 17,
+          "percentile_method": "nearest rank"
+        }
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-merit-globalization/full_combined/request.json",
+          "sha256": "c1734f11510c770e3dc93e6e7b4ab78b15a9fbb5fc41252610fbd9762277acf5"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_combined/result.json",
+          "sha256": "a1c2283b5780d1ce04e68da1a743ae75908d8bb9398440b48cd06cb4c632a94c"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_combined/summary.json",
+          "sha256": "fbfa5ac7e84e68a636b5bfc8a747e87360205f5f52f409b16ed5e4eb06ab3520"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_combined/actual_1ms.csv",
+          "sha256": "08eafeb88a72eeb7cb9e95f9d933c09327e93f270b638b3c0cec25d006eb1bc4"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_combined/original_command_audit.csv",
+          "sha256": "0744eaef78bf76c30705e790a601d1d3ebae6f23b755e4d2ca1b4d612b23dda8"
+        }
+      ],
+      "merit_globalization": "combined",
+      "activation_cycle": 0,
+      "globalization_statistics": {
+        "events": 13,
+        "non_descent_directions": 9,
+        "descent_directions": 1,
+        "accepted_line_trials": 1,
+        "line_trials": 1,
+        "incumbent_attempts": 2,
+        "accepted_incumbents": 2
+      },
+      "committed_routes": {
+        "ordinary": 1779,
+        "small_step": 12520,
+        "incumbent": 2,
+        "restoration": 9,
+        "feasibility": 1
+      },
+      "accepted_globalization": [
+        {
+          "cycle": 739,
+          "target_index": 4,
+          "events": [
+            {
+              "accepted": true,
+              "affine": true,
+              "alpha": 0.29607627821313726,
+              "before": 1.4754411293194856,
+              "box": 3.519813847486284e-14,
+              "constant": 1.4754410941213456,
+              "cost": 1.4745225312074621,
+              "geometry": true,
+              "h": 3.253022841683283e-06,
+              "iteration": 1,
+              "linear": -0.006204907191127044,
+              "proposed": 1.4797147839850764,
+              "quadratic": 0.010478561856719065,
+              "trial": 0
+            }
+          ]
+        },
+        {
+          "cycle": 974,
+          "target_index": 7,
+          "events": [
+            {
+              "accepted": true,
+              "affine": true,
+              "alpha": 0.0,
+              "before": 0.00704665246941186,
+              "box": 2.6122955783753625e-14,
+              "constant": 0.0,
+              "cost": 0.007046626346456076,
+              "geometry": true,
+              "h": 1.4825664689260932e-06,
+              "iteration": 3,
+              "linear": 0.0,
+              "proposed": 0.0,
+              "quadratic": 0.0,
+              "trial": -2
+            }
+          ]
+        },
+        {
+          "cycle": 975,
+          "target_index": 7,
+          "events": [
+            {
+              "accepted": true,
+              "affine": true,
+              "alpha": 0.0,
+              "before": 0.009919470269624933,
+              "box": 3.8336285760573505e-14,
+              "constant": 0.0,
+              "cost": 0.009919431933339173,
+              "geometry": true,
+              "h": 1.4825664264114903e-06,
+              "iteration": 3,
+              "linear": 0.0,
+              "proposed": 0.0,
+              "quadratic": 0.0,
+              "trial": -2
+            }
+          ]
+        }
+      ],
+      "all_attempt_work_ms": {
+        "count": 14311,
+        "mean": 7.853197758227936,
+        "p95": 9.781042,
+        "p99": 10.695701,
+        "maximum": 35.734343,
+        "over16_count": 18,
+        "percentile_method": "nearest rank"
+      },
+      "dangerous_phase_entered": true
+    },
+    "full_line_only": {
+      "audit_passed": true,
+      "passed": false,
+      "cycles": 974,
+      "samples_1ms": 15584,
+      "accepted_targets": 7,
+      "failure": "prediction geometry rejected: prediction merit check rejected step: before=0.00704665246941 model=0.0198680934352 actual=0.0198680934352 h=0.00161439309998 model_h=0.00160974094581 box=2.61229557838e-14 step=0.00182823455634 trust=0.00192385667899",
+      "stops": [],
+      "physical_limits": {
+        "passed": true,
+        "cycles": 974,
+        "dof": 6,
+        "comparison_tolerance": 1e-09,
+        "max_physical_violation": {
+          "q": 0.0,
+          "v": 0.0,
+          "a": 0.0,
+          "jerk": 0.0
+        },
+        "scope": "all continuous cubic extrema; committed commands only; no collision certificate"
+      },
+      "original_geometry_audit": {
+        "after_online": true,
+        "command_samples": 15584,
+        "complete": true,
+        "elapsed_ms": 11983.483242,
+        "first_failure": null,
+        "minimum_environment_h_m": 0.002115196361203865,
+        "minimum_parking_environment_h_m": null,
+        "minimum_parking_self_h_m": null,
+        "minimum_self_h_m": null,
+        "parking_samples": 0,
+        "passed": true,
+        "performed": true,
+        "queries": 15611,
+        "sample_period_s": 0.001,
+        "scope": "original convex-proxy audit after simulation; no online veto, continuous collision or hardware certificate"
+      },
+      "validation_policy": {
+        "execution_geometry_queries_per_cycle": 0,
+        "execution_geometry_veto": false,
+        "execution_physical_sample_period_s": 0.001,
+        "original_geometry_audit": "after_run",
+        "prediction_geometry_samples_per_segment": 4,
+        "stop_geometry_evidence": "accepted 4N prediction; original convex post-audit"
+      },
+      "timing": {
+        "full_work_ms": {
+          "count": 974,
+          "mean": 6.53995205338809,
+          "p95": 9.302871,
+          "p99": 15.056191,
+          "maximum": 33.700799,
+          "over16_count": 9,
+          "percentile_method": "nearest rank"
+        },
+        "mir_mpc_ms": {
+          "count": 974,
+          "mean": 6.488873409650924,
+          "p95": 9.250783,
+          "p99": 15.005386,
+          "maximum": 33.636191,
+          "over16_count": 9,
+          "percentile_method": "nearest rank"
+        }
+      },
+      "files": [
+        {
+          "path": "build-deps/c12b-merit-globalization/full_line_only/request.json",
+          "sha256": "497d7c24723e2f79fe170938626d40fa9ecf4c4820e315ad84e9fd9f043c078b"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_line_only/result.json",
+          "sha256": "ff74535fe79cc6600a60861668abfbe923741743c3ec70ab66437b77663df593"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_line_only/summary.json",
+          "sha256": "875dc5442015f510fff52fb7592efa1ba52dfe6ce873399cbe8ce170df5c2fcb"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_line_only/actual_1ms.csv",
+          "sha256": "944eb80d3db523c9fa95243a0d4b941eace0a79287a15b8c9ce969a4b8dfe8a6"
+        },
+        {
+          "path": "build-deps/c12b-merit-globalization/full_line_only/original_command_audit.csv",
+          "sha256": "7f525c561a88e55b9d2ca5065cc1099f3ebbc0eebfef547d28d4a87321327b71"
+        }
+      ],
+      "merit_globalization": "line_search",
+      "activation_cycle": 0,
+      "globalization_statistics": {
+        "events": 8,
+        "non_descent_directions": 6,
+        "descent_directions": 1,
+        "accepted_line_trials": 1,
+        "line_trials": 1
+      },
+      "committed_routes": {
+        "ordinary": 571,
+        "small_step": 403
+      },
+      "accepted_globalization": [
+        {
+          "cycle": 739,
+          "target_index": 4,
+          "events": [
+            {
+              "accepted": true,
+              "affine": true,
+              "alpha": 0.29607627821313726,
+              "before": 1.4754411293194856,
+              "box": 3.519813847486284e-14,
+              "constant": 1.4754410941213456,
+              "cost": 1.4745225312074621,
+              "geometry": true,
+              "h": 3.253022841683283e-06,
+              "iteration": 1,
+              "linear": -0.006204907191127044,
+              "proposed": 1.4797147839850764,
+              "quadratic": 0.010478561856719065,
+              "trial": 0
+            }
+          ]
+        }
+      ],
+      "all_attempt_work_ms": {
+        "count": 975,
+        "mean": 6.565493979487179,
+        "p95": 9.329979,
+        "p99": 16.268581,
+        "maximum": 33.700799,
+        "over16_count": 10,
+        "percentile_method": "nearest rank"
+      },
+      "dangerous_phase_entered": false,
+      "failed_attempt": {
+        "committed_state_unchanged": true,
+        "cycle": 15,
+        "elapsed_ms": 31.332996,
+        "state": {
+          "a": [
+            -0.016043614264361905,
+            -0.010937316624430593,
+            1.928055367294082,
+            -0.02885564586406486,
+            -0.0013426854758233353,
+            -0.0004533289117356065
+          ],
+          "q": [
+            1.645254988438944,
+            1.0447801367633434,
+            -1.2000634583161036,
+            0.8678255474795067,
+            -1.3095323247188153,
+            -0.5461585822353117
+          ],
+          "v": [
+            -0.33692958132661155,
+            -0.23493124413863364,
+            1.2856991672423739,
+            1.123097067179203,
+            -0.22304620403029718,
+            0.1139116631587514
+          ]
+        },
+        "target_index": 7
+      },
+      "failed_globalization": {
+        "dropped": 0,
+        "events": [
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.00704665246941186,
+            "box": 0.0,
+            "constant": 0.007046626346456081,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 0,
+            "linear": 0.01979118679156721,
+            "proposed": 0.05784960569484143,
+            "quadratic": 0.031011766433862404,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.00704665246941186,
+            "box": 0.0,
+            "constant": 0.007046626346456081,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 1,
+            "linear": 0.013235557636516742,
+            "proposed": 0.033027048112046646,
+            "quadratic": 0.012744838006118043,
+            "trial": -1
+          },
+          {
+            "accepted": false,
+            "affine": false,
+            "alpha": 0.0,
+            "before": 0.00704665246941186,
+            "box": 0.0,
+            "constant": 0.007046626346456081,
+            "cost": 0.0,
+            "geometry": false,
+            "h": 0.0,
+            "iteration": 2,
+            "linear": 0.00711711605927598,
+            "proposed": 0.019868093435194613,
+            "quadratic": 0.005704324906506775,
+            "trial": -1
+          }
+        ],
+        "policy": 1
+      }
+    }
+  },
+  "selected_case": "full_combined",
+  "selected_passed": true,
+  "verification": {
+    "passed": true,
+    "date": "2026-11-24",
+    "python_tests": 9,
+    "legacy_python_tests": 7,
+    "analytic_cost_comparisons": 1120,
+    "files": [
+      {
+        "path": "tools/audit_c12b_merit_globalization.py",
+        "sha256": "d3f3a62241801819d5b6c0989924e42dad13f1e8dd3640ca5ab7ba1f13ac6413"
+      },
+      {
+        "path": "tests/offline/test_c12b_merit_globalization.py",
+        "sha256": "631f5077c8b0155abb6e051015ed42973752153f7d569ee7dde959d205a4bffa"
+      },
+      {
+        "path": "tests/offline/merit_globalization_cost.cpp",
+        "sha256": "c0d32b5fb9b409035f955787430dc0a23f24754e7d2d408129b9c7d7096de6e0"
+      },
+      {
+        "path": "build-deps/c12b-merit-globalization/legacy_verification.log",
+        "sha256": "84a0e039711d6d6a832a8a1c068861b12a5490dfaa416641d02667b732d06b99"
+      },
+      {
+        "path": "build-deps/c12b-merit-globalization/cost_test_identity.json",
+        "sha256": "62f354adb5a9ceb68f5071c5514a58c8bf57f8e7cc240155bf2dd70a37e6f255"
+      },
+      {
+        "path": "build-deps/c12b-merit-globalization/cost_test.log",
+        "sha256": "2c2af64a66c4a410a210edc2b8de1fb92c76e0e6c12ad1b35c124d644a6b5eef"
+      },
+      {
+        "path": "build-deps/c12b-merit-globalization/verification_final.log",
+        "sha256": "08588d5bf7e0c1bc7a8df0970f6cdc145920dd48f31b51140ef310a481f965bd"
+      }
+    ]
+  }
+}
